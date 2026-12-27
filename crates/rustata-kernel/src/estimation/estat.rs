@@ -12,8 +12,13 @@
 //!   robust score / regression F, GMM C).
 //! - Other subcommands are `_rc = 199`.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
+use crate::commands::result_tables::{
+    MatrixStyle, SummaryCells, SummaryHeader, SummaryTerm, estimation_summary, first_stage,
+    information_criteria, named_matrix, shea_partial_r2, show, test_lines, weak_instruments,
+};
+use crate::commands::vars_egen::lookup_value_label;
 use crate::dataset::ts_ops::{
     canonical_term, is_ts_column_name, materialize_ts_columns, with_ts_columns,
 };
@@ -29,14 +34,17 @@ use crate::estimation::ivregress::{
     split_iv_clause,
 };
 use crate::estimation::ml_common::{
-    COLLINEAR_TOL, abbrev, chi2_tail, cross, cross_vec, f_tail, in_key_order, invert, invert_sym,
-    matmul, sym_eigen, sym_invsym_pivoted, symmetrize, transpose, wald_invsym,
+    COLLINEAR_TOL, abbrev, chi2_tail, cluster_groups, cross, cross_vec, f_tail, in_key_order,
+    invert, invert_sym, matmul, sym_eigen, sym_invsym_pivoted, symmetrize, transpose, wald_invsym,
 };
+use crate::estimation::result::EstimationResult;
+use crate::estimation::sample::SampleIndexMap;
 use crate::estimation::timeseries::{
     PraisVce, UR_PERFECT, kept_panels, not_one_panel, numbers, panel_numbers, prais_ols,
     prais_variance, read_call, time_not_set, tsset_names, ur_kept,
 };
 use crate::runtime::ado_loader::split_option_tokens;
+use crate::runtime::expr_ext::parse_display_format;
 use crate::session::{
     MatrixCell, SessionError, StataMatrix, StataMissing, StataScalar, StataSession,
 };
@@ -377,27 +385,35 @@ fn estat_ic(session: &mut StataSession, args: &str) -> Result<(), SessionError> 
             &[n, ll0, ll, df, aic, bic],
         ),
     );
-    session.write_output_line("Akaike's information criterion and Bayesian information criterion");
-    session.write_output_line(&format!(
-        "N = {n}  ll(null) = {ll0}  ll(model) = {ll}  df = {df}  AIC = {aic}  BIC = {bic}"
-    ));
+    let name = session
+        .e_returns()
+        .get_macro("_estimates_name")
+        .unwrap_or(".")
+        .to_string();
+    let rows = [(name, [n, ll0, ll, df, aic, bic])];
+    session.write_output_line(&information_criteria(&rows, n_override.is_some()));
     Ok(())
 }
 
 fn estat_vce(session: &mut StataSession, args: &str) -> Result<(), SessionError> {
     let (_, opts) = split_args(args);
     let mut corr = false;
+    let (mut block, mut diag, mut lines) = (false, false, true);
+    let mut format: Option<String> = None;
     for opt in split_option_tokens(opts) {
         let lower = opt.name.to_ascii_lowercase();
         if abbrev(&lower, "correlation", 3) {
             corr = true;
         } else if abbrev(&lower, "covariance", 3) {
             corr = false;
-        } else if lower == "block"
-            || lower == "diag"
-            || abbrev(&lower, "format", 3)
-            || lower == "nolines"
-        {
+        } else if lower == "block" {
+            block = true;
+        } else if lower == "diag" {
+            diag = true;
+        } else if lower == "nolines" {
+            lines = false;
+        } else if abbrev(&lower, "format", 3) {
+            format = opt.arg.map(|arg| arg.trim().to_string());
         } else if abbrev(&lower, "equation", 2) {
             return Err(SessionError::not_implemented(
                 "estat vce, equation() is not implemented",
@@ -429,15 +445,217 @@ fn estat_vce(session: &mut StataSession, args: &str) -> Result<(), SessionError>
             }
         }
     }
+    let table = session.output_enabled().then(|| {
+        let format = format
+            .filter(|format| parse_display_format(format).is_some())
+            .unwrap_or_else(|| if corr { "%8.4f" } else { "%10.0g" }.to_string());
+        let style = MatrixStyle {
+            corner: "e(V)",
+            format: &format,
+            indent: 0,
+            line_size: session.linesize(),
+            lines_between_equations: lines,
+            lower: true,
+        };
+        vce_tables(session, &v, &out, corr, block, diag, &style)
+    });
     let out = drop_base_and_omitted(&out);
     session.r_returns_mut().clear();
     session.r_returns_mut().set_matrix("V", out);
-    session.write_output_line(if corr {
-        "Correlation matrix of coefficients"
-    } else {
-        "Covariance matrix of coefficients"
-    });
+    if let Some(table) = table {
+        session.write_output_line(&table);
+    }
     Ok(())
+}
+
+/// Which coefficients of a model are base levels, empty cells or omitted for another reason.
+struct CoefficientStates {
+    /// What the design of the model says, by name.
+    design: BTreeMap<String, SummaryCells>,
+    /// The terms of every equation, each with its variables in alphabetical order.
+    terms: BTreeSet<(String, Vec<String>)>,
+}
+
+/// The variables of a coefficient, and what the small letters before each one say: whether it is a
+/// factor at its base level, and whether it is omitted.
+fn variables_of(name: &str) -> impl Iterator<Item = (String, bool, bool)> {
+    name.split('#').map(|part| {
+        let (operators, var) = part.rsplit_once('.').unwrap_or(("", part));
+        let marks = operators.trim_start_matches(|c: char| c.is_ascii_digit());
+        let level = marks.len() < operators.len();
+        let series = marks.trim_start_matches(|c: char| c.is_ascii_lowercase());
+        let marks = &marks[..marks.len() - series.len()];
+        let kind = if level { "i" } else { "c" };
+        let at_base = level && marks.contains('b') && !marks.contains("bn");
+        (
+            format!("{kind}{series}.{var}"),
+            at_base,
+            marks.contains('o'),
+        )
+    })
+}
+
+/// The name of a coefficient without the small letters that mark bases, omitted and continuous
+/// variables.
+fn without_marks(name: &str) -> String {
+    let part = |part: &str| {
+        let (operators, var) = part.rsplit_once('.').unwrap_or(("", part));
+        operators.replace(|c: char| c.is_ascii_lowercase(), "") + "." + var
+    };
+    name.split('#').map(part).collect::<Vec<_>>().join("#")
+}
+
+/// The term of a coefficient without the variables that `left_out` names by position.
+fn term_of(name: &str, left_out: &dyn Fn(usize) -> bool) -> Vec<String> {
+    let mut term: Vec<String> = (variables_of(name).enumerate())
+        .filter(|(at, _)| !left_out(*at))
+        .map(|(_, (variable, ..))| variable)
+        .collect();
+    term.sort();
+    term
+}
+
+impl CoefficientStates {
+    fn new<'a>(
+        session: &StataSession,
+        stripes: impl IntoIterator<Item = &'a (String, String)>,
+    ) -> Self {
+        let columns = session.active_estimation().map(|est| &est.design.columns);
+        let state = |c: &crate::estimation::factor::FittedColumnSpec| match c {
+            c if c.is_empty => Some(SummaryCells::Empty),
+            c if c.is_base => Some(SummaryCells::Base),
+            c if c.is_omitted => Some(SummaryCells::Omitted),
+            _ => None,
+        };
+        let design = (columns.into_iter().flatten())
+            .filter_map(|c| Some((c.stripe.1.clone(), state(c)?)))
+            .collect();
+        let terms = (stripes.into_iter())
+            .map(|(equation, name)| (equation.clone(), term_of(name, &|_| false)))
+            .collect();
+        CoefficientStates { design, terms }
+    }
+
+    /// `None` for an estimated coefficient. A cell of a product is a base level if the factors at
+    /// their base can be left out of it: `1b.g#1.h` in `h g#h`, but not in `g#h`.
+    fn of(&self, (equation, name): &(String, String)) -> Option<SummaryCells> {
+        let design = self.design.get(name).copied();
+        if design == Some(SummaryCells::Empty) {
+            return design;
+        }
+        let variables: Vec<_> = variables_of(name).collect();
+        let bases: Vec<usize> = (0..variables.len().min(16))
+            .filter(|&i| variables[i].1)
+            .collect();
+        let base = !bases.is_empty()
+            && (bases.len() == variables.len()
+                || (1..1usize << bases.len()).any(|some| {
+                    let left_out = |at| {
+                        (bases.iter().position(|&b| b == at)).is_some_and(|b| some >> b & 1 == 1)
+                    };
+                    (self.terms).contains(&(equation.clone(), term_of(name, &left_out)))
+                }));
+        match variables.iter().any(|v| v.2) {
+            _ if base => Some(SummaryCells::Base),
+            true => Some(SummaryCells::Omitted),
+            false => design.filter(|_| bases.is_empty()),
+        }
+    }
+}
+
+/// The tables of `estat vce`: the matrix of all coefficients but base levels, or one for every
+/// equation (`diag`) or every pair of equations (`block`).
+fn vce_tables(
+    session: &StataSession,
+    v: &StataMatrix,
+    shown: &StataMatrix,
+    corr: bool,
+    block: bool,
+    diag: bool,
+    style: &MatrixStyle,
+) -> String {
+    let k = v.cols;
+    let states = CoefficientStates::new(session, &v.col_stripes);
+    let keep: Vec<usize> = (0..k)
+        .filter(|&j| states.of(&v.col_stripes[j]) != Some(SummaryCells::Base))
+        .collect();
+    let fixed = |j: usize| v.values[j * k + j] == MatrixCell::Finite(0.0);
+    let value = |i: usize, j: usize| match corr && (fixed(i) || fixed(j)) {
+        true => MatrixCell::Missing(StataMissing::Dot),
+        false => shown.values[i * k + j],
+    };
+    let part = |rows: &[usize], cols: &[usize], equations: bool| {
+        let names = |of: &[usize]| -> Vec<(String, String)> {
+            let name = |&j: &usize| {
+                let (equation, name) = &v.col_stripes[j];
+                let equation = if equations { equation.as_str() } else { "" };
+                // `bn` marks a factor without a base.
+                let name = name.replace("bn.", ".").replace("bno.", "o.");
+                (equation.to_string(), name)
+            };
+            of.iter().map(name).collect()
+        };
+        let values = (rows.iter())
+            .flat_map(|&i| cols.iter().map(move |&j| (i, j)))
+            .map(|(i, j)| value(i, j))
+            .collect();
+        StataMatrix::new(rows.len(), cols.len(), names(rows), names(cols), values)
+    };
+    let command = session.e_returns().get_macro("cmd").unwrap_or("");
+    let name = if corr { "Correlation" } else { "Covariance" };
+    let mut out = format!("\n{name} matrix of coefficients of {command} model\n");
+    if !block && !diag {
+        return out + &named_matrix(&part(&keep, &keep, true), style);
+    }
+    let style = MatrixStyle {
+        corner: "",
+        indent: 4,
+        ..style.clone()
+    };
+    let mut equations: Vec<(String, Vec<usize>)> = Vec::new();
+    for &j in &keep {
+        // An extra parameter such as `/lnsigma` is an equation of its own.
+        let equation = match (v.col_stripes[j].0.as_str(), &v.col_stripes[j].1) {
+            ("", _) => "_".to_string(),
+            ("/", name) => format!("/{name}"),
+            (equation, _) => equation.to_string(),
+        };
+        match equations.last_mut() {
+            Some((name, columns)) if *name == equation => columns.push(j),
+            _ => equations.push((equation, vec![j])),
+        }
+    }
+    let mut tables: Vec<String> = Vec::new();
+    for (i, (row, rows)) in equations.iter().enumerate() {
+        for (column, cols) in &equations[if diag { i } else { 0 }..=i] {
+            let title = match (diag, row == column) {
+                (true, _) => format!("  {} matrix of equation {row} ", name.to_lowercase()),
+                (_, true) if row == "_" => name.to_string(),
+                (_, true) => format!("  {name}s of equation {row}"),
+                _ => format!("  {name}s of equation {row} (row) by equation {column} (column)"),
+            };
+            let table = part(rows, cols, false);
+            let n = rows.len();
+            // A symmetric block shows its lower triangle, like every symmetric matrix.
+            let alike = |a: &MatrixCell, b: &MatrixCell| match (a, b) {
+                (MatrixCell::Finite(a), MatrixCell::Finite(b)) => {
+                    (a - b).abs() <= 1e-12 * a.abs().max(b.abs())
+                }
+                (a, b) => a == b,
+            };
+            let lower = n == cols.len()
+                && (0..n).all(|a| {
+                    (0..a).all(|b| alike(&table.values[a * n + b], &table.values[b * n + a]))
+                });
+            let style = MatrixStyle {
+                lower,
+                ..style.clone()
+            };
+            tables.push(format!("\n{title}\n{}", named_matrix(&table, &style)));
+        }
+    }
+    out += &tables.join("\n");
+    out
 }
 
 /// `true` for a base (`1b.g`) or omitted (`o.x`, `2o.g`) coefficient stripe.
@@ -525,13 +743,17 @@ fn estat_summarize(session: &mut StataSession, args: &str) -> Result<(), Session
     let (varlist_raw, opts) = split_args(args);
     let mut noweights = false;
     let mut show_equation = false;
+    let (mut show_labels, mut show_header) = (false, true);
     for opt in split_option_tokens(opts) {
         let lower = opt.name.to_ascii_lowercase();
         if abbrev(&lower, "noweights", 4) {
             noweights = true;
         } else if abbrev(&lower, "equation", 2) {
             show_equation = true;
-        } else if abbrev(&lower, "labels", 3) || abbrev(&lower, "noheader", 5) {
+        } else if abbrev(&lower, "labels", 3) {
+            show_labels = true;
+        } else if abbrev(&lower, "noheader", 5) {
+            show_header = false;
         } else {
             return Err(SessionError::option_not_allowed(&opt.name));
         }
@@ -566,6 +788,12 @@ fn estat_summarize(session: &mut StataSession, args: &str) -> Result<(), Session
             vars.push(name.clone());
         }
     }
+    // The table also has the interactions at the base of a factor, unlike `r(stats)`.
+    let states = CoefficientStates::new(session, &est.stripes);
+    let at_base: Vec<String> = (est.stripes.iter())
+        .filter(|stripe| is_base_or_omitted(&stripe.1) && states.of(stripe).is_none())
+        .map(|stripe| stripe.1.clone())
+        .collect();
     // Black-box Stata 19.5: base / omitted levels are left out and the first remaining level of
     // such a factor is labelled `#bn.var`.
     let mut pending = dropped_base_factors(&est.stripes);
@@ -629,6 +857,7 @@ fn estat_summarize(session: &mut StataSession, args: &str) -> Result<(), Session
         [mean, sd, min, max]
     };
     let mut out_vals: Vec<f64> = Vec::new();
+    let mut base_vals: Vec<f64> = Vec::new();
     let mut out_row_stripes: Vec<(String, String)> = Vec::new();
     if est.cmd == "teffects" {
         let vl = varlist_raw.trim();
@@ -713,7 +942,7 @@ fn estat_summarize(session: &mut StataSession, args: &str) -> Result<(), Session
             }
         }
     } else {
-        for var in &vars {
+        for var in vars.iter().chain(&at_base) {
             let vals: Vec<f64> = if session.dataset().variable(var).is_some() {
                 rows.iter()
                     .map(|&r| numeric_at(session, var, r).unwrap_or(f64::NAN))
@@ -741,6 +970,7 @@ fn estat_summarize(session: &mut StataSession, args: &str) -> Result<(), Session
             };
             out_vals.extend(stats_of(&vals, norm.as_deref()));
         }
+        base_vals = out_vals.split_off(4 * vars.len());
         // Black-box: after `arima` the rows have equations.
         let equation = |row| match (est.cmd == "arima", row) {
             (false, _) => String::new(),
@@ -750,6 +980,49 @@ fn estat_summarize(session: &mut StataSession, args: &str) -> Result<(), Session
         let labels = labels.into_iter().enumerate();
         out_row_stripes = labels.map(|(row, r)| (equation(row), r)).collect();
     }
+    let table = session.output_enabled().then(|| {
+        let rows_of = |names: &[String]| -> Vec<(String, [f64; 4])> {
+            let values = out_vals.chunks(4).chain(base_vals.chunks(4));
+            (names.iter().zip(values))
+                .map(|(name, four)| (name.clone(), std::array::from_fn(|s| four[s])))
+                .collect()
+        };
+        let teffects = est.cmd == "teffects";
+        let terms = match teffects {
+            true => {
+                let names: Vec<String> = out_row_stripes.iter().map(|s| s.1.clone()).collect();
+                let mut terms = summary_terms(session, &est, &rows_of(&names), false);
+                for (term, (equation, _)) in terms.iter_mut().zip(&out_row_stripes) {
+                    term.equation.clone_from(equation);
+                }
+                terms
+            }
+            false => {
+                let by_equation = show_equation || est.cmd == "arima";
+                let names = [&vars[..], &at_base].concat();
+                summary_terms(session, &est, &rows_of(&names), by_equation)
+            }
+        };
+        let macros = session.e_returns();
+        let clusters = macros.get_macro("clustvar").and_then(|name| {
+            cluster_sizes(session, name, &rows, wtype.as_deref(), wvar.as_deref())
+        });
+        let header = SummaryHeader {
+            command: macros.get_macro("cmd").unwrap_or(""),
+            n: e_scalar(session, "N").unwrap_or(n),
+            clusters,
+        };
+        let expression = macros.get_macro("wexp").unwrap_or("").trim();
+        estimation_summary(
+            show_header.then_some(&header),
+            clusters.is_some(),
+            &terms,
+            show_equation || matches!(est.cmd.as_str(), "arima" | "mvreg"),
+            show_labels,
+            session.linesize(),
+            weights.as_ref().map(|w| (stats_of(w, None), expression)),
+        )
+    });
     if let Some(w) = &weights {
         out_row_stripes.push((
             if show_equation && est.cmd == "teffects" {
@@ -774,8 +1047,126 @@ fn estat_summarize(session: &mut StataSession, args: &str) -> Result<(), Session
     );
     session.r_returns_mut().clear();
     session.r_returns_mut().set_matrix("stats", stats_mat);
-    session.write_output_line("Estimation sample summary statistics");
+    if let Some(table) = table {
+        session.write_output_line(&table);
+    }
     Ok(())
+}
+
+/// The terms that `estat summarize` shows: the dependent variables and the coefficients of the
+/// model with their statistics in `stats`, omitted ones and base levels included.
+fn summary_terms(
+    session: &StataSession,
+    est: &EstimationResult,
+    stats: &[(String, [f64; 4])],
+    by_equation: bool,
+) -> Vec<SummaryTerm> {
+    let data = session.dataset();
+    let label_of = |var: &str| {
+        let label = data.variable(var).and_then(|v| v.label.clone());
+        label.unwrap_or_default()
+    };
+    let term = |equation: &str, name: &str, cells: SummaryCells| {
+        let parts = name
+            .split('#')
+            .map(|part| part.rsplit_once('.').unwrap_or(("", part)));
+        let level_labels = (parts.clone())
+            .filter_map(|(operators, var)| {
+                let end = operators.find(|c: char| !c.is_ascii_digit());
+                let level: f64 = operators[..end.unwrap_or(operators.len())].parse().ok()?;
+                let text = data
+                    .variable(var)
+                    .and_then(|v| lookup_value_label(data, v, StataNum::Finite(level)));
+                Some(text.map(str::to_string))
+            })
+            .collect();
+        let vars: Vec<&str> = parts.map(|(_, var)| var).collect();
+        SummaryTerm {
+            equation: equation.to_string(),
+            name: name.to_string(),
+            level_labels,
+            cells,
+            label: if let [var] = vars[..] {
+                label_of(var)
+            } else {
+                String::new()
+            },
+        }
+    };
+    let several_outcomes = est.cmd == "mvreg";
+    let states = CoefficientStates::new(session, &est.stripes);
+    let depvars = est.macros.get("depvar").unwrap_or(&est.depvar);
+    let is_outcome = |name: &str| depvars.split_whitespace().any(|v| v == name);
+    let of_outcomes = if several_outcomes { "yvars" } else { "depvar" };
+    let teffects = est.cmd == "teffects";
+    let mut terms: Vec<SummaryTerm> = (stats.iter())
+        .filter(|(name, _)| teffects || is_outcome(name))
+        .map(|(name, values)| term(of_outcomes, name, SummaryCells::Values(*values)))
+        .collect();
+    if teffects {
+        return terms;
+    }
+    for stripe @ (equation, name) in &est.stripes {
+        let lag_of_arima = est.cmd == "arima"
+            && (equation.starts_with("ARMA") || name.chars().nth(1) == Some('.'));
+        let constant = name.ends_with("_cons");
+        if constant || equation.starts_with('/') || name.starts_with('/') || lag_of_arima {
+            continue;
+        }
+        let equation = match equation.as_str() {
+            _ if several_outcomes => "xvars",
+            "" => "_",
+            name => name,
+        };
+        let state = states.of(stripe);
+        // Black-box Stata 19.5: a factor level or a product given twice in an equation is shown
+        // once, although it is omitted the second time, as `2o.g` after `2.g`. A variable or a lag
+        // is shown again, as omitted.
+        let product = name.contains('#') || name.starts_with(|c: char| c.is_ascii_digit());
+        let repeated = |t: &SummaryTerm| match t.equation == equation {
+            true if product && state.is_some() => without_marks(&t.name) == without_marks(name),
+            same => t.name == *name && (same || !by_equation),
+        };
+        if terms.iter().any(repeated) {
+            continue;
+        }
+        let cells = match state {
+            Some(cells) => cells,
+            None => match stats.iter().find(|row| row.0 == *name) {
+                Some((_, values)) => SummaryCells::Values(*values),
+                None => continue,
+            },
+        };
+        terms.push(term(equation, name, cells));
+    }
+    terms
+}
+
+/// How many clusters the estimation sample has, and the smallest, the mean and the largest number
+/// of observations in one. `None` without a single cluster variable.
+fn cluster_sizes(
+    session: &StataSession,
+    name: &str,
+    rows: &[usize],
+    weight_type: Option<&str>,
+    weight: Option<&str>,
+) -> Option<[f64; 4]> {
+    let data = session.dataset();
+    data.variable(name.trim())?;
+    let weight = weight.filter(|_| weight_type == Some("fweight"));
+    let sample = SampleIndexMap::from_kept_rows(data.n_obs(), rows.to_vec());
+    let all: Vec<usize> = (0..rows.len()).collect();
+    let (groups, count) = cluster_groups(session, name.trim(), &sample, &all).ok()?;
+    let mut sizes = vec![0.0; count];
+    for (&group, &row) in groups.iter().zip(rows) {
+        let size = weight.map_or(Some(1.0), |weight| numeric_at(session, weight, row));
+        sizes[group] += size.unwrap_or(0.0);
+    }
+    let count = count as f64;
+    let total: f64 = sizes.iter().sum();
+    let min = sizes.iter().copied().fold(f64::INFINITY, f64::min);
+    let max = sizes.iter().copied().fold(0.0, f64::max);
+    (count > 0.0).then_some([count, min, total / count, max])
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1079,12 +1470,13 @@ fn singular() -> SessionError {
 #[allow(clippy::too_many_lines)]
 fn estat_firststage(session: &mut StataSession, args: &str) -> Result<(), SessionError> {
     let (_, opts) = split_args(args);
-    let mut force_nonrobust = false;
+    let (mut force_nonrobust, mut all) = (false, false);
     for opt in split_option_tokens(opts) {
         let lower = opt.name.to_ascii_lowercase();
         if lower == "forcenonrobust" {
             force_nonrobust = true;
         } else if lower == "all" {
+            all = true;
         } else {
             return Err(SessionError::option_not_allowed(&opt.name));
         }
@@ -1155,6 +1547,50 @@ fn estat_firststage(session: &mut StataSession, args: &str) -> Result<(), Sessio
         weight_kind_of(session).as_deref(),
         Some("aweight" | "pweight")
     );
+    let mut tables: Vec<String> = Vec::new();
+    let term = |j: usize| s.stripes[s.cols[s.endog_pos[j]]].1.clone();
+    if ke == 1 || all {
+        let row = |(j, v): (usize, &[f64; 8])| {
+            // Black-box Stata 19.5: no R-squared without a constant, and no negative one.
+            let of_constant = |x: f64| if s.cons_col.is_some() { x } else { f64::NAN };
+            let adjusted = if v[1] < 0.0 { f64::NAN } else { v[1] };
+            let shares = [of_constant(v[0]), of_constant(adjusted), v[2]];
+            (term(j), [shares[0], shares[1], shares[2], v[3], v[6]])
+        };
+        let rows: Vec<_> = single.iter().enumerate().map(row).collect();
+        let clusters = match (&s.vce_spec, &s.cluster_info) {
+            (MomentSpec::Cluster(_), Some((_, g, _))) => {
+                Some((*g, session.e_returns().get_macro("clustvar").unwrap_or("")))
+            }
+            _ => None,
+        };
+        tables.push(first_stage(&rows, [k2, single[0][5]], robust, clusters));
+    }
+    // Shea partial R^2: [(X'WX)^{-1}]_jj / [(Xhat'W Xhat)^{-1}]_jj.
+    let mut shea_rows: Vec<(String, [f64; 2])> = Vec::new();
+    if ke > 1 || all {
+        let sxx = cross(&s.x, &s.x, &s.w, n, k, k);
+        let sxx_inv = invert_sym(&sxx, k);
+        let coef = ls_fit(&s.z, l, &s.x, k, &s.w, n);
+        if let (Some(sxx_inv), Some((_, coef))) = (sxx_inv, coef) {
+            let xhat = matmul(&s.z, &coef, n, l, k);
+            let a = cross(&xhat, &xhat, &s.w, n, k, k);
+            if let Some(a_inv) = invert_sym(&a, k) {
+                for (j, &pos) in s.endog_pos.iter().enumerate() {
+                    let shea = sxx_inv[pos * k + pos] / a_inv[pos * k + pos];
+                    let adj = 1.0 - (1.0 - shea) * (nf - 1.0) / (nf - fit.k as f64);
+                    shea_rows.push((term(j), [shea, adj]));
+                }
+            }
+        }
+        if shea_rows.is_empty() && ke > 1 {
+            session.r_returns_mut().clear();
+            return Err(singular());
+        }
+        if !shea_rows.is_empty() {
+            tables.push(shea_partial_r2(&shea_rows));
+        }
+    }
     let r = session.r_returns_mut();
     r.clear();
     // `forcenonrobust` posts the (nonrobust) statistic after a robust VCE too; analytic and
@@ -1185,6 +1621,7 @@ fn estat_firststage(session: &mut StataSession, args: &str) -> Result<(), Sessio
         // Missing once a fitted instrument has become collinear.
         let mineig = if fit.l == l { mineig } else { f64::NAN };
         r.set_scalar("mineig", StataScalar::from_f64(mineig));
+        tables.push(weak_instruments(mineig, ke, s.n_excl));
     }
     if ke == 1 {
         let cols: Vec<String> = (1..=8).map(|i| format!("c{i}")).collect();
@@ -1193,27 +1630,15 @@ fn estat_firststage(session: &mut StataSession, args: &str) -> Result<(), Sessio
             plain_matrix(&names(&["r1"]), &cols, &single[0]),
         );
     } else {
-        // Shea partial R^2: [(X'WX)^{-1}]_jj / [(Xhat'W Xhat)^{-1}]_jj.
-        let sxx = cross(&s.x, &s.x, &s.w, n, k, k);
-        let sxx_inv = invert_sym(&sxx, k).ok_or_else(singular)?;
-        let (_, coef) = ls_fit(&s.z, l, &s.x, k, &s.w, n).ok_or_else(singular)?;
-        let xhat = matmul(&s.z, &coef, n, l, k);
-        let a = cross(&xhat, &xhat, &s.w, n, k, k);
-        let a_inv = invert_sym(&a, k).ok_or_else(singular)?;
-        let mut vals = Vec::new();
-        let mut rows = Vec::new();
-        for &pos in &s.endog_pos {
-            let shea = sxx_inv[pos * k + pos] / a_inv[pos * k + pos];
-            vals.push(shea);
-            vals.push(1.0 - (1.0 - shea) * (nf - 1.0) / (nf - fit.k as f64));
-            rows.push(s.stripes[s.cols[pos]].1.clone());
-        }
+        let vals: Vec<f64> = shea_rows.iter().flat_map(|row| row.1).collect();
+        let rows: Vec<String> = shea_rows.into_iter().map(|row| row.0).collect();
         r.set_matrix(
             "multiresults",
             plain_matrix(&rows, &names(&["partial_R2", "adj_partial_R2"]), &vals),
         );
     }
-    session.write_output_line("First-stage regression summary statistics");
+    // One more empty line ends the tables.
+    session.write_output_line(&(tables.join("\n\n") + "\n"));
     Ok(())
 }
 
@@ -1383,7 +1808,40 @@ fn post_overid(session: &mut StataSession, out: &[(&str, f64)]) -> Result<(), Se
     for &(name, v) in out {
         r.set_scalar(name, StataScalar::Float(v));
     }
-    session.write_output_line("Tests of overidentifying restrictions");
+    let get = |name: &str| (out.iter().find(|x| x.0 == name)).map_or(f64::NAN, |x| x.1);
+    let has = |name: &str| out.iter().any(|x| x.0 == name);
+    if has("HansenJ") {
+        let (df, j, p) = (get("J_df"), get("HansenJ"), get("p_HansenJ"));
+        session.write_output_line(&format!(
+            "\n  Test of overidentifying restriction:\n\n  Hansen's J chi2({df}) = {} (p = {})",
+            show(j, "%8.0g").trim(),
+            show(p, "%6.4f")
+        ));
+        return Ok(());
+    }
+    let df = get(if has("ar_df") { "ar_df" } else { "df" });
+    let mut tests: Vec<(String, f64, f64)> = Vec::new();
+    let mut add = |name: String, value: &str, p: &str| {
+        if has(value) {
+            tests.push((name, get(value), get(p)));
+        }
+    };
+    add(format!("Anderson-Rubin chi2({df})"), "ar", "p_ar");
+    if has("sargan") {
+        add(format!("Sargan (score) chi2({df})"), "sargan", "p_sargan");
+    } else {
+        add(format!("Score chi2({df})"), "score", "p_score");
+    }
+    let basmann = match has("basmann_df_d") {
+        true => format!("Basmann F({df}, {})", get("basmann_df_d")),
+        false => format!("Basmann chi2({df})"),
+    };
+    add(basmann, "basmann", "p_basmann");
+    let title = match tests.len() {
+        1 => "Test of overidentifying restrictions:",
+        _ => "Tests of overidentifying restrictions:",
+    };
+    session.write_output_line(&test_lines(title, 22, &tests));
     Ok(())
 }
 
@@ -1544,10 +2002,42 @@ fn estat_endog(session: &mut StataSession, args: &str) -> Result<(), SessionErro
     }
     let r = session.r_returns_mut();
     r.clear();
-    for (name, v) in out {
+    for &(name, v) in &out {
         r.set_scalar(name, StataScalar::Float(v));
     }
-    session.write_output_line("Tests of endogeneity");
+    let get = |name: &str| (out.iter().find(|x| x.0 == name)).map_or(f64::NAN, |x| x.1);
+    let has = |name: &str| out.iter().any(|x| x.0 == name);
+    let mut tests: Vec<(String, f64, f64)> = Vec::new();
+    for (value, p, title, df2) in [
+        ("durbin", "p_durbin", "Durbin (score) chi2", None),
+        ("wu", "p_wu", "Wu-Hausman F", Some("wudf_r")),
+        ("r_score", "p_r_score", "Robust score chi2", None),
+        ("regF", "p_regF", "Robust regression F", Some("regFdf_d")),
+        ("C", "p_C", "GMM C statistic chi2", None),
+    ] {
+        if has(value) {
+            let name = match df2 {
+                Some(df2) => format!("{title}({q},{})", get(df2)),
+                None => format!("{title}({q})"),
+            };
+            tests.push((name, get(value), get(p)));
+        }
+    }
+    let (title, width) = match s.estimator {
+        IvEstimator::Gmm => (
+            "Test of endogeneity (orthogonality conditions)\n  H0: Variables are exogenous",
+            23,
+        ),
+        _ => ("Tests of endogeneity\n  H0: Variables are exogenous", 31),
+    };
+    let mut table = test_lines(title, width, &tests);
+    if s.estimator != IvEstimator::Gmm
+        && let (MomentSpec::Cluster(_), Some((_, g, _))) = (&s.vce_spec, &s.cluster_info)
+    {
+        let name = session.e_returns().get_macro("clustvar").unwrap_or("");
+        table += &format!("\n    (Adjusted for {g} clusters in {name})");
+    }
+    session.write_output_line(&table);
     Ok(())
 }
 

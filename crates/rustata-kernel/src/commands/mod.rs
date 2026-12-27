@@ -12,10 +12,12 @@ pub mod io;
 pub mod nonparam;
 pub mod panel;
 pub mod pkg_mirror;
+pub(crate) mod result_tables;
 pub mod spss;
 pub mod stats;
 pub mod tabdisp;
 pub mod vars_egen;
+mod weak_instrument_values;
 pub mod wrangle;
 pub mod xi;
 

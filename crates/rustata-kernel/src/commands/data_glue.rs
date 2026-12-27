@@ -22,6 +22,8 @@
 
 use statrs::distribution::{Binomial, Continuous, ContinuousCDF, DiscreteCDF, Normal, StudentsT};
 
+use crate::commands::result_tables::{self, CentileRow, CentileRows};
+use crate::commands::vars_egen::lookup_value_label;
 use crate::commands::{
     eval_row_mask, extract_if_in, parse_options, resolve_varlist, split_options,
 };
@@ -278,11 +280,11 @@ fn order_stat(sorted: &[f64], i: i64) -> f64 {
 
 /// The binomial confidence bound of the `p` centile at tail point `target`: the order
 /// statistics `x(j+1)`/`x(j+2)` where `F(j) <= target < F(j+1)` (`F` the `Bin(n, p)` CDF),
-/// interpolated (or, with `cci`, the outer one).
-fn binomial_bound(sorted: &[f64], p: f64, target: f64, upper: bool, cci: bool) -> f64 {
+/// interpolated (or, with `cci`, the outer one). Also whether the sample ends before it.
+fn binomial_bound(sorted: &[f64], p: f64, target: f64, upper: bool, cci: bool) -> (f64, bool) {
     let n = sorted.len() as u64;
     let Ok(binom) = Binomial::new(p, n) else {
-        return f64::NAN;
+        return (f64::NAN, false);
     };
     let cdf = |k: i64| if k < 0 { 0.0 } else { binom.cdf(k as u64) };
     // j: the largest k in [-1, n] with F(k) <= target.
@@ -292,13 +294,14 @@ fn binomial_bound(sorted: &[f64], p: f64, target: f64, upper: bool, cci: bool) -
     }
     let (a, b) = (j + 1, j + 2);
     if cci {
-        return order_stat(sorted, if upper { b } else { a });
+        let i = if upper { b } else { a };
+        return (order_stat(sorted, i), !(1..=n as i64).contains(&i));
     }
     if a < 1 {
-        return sorted[0];
+        return (sorted[0], true);
     }
     if b > n as i64 {
-        return sorted[sorted.len() - 1];
+        return (sorted[sorted.len() - 1], true);
     }
     let (fa, fb) = (cdf(j), cdf(j + 1));
     let frac = if fb > fa {
@@ -307,7 +310,7 @@ fn binomial_bound(sorted: &[f64], p: f64, target: f64, upper: bool, cci: bool) -
         0.0
     };
     let (xa, xb) = (order_stat(sorted, a), order_stat(sorted, b));
-    xa + frac * (xb - xa)
+    (xa + frac * (xb - xa), false)
 }
 
 /// The `(n+1)p` interpolated centile of `sorted`.
@@ -362,6 +365,7 @@ fn exec_centile(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
     let z = norm_inv(1.0 - alpha / 2.0);
     let mut results: Vec<(f64, f64, f64)> = Vec::new();
     let mut n_last = 0usize;
+    let mut tables: Vec<CentileRows> = Vec::new();
     for var in &vars {
         let mut xs: Vec<f64> = (0..front.mask.len())
             .filter(|&row| front.mask[row])
@@ -370,7 +374,14 @@ fn exec_centile(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
         xs.sort_by(f64::total_cmp);
         n_last = xs.len();
         results.clear();
+        let mut at_end: Vec<bool> = Vec::new();
         if xs.is_empty() {
+            tables.push(CentileRows {
+                name: var.clone(),
+                format: String::new(),
+                n: 0,
+                rows: Vec::new(),
+            });
             continue;
         }
         let n = xs.len() as f64;
@@ -378,6 +389,7 @@ fn exec_centile(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
         let sd = (xs.iter().map(|v| (v - mean) * (v - mean)).sum::<f64>() / (n - 1.0)).sqrt();
         for &pct in &centiles {
             let p = pct / 100.0;
+            let mut held = false;
             let row = if meansd {
                 let zp = if p <= 0.0 || p >= 1.0 {
                     f64::NAN
@@ -394,16 +406,36 @@ fn exec_centile(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
                     let se = (p * (1.0 - p) / n).sqrt() / dens;
                     (c, c - z * se, c + z * se)
                 } else {
-                    (
-                        c,
-                        binomial_bound(&xs, p, alpha / 2.0, false, cci),
-                        binomial_bound(&xs, p, 1.0 - alpha / 2.0, true, cci),
-                    )
+                    let (lb, low) = binomial_bound(&xs, p, alpha / 2.0, false, cci);
+                    let (ub, high) = binomial_bound(&xs, p, 1.0 - alpha / 2.0, true, cci);
+                    held = low || high;
+                    (c, lb, ub)
                 }
             };
+            at_end.push(held);
             results.push(row);
         }
+        let rows = (centiles.iter().zip(&results).zip(&at_end))
+            .map(|((&percent, &(c, lb, ub)), &held)| CentileRow {
+                percent,
+                values: [c, lb, ub],
+                held,
+            })
+            .collect();
+        let variable = session.dataset().variable(var);
+        tables.push(CentileRows {
+            name: var.clone(),
+            format: variable.map_or_else(String::new, |v| v.display_format.clone()),
+            n: xs.len(),
+            rows,
+        });
     }
+    let method = match (cci, normal, meansd) {
+        (true, ..) => (58, "Binomial exact"),
+        (_, true, _) => (35, "-- Normal, based on observed centiles --"),
+        (.., true) => (35, "-- Normal, based on mean and std. dev.--"),
+        _ => (58, "Binom. interp."),
+    };
     let r = session.r_returns_mut();
     r.clear();
     r.set_scalar("N", scalar(n_last as f64));
@@ -418,6 +450,7 @@ fn exec_centile(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
         r.set_scalar(format!("lb_{}", i + 1), scalar(*lb));
         r.set_scalar(format!("ub_{}", i + 1), scalar(*ub));
     }
+    session.write_output_line(&result_tables::centiles(method, level, &tables));
     Ok(())
 }
 
@@ -445,11 +478,20 @@ fn average_ranks(values: &[f64]) -> Vec<f64> {
     ranks
 }
 
-/// `signrank varname = exp [if] [in]`.
+/// `signrank varname = exp [if] [in] [, exact noexact]`.
+///
+/// Black-box Stata 19.5: the exact p-value is printed without `exact` for up to 200
+/// observations, with it for up to 2,000 (r(459) beyond), never with `noexact`.
 fn exec_signrank(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main, opts_raw) = split_options(rest);
-    if let Some(opt) = parse_options(opts_raw)?.first() {
-        return Err(SessionError::option_not_allowed(&opt.name));
+    let mut want_exact: Option<bool> = None;
+    for opt in parse_options(opts_raw)? {
+        match (opt.name.as_str(), &opt.arg) {
+            ("exact" | "noexact", None) if want_exact.is_none() => {
+                want_exact = Some(opt.name == "exact");
+            }
+            _ => return Err(SessionError::option_not_allowed(&opt.name)),
+        }
     }
     let (lhs, rhs) = main
         .split_once('=')
@@ -473,6 +515,10 @@ fn exec_signrank(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
         }
     }
     let n = diffs.len();
+    if want_exact == Some(true) && n > 2000 {
+        let what = "number of observations must be <= 2,000 for exact option";
+        return Err(SessionError::runtime(459, what));
+    }
     let abs: Vec<f64> = diffs.iter().map(|d| d.abs()).collect();
     let ranks = average_ranks(&abs);
     let (mut n_pos, mut n_neg, mut n_tie) = (0usize, 0usize, 0usize);
@@ -508,7 +554,11 @@ fn exec_signrank(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
     } else {
         f64::NAN
     };
-    let exact = exact_signrank_tails(&nonzero_ranks, sum_pos);
+    let exact = match want_exact {
+        Some(false) => None,
+        Some(true) => exact_signrank_tails(&nonzero_ranks, sum_pos, 2000),
+        None => exact_signrank_tails(&nonzero_ranks, sum_pos, 400),
+    };
     let r = session.r_returns_mut();
     r.clear();
     r.set_scalar("N", scalar(n as f64));
@@ -527,6 +577,21 @@ fn exec_signrank(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
         r.set_scalar("p_l_exact", scalar(lower));
         r.set_scalar("p_u_exact", scalar(upper));
     }
+    let sum_of_squares = |n: f64| n * (n + 1.0) * (2.0 * n + 1.0) / 24.0;
+    let shown = exact.filter(|_| want_exact == Some(true) || n <= 200);
+    if n == 0 {
+        session.write_output_line("no observations");
+        return Ok(());
+    }
+    let table = result_tables::signed_ranks(
+        r,
+        sum_of_squares(n as f64),
+        sum_of_squares(n_tie as f64),
+        &format!("{var} = {}", expression_as_typed(rhs)),
+        shown.map(|(lower, upper)| (2.0 * lower.min(upper)).min(1.0)),
+        want_exact.is_none() && (201..=2000).contains(&n),
+    );
+    session.write_output_line(&table);
     Ok(())
 }
 
@@ -542,6 +607,13 @@ fn expression_head(rhs: &str) -> &str {
     &rhs[..cut]
 }
 
+/// The expression of `varname = exp` for a title, with every blank before `if`/`in`.
+fn expression_as_typed(rhs: &str) -> String {
+    let head = expression_head(rhs);
+    let blank = &rhs[head.len()..(head.len() + 1).min(rhs.len())];
+    format!("{}{blank}", head.trim_start())
+}
+
 /// The `if`/`in` qualifier text following the expression of `varname = exp`.
 fn if_in_tail(rhs: &str) -> &str {
     &rhs[expression_head(rhs).len()..]
@@ -549,8 +621,9 @@ fn if_in_tail(rhs: &str) -> &str {
 
 /// Exact `(P(T+ <= t), P(T+ >= t))` of the signed-rank statistic under the symmetric null,
 /// by enumerating the distribution of sums of (doubled, so integral) ranks.
-fn exact_signrank_tails(ranks: &[f64], observed: f64) -> Option<(f64, f64)> {
-    if ranks.len() > 400 {
+/// `None` for more than `limit` ranks.
+fn exact_signrank_tails(ranks: &[f64], observed: f64, limit: usize) -> Option<(f64, f64)> {
+    if ranks.len() > limit {
         return None;
     }
     let doubled: Vec<usize> = ranks.iter().map(|r| (r * 2.0).round() as usize).collect();
@@ -685,7 +758,7 @@ fn exec_ksmirnov(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
         let rhs = &main[eq_idx + 1..];
         (
             format!("{lhs} {}", if_in_tail(rhs)),
-            Some(expression_head(rhs).trim().to_string()),
+            Some(expression_as_typed(rhs)),
         )
     } else {
         (main.to_string(), None)
@@ -700,11 +773,14 @@ fn exec_ksmirnov(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
     };
     let r_out: Vec<(&str, f64)>;
     let (group1, group2): (String, String);
-    if let Some(theo) = theo {
+    // The values in order, to count how many of them are different.
+    let mut ordered: Vec<f64>;
+    let mut shown: [String; 2];
+    if let Some(theo) = &theo {
         if by.is_some() {
             return Err(SessionError::syntax("by() not allowed with = exp"));
         }
-        let cdf = eval_numeric(session, &theo)?;
+        let cdf = eval_numeric(session, theo)?;
         let mut pairs: Vec<(f64, f64)> = Vec::new();
         for (row, &f) in cdf.iter().enumerate().take(front.mask.len()) {
             if !front.mask[row] {
@@ -750,6 +826,8 @@ fn exec_ksmirnov(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
         ];
         group1 = var.clone();
         group2 = "Cumulative".to_string();
+        shown = [group1.clone(), group2.clone()];
+        ordered = pairs.iter().map(|pair| pair.0).collect();
     } else {
         let by = by.ok_or_else(|| SessionError::syntax("option by() required"))?;
         let by_vars = resolve_varlist(session.dataset(), &by, false)?;
@@ -802,6 +880,7 @@ fn exec_ksmirnov(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
         let (n1, n2) = (a.len() as f64, b.len() as f64);
         let mut points: Vec<f64> = a.iter().chain(&b).copied().collect();
         points.sort_by(f64::total_cmp);
+        ordered = points.clone();
         points.dedup();
         let (mut d1, mut d2) = (0.0_f64, 0.0_f64);
         for x in points {
@@ -829,7 +908,21 @@ fn exec_ksmirnov(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
         r_out = out;
         group1 = value_text(&groups[0]);
         group2 = value_text(&groups[1]);
+        shown = [group1.clone(), group2.clone()];
+        let by = session.dataset().variable(by_var).expect("resolved");
+        for (name, group) in shown.iter_mut().zip(&groups) {
+            if let StataValue::Numeric(value) = group {
+                *name = match (lookup_value_label(session.dataset(), by, *value), value) {
+                    (Some(label), _) => label.to_string(),
+                    (None, StataNum::Finite(x)) => crate::session::format_macro_number(*x),
+                    (None, StataNum::Missing(_)) => continue,
+                };
+            }
+        }
     }
+    let n = ordered.len();
+    ordered.dedup();
+    let ties = (ordered.len() < n).then_some((ordered.len(), n));
     let r = session.r_returns_mut();
     r.clear();
     for (name, value) in r_out {
@@ -837,6 +930,9 @@ fn exec_ksmirnov(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
     }
     r.set_macro("group1", group1);
     r.set_macro("group2", group2);
+    let names = [shown[0].as_str(), shown[1].as_str()];
+    let table = result_tables::kolmogorov_smirnov(r, names, theo.as_deref(), ties);
+    session.write_output_line(&table);
     Ok(())
 }
 
@@ -863,11 +959,24 @@ fn value_text(v: &StataValue) -> String {
 // pwcorr
 // =============================================================================================
 
+/// The level of `star()` and `print()` as a share: `5` and `.05` are the same. `-1` stands for no
+/// level.
+fn significance_level(text: &str) -> Option<f64> {
+    let level: f64 = text.trim().parse().ok()?;
+    match level {
+        -1.0 => None,
+        level if level >= 1.0 => Some(level / 100.0),
+        level => Some(level),
+    }
+}
+
 /// `pwcorr [varlist] [if] [in] [weight] [, obs sig star(#) bonferroni sidak print(#)
 /// listwise casewise]`.
 fn exec_pwcorr(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main, opts_raw) = split_options(rest);
-    let (mut sig, mut listwise) = (false, false);
+    let (mut sig, mut listwise, mut obs) = (false, false, false);
+    let (mut bonferroni, mut sidak) = (false, false);
+    let (mut star, mut print) = (None, None);
     for opt in parse_options(opts_raw)? {
         let name = opt.name.as_str();
         match opt.arg {
@@ -875,13 +984,16 @@ fn exec_pwcorr(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
             None if opt_is(name, "listwise", 1) || opt_is(name, "casewise", 1) => {
                 listwise = true;
             }
-            None if opt_is(name, "obs", 1) => {}
-            None if opt_is(name, "bonferroni", 1) || opt_is(name, "sidak", 2) => {
-                return Err(SessionError::not_implemented(format!("pwcorr, {name}")));
-            }
-            Some(_) if opt_is(name, "star", 2) || opt_is(name, "print", 1) => {}
+            None if opt_is(name, "obs", 1) => obs = true,
+            None if opt_is(name, "bonferroni", 1) => bonferroni = true,
+            None if opt_is(name, "sidak", 2) => sidak = true,
+            Some(limit) if opt_is(name, "star", 2) => star = significance_level(&limit),
+            Some(limit) if opt_is(name, "print", 1) => print = significance_level(&limit),
             _ => return Err(SessionError::option_not_allowed(name)),
         }
+    }
+    if bonferroni && sidak {
+        return Err(SessionError::runtime(198, "invalid syntax"));
     }
     let front = parse_front(session, main)?;
     let weights = weight_values(
@@ -918,6 +1030,7 @@ fn exec_pwcorr(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
     let mut corr = vec![MatrixCell::Missing(StataMissing::Dot); k * k];
     let mut nobs = vec![MatrixCell::Finite(0.0); k * k];
     let mut sigs = vec![MatrixCell::Missing(StataMissing::Dot); k * k];
+    let tests = (k * (k - 1) / 2) as f64;
     for a in 0..k {
         for b in 0..=a {
             let both = || {
@@ -962,6 +1075,12 @@ fn exec_pwcorr(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
                 let t = r.abs() * (count - 2.0).sqrt() / (1.0 - r * r).sqrt();
                 StudentsT::new(0.0, 1.0, count - 2.0).map_or(f64::NAN, |d| 2.0 * d.sf(t))
             };
+            let p = match (bonferroni, sidak) {
+                _ if p.is_nan() => p,
+                (true, _) => (tests * p).min(1.0),
+                (_, true) => (1.0 - (1.0 - p).powf(tests)).min(1.0),
+                _ => p,
+            };
             for (i, j) in [(a, b), (b, a)] {
                 corr[i * k + j] = cell(r);
                 nobs[i * k + j] = MatrixCell::Finite(count);
@@ -976,6 +1095,16 @@ fn exec_pwcorr(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
     };
     let rho = as_scalar(&corr[k]);
     let n_first = as_scalar(&nobs[k]);
+    let table = result_tables::correlations(&result_tables::Correlations {
+        names: &vars,
+        corr: &corr,
+        p: &sigs,
+        counts: &nobs,
+        show_p: sig,
+        show_counts: obs,
+        star,
+        print,
+    });
     let r = session.r_returns_mut();
     r.clear();
     r.set_scalar("N", n_first);
@@ -994,6 +1123,7 @@ fn exec_pwcorr(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
             StataMatrix::new(k, k, stripes.clone(), stripes, sigs),
         );
     }
+    session.write_output_line(&table);
     Ok(())
 }
 

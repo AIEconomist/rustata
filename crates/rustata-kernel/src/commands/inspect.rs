@@ -782,7 +782,7 @@ impl ListOptions {
 }
 
 /// The columns `text` takes on the screen (`udstrlen()`).
-fn screen_width(text: &str) -> usize {
+pub(crate) fn screen_width(text: &str) -> usize {
     if text.is_ascii() {
         return text.len();
     }
@@ -791,7 +791,7 @@ fn screen_width(text: &str) -> usize {
 }
 
 /// The first characters of `text` that fit in `width` columns.
-fn first_columns(text: &str, width: usize) -> &str {
+pub(crate) fn first_columns(text: &str, width: usize) -> &str {
     let mut end = text.len();
     while screen_width(&text[..end]) > width {
         end = text[..end].char_indices().next_back().map_or(0, |c| c.0);

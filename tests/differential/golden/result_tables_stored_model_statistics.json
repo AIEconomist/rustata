@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "case_id": "result_tables_stored_model_statistics",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "\nAkaike's information criterion and Bayesian information criterion\n\n-----------------------------------------------------------------------------\n       Model |          N   ll(null)  ll(model)      df        AIC        BIC\n-------------+---------------------------------------------------------------\na_rather_l~e |         60  -39.42947  -39.38448       3   84.76895   91.05199\n-----------------------------------------------------------------------------\nNote: BIC uses N = number of observations. See [R] IC note.\n\nAkaike's information criterion and Bayesian information criterion\n\n-----------------------------------------------------------------------------\n       Model |          N   ll(null)  ll(model)      df        AIC        BIC\n-------------+---------------------------------------------------------------\n       small |         60  -138.6859  -128.6437       2   261.2874   265.4761\n       large |         60  -138.6859  -115.0181       5   240.0362   250.5079\na_rather_l~e |         60  -39.42947  -39.38448       3   84.76895   91.05199\n-----------------------------------------------------------------------------\nNote: BIC uses N = number of observations. See [R] IC note.\n\nAkaike's information criterion and Bayesian information criterion\n\n-----------------------------------------------------------------------------\n       Model |          N   ll(null)  ll(model)      df        AIC        BIC\n-------------+---------------------------------------------------------------\n       small |         40  -138.6859  -128.6437       2   261.2874   264.6652\n       large |         40  -138.6859  -115.0181       5   240.0362   248.4806\n-----------------------------------------------------------------------------\n2  240.0361776\n",
+    "output_files": {},
+    "completed": true
+  }
+}

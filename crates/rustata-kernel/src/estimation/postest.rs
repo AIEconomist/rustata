@@ -13,8 +13,11 @@ use std::collections::HashMap;
 use faer::traits::pulp::{Arch, Simd, WithSimd};
 use statrs::distribution::{ChiSquared, ContinuousCDF, FisherSnedecor, Normal, StudentsT};
 
+use crate::commands::inspect::first_columns;
+use crate::commands::result_tables::{TTestForm, t_test};
+use crate::commands::vars_egen::lookup_value_label;
 use crate::dataset::types::stata_f64_sort_key;
-use crate::dataset::{StataNum, StataValue};
+use crate::dataset::{StataDataset, StataNum, StataValue, StataVariable};
 use crate::estimation::factor::{FittedColumnSpec, FittedComponent, LevelTag, UnseenLevelPolicy};
 use crate::estimation::ml_common::in_key_order;
 use crate::estimation::pair_sums::{PairSums, WeightOrder};
@@ -23,7 +26,7 @@ use crate::runtime::expr::{Expr, eval_expr, eval_scalar_expr, parse_expr};
 use crate::runtime::source::is_valid_stata_name;
 use crate::session::{
     MatrixCell, ReturnStore, SessionError, StataMatrix, StataMissing, StataScalar, StataSession,
-    TestConstraints,
+    TestConstraints, format_macro_number,
 };
 
 // =============================================================================================
@@ -12026,6 +12029,7 @@ pub fn exec_ttest(session: &mut StataSession, rest: &str) -> Result<(), SessionE
     };
     let body = body.trim().to_string();
     let mut store = ReturnStore::default();
+    let table;
     let ci = |m: f64, se: f64, df: f64| {
         let c = invttail(df, alpha);
         (m - c * se, m + c * se)
@@ -12070,8 +12074,11 @@ pub fn exec_ttest(session: &mut StataSession, rest: &str) -> Result<(), SessionE
                 store.set_scalar("level", scalar(level));
                 store.set_scalar("lb_1", scalar(lb));
                 store.set_scalar("ub_1", scalar(ub));
+                let (head, name, null) = ("Variable", var.as_str(), rhs);
+                table = t_test(&store, &TTestForm::One { head, name, null });
             }
             Some(var2) => {
+                let names = [var.as_str(), var2.as_str()];
                 let y = numeric_column(session, &var2)?;
                 if unpaired {
                     let a: Vec<f64> = x
@@ -12085,6 +12092,13 @@ pub fn exec_ttest(session: &mut StataSession, rest: &str) -> Result<(), SessionE
                         .filter_map(|(v, &m)| if m { *v } else { None })
                         .collect();
                     two_sample(&mut store, &a, &b, unequal, welch, level)?;
+                    let form = TTestForm::Two {
+                        head: "Variable",
+                        names,
+                        unequal,
+                        welch,
+                    };
+                    table = t_test(&store, &form);
                 } else {
                     let pairs: Vec<(f64, f64)> = x
                         .iter()
@@ -12132,6 +12146,7 @@ pub fn exec_ttest(session: &mut StataSession, rest: &str) -> Result<(), SessionE
                     store.set_scalar("sd_diff", scalar(md.sd));
                     store.set_scalar("lb_diff", scalar(lbd));
                     store.set_scalar("ub_diff", scalar(ubd));
+                    table = t_test(&store, &TTestForm::Paired { names });
                 }
             }
         }
@@ -12205,8 +12220,17 @@ pub fn exec_ttest(session: &mut StataSession, rest: &str) -> Result<(), SessionE
         let a = pick(first);
         let b = pick(second);
         two_sample(&mut store, &a, &b, unequal, welch, level)?;
+        let names = [first, second].map(|group| group.title(session.dataset(), g_col));
+        let form = TTestForm::Two {
+            head: "Group",
+            names: [&names[0], &names[1]],
+            unequal,
+            welch,
+        };
+        table = t_test(&store, &form);
     }
     *session.r_returns_mut() = store;
+    session.write_output_line(&table);
     Ok(())
 }
 
@@ -12221,6 +12245,22 @@ impl GroupKey {
     fn num(v: f64) -> Self {
         // Canonicalize `-0.0` so it groups with `0.0`.
         Self::Num(if v == 0.0 { 0.0 } else { v })
+    }
+
+    /// The name of the group in the table: the start of its value label, its text or its number.
+    /// Black-box Stata 19.5: `.25` loses its point.
+    fn title(&self, data: &StataDataset, var: &StataVariable) -> String {
+        let text = match self {
+            Self::Num(v) => match lookup_value_label(data, var, StataNum::Finite(*v)) {
+                Some(label) => label.chars().take(8).collect(),
+                None => {
+                    let number: String = format_macro_number(*v).chars().take(8).collect();
+                    number.strip_prefix('.').unwrap_or(&number).to_string()
+                }
+            },
+            Self::Str(text) => first_columns(&crate::byte_text::display_text(text), 8).to_string(),
+        };
+        text.trim().to_string()
     }
 
     fn cmp_sort(a: &Self, b: &Self) -> std::cmp::Ordering {
@@ -12347,7 +12387,7 @@ pub fn exec_ttesti(session: &mut StataSession, rest: &str) -> Result<(), Session
         (m - c * se, m + c * se)
     };
     let mut store = ReturnStore::default();
-    match nums.as_slice() {
+    let table = match nums.as_slice() {
         [n1, m1, sd1, mu0] => {
             if *n1 < 1.0 || n1.fract() != 0.0 || *sd1 < 0.0 {
                 return Err(SessionError::runtime(198, "ttesti: invalid arguments"));
@@ -12372,6 +12412,13 @@ pub fn exec_ttesti(session: &mut StataSession, rest: &str) -> Result<(), Session
             ] {
                 store.set_scalar(k, scalar(v));
             }
+            let null = main.split_whitespace().last().unwrap_or("");
+            let form = TTestForm::One {
+                head: "",
+                name: "x",
+                null,
+            };
+            t_test(&store, &form)
         }
         [n1, m1, sd1, n2, m2, sd2] => {
             if *n1 < 1.0
@@ -12386,14 +12433,22 @@ pub fn exec_ttesti(session: &mut StataSession, rest: &str) -> Result<(), Session
             two_sample_summary(
                 &mut store, *n1, *m1, *sd1, *n2, *m2, *sd2, unequal, welch, level,
             );
+            let form = TTestForm::Two {
+                head: "",
+                names: ["x", "y"],
+                unequal,
+                welch,
+            };
+            t_test(&store, &form)
         }
         _ => {
             return Err(SessionError::syntax(
                 "ttesti requires 4 (one-sample) or 6 (two-sample) numeric arguments",
             ));
         }
-    }
+    };
     *session.r_returns_mut() = store;
+    session.write_output_line(&table);
     Ok(())
 }
 

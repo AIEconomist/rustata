@@ -15,6 +15,7 @@
 //! re-materialized `_est_<name>`. Restoring the results that are already active
 //! (`e(_estimates_name) == name`) is a no-op, so the variable keeps its position and contents.
 
+use crate::commands::result_tables::information_criteria;
 use crate::commands::{parse_options, split_options};
 use crate::dataset::{ColumnData, StataNum, StataStorageType, StataValue, StataVariable};
 use crate::estimation::EstimationResult;
@@ -3477,6 +3478,7 @@ fn exec_estimates_stats(
     };
     let mut row_stripes = Vec::with_capacity(names.len());
     let mut values = Vec::with_capacity(names.len() * 6);
+    let mut shown: Vec<(String, [f64; 6])> = Vec::with_capacity(names.len());
     for name in &names {
         let store = if name == "." {
             if session.e_returns().get_macro("cmd").is_none() {
@@ -3511,6 +3513,11 @@ fn exec_estimates_stats(
             f64::NAN
         };
         row_stripes.push((String::new(), name.clone()));
+        let active = store.get_macro("_estimates_name").filter(|_| name == ".");
+        shown.push((
+            active.unwrap_or(name).to_string(),
+            [n, ll0, ll, df, aic, bic],
+        ));
         for v in [n, ll0, ll, df, aic, bic] {
             values.push(if v.is_finite() {
                 MatrixCell::Finite(v)
@@ -3526,7 +3533,7 @@ fn exec_estimates_stats(
     let mat = crate::session::StataMatrix::new(names.len(), 6, row_stripes, col_stripes, values);
     session.r_returns_mut().clear();
     session.r_returns_mut().set_matrix("S", mat);
-    session.write_output_line("Akaike's information criterion and Bayesian information criterion");
+    session.write_output_line(&information_criteria(&shown, n_override.is_some()));
     Ok(())
 }
 

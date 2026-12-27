@@ -29,6 +29,7 @@ mod postest_resampling_parity;
 mod rdrobust_parity;
 mod reghdfe;
 mod regress;
+mod result_tables;
 mod wave2_mid_est_regressions;
 mod wave2a_m32_menbreg_parity;
 mod wave2c_m10_parity;

@@ -21,6 +21,7 @@
 //!   label, and every string quoted.
 
 use crate::commands::data_glue::eval_numeric;
+use crate::commands::result_tables::{Interval, interval};
 use crate::commands::vars_egen::{
     DetailStats, Need, detail_stats, lookup_value_label, value_is_missing,
 };
@@ -7923,6 +7924,16 @@ fn run_cii_means(
         if post_level {
             r.set_scalar("level", StataScalar::Float(level));
         }
+        session.write_output_line(&interval(&Interval {
+            method: Some((60, "Poisson exact")),
+            count: ("Exposure", exp_v),
+            estimate: ("Mean", mean),
+            se: Some(se),
+            bounds: [lb, ub].map(|bound| bound.unwrap_or(f64::NAN)),
+            level,
+            one_sided: (events == 0.0).then_some((100.0 + level) / 2.0),
+            notes: Vec::new(),
+        }));
         return Ok(());
     }
 
@@ -7986,6 +7997,16 @@ fn run_cii_means(
     if post_level {
         r.set_scalar("level", StataScalar::Float(level));
     }
+    session.write_output_line(&interval(&Interval {
+        method: None,
+        count: ("Obs", n),
+        estimate: ("Mean", mean),
+        se: Some(se),
+        bounds: [lb, ub].map(|bound| bound.unwrap_or(f64::NAN)),
+        level,
+        one_sided: None,
+        notes: Vec::new(),
+    }));
     Ok(())
 }
 
@@ -8042,6 +8063,11 @@ fn run_cii_proportions(
     let p = k / n;
     let se = (p * (1.0 - p) / n).sqrt();
     let z = inv_std_normal(1.0 - 0.5 * alpha);
+    let mut truncated = [false; 2];
+    let mut inside = |lo: f64, hi: f64| {
+        truncated = [lo < 0.0, hi > 1.0];
+        (lo.clamp(0.0, 1.0), hi.clamp(0.0, 1.0))
+    };
     let (lb, ub) = match method {
         CiiPropMethod::Exact => {
             let lo = if k == 0.0 {
@@ -8058,7 +8084,7 @@ fn run_cii_proportions(
             };
             (lo, hi)
         }
-        CiiPropMethod::Wald => ((p - z * se).clamp(0.0, 1.0), (p + z * se).clamp(0.0, 1.0)),
+        CiiPropMethod::Wald => inside(p - z * se, p + z * se),
         CiiPropMethod::Wilson => {
             let z2 = z * z;
             let den = 1.0 + z2 / n;
@@ -8074,7 +8100,7 @@ fn run_cii_proportions(
             let n_t = n + z2;
             let p_t = (k + 0.5 * z2) / n_t;
             let half = z * (p_t * (1.0 - p_t) / n_t).sqrt();
-            ((p_t - half).clamp(0.0, 1.0), (p_t + half).clamp(0.0, 1.0))
+            inside(p_t - half, p_t + half)
         }
         CiiPropMethod::Jeffreys => {
             let lo = if k == 0.0 {
@@ -8106,6 +8132,33 @@ fn run_cii_proportions(
     if post_level {
         r.set_scalar("level", StataScalar::Float(level));
     }
+    let (start, title) = match method {
+        CiiPropMethod::Exact => (60, "Binomial exact"),
+        CiiPropMethod::Wald => (60, "Binomial Wald"),
+        CiiPropMethod::Wilson => (64, "Wilson"),
+        CiiPropMethod::Agresti => (60, "Agresti\u{2013}Coull"),
+        CiiPropMethod::Jeffreys => (63, "Jeffreys"),
+    };
+    let name = title.rsplit(' ').next().unwrap_or(title);
+    let notes = [
+        (truncated[0], "0 at the lower"),
+        (truncated[1], "1 at the upper"),
+    ]
+    .iter()
+    .filter(|(cut, _)| *cut)
+    .map(|(_, end)| format!("Note: The {name} CI was truncated at {end} endpoint."))
+    .collect();
+    let ends = matches!(method, CiiPropMethod::Exact) && (k == 0.0 || k == n);
+    session.write_output_line(&interval(&Interval {
+        method: Some((start, title)),
+        count: ("Obs", n),
+        estimate: (if legacy { "Mean" } else { "Proportion" }, p),
+        se: Some(se),
+        bounds: [lb, ub],
+        level,
+        one_sided: ends.then_some((100.0 + level) / 2.0),
+        notes,
+    }));
     Ok(())
 }
 
@@ -8159,6 +8212,17 @@ fn run_cii_variances(
         r.set_scalar("ub", StataScalar::Float(ub_v));
     }
     r.set_scalar("level", StataScalar::Float(level));
+    let shown = |x: f64| if want_sd { x.sqrt() } else { x };
+    session.write_output_line(&interval(&Interval {
+        method: None,
+        count: ("Obs", n),
+        estimate: (if want_sd { "Std. dev." } else { "Variance" }, val),
+        se: None,
+        bounds: [lb_v, ub_v].map(shown),
+        level,
+        one_sided: None,
+        notes: Vec::new(),
+    }));
     Ok(())
 }
 

@@ -35,6 +35,9 @@
 
 use std::collections::{BTreeMap, HashMap};
 
+use crate::commands::inspect::abbreviated_name;
+use crate::commands::result_tables::{self, SurvivorTest, survivor_test};
+use crate::commands::vars_egen::lookup_value_label;
 use crate::commands::{eval_row_mask, extract_if_in, is_valid_stata_varname, split_options};
 use crate::dataset::{ColumnData, StataNum, StataStorageType, StataValue, StataVariable};
 use crate::estimation::cox_risk::{FAILING, RiskPlan, RiskRecords, RiskSum, Twofold, Twofolds};
@@ -57,6 +60,7 @@ use crate::estimation::sample::{WeightKind, extract_weight_clause};
 use crate::estimation::selection_multi::MlTolerances;
 use crate::estimation::tiled_sums::{Change, FEW_COLUMNS, OuterSums};
 use crate::runtime::ado_loader::split_option_tokens;
+use crate::runtime::expr_ext::format_display_padded;
 use crate::session::{
     CancelToken, SessionError, StataMatrix, StataMissing, StataScalar, StataSession,
 };
@@ -6587,6 +6591,7 @@ fn exec_sts_test(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
     let (main, opts_raw) = split_options(rest);
     let mut test_kind: Option<StsTestKind> = None;
     let mut strata_vars: Vec<String> = Vec::new();
+    let (mut noshow, mut detail) = (false, false);
     for opt in crate::commands::parse_options(opts_raw)? {
         let l = opt.name.to_ascii_lowercase();
         let set_kind =
@@ -6646,13 +6651,21 @@ fn exec_sts_test(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
                 "sts test, {}",
                 opt.name
             )));
-        } else if matches!(l.as_str(), "noshow" | "detail") && opt.arg.is_none() {
-            // Display options.
+        } else if l == "noshow" && opt.arg.is_none() {
+            noshow = true;
+        } else if l == "detail" && opt.arg.is_none() {
+            detail = true;
         } else {
             return Err(SessionError::option_not_allowed(&opt.name));
         }
     }
     let kind = test_kind.unwrap_or(StsTestKind::LogRank);
+    let by_stratum = detail && !strata_vars.is_empty();
+    let shown = StsTestShown {
+        noshow,
+        detail,
+        strata: &strata_vars,
+    };
 
     let (vars_raw, if_expr, in_range) = extract_if_in(main)?;
     let by_vars = crate::commands::resolve_varlist(session.dataset(), vars_raw.trim(), false)?;
@@ -6693,6 +6706,9 @@ fn exec_sts_test(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
             cmd.push_str(&format!(", strata({})", strata_vars.join(" ")));
         }
         let res = session.run_script(&cmd);
+        // The table counts the rows of the model. The `if` condition is not evaluated again: it
+        // may draw random numbers or read `r()`.
+        let sample = saved_out.then(|| session.e_sample().map(<[bool]>::to_vec));
         let cox_chi2 = session
             .e_returns()
             .get_scalar("chi2")
@@ -6717,6 +6733,7 @@ fn exec_sts_test(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
                 _ => None,
             })
             .unwrap_or(f64::NAN);
+        let cox_b = session.e_returns().get_matrix("b").cloned();
         session.set_output_enabled(saved_out);
         *session.e_returns_mut() = saved_e;
         if let Some(est) = saved_est {
@@ -6730,13 +6747,122 @@ fn exec_sts_test(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
         r.set_scalar("chi2", StataScalar::from_f64(cox_chi2));
         r.set_scalar("df", StataScalar::from_f64(cox_df));
         r.set_scalar("p", StataScalar::from_f64(cox_p));
+        if session.output_enabled() {
+            let sample = sample.flatten().unwrap_or_default();
+            let sums = survivor_sums(session, &sample, &by_vars, &strata_vars, kind, by_stratum)?;
+            let text = sts_test_text(session, &sums, &by_vars, kind, cox_b.as_ref(), &shown);
+            session.write_output_line(&text);
+        }
         return Ok(());
     }
 
     let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
-    let (group_keys, _, _) = collect_st_records(session, &mask, &by_vars)?;
+    let sums = survivor_sums(session, &mask, &by_vars, &strata_vars, kind, by_stratum)?;
+    let (chi2, df, p) = sums.total.chi2();
+    let r = session.r_returns_mut();
+    r.clear();
+    r.set_scalar("chi2", StataScalar::from_f64(chi2));
+    r.set_scalar("df", StataScalar::Float(df as f64));
+    r.set_scalar("p", StataScalar::from_f64(p));
+    if session.output_enabled() {
+        let text = sts_test_text(session, &sums, &by_vars, kind, None, &shown);
+        session.write_output_line(&text);
+    }
+    Ok(())
+}
+
+/// The sums of a survivor test over the failure times of one stratum, or of all strata.
+#[derive(Clone)]
+struct RankSums {
+    observed: Vec<f64>,
+    expected: Vec<f64>,
+    /// Weighted observed minus expected failures.
+    oe: Vec<f64>,
+    /// The variance: its diagonal, and the other cells with the opposite sign.
+    var_diagonal: Vec<f64>,
+    covariances: Vec<f64>,
+}
+
+impl RankSums {
+    fn zero(g: usize) -> Self {
+        Self {
+            observed: vec![0.0; g],
+            expected: vec![0.0; g],
+            oe: vec![0.0; g],
+            var_diagonal: vec![0.0; g],
+            covariances: Vec::new(),
+        }
+    }
+
+    /// The statistic, its degrees of freedom and its p-value.
+    fn chi2(&self) -> (f64, usize, f64) {
+        let g = self.oe.len();
+        let df = g - 1;
+        let mut v_sub = vec![0.0_f64; df * df];
+        for a in 0..df {
+            for b in 0..df {
+                // `0.0 -` because a sum of zeros is not -0.0.
+                v_sub[a * df + b] = if a == b {
+                    self.var_diagonal[a]
+                } else {
+                    0.0 - self.covariances[a * g + b]
+                };
+            }
+        }
+        let chi2 = if let Some(v_inv) = crate::estimation::ml_common::invert(&v_sub, df) {
+            let mut q = 0.0;
+            for a in 0..df {
+                for b in 0..df {
+                    q += self.oe[a] * v_inv[a * df + b] * self.oe[b];
+                }
+            }
+            q.max(0.0)
+        } else {
+            f64::NAN
+        };
+        let p = crate::estimation::ml_common::chi2_tail(df as f64, chi2);
+        (chi2, df, p)
+    }
+
+    /// The sums of the groups `keep`, in that order.
+    fn of_groups(&self, keep: &[usize]) -> Self {
+        let g = self.oe.len();
+        let pick = |values: &[f64]| keep.iter().map(|&i| values[i]).collect();
+        let pairs = keep.iter().flat_map(|&a| keep.iter().map(move |&b| (a, b)));
+        Self {
+            observed: pick(&self.observed),
+            expected: pick(&self.expected),
+            oe: pick(&self.oe),
+            var_diagonal: pick(&self.var_diagonal),
+            covariances: pairs.map(|(a, b)| self.covariances[a * g + b]).collect(),
+        }
+    }
+}
+
+struct SurvivorSums {
+    /// The values of the group variables.
+    groups: Vec<Vec<StataValue>>,
+    total: RankSums,
+    /// Per stratum a row of the data in it and its own sums, if they are wanted.
+    strata: Vec<(usize, RankSums)>,
+    /// How many strata have no failures.
+    without_failures: usize,
+}
+
+/// The sums of `sts test` over the groups of `by_vars` in the strata of `strata_vars`, and those
+/// of every stratum with `by_stratum`.
+#[allow(clippy::too_many_lines)]
+fn survivor_sums(
+    session: &StataSession,
+    mask: &[bool],
+    by_vars: &[String],
+    strata_vars: &[String],
+    kind: StsTestKind,
+    by_stratum: bool,
+) -> Result<SurvivorSums, SessionError> {
+    let (group_keys, groups, _) = collect_st_records(session, mask, by_vars)?;
     let g = group_keys.len();
-    if g < 2 {
+    if g < 2 && !matches!(kind, StsTestKind::Cox) {
         return Err(SessionError::runtime(2000, "sts test: fewer than 2 groups"));
     }
     let key_to_idx: BTreeMap<String, usize> = group_keys
@@ -6758,7 +6884,7 @@ fn exec_sts_test(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
         .map(crate::runtime::expr::parse_expr)
         .transpose()?;
 
-    let mut strata_map: BTreeMap<String, Vec<StRecord>> = BTreeMap::new();
+    let mut strata_map: BTreeMap<String, (usize, Vec<StRecord>)> = BTreeMap::new();
     for (row, &on) in mask.iter().enumerate() {
         if !on {
             continue;
@@ -6791,7 +6917,7 @@ fn exec_sts_test(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
         };
         let mut gparts = Vec::with_capacity(by_vars.len());
         let mut g_ok = true;
-        for bv in &by_vars {
+        for bv in by_vars {
             match ds.variable(bv).and_then(|v| v.data().get(row)) {
                 Some(StataValue::Numeric(StataNum::Finite(x))) => gparts.push(fmt_value(x)),
                 Some(StataValue::Str(s)) if !s.is_empty() => gparts.push(s),
@@ -6818,7 +6944,7 @@ fn exec_sts_test(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
         } else {
             let mut sparts = Vec::with_capacity(strata_vars.len());
             let mut s_ok = true;
-            for sv in &strata_vars {
+            for sv in strata_vars {
                 match ds.variable(sv).and_then(|v| v.data().get(row)) {
                     Some(StataValue::Numeric(StataNum::Finite(x))) => sparts.push(fmt_value(x)),
                     Some(StataValue::Str(s)) if !s.is_empty() => sparts.push(s),
@@ -6839,14 +6965,17 @@ fn exec_sts_test(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
             }
             sparts.join(" ")
         };
-        strata_map.entry(skey).or_default().push((gi, t0, t, d, w));
+        let stratum = strata_map.entry(skey).or_insert((row, Vec::new()));
+        stratum.1.push((gi, t0, t, d, w));
     }
 
-    let mut oe = vec![0.0_f64; g];
-    // The variance: its diagonal, and the other cells with the opposite sign.
-    let mut var_diagonal = vec![0.0_f64; g];
+    let mut total = RankSums::zero(g);
     let mut covariances = OuterSums::square(g, session.processors());
-    for recs in strata_map.values() {
+    let mut strata: Vec<(usize, RankSums)> = Vec::new();
+    let mut without_failures = 0;
+    for (row, recs) in strata_map.values() {
+        let mut own = RankSums::zero(g);
+        let mut own_covariances = by_stratum.then(|| OuterSums::square(g, session.processors()));
         let mut times: Vec<f64> = recs.iter().filter(|r| r.3).map(|r| r.2).collect();
         times.sort_by(f64::total_cmp);
         times.dedup();
@@ -6875,6 +7004,10 @@ fn exec_sts_test(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
             if n_tot <= 0.0 || d_tot <= 0.0 {
                 continue;
             }
+            for a in 0..g {
+                own.observed[a] += d_j[a];
+                own.expected[a] += d_tot * (n_j[a] / n_tot);
+            }
             let s_prev = s_km;
             s_km *= 1.0 - d_tot / n_tot;
             s_peto *= 1.0 - d_tot / (n_tot + 1.0);
@@ -6882,53 +7015,332 @@ fn exec_sts_test(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
                 continue;
             }
             let w_j = match kind {
-                StsTestKind::LogRank => 1.0,
+                StsTestKind::LogRank | StsTestKind::Cox => 1.0,
                 StsTestKind::Wilcoxon => n_tot,
                 StsTestKind::TaroneWare => n_tot.sqrt(),
                 StsTestKind::Peto => s_peto,
                 StsTestKind::FlemingHarrington(p, q) => s_prev.powf(p) * (1.0 - s_prev).powf(q),
-                StsTestKind::Cox => unreachable!(),
             };
             let fac = (w_j * w_j) * d_tot * (n_tot - d_tot) / (n_tot * n_tot * (n_tot - 1.0));
             for a in 0..g {
-                oe[a] += w_j * (d_j[a] - d_tot * (n_j[a] / n_tot));
-                var_diagonal[a] += fac * n_j[a] * (n_tot - n_j[a]);
+                let part = w_j * (d_j[a] - d_tot * (n_j[a] / n_tot));
+                let variance = fac * n_j[a] * (n_tot - n_j[a]);
+                total.oe[a] += part;
+                total.var_diagonal[a] += variance;
+                own.oe[a] += part;
+                own.var_diagonal[a] += variance;
             }
             covariances.add(fac, &n_j);
-        }
-    }
-
-    let df = g - 1;
-    let covariances = covariances.finish();
-    let mut v_sub = vec![0.0_f64; df * df];
-    for a in 0..df {
-        for b in 0..df {
-            // `0.0 -` because a sum of zeros is not -0.0.
-            v_sub[a * df + b] = if a == b {
-                var_diagonal[a]
-            } else {
-                0.0 - covariances[a * g + b]
-            };
-        }
-    }
-    let chi2 = if let Some(v_inv) = crate::estimation::ml_common::invert(&v_sub, df) {
-        let mut q = 0.0;
-        for a in 0..df {
-            for b in 0..df {
-                q += oe[a] * v_inv[a * df + b] * oe[b];
+            if let Some(own_covariances) = &mut own_covariances {
+                own_covariances.add(fac, &n_j);
             }
         }
-        q.max(0.0)
-    } else {
-        f64::NAN
+        for a in 0..g {
+            total.observed[a] += own.observed[a];
+            total.expected[a] += own.expected[a];
+        }
+        if own.observed.iter().all(|d| *d == 0.0) {
+            without_failures += 1;
+        }
+        if let Some(own_covariances) = own_covariances {
+            own.covariances = own_covariances.finish();
+            strata.push((*row, own));
+        }
+    }
+    total.covariances = covariances.finish();
+    Ok(SurvivorSums {
+        groups,
+        total,
+        strata,
+        without_failures,
+    })
+}
+
+/// How `sts test` prints its results.
+struct StsTestShown<'a> {
+    noshow: bool,
+    detail: bool,
+    strata: &'a [String],
+}
+
+/// A value of a group variable as `sts test` shows it.
+fn st_value_text(session: &StataSession, name: &str, value: &StataValue) -> String {
+    let data = session.dataset();
+    match value {
+        StataValue::Numeric(x) => data
+            .variable(name)
+            .and_then(|var| lookup_value_label(data, var, *x))
+            .map_or_else(
+                || format_display_padded(*x, "%9.0g").map_or(String::new(), |t| t.trim().into()),
+                str::to_string,
+            ),
+        StataValue::Str(text) => crate::byte_text::display_text(text).into_owned(),
+        StataValue::StrBytes(bytes) => String::from_utf8_lossy(bytes).into_owned(),
+        StataValue::StrL(text) => String::from_utf8_lossy(text.as_bytes()).into_owned(),
+    }
+}
+
+/// The settings of `stset`, right-aligned at the colon.
+fn st_settings(session: &StataSession) -> String {
+    let setting = |name: &str| {
+        let value = session.dataset().characteristic("_dta", name)?.trim();
+        (!value.is_empty()).then(|| value.to_string())
     };
-    let p = crate::estimation::ml_common::chi2_tail(df as f64, chi2);
-    let r = session.r_returns_mut();
-    r.clear();
-    r.set_scalar("chi2", StataScalar::from_f64(chi2));
-    r.set_scalar("df", StataScalar::Float(df as f64));
-    r.set_scalar("p", StataScalar::from_f64(p));
-    Ok(())
+    let failure = match (setting("st_bd"), setting("st_ev")) {
+        (Some(var), Some(events)) => format!("{var}=={events}"),
+        (Some(var), None) => var,
+        _ => "1 (meaning all fail)".to_string(),
+    };
+    // The usual origin is not worth a line.
+    let origin = setting("st_orig").filter(|origin| origin != "time 0");
+    let mut time = setting("st_bt").unwrap_or_default();
+    if origin.is_some() {
+        time = format!("({time}-origin)");
+    }
+    if let Some(scale) = setting("st_bs").filter(|scale| scale != "1") {
+        time = format!("{time}/{scale}");
+    }
+    let lines = [
+        ("Failure _d", Some(failure)),
+        ("Analysis time _t", Some(time)),
+        ("Origin", origin),
+        ("Enter on or after", setting("st_enter")),
+        ("Exit on or before", setting("st_exit")),
+        ("ID variable", setting("st_id")),
+        ("Weight", setting("st_w")),
+    ];
+    let lines = lines.map(|(name, value)| Some((name, value?)));
+    let width = lines.iter().flatten().map(|line| line.0.len()).max();
+    let width = 2 + width.unwrap_or(0);
+    let mut out = String::new();
+    for (name, value) in lines.iter().flatten() {
+        out += &format!("\n{name:>width$}: {value}");
+    }
+    out + "\n"
+}
+
+/// What `sts test` prints. `cox` holds the coefficients of the groups after the Cox test.
+fn sts_test_text(
+    session: &StataSession,
+    sums: &SurvivorSums,
+    by_vars: &[String],
+    kind: StsTestKind,
+    cox: Option<&StataMatrix>,
+    shown: &StsTestShown,
+) -> String {
+    let compare = |a: &[StataValue], b: &[StataValue]| {
+        let mut order = std::cmp::Ordering::Equal;
+        for pair in a.iter().zip(b) {
+            order = order.then_with(|| match pair {
+                (
+                    StataValue::Numeric(StataNum::Finite(x)),
+                    StataValue::Numeric(StataNum::Finite(y)),
+                ) => x.total_cmp(y),
+                (StataValue::Str(x), StataValue::Str(y)) => x.cmp(y),
+                _ => std::cmp::Ordering::Equal,
+            });
+        }
+        order
+    };
+    let text = |vars: &[String], values: &[StataValue]| {
+        let parts: Vec<String> = (vars.iter().zip(values))
+            .map(|(name, value)| st_value_text(session, name, value))
+            .collect();
+        parts.join(", ")
+    };
+    let mut order: Vec<usize> = (0..sums.groups.len()).collect();
+    order.sort_by(|&a, &b| compare(&sums.groups[a], &sums.groups[b]));
+    let groups = &sums.groups;
+    let names: Vec<String> = (order.iter()).map(|&i| text(by_vars, &groups[i])).collect();
+    let stratified = !shown.strata.is_empty();
+    let head = match by_vars {
+        [one] => abbreviated_name(one, 12),
+        several => {
+            let names: Vec<String> = several.iter().map(|v| abbreviated_name(v, 8)).collect();
+            names.join(", ")
+        }
+    };
+    // With probability weights there is no likelihood.
+    let weights = session.dataset().characteristic("_dta", "st_wt");
+    let model_test = match weights.map(str::trim) {
+        Some("pweight") => "Wald",
+        _ => "LR",
+    };
+    let table = |sums: &RankSums, names: &[String], aggregated: bool| {
+        let (chi2, df, p) = match cox {
+            Some(_) => {
+                let get = |name| match session.r_returns().get_scalar(name) {
+                    Some(StataScalar::Float(x)) => *x,
+                    _ => f64::NAN,
+                };
+                let (chi2, df) = (get("chi2"), get("df"));
+                (chi2, df, crate::estimation::ml_common::chi2_tail(df, chi2))
+            }
+            None => {
+                let (chi2, df, p) = sums.chi2();
+                (chi2, df as f64, p)
+            }
+        };
+        survivor_test(&SurvivorTest {
+            names,
+            head: &head,
+            observed: sums.observed.clone(),
+            expected: sums.expected.clone(),
+            third: match (kind, cox) {
+                (StsTestKind::LogRank, _) => None,
+                (_, Some(b)) => {
+                    let groups: Vec<&[StataValue]> =
+                        order.iter().map(|&i| groups[i].as_slice()).collect();
+                    let hazards = relative_hazards(b, &groups, &sums.expected);
+                    Some((["Relative", "hazard"], hazards, 1.0))
+                }
+                _ => {
+                    // The sum is zero but for rounding.
+                    let total: f64 = sums.oe.iter().sum();
+                    let size = sums.oe.iter().fold(0.0, |m: f64, x| m.max(x.abs()));
+                    let total = if total.abs() <= 1e-9 * size {
+                        0.0
+                    } else {
+                        total
+                    };
+                    Some((["Sum of", "ranks"], sums.oe.clone(), total))
+                }
+            },
+            aggregated,
+            chi2,
+            df,
+            p,
+            model_test: cox.map(|_| model_test),
+        })
+    };
+    let mut out = String::new();
+    if sums.total.observed.iter().all(|d| *d == 0.0) {
+        if !shown.noshow {
+            out += &st_settings(session);
+        }
+        return out + "no test possible because there are no failures";
+    }
+    let omitted = sums.without_failures;
+    if shown.detail && !stratified {
+        out += "note: option detail relevant only in combination with option strata().\n";
+    }
+    if stratified && omitted > 0 {
+        let what = if omitted == 1 { "stratum" } else { "strata" };
+        out += &format!("note: {omitted} {what} omitted because of no failures.\n");
+    }
+    if !shown.noshow {
+        out += &st_settings(session);
+    }
+    let (name, powers) = match kind {
+        StsTestKind::LogRank if stratified => ("log-rank test", None),
+        StsTestKind::LogRank => ("Log-rank test", None),
+        StsTestKind::Wilcoxon => ("Wilcoxon\u{2013}Breslow\u{2013}Gehan test", None),
+        StsTestKind::TaroneWare => ("Tarone\u{2013}Ware test", None),
+        StsTestKind::Peto => ("Peto\u{2013}Peto\u{2013}Prentice test", None),
+        StsTestKind::FlemingHarrington(p, q) => ("Fleming\u{2013}Harrington test", Some((p, q))),
+        StsTestKind::Cox => ("Cox regression-based test", None),
+    };
+    let prefix = if stratified { "Stratified " } else { "" };
+    out += &format!("\nEquality of survivor functions\n{prefix}{name}\n");
+    if let Some((p, q)) = powers {
+        let power = |x: f64| result_tables::show(x, "%9.0g").trim().to_string();
+        out += &format!("Powers: p = {}, q = {}\n", power(p), power(q));
+    }
+    if stratified {
+        out += &format!("Strata: {}\n", shown.strata.join(" "));
+    }
+    if stratified && shown.detail && cox.is_none() {
+        let values = |row: usize| -> Vec<StataValue> {
+            let cell = |name: &String| session.dataset().variable(name)?.data().get(row);
+            shown.strata.iter().filter_map(cell).collect()
+        };
+        let mut strata: Vec<&(usize, RankSums)> = sums.strata.iter().collect();
+        strata.sort_by(|a, b| compare(&values(a.0), &values(b.0)));
+        for (row, own) in strata {
+            let there: Vec<usize> = (order.iter().copied())
+                .filter(|&i| own.expected[i] > 0.0)
+                .collect();
+            let names: Vec<String> = (order.iter().zip(&names))
+                .filter(|(i, _)| there.contains(i))
+                .map(|(_, name)| name.clone())
+                .collect();
+            let level: String = (shown.strata.iter().zip(values(*row)))
+                .map(|(name, value)| match value {
+                    // The level as it is, without a value label.
+                    StataValue::Numeric(StataNum::Finite(x)) => {
+                        format!(" {name} = {}", crate::session::format_macro_number(x))
+                    }
+                    value => format!(" {name} = {}", st_value_text(session, name, &value)),
+                })
+                .collect();
+            out += &format!("\n->{level}\n");
+            out += &match own.observed.iter().all(|d| *d == 0.0) {
+                true => "\n(no test possible because there are no failures)".to_string(),
+                false => table(&own.of_groups(&there), &names, false),
+            };
+            out.push('\n');
+        }
+        out += "\n-> Total\n";
+    }
+    out += &table(&sums.total.of_groups(&order), &names, stratified);
+    if cox.is_some() {
+        let on = match by_vars {
+            [one] => one.clone(),
+            [one, two] => format!("interaction of {one} and {two}"),
+            [first @ .., last] => format!("interaction of {}, and {last}", first.join(", ")),
+            [] => String::new(),
+        };
+        let model = if stratified { "stratified Cox" } else { "Cox" };
+        let note =
+            format!("Note: Reporting {model_test} model test from {model} regression on {on}.");
+        // Not wider than the table and one column.
+        let rulers = out.lines().filter(|line| line.contains("-+-"));
+        let width = rulers.map(str::len).max().unwrap_or(0) + 1;
+        out += "\n\n";
+        let mut used = 0;
+        for word in note.split(' ') {
+            let word_width = crate::commands::inspect::screen_width(word);
+            if used > 0 && used + 1 + word_width > width {
+                out += "\n     ";
+                used = 5;
+            }
+            if used > 0 {
+                out.push(' ');
+                used += 1;
+            }
+            out += word;
+            used += word_width;
+        }
+    }
+    out
+}
+
+/// The hazard of every group relative to the mean over the expected failures.
+fn relative_hazards(b: &StataMatrix, groups: &[&[StataValue]], expected: &[f64]) -> Vec<f64> {
+    // `1.g#2.h` stands for the group with these levels.
+    let levels = |name: &str| -> Vec<f64> {
+        let level = |part: &str| {
+            let digits = part.trim_end_matches(|c: char| c != '.');
+            let digits = digits.trim_end_matches(|c: char| !c.is_ascii_digit());
+            digits.parse().unwrap_or(f64::NAN)
+        };
+        name.split('#').map(level).collect()
+    };
+    let coefficient = |group: &&[StataValue]| {
+        let is_here = |name: &str| {
+            let levels = levels(name);
+            levels.len() == group.len()
+                && levels.iter().zip(*group).all(|(level, value)| {
+                    matches!(value, StataValue::Numeric(StataNum::Finite(x)) if x == level)
+                })
+        };
+        let column = b.col_stripes.iter().position(|stripe| is_here(&stripe.1));
+        column.map_or(0.0, |j| result_tables::cell_value(&b.values[j]))
+    };
+    let b: Vec<f64> = groups.iter().map(coefficient).collect();
+    let weighted: f64 = b.iter().zip(expected).map(|(b, e)| b * e).sum();
+    let mean = weighted / expected.iter().sum::<f64>();
+    b.iter().map(|b| (b - mean).exp()).collect()
 }
 
 /// Execute `stcurve, survival|hazard|cumhaz [at(...) at1(...) at2(...) ... range(a b) outfile(...)]`

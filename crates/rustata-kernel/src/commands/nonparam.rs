@@ -11,13 +11,15 @@ use statrs::distribution::{ChiSquared, ContinuousCDF, Normal};
 use statrs::function::beta::beta_reg;
 
 use crate::byte_text::display_text;
-use crate::commands::inspect::{abbreviated_name, fit_cell};
-use crate::commands::vars_egen::label_key;
+use crate::commands::inspect::{abbreviated_name, first_columns, fit_cell};
+use crate::commands::result_tables::{self, OnewayRow};
+use crate::commands::vars_egen::{label_key, lookup_value_label};
 use crate::commands::{
     eval_row_mask, extract_if_in, parse_options, resolve_varlist, resolve_varlist_repeats,
     split_options,
 };
-use crate::dataset::{StataNum, StataValue};
+use crate::dataset::{StataNum, StataStorageType, StataValue};
+use crate::estimation::ml_common::f_tail;
 use crate::estimation::sample::{WeightKind, extract_weight_clause};
 use crate::runtime::expr::{eval_expr, eval_scalar_expr, parse_expr};
 use crate::runtime::expr_ext::{format_display_padded, ln_dbinom_loader};
@@ -2799,6 +2801,7 @@ pub fn exec_oneway(session: &mut StataSession, rest: &str) -> Result<(), Session
     let mut seen_freq = false;
     let mut seen_obs = false;
     let mut seen_missing = false;
+    let mut hidden: Vec<String> = Vec::new();
     // Black-box Stata 19.5: `oneway` options are case-sensitive (lowercase only), reject
     // duplicates and positive/negative conflicts (e.g. `t t`, `anova noanova`, `label nolabel`),
     // and accept exact documented minimum abbreviations including `label` and `no*` negations.
@@ -2846,6 +2849,9 @@ pub fn exec_oneway(session: &mut StataSession, rest: &str) -> Result<(), Session
             return Err(bad());
         }
         *slot = true;
+        if name.starts_with("no") {
+            hidden.push(name.to_string());
+        }
     }
     let (body, weight) = extract_weight_clause(main)?;
     if let Some(w) = &weight
@@ -2992,9 +2998,148 @@ pub fn exec_oneway(session: &mut StataSession, rest: &str) -> Result<(), Session
         set_r_num(session, "chi2bart", chi2_bart);
         set_r_num(session, "df_bart", df_bart);
     }
-    session.write_output_line(&format!(
-        "One-way ANOVA ({y_var} by {g_var}): F({df_m:.0}, {df_r:.0}) = {f_stat:.4}"
-    ));
+
+    let off = |option: &str| hidden.iter().any(|name| option.starts_with(name.as_str()));
+    let labels = !off("nolabel");
+    let row = |names: [String; 2], pairs: &mut dyn Iterator<Item = &(f64, f64)>| {
+        let (mut obs, mut freq, mut sum) = (0.0, 0.0, 0.0);
+        let pairs: Vec<&(f64, f64)> = pairs.collect();
+        for (y, w) in &pairs {
+            obs += 1.0;
+            freq += w;
+            sum += y * w;
+        }
+        let mean = sum / freq;
+        let squares: f64 = pairs.iter().map(|(y, w)| w * (y - mean).powi(2)).sum();
+        // Analytic weights are scaled to the number of rows.
+        let (n, squares) = match is_fw {
+            true => (freq, squares),
+            false => (obs, squares * obs / freq),
+        };
+        let sd = if n > 1.0 {
+            (squares / (n - 1.0)).sqrt()
+        } else {
+            0.0
+        };
+        OnewayRow {
+            names,
+            mean,
+            sd,
+            freq,
+            obs: n,
+        }
+    };
+    let data = session.dataset();
+    let var_of = |name: &str| data.variable(name);
+    let title = |name: &str| match var_of(name).and_then(|v| v.label.as_deref()) {
+        Some(label) if !label.trim().is_empty() => Some(label.to_string()),
+        _ => None,
+    };
+    let group_var = var_of(g_var);
+    let group_type = group_var.map(|var| var.storage_type());
+    let of_strings = matches!(
+        group_type,
+        Some(StataStorageType::Str(_) | StataStorageType::StrL)
+    );
+    let names = |group: &OnewayGroup| -> [String; 2] {
+        let number = match group {
+            OnewayGroup::Present(GroupVal::Str(text)) => {
+                let text = display_text(text);
+                return [text.to_string(), fit_cell(&text, 8, false)];
+            }
+            OnewayGroup::Present(GroupVal::Num(x)) => StataNum::Finite(*x),
+            OnewayGroup::Missing(_) if of_strings => return Default::default(),
+            OnewayGroup::Missing(code) => StataNum::Missing(*code),
+        };
+        let label = group_var
+            .filter(|_| labels)
+            .and_then(|var| lookup_value_label(data, var, number));
+        if let Some(label) = label {
+            return [first_columns(label, 9), first_columns(label, 8)].map(str::to_string);
+        }
+        let format = group_var.map_or("", |var| var.display_format.as_str());
+        [9, 8].map(|width| {
+            let format = result_tables::resized_format(format, width);
+            let text = format_display_padded(number, &format).unwrap_or_default();
+            fit_cell(text.trim(), 9, false).trim().to_string()
+        })
+    };
+    let format = var_of(y_var).map_or("", |var| var.display_format.as_str());
+    let formats = [10, 8].map(|width| result_tables::resized_format(format, width));
+    let mut rows: Vec<OnewayRow> = groups
+        .iter()
+        .map(|(group, pairs)| row(names(group), &mut pairs.iter()))
+        .collect();
+    // The empty text comes before all other ones.
+    if of_strings && matches!(groups.keys().last(), Some(OnewayGroup::Missing(_))) {
+        rows.rotate_right(1);
+    }
+    let mut tables: Vec<String> = Vec::new();
+    let part_asked = seen_means || seen_standard || seen_freq || seen_obs;
+    let part_hidden = ["nomeans", "nostandard", "nofreq"]
+        .iter()
+        .any(|part| off(part));
+    if seen_tabulate || part_asked || part_hidden {
+        let on = |seen: bool, off_name: &str| seen && !off(off_name);
+        let mut columns = [
+            on(seen_means, "nomeans"),
+            on(seen_standard, "nostandard"),
+            on(seen_freq, "nofreq"),
+        ];
+        // Black-box Stata 19.5: `obs` without `tabulate` shows nothing else.
+        if !columns.contains(&true) && (seen_tabulate || !seen_obs) {
+            columns = ["nomeans", "nostandard", "nofreq"].map(|option| !off(option));
+        }
+        let obs = !off("noobs") && (seen_obs || weight.is_some());
+        let columns = [columns[0], columns[1], columns[2], obs];
+        let stub = match group_type {
+            Some(StataStorageType::Str(width)) => usize::from(width).clamp(12, 34),
+            Some(StataStorageType::StrL) => 34,
+            _ => 12,
+        };
+        let mut rows_shown = rows.clone();
+        for row in &mut rows_shown {
+            row.names[0] = fit_cell(&row.names[0], stub - 1, false);
+        }
+        if columns.contains(&true) {
+            tables.push(result_tables::summary_by_group(
+                &title(y_var).unwrap_or_else(|| y_var.clone()),
+                &title(g_var).unwrap_or_else(|| g_var.clone()),
+                stub,
+                columns,
+                &formats[0],
+                &rows_shown,
+                &row(Default::default(), &mut groups.values().flatten()),
+            ));
+        }
+    }
+    if !off("noanova") {
+        tables.push(result_tables::analysis_of_variance(session.r_returns()));
+    }
+    let short = |name: &str| title(name).unwrap_or_else(|| abbreviated_name(name, 12));
+    let titles = [short(y_var), short(g_var)];
+    let pairs = (k * (k - 1) / 2) as f64;
+    let tail = |t: f64| f_tail(1.0, df_r, t * t);
+    let bonferroni = |t: f64| match pairs * tail(t) {
+        p if p.is_nan() => p,
+        p => p.min(1.0),
+    };
+    type Adjusted<'a> = &'a dyn Fn(f64) -> f64;
+    let methods: [(bool, &str, Adjusted); 3] = [
+        (seen_bonferroni, "Bonferroni", &bonferroni),
+        (seen_scheffe, "Scheffe", &|t| {
+            f_tail(df_m, df_r, t * t / df_m)
+        }),
+        (seen_sidak, "Sidak", &|t| 1.0 - (1.0 - tail(t)).powf(pairs)),
+    ];
+    for (_, name, p) in methods.iter().filter(|method| method.0) {
+        let titles = [titles[0].as_str(), titles[1].as_str()];
+        let table = result_tables::pairwise_means(titles, name, &rows, &formats[1], rss / df_r, *p);
+        tables.push(table);
+    }
+    for table in &tables {
+        session.write_output_line(table);
+    }
     Ok(())
 }
 
