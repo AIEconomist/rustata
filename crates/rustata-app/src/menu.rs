@@ -65,6 +65,8 @@ pub mod ids {
     pub const HELP_CHECK_UPDATES: &str = "help.check_updates";
     /// Beside [`HELP_CHECK_UPDATES`]. On Windows the installer has done it.
     pub const HELP_COMMAND_LINE: &str = "help.command_line";
+    /// Always in Help: the page where problems are reported, in the browser.
+    pub const HELP_REPORT_PROBLEM: &str = "help.report_problem";
 }
 
 /// Who handles a click.
@@ -267,6 +269,13 @@ pub const ACTIONS: &[MenuAction] = &[
         None,
         Route::Shell,
         Platforms::NotWindows,
+    ),
+    action(
+        ids::HELP_REPORT_PROBLEM,
+        "Report a Problem",
+        None,
+        Route::Shell,
+        Platforms::All,
     ),
 ];
 
@@ -633,7 +642,8 @@ pub fn build_menu<R: Runtime, M: Manager<R>>(
         bar = bar.item(&window);
     }
 
-    let mut help = SubmenuBuilder::with_id(manager, HELP_SUBMENU_ID, "Help");
+    let report = custom_item(manager, &mut handles, ids::HELP_REPORT_PROBLEM)?;
+    let mut help = SubmenuBuilder::with_id(manager, HELP_SUBMENU_ID, "Help").item(&report);
     if !macos {
         help = help.item(&check_updates);
         if Platforms::NotWindows.current() {
@@ -728,6 +738,7 @@ fn shell_action<R: Runtime>(app: &AppHandle<R>, id: &str) {
         }
         ids::HELP_CHECK_UPDATES => update::check_from_menu(app),
         ids::HELP_COMMAND_LINE => terminal::install_from_menu(app),
+        ids::HELP_REPORT_PROBLEM => update::open_page_or_tell(app, update::ISSUES_URL),
         _ => {}
     }
 }

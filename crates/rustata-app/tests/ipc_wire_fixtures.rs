@@ -1597,6 +1597,10 @@ fn menu_items_and_accelerators_follow_the_chrome_spec() {
             (None, Route::Shell, ItemKind::Action),
         ),
         (
+            ids::HELP_REPORT_PROBLEM,
+            (None, Route::Shell, ItemKind::Action),
+        ),
+        (
             ids::APP_SETTINGS,
             (Some("CmdOrCtrl+,"), Route::Webview, ItemKind::Action),
         ),
@@ -1636,6 +1640,13 @@ fn menu_items_and_accelerators_follow_the_chrome_spec() {
     assert_eq!(
         menu::find_action(ids::HELP_COMMAND_LINE).unwrap().platforms,
         Platforms::NotWindows
+    );
+    // The only item of the Help menu on a Mac.
+    assert_eq!(
+        menu::find_action(ids::HELP_REPORT_PROBLEM)
+            .unwrap()
+            .platforms,
+        Platforms::All
     );
     assert!(
         menu::find_action("help.shortcuts").is_none(),

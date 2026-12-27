@@ -64,6 +64,9 @@ pub const UPDATE_EVENT: &str = "rustata://update";
 
 /// Where a copy that cannot replace itself is replaced by hand.
 pub const DOWNLOADS_URL: &str = "https://rustata.org/downloads";
+
+/// Where problems are reported.
+pub const ISSUES_URL: &str = "https://github.com/AIEconomist/rustata/issues";
 /// Another update address, for trying a release before everyone gets it.
 pub const UPDATE_URL_ENV: &str = "RUSTATA_UPDATE_URL";
 /// `0`, `false`, `off` or `no` turns updates off, checks from the menu included.
@@ -688,8 +691,8 @@ fn save_settings(path: &Path, settings: Settings) -> std::io::Result<()> {
     fs::write(path, serde_json::to_string_pretty(&settings)?)
 }
 
-/// Open [`DOWNLOADS_URL`] in the user's browser.
-fn open_downloads_page() -> std::io::Result<()> {
+/// Open `url` in the user's browser.
+fn open_page(url: &str) -> std::io::Result<()> {
     let mut command = if cfg!(target_os = "macos") {
         Command::new("open")
     } else if cfg!(target_os = "windows") {
@@ -697,10 +700,20 @@ fn open_downloads_page() -> std::io::Result<()> {
     } else {
         Command::new("xdg-open")
     };
-    let mut child = command.arg(DOWNLOADS_URL).spawn()?;
+    let mut child = command.arg(url).spawn()?;
     // Reap it whenever it ends; `xdg-open` may live as long as the browser it starts.
     thread::spawn(move || child.wait());
     Ok(())
+}
+
+/// Open `url` in the user's browser, or name it where no browser can be started.
+pub fn open_page_or_tell<R: Runtime>(app: &AppHandle<R>, url: &str) {
+    if open_page(url).is_err() {
+        let message = format!("Open {url} in your browser.");
+        dialog(app, message, MessageDialogKind::Info)
+            .title("Open in Browser")
+            .show(|_| {});
+    }
 }
 
 // --- commands ------------------------------------------------------------------------------------
@@ -724,7 +737,7 @@ pub async fn rustata_update_start<R: Runtime>(
         return Ok(shown);
     }
     if !shown.installs {
-        open_downloads_page().map_err(|_| format!("Open {DOWNLOADS_URL} in your browser."))?;
+        open_page(DOWNLOADS_URL).map_err(|_| format!("Open {DOWNLOADS_URL} in your browser."))?;
         return Ok(shown);
     }
     Ok(updates.download(&app).await)
@@ -827,9 +840,8 @@ pub fn check_from_menu<R: Runtime>(app: &AppHandle<R>) {
                 tauri::async_runtime::spawn(async move {
                     updates.download(&handle).await;
                 });
-            } else if open_downloads_page().is_err() {
-                let message = format!("Open {DOWNLOADS_URL} in your browser.");
-                tell(&handle, message, MessageDialogKind::Info);
+            } else {
+                open_page_or_tell(&handle, DOWNLOADS_URL);
             }
         });
     });

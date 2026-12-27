@@ -57,6 +57,7 @@ describe("menu action ids", () => {
       "file.quit",
       "help.check_updates",
       "help.command_line",
+      "help.report_problem",
     ]);
     expect(Object.values(MENU_ACTIONS)).toEqual(webview);
     expect(webview).toEqual([
