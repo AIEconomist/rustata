@@ -53,6 +53,7 @@ const MENU_STATE: MenuState = {
   running: true,
   canSave: false,
   unsaved: false,
+  dataChanged: true,
   docEmpty: false,
   hasEstimates: true,
   hasEsample: true,
@@ -591,6 +592,7 @@ describe("TauriIpcTransport: rustata_menu_state", () => {
       running: true,
       canSave: false,
       unsaved: false,
+      dataChanged: true,
       docEmpty: false,
       hasEstimates: true,
       hasEsample: true,
@@ -609,7 +611,7 @@ describe("TauriIpcTransport: rustata_menu_state", () => {
     const fields = [...struct![1].matchAll(/^\s*pub (\w+):/gm)].map((match) =>
       match[1].replace(/_(\w)/g, (_, letter: string) => letter.toUpperCase()),
     );
-    expect(fields).toHaveLength(10);
+    expect(fields).toHaveLength(11);
 
     const { tauri, transport } = await connected();
     // Anything else on the object stays in the webview.

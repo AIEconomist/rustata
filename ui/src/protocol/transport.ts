@@ -75,6 +75,8 @@ export interface MenuState {
   canSave: boolean;
   /** The do-file has unsaved changes: the shell asks before it quits then, too. */
   unsaved: boolean;
+  /** The dataset in memory has unsaved changes: the shell asks before it quits then, too. */
+  dataChanged: boolean;
   docEmpty: boolean;
   /** Estimation results are in memory. */
   hasEstimates: boolean;

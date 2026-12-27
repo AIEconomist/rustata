@@ -66,6 +66,7 @@ fn native_menu_builds_with_every_item_for_this_platform() {
         running: false,
         can_save: true,
         unsaved: true,
+        data_changed: true,
         doc_empty: false,
         has_estimates: true,
         has_esample: true,

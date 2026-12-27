@@ -1658,6 +1658,7 @@ fn menu_state_maps_onto_item_states() {
         running: false,
         can_save: false,
         unsaved: false,
+        data_changed: false,
         doc_empty: true,
         has_estimates: false,
         has_esample: false,
@@ -1737,6 +1738,7 @@ fn menu_action_payloads_and_menu_state_round_trip_over_ipc() {
         "running": true,
         "canSave": false,
         "unsaved": false,
+        "dataChanged": true,
         "docEmpty": false,
         "hasEstimates": true,
         "hasEsample": true,
@@ -1755,6 +1757,7 @@ fn menu_action_payloads_and_menu_state_round_trip_over_ipc() {
             running: true,
             can_save: false,
             unsaved: false,
+            data_changed: true,
             doc_empty: false,
             has_estimates: true,
             has_esample: true,
@@ -1782,7 +1785,8 @@ fn menu_action_payloads_and_menu_state_round_trip_over_ipc() {
     drop(app);
 }
 
-/// Quit and closing the window must not throw away changes in the do-file or a running command.
+/// Quit and closing the window must not throw away changes in the do-file or the dataset, or a
+/// running command.
 #[test]
 fn quitting_asks_the_workbench_only_while_something_would_be_lost() {
     let (_dir, app, window) = scratch_app("quit");
@@ -1790,12 +1794,13 @@ fn quitting_asks_the_workbench_only_while_something_would_be_lost() {
     app.listen_any(MENU_ACTION_EVENT, move |event| {
         let _ = tx.send(serde_json::from_str(event.payload()).unwrap());
     });
-    let report = |unsaved: bool, running: bool| {
+    let report = |unsaved: bool, data_changed: bool, running: bool| {
         let state = json!({
             "connected": true,
             "running": running,
             "canSave": true,
             "unsaved": unsaved,
+            "dataChanged": data_changed,
             "docEmpty": false,
             "hasEstimates": false,
             "hasEsample": false,
@@ -1808,12 +1813,17 @@ fn quitting_asks_the_workbench_only_while_something_would_be_lost() {
 
     // Before the page has reported anything there is nothing to lose.
     assert!(!rustata_app::ask_before_quitting(app.handle()));
-    report(false, false);
+    report(false, false, false);
     assert!(!rustata_app::ask_before_quitting(app.handle()));
     assert!(rx.try_recv().is_err());
 
-    for (unsaved, running) in [(true, false), (false, true), (true, true)] {
-        report(unsaved, running);
+    for (unsaved, data_changed, running) in [
+        (true, false, false),
+        (false, true, false),
+        (false, false, true),
+        (true, true, true),
+    ] {
+        report(unsaved, data_changed, running);
         assert!(rustata_app::ask_before_quitting(app.handle()));
         assert_eq!(
             rx.recv_timeout(Duration::from_secs(5)).unwrap(),

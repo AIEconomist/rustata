@@ -776,12 +776,13 @@ impl DesktopState {
         *lock(&self.menu_state) = None;
     }
 
-    /// Whether the do-file has unsaved changes or a command is running, as last reported.
+    /// Whether the do-file or the dataset has unsaved changes or a command is running, as last
+    /// reported.
     #[must_use]
     pub fn would_lose_on_quit(&self) -> bool {
         lock(&self.menu_state)
             .as_ref()
-            .is_some_and(|state| state.unsaved || state.running)
+            .is_some_and(|state| state.unsaved || state.data_changed || state.running)
     }
 
     /// Grant `file` to the session when it lies outside the root, and return the granted

@@ -6,9 +6,9 @@ import { useModal } from "./useModal";
 
 /**
  * Asks what to do with the do-file's unsaved changes before New, Open, a restart or Quit loses
- * them, before a restart to update clears the data and results in memory, and before Quit stops a
- * running command. Nothing is lost until a button says so: Cancel (and Escape) keep everything
- * exactly as it is.
+ * them, before a restart to update clears the data and results in memory, and before Quit loses
+ * unsaved changes to the dataset or stops a running command. Nothing is lost until a button says
+ * so: Cancel (and Escape) keep everything exactly as it is.
  */
 export function DiscardDialog() {
   const store = useStore();
@@ -80,8 +80,10 @@ export function DiscardDialog() {
             <>
               {running
                 ? "A command is still running, and quitting stops it."
-                : "No command is running any more, and the do-file is saved."}
-              {dataChanged && " The dataset in memory has changes that are not saved."}
+                : !dataChanged && "No command is running any more, and everything is saved."}
+              {running && dataChanged && " "}
+              {dataChanged &&
+                "The dataset in memory has changes that are not saved. To keep them, cancel and save it first."}
             </>
           ) : (
             <>

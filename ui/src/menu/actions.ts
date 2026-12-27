@@ -27,7 +27,7 @@ export const MENU_ACTIONS = {
 
 /**
  * Quit, or a click on the window's close button. The shell handles it by itself, and passes it on
- * only when the do-file has unsaved changes or a command is running.
+ * only when the do-file or the dataset has unsaved changes or a command is running.
  */
 export const QUIT_ACTION = "file.quit";
 

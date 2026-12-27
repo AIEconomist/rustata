@@ -16,6 +16,7 @@ export function menuStateOf(state: WorkbenchState, theme: ThemeChoice): MenuStat
     running: state.running !== null,
     canSave: doc.path === null || unsaved,
     unsaved,
+    dataChanged: state.meta?.changed ?? false,
     docEmpty: doc.text.trim() === "",
     // `e(cmd)` is what `estimation.export` builds its table from.
     hasEstimates: (state.inspect?.e.macros.cmd ?? "") !== "",

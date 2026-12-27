@@ -1,6 +1,7 @@
 /**
- * Quitting the desktop app, or closing its window, never loses a do-file's unsaved changes or a
- * running command unasked. The shell passes "file.quit" on only while the workbench reports one.
+ * Quitting the desktop app, or closing its window, never loses unsaved changes to the do-file or
+ * the dataset, or a running command, unasked. The shell passes "file.quit" on only while the
+ * workbench reports one of them.
  */
 
 import { EditorView } from "@codemirror/view";
@@ -8,8 +9,8 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { afterEach, describe, expect, it } from "vitest";
 
 import { App } from "./App";
-import type { ExecResult } from "./protocol/types";
-import { deferred, execResult } from "./test/session";
+import type { DatasetMeta, ExecResult } from "./protocol/types";
+import { deferred, execResult, fixtureResult, fixtureSession } from "./test/session";
 import {
   createDesktopWorkbench,
   disposeWorkbenches,
@@ -22,15 +23,21 @@ const queryId = (id: string) => screen.queryByTestId(id);
 const dialog = () => within(byId(TESTIDS.discardDialog)).getByRole("alertdialog");
 const click = (id: string) => act(async () => void fireEvent.click(byId(id)));
 
+const dataset = (changed: boolean): DatasetMeta => ({
+  ...fixtureResult<DatasetMeta>("dataset_meta.json", "meta"),
+  changed,
+});
+
 function type(text: string): void {
   const view = EditorView.findFromDOM(byId(TESTIDS.doEditorContent))!;
   act(() => view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } }));
 }
 
-async function mount(): Promise<
+/** The app with a dataset in memory that is saved, or `changed` since. */
+async function mount({ changed = false } = {}): Promise<
   DesktopWorkbench & { quits: () => number; quit: () => Promise<void> }
 > {
-  const desk = createDesktopWorkbench();
+  const desk = createDesktopWorkbench(fixtureSession().on("dataset.meta", dataset(changed)));
   render(<App store={desk.store} />);
   await act(async () => {
     await desk.store.start();
@@ -106,6 +113,17 @@ describe("quitting with unsaved changes", () => {
     expect(desk.quits()).toBe(1);
   });
 
+  it("names the dataset's changes too", async () => {
+    const desk = await mount({ changed: true });
+    type("display 1\n");
+    await desk.quit();
+    expect(dialog()).toHaveTextContent(
+      "Quitting discards them. The dataset has unsaved changes too.",
+    );
+    await click(TESTIDS.discardConfirm);
+    expect(desk.quits()).toBe(1);
+  });
+
   it("replaces another question, and a second click asks the same one", async () => {
     const desk = await mount();
     type("display 3\n");
@@ -115,6 +133,42 @@ describe("quitting with unsaved changes", () => {
     await desk.quit();
     expect(byId(TESTIDS.discardConfirm)).toHaveTextContent("Discard & Quit");
     await click(TESTIDS.discardConfirm);
+    expect(desk.quits()).toBe(1);
+  });
+});
+
+describe("quitting with unsaved changes to the dataset", () => {
+  it("asks first, and Cancel keeps the data", async () => {
+    const desk = await mount({ changed: true });
+    await waitFor(() =>
+      expect(desk.menuStates().at(-1)).toMatchObject({ unsaved: false, dataChanged: true }),
+    );
+    await desk.quit();
+    expect(dialog()).toHaveAccessibleName("Quit Rustata?");
+    expect(dialog()).toHaveAccessibleDescription(
+      "The dataset in memory has changes that are not saved. To keep them, cancel and save it first.",
+    );
+    expect(queryId(TESTIDS.discardSave)).toBeNull();
+    expect(byId(TESTIDS.discardCancel)).toHaveFocus();
+    await click(TESTIDS.discardCancel);
+    expect(queryId(TESTIDS.discardDialog)).toBeNull();
+    expect(desk.quits()).toBe(0);
+
+    await desk.quit();
+    expect(byId(TESTIDS.discardConfirm)).toHaveTextContent(/^Quit$/);
+    await click(TESTIDS.discardConfirm);
+    expect(desk.quits()).toBe(1);
+  });
+
+  it("does not ask once the dataset is saved", async () => {
+    const desk = await mount({ changed: true });
+    desk.script.on("dataset.meta", dataset(false));
+    await act(async () => {
+      await desk.store.run("save panel, replace", "console");
+    });
+    await waitFor(() => expect(desk.menuStates().at(-1)).toMatchObject({ dataChanged: false }));
+    await desk.quit();
+    expect(queryId(TESTIDS.discardDialog)).toBeNull();
     expect(desk.quits()).toBe(1);
   });
 });
@@ -147,12 +201,23 @@ describe("quitting while a command runs", () => {
     expect(desk.quits()).toBe(1);
   });
 
+  it("names the dataset's changes too", async () => {
+    const desk = await mount({ changed: true });
+    await start(desk);
+    await desk.quit();
+    expect(dialog()).toHaveAccessibleDescription(
+      "A command is still running, and quitting stops it. The dataset in memory has changes that are not saved. To keep them, cancel and save it first.",
+    );
+    await click(TESTIDS.discardCancel);
+    expect(desk.quits()).toBe(0);
+  });
+
   it("says when the command has finished meanwhile", async () => {
     const desk = await mount();
     const finish = await start(desk);
     await desk.quit();
     await finish();
-    expect(dialog()).toHaveTextContent("No command is running any more, and the do-file is saved.");
+    expect(dialog()).toHaveTextContent("No command is running any more, and everything is saved.");
     await click(TESTIDS.discardConfirm);
     expect(desk.quits()).toBe(1);
   });

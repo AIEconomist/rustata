@@ -279,6 +279,7 @@ export class TauriIpcTransport implements ProtocolTransport {
       running: state.running,
       canSave: state.canSave,
       unsaved: state.unsaved,
+      dataChanged: state.dataChanged,
       docEmpty: state.docEmpty,
       hasEstimates: state.hasEstimates,
       hasEsample: state.hasEsample,

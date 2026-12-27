@@ -112,6 +112,7 @@ describe("the desktop workbench", () => {
         running: false,
         canSave: true,
         unsaved: false,
+        dataChanged: true,
         docEmpty: false,
         hasEstimates: false,
         hasEsample: false,

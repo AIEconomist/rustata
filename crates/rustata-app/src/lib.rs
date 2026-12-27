@@ -165,8 +165,9 @@ fn may_exit<R: Runtime>(app: &AppHandle<R>, code: Option<i32>) -> bool {
         .is_none_or(|state| state.updates().may_exit(code))
 }
 
-/// Quitting, or closing the window, would lose unsaved changes in the do-file or stop a running
-/// command: let the workbench ask, and return true. It calls `rustata_quit` when that is settled.
+/// Quitting, or closing the window, would lose unsaved changes in the do-file or the dataset, or
+/// stop a running command: let the workbench ask, and return true. It calls `rustata_quit` when
+/// that is settled.
 pub fn ask_before_quitting<R: Runtime>(app: &AppHandle<R>) -> bool {
     let asks = app
         .try_state::<DesktopState>()

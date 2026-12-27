@@ -336,6 +336,8 @@ pub struct MenuState {
     pub can_save: bool,
     /// The do-file has unsaved changes.
     pub unsaved: bool,
+    /// The dataset in memory has unsaved changes.
+    pub data_changed: bool,
     pub doc_empty: bool,
     /// Estimation results are in memory.
     pub has_estimates: bool,

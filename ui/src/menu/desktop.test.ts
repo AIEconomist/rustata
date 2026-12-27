@@ -70,6 +70,7 @@ describe("rustata_menu_state from the store", () => {
       // The starter do-file has no name yet, so there is something to save.
       canSave: true,
       unsaved: false,
+      dataChanged: true,
       docEmpty: false,
       hasEstimates: false,
       hasEsample: false,
@@ -155,6 +156,7 @@ describe("rustata_menu_state from the store", () => {
       running: false,
       canSave: true,
       unsaved: false,
+      dataChanged: true,
       docEmpty: false,
       hasEstimates: true,
       hasEsample: true,
@@ -166,6 +168,7 @@ describe("rustata_menu_state from the store", () => {
     const noCommand = { ...state.inspect!, e: { scalars: { N: 1 }, macros: {}, matrices: {} } };
     expect(menuStateOf({ ...state, inspect: noCommand }, "system").hasEstimates).toBe(false);
     expect(menuStateOf({ ...state, inspect: null, meta: null }, "dark")).toMatchObject({
+      dataChanged: false,
       hasEstimates: false,
       hasEsample: false,
       theme: "dark",

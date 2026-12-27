@@ -1794,7 +1794,7 @@ export class WorkbenchStore {
     if (!options.discard) {
       const next = { kind: "quit" } as const;
       if (this.holdForUnsaved(next)) return false;
-      if (this.state.running !== null) {
+      if (this.state.running !== null || this.state.meta?.changed) {
         this.ask(next);
         return false;
       }
