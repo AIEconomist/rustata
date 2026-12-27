@@ -1,0 +1,823 @@
+{
+  "schema_version": 1,
+  "case_id": "w2mid_data_insheet_storage",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(acct_1)": {
+        "kind": "float",
+        "value": 12345678901.0
+      },
+      "scalar(acct_2)": {
+        "kind": "float",
+        "value": 12345678902.0
+      },
+      "scalar(acct_gap)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(acct_type)": {
+        "kind": "string",
+        "value": "double"
+      },
+      "scalar(dbl_types)": {
+        "kind": "string",
+        "value": " double long long double long double double double double double double double double int int long byte double double double double double double double double double"
+      },
+      "scalar(n2t_a)": {
+        "kind": "string",
+        "value": "double"
+      },
+      "scalar(n2t_b)": {
+        "kind": "string",
+        "value": "double"
+      },
+      "scalar(n2t_c)": {
+        "kind": "string",
+        "value": "float"
+      },
+      "scalar(n2t_d)": {
+        "kind": "string",
+        "value": "float"
+      },
+      "scalar(n2t_e)": {
+        "kind": "string",
+        "value": "byte"
+      },
+      "scalar(n2t_f)": {
+        "kind": "string",
+        "value": "byte"
+      },
+      "scalar(n2t_g)": {
+        "kind": "string",
+        "value": "int"
+      },
+      "scalar(n2t_h)": {
+        "kind": "string",
+        "value": "float"
+      },
+      "scalar(n2t_i)": {
+        "kind": "string",
+        "value": "byte"
+      },
+      "scalar(n2t_j)": {
+        "kind": "string",
+        "value": "byte"
+      },
+      "scalar(n2t_k)": {
+        "kind": "string",
+        "value": "byte"
+      },
+      "scalar(n2t_l)": {
+        "kind": "string",
+        "value": "double"
+      },
+      "scalar(n2t_m)": {
+        "kind": "string",
+        "value": "double"
+      },
+      "scalar(n2t_n)": {
+        "kind": "string",
+        "value": "str4"
+      },
+      "scalar(n2t_o)": {
+        "kind": "string",
+        "value": "byte"
+      },
+      "scalar(n2t_p)": {
+        "kind": "string",
+        "value": "float"
+      },
+      "scalar(n2v_a)": {
+        "kind": "float",
+        "value": 12345678901.0
+      },
+      "scalar(n2v_b)": {
+        "kind": "float",
+        "value": 1e+39
+      },
+      "scalar(n2v_c)": {
+        "kind": "float",
+        "value": 12345678848.0
+      },
+      "scalar(n2v_d)": {
+        "kind": "float",
+        "value": -12345678848.0
+      },
+      "scalar(n2v_e)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(n2v_f)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(n2v_g)": {
+        "kind": "float",
+        "value": 1500.0
+      },
+      "scalar(n2v_h)": {
+        "kind": "float",
+        "value": 0.5
+      },
+      "scalar(n2v_i)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(n2v_j)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(n2v_k)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(n2v_l)": {
+        "kind": "float",
+        "value": 3.4e+38
+      },
+      "scalar(n2v_m)": {
+        "kind": "float",
+        "value": 1e+40
+      },
+      "scalar(n2v_n)": {
+        "kind": "float",
+        "value": -999.0
+      },
+      "scalar(n2v_o)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(n2v_p)": {
+        "kind": "float",
+        "value": 2147483648.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 2,
+      "variables": [
+        {
+          "name": "a",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 12345678901.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 12345678902.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "b",
+          "storage_type": {
+            "kind": "long"
+          },
+          "label": null,
+          "display_format": "%12.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 16777216.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 16777217.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "c",
+          "storage_type": {
+            "kind": "long"
+          },
+          "label": null,
+          "display_format": "%12.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2147483620.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "d",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2147483621.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "e",
+          "storage_type": {
+            "kind": "long"
+          },
+          "label": null,
+          "display_format": "%12.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -2147483647.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "f",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -2147483648.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "g",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.5
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.25
+              }
+            }
+          ]
+        },
+        {
+          "name": "h",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.10000000149011612
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.20000000298023224
+              }
+            }
+          ]
+        },
+        {
+          "name": "i",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.2345678806304932
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "j",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 16777218.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "k",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 10000000000.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "l",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1e+39
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "m",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 16777216.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        {
+          "name": "n",
+          "storage_type": {
+            "kind": "int"
+          },
+          "label": null,
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 100.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 101.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "o",
+          "storage_type": {
+            "kind": "int"
+          },
+          "label": null,
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -127.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -128.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "p",
+          "storage_type": {
+            "kind": "long"
+          },
+          "label": null,
+          "display_format": "%12.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 32740.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 32741.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "q",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": null,
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "r",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.2345678901234568e+17
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "s",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.30000001192092896
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "t",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -12345678901.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "u",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 9.999999747378752e-6
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "v",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 9007199254740992.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "w",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.4e+38
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "x",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 16777218.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        {
+          "name": "y",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 123456.703125
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "z",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1234567.75
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "(file accounts.csv not found)\n(1 var, 2 obs)\n(file num.csv not found)\n(file num2.csv not found)\n(26 vars, 2 obs)\n(16 vars, 2 obs)\n.     scalar n2v_a = a[1]\n. }\n.     scalar n2v_b = b[1]\n. }\n.     scalar n2v_c = c[1]\n. }\n.     scalar n2v_d = d[1]\n. }\n.     scalar n2v_e = e[1]\n. }\n.     scalar n2v_f = f[1]\n. }\n.     scalar n2v_g = g[1]\n. }\n.     scalar n2v_h = h[1]\n. }\n.     scalar n2v_i = i[1]\n. }\n.     scalar n2v_j = j[1]\n. }\n.     scalar n2v_k = k[1]\n. }\n.     scalar n2v_l = l[1]\n. }\n.     scalar n2v_m = m[1]\n. }\n.     scalar n2v_n = n[1]\n. }\n.     scalar n2v_o = o[1]\n. }\n.     scalar n2v_p = p[1]\n. }\n(26 vars, 2 obs)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

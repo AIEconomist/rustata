@@ -1,0 +1,27 @@
+{
+  "fixture_version": 1,
+  "protocol_version": "1.0",
+  "description": "Versioned rustata-protocol wire fixtures. Every rpc fixture starts a fresh ProtocolSession confined to an empty temporary workspace (plus a sibling 'outside' directory for confinement checks), applies its setup, then sends each step's request and matches the full response. {workspace} and {outside} in request strings are replaced with the canonical temporary paths; responses never contain host paths.",
+  "matching": {
+    "objects": "exact key sets: no missing and no extra keys",
+    "arrays": "same length, matched element-wise",
+    "numbers": "relative tolerance 1e-9 (absolute 1e-12 near zero)",
+    "sentinels": ["$any", "$number", "$string", "$nonempty_string", "$bool", "$array", "$object", "$null", "$contains:<text>"]
+  },
+  "fixtures": [
+    { "file": "auth_contract.json", "kind": "auth_contract", "covers": ["token exchange", "session cookie", "bearer auth", "origin and host checks", "body and message limits", "rpc probe"] },
+    { "file": "session_eval.json", "kind": "rpc", "covers": ["session.eval", "graphics plots_added", "graph family stubs", "estimation_card on eval"] },
+    { "file": "session_run_file.json", "kind": "rpc", "covers": ["session.run_file", "workspace confinement"] },
+    { "file": "session_cancel.json", "kind": "rpc", "covers": ["session.cancel", "mid-Mata cancellation", "state preserved after cancel"] },
+    { "file": "session_inspect.json", "kind": "rpc", "covers": ["session.inspect", "r()/e() snapshots", "matrices", "scalars", "globals"] },
+    { "file": "dataset_meta.json", "kind": "rpc", "covers": ["dataset.meta", "cached column summaries", "histogram_build_count"] },
+    { "file": "dataset_page.json", "kind": "rpc", "covers": ["dataset.page", "limit > 500 rejected", "extended missing", "value-label toggle", "esample flags", "float shortest representation"] },
+    { "file": "dataset_summary.json", "kind": "rpc", "covers": ["dataset.summary", "ColumnSummary cache", "extended missing_tags"] },
+    { "file": "dataset_diagnostics.json", "kind": "rpc", "covers": ["dataset.meta panel declaration", "dataset.first_panel_gap", "dataset.merge_counts"] },
+    { "file": "files.json", "kind": "rpc", "covers": ["files.list", "files.read_do", "files.write_do", "files.open_dta", "files.import_data", "files.save_dta", "confinement denial", "symlink escapes"] },
+    { "file": "estimation_card.json", "kind": "rpc", "covers": ["estimation.card", "estimation.export latex", "estimation.export markdown", "estimation.export csv"] },
+    { "file": "plot_spec.json", "kind": "rpc", "covers": ["PlotSpec round trip", "palette slots", "resolved axes", "plots.list", "plots.get", "plot_added event"] },
+    { "file": "events.json", "kind": "rpc", "covers": ["events.poll", "event envelopes", "output", "state_changed", "error"] },
+    { "file": "errors.json", "kind": "rpc", "covers": ["parse error", "invalid request", "method not found", "invalid params", "unsupported protocol_version"] }
+  ]
+}

@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2c_m1_error_contracts",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(rc_abbrev_kw)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_at_ambig)": {
+            "kind": "float",
+            "value": 111.0
+          },
+          "scalar(rc_aw)": {
+            "kind": "float",
+            "value": 101.0
+          },
+          "scalar(rc_const_y)": {
+            "kind": "float",
+            "value": 2000.0
+          },
+          "scalar(rc_dydx_ambig)": {
+            "kind": "float",
+            "value": 111.0
+          },
+          "scalar(rc_logit_het)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_logit_sigma)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_melogit_mfx)": {
+            "kind": "float",
+            "value": 119.0
+          },
+          "scalar(rc_mixed_fitted)": {
+            "kind": "float",
+            "value": 498.0
+          },
+          "scalar(rc_mixed_uncond)": {
+            "kind": "float",
+            "value": 322.0
+          },
+          "scalar(rc_ml_ambig)": {
+            "kind": "float",
+            "value": 111.0
+          },
+          "scalar(rc_ml_contrast_nonfitted)": {
+            "kind": "float",
+            "value": 322.0
+          },
+          "scalar(rc_ml_exact_nonfitted)": {
+            "kind": "float",
+            "value": 322.0
+          },
+          "scalar(rc_nol)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_out_of_range)": {
+            "kind": "float",
+            "value": 2000.0
+          },
+          "scalar(rc_probit_or)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_svy_fracreg_irr)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_vce_oim)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_xtlogit_fe_mfx)": {
+            "kind": "float",
+            "value": 119.0
+          },
+          "scalar(rc_xtmelogit_mfx)": {
+            "kind": "float",
+            "value": 459.0
+          },
+          "scalar(rc_xtmelogit_mu)": {
+            "kind": "float",
+            "value": 498.0
+          },
+          "scalar(rc_xtpcse_uncond)": {
+            "kind": "float",
+            "value": 322.0
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 200.\n\nPanel variable: id (strongly balanced)\n Time variable: t, 1 to 10\n         Delta: 1 unit\n(180 real changes made)\n(160 real changes made)\n(8 real changes made)\n(8 real changes made)\n\nSampling weights: pw\n             VCE: linearized\n      Subpop. df: off\n     Single unit: missing\n        Strata 1: <one>\n Sampling unit 1: cl\n           FPC 1: <zero>\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

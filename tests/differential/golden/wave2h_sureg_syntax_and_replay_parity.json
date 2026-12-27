@@ -1,0 +1,2253 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2h_sureg_syntax_and_replay_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(N_aw_if)": {
+        "kind": "float",
+        "value": 60.0
+      },
+      "scalar(N_fw)": {
+        "kind": "float",
+        "value": 120.0
+      },
+      "scalar(N_p_bare)": {
+        "kind": "float",
+        "value": 60.0
+      },
+      "scalar(N_r3_ifneg)": {
+        "kind": "float",
+        "value": 38.0
+      },
+      "scalar(N_r3_ifnot)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(N_r3_ifor)": {
+        "kind": "float",
+        "value": 54.0
+      },
+      "scalar(N_r3_ifp)": {
+        "kind": "float",
+        "value": 60.0
+      },
+      "scalar(N_r3_ifstr)": {
+        "kind": "float",
+        "value": 80.0
+      },
+      "scalar(N_r3_rp_ifp)": {
+        "kind": "float",
+        "value": 60.0
+      },
+      "scalar(N_su_ifrs)": {
+        "kind": "float",
+        "value": 80.0
+      },
+      "scalar(N_su_wt_ifp)": {
+        "kind": "float",
+        "value": 60.0
+      },
+      "scalar(N_ts)": {
+        "kind": "float",
+        "value": 78.0
+      },
+      "scalar(bp_1eq)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(bp_after_replay)": {
+        "kind": "float",
+        "value": 21.50317845688464
+      },
+      "scalar(bp_aw_if)": {
+        "kind": "float",
+        "value": 5.243492445380076
+      },
+      "scalar(bp_before_replay)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(chi2_1_bare2)": {
+        "kind": "float",
+        "value": 628.0039562388125
+      },
+      "scalar(chi2_2_bare2)": {
+        "kind": "float",
+        "value": 21.920920455393986
+      },
+      "scalar(df_1eq)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(df_after_replay)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(eq_aw_order)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(eq_b1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(eq_bare_vs_paren)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(eq_range_noeq)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(eq_range_wild)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(eq_rep)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ll_aw_if)": {
+        "kind": "float",
+        "value": -144.93291062791343
+      },
+      "scalar(ll_b1)": {
+        "kind": "float",
+        "value": -72.73113001140736
+      },
+      "scalar(ll_bare2)": {
+        "kind": "float",
+        "value": -194.57534325341769
+      },
+      "scalar(ll_empty_cns)": {
+        "kind": "float",
+        "value": -218.48307241661954
+      },
+      "scalar(ll_fv)": {
+        "kind": "float",
+        "value": -193.9161157102351
+      },
+      "scalar(ll_fw)": {
+        "kind": "float",
+        "value": -289.8117808553262
+      },
+      "scalar(ll_intonly)": {
+        "kind": "float",
+        "value": -159.9480518878935
+      },
+      "scalar(ll_mix1)": {
+        "kind": "float",
+        "value": -218.48307241661954
+      },
+      "scalar(ll_mix2)": {
+        "kind": "float",
+        "value": -275.0480259728698
+      },
+      "scalar(ll_mix_fv)": {
+        "kind": "float",
+        "value": -203.91327508086306
+      },
+      "scalar(ll_nocons)": {
+        "kind": "float",
+        "value": -266.7488357308049
+      },
+      "scalar(ll_r3_sure)": {
+        "kind": "float",
+        "value": -144.93291062791343
+      },
+      "scalar(ll_range)": {
+        "kind": "float",
+        "value": -259.9156594818352
+      },
+      "scalar(ll_ts)": {
+        "kind": "float",
+        "value": -191.5019485069131
+      },
+      "scalar(ll_ts_dep)": {
+        "kind": "float",
+        "value": -228.02731785732976
+      },
+      "scalar(meta_bare2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(meta_colon)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(meta_dup3)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(meta_dup_coll)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(meta_dup_tail)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(meta_mix2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(meta_mix_col)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(meta_r3_ifp)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(meta_range)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(meta_su_ifrs)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(meta_ts_dep)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_1_bare2)": {
+        "kind": "float",
+        "value": 0.8870062811160117
+      },
+      "scalar(r2_2_bare2)": {
+        "kind": "float",
+        "value": 0.21507773239732214
+      },
+      "scalar(rc_bare_nocons)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_colon_2dep)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_dup_explicit)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_empty_paren)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(rc_if_before)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_if_between)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_if_nospace)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_if_only)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(rc_notavar)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_r3_ifplus)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_rep_after_reg)": {
+        "kind": "float",
+        "value": 301.0
+      },
+      "scalar(rc_rep_cns)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_rep_dfk)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_rep_isure)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_rep_nolog)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_rep_small)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_singular_sig)": {
+        "kind": "float",
+        "value": 506.0
+      },
+      "scalar(rc_su_ifneg)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_su_ifnot)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_su_ifp_with_ifrs)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_unmatched_paren)": {
+        "kind": "float",
+        "value": 132.0
+      },
+      "scalar(rc_w_before)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_w_between)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_w_only)": {
+        "kind": "float",
+        "value": 100.0
+      }
+    },
+    "matrices": {
+      "B_aw_if": {
+        "rows": 1,
+        "cols": 6,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y1",
+            "x1"
+          ],
+          [
+            "y1",
+            "x2"
+          ],
+          [
+            "y1",
+            "_cons"
+          ],
+          [
+            "y2",
+            "x1"
+          ],
+          [
+            "y2",
+            "x2"
+          ],
+          [
+            "y2",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 2.0145793973110098
+          },
+          {
+            "kind": "finite",
+            "value": -0.4994328523878775
+          },
+          {
+            "kind": "finite",
+            "value": 1.0028211488144376
+          },
+          {
+            "kind": "finite",
+            "value": 0.9179258308718885
+          },
+          {
+            "kind": "finite",
+            "value": 0.20788322373481372
+          },
+          {
+            "kind": "finite",
+            "value": -0.43987336399844
+          }
+        ]
+      },
+      "B_b1": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y1",
+            "x1"
+          ],
+          [
+            "y1",
+            "x2"
+          ],
+          [
+            "y1",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 2.00676873620687
+          },
+          {
+            "kind": "finite",
+            "value": -0.5000826494736955
+          },
+          {
+            "kind": "finite",
+            "value": 0.9938609824538046
+          }
+        ]
+      },
+      "B_bare2": {
+        "rows": 1,
+        "cols": 6,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y1",
+            "x1"
+          ],
+          [
+            "y1",
+            "x2"
+          ],
+          [
+            "y1",
+            "_cons"
+          ],
+          [
+            "y2",
+            "x1"
+          ],
+          [
+            "y2",
+            "x2"
+          ],
+          [
+            "y2",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 2.00676873620687
+          },
+          {
+            "kind": "finite",
+            "value": -0.5000826494736954
+          },
+          {
+            "kind": "finite",
+            "value": 0.9938609824538046
+          },
+          {
+            "kind": "finite",
+            "value": 0.7762942050312287
+          },
+          {
+            "kind": "finite",
+            "value": 0.11196437053294325
+          },
+          {
+            "kind": "finite",
+            "value": -0.4964127512924106
+          }
+        ]
+      },
+      "B_dup3": {
+        "rows": 1,
+        "cols": 6,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y1",
+            "x1"
+          ],
+          [
+            "y1",
+            "_cons"
+          ],
+          [
+            "2y1",
+            "x2"
+          ],
+          [
+            "2y1",
+            "_cons"
+          ],
+          [
+            "3y1",
+            "x3"
+          ],
+          [
+            "3y1",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.8602156506551544
+          },
+          {
+            "kind": "finite",
+            "value": 1.0170231470272433
+          },
+          {
+            "kind": "finite",
+            "value": -0.25951962412837276
+          },
+          {
+            "kind": "finite",
+            "value": 1.1365985224878896
+          },
+          {
+            "kind": "finite",
+            "value": 0.006194823088961868
+          },
+          {
+            "kind": "finite",
+            "value": 1.143369526078959
+          }
+        ]
+      },
+      "B_fv": {
+        "rows": 1,
+        "cols": 14,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y1",
+            "0b.g#c.x1"
+          ],
+          [
+            "y1",
+            "1.g#c.x1"
+          ],
+          [
+            "y1",
+            "2.g#c.x1"
+          ],
+          [
+            "y1",
+            "0b.g#c.x2"
+          ],
+          [
+            "y1",
+            "1.g#c.x2"
+          ],
+          [
+            "y1",
+            "2.g#c.x2"
+          ],
+          [
+            "y1",
+            "_cons"
+          ],
+          [
+            "y2",
+            "0b.g#c.x1"
+          ],
+          [
+            "y2",
+            "1.g#c.x1"
+          ],
+          [
+            "y2",
+            "2.g#c.x1"
+          ],
+          [
+            "y2",
+            "0b.g#c.x2"
+          ],
+          [
+            "y2",
+            "1.g#c.x2"
+          ],
+          [
+            "y2",
+            "2.g#c.x2"
+          ],
+          [
+            "y2",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.9404115182923476
+          },
+          {
+            "kind": "finite",
+            "value": 2.094326962431583
+          },
+          {
+            "kind": "finite",
+            "value": 1.9829055225408128
+          },
+          {
+            "kind": "finite",
+            "value": -0.5657850090968956
+          },
+          {
+            "kind": "finite",
+            "value": -0.47710892863548277
+          },
+          {
+            "kind": "finite",
+            "value": -0.4626654012746999
+          },
+          {
+            "kind": "finite",
+            "value": 0.9928772277118624
+          },
+          {
+            "kind": "finite",
+            "value": 0.8682996870217647
+          },
+          {
+            "kind": "finite",
+            "value": 0.7955850456475737
+          },
+          {
+            "kind": "finite",
+            "value": 0.6643296477781429
+          },
+          {
+            "kind": "finite",
+            "value": -0.003133660092327087
+          },
+          {
+            "kind": "finite",
+            "value": 0.17388277545254696
+          },
+          {
+            "kind": "finite",
+            "value": 0.16216862606416577
+          },
+          {
+            "kind": "finite",
+            "value": -0.4975820143690859
+          }
+        ]
+      },
+      "B_fw": {
+        "rows": 1,
+        "cols": 6,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y1",
+            "x1"
+          ],
+          [
+            "y1",
+            "x2"
+          ],
+          [
+            "y1",
+            "_cons"
+          ],
+          [
+            "y2",
+            "x1"
+          ],
+          [
+            "y2",
+            "x2"
+          ],
+          [
+            "y2",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 2.0218929733925073
+          },
+          {
+            "kind": "finite",
+            "value": -0.41725202065822303
+          },
+          {
+            "kind": "finite",
+            "value": 1.0251591176943071
+          },
+          {
+            "kind": "finite",
+            "value": 0.9387124647095924
+          },
+          {
+            "kind": "finite",
+            "value": 0.22689335452603462
+          },
+          {
+            "kind": "finite",
+            "value": -0.4165466440714154
+          }
+        ]
+      },
+      "B_intonly": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y1",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.1434497048221317
+          }
+        ]
+      },
+      "B_mix1": {
+        "rows": 1,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y1",
+            "x1"
+          ],
+          [
+            "y1",
+            "_cons"
+          ],
+          [
+            "y2",
+            "x2"
+          ],
+          [
+            "y2",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 2.008368449269859
+          },
+          {
+            "kind": "finite",
+            "value": 1.0069541809103633
+          },
+          {
+            "kind": "finite",
+            "value": 0.14480138060859818
+          },
+          {
+            "kind": "finite",
+            "value": -0.4427862872410088
+          }
+        ]
+      },
+      "B_mix2": {
+        "rows": 1,
+        "cols": 6,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y1",
+            "x1"
+          ],
+          [
+            "y1",
+            "_cons"
+          ],
+          [
+            "y2",
+            "x1"
+          ],
+          [
+            "y2",
+            "_cons"
+          ],
+          [
+            "y3",
+            "x2"
+          ],
+          [
+            "y3",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 2.064645382352139
+          },
+          {
+            "kind": "finite",
+            "value": 1.0031294098789292
+          },
+          {
+            "kind": "finite",
+            "value": 0.6917145257726779
+          },
+          {
+            "kind": "finite",
+            "value": -0.4936202305633709
+          },
+          {
+            "kind": "finite",
+            "value": -0.2883311363727368
+          },
+          {
+            "kind": "finite",
+            "value": 0.20935801538883952
+          }
+        ]
+      },
+      "B_mix_fv": {
+        "rows": 1,
+        "cols": 9,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y1",
+            "0b.g#c.x1"
+          ],
+          [
+            "y1",
+            "1.g#c.x1"
+          ],
+          [
+            "y1",
+            "2.g#c.x1"
+          ],
+          [
+            "y1",
+            "0b.g#c.x2"
+          ],
+          [
+            "y1",
+            "1.g#c.x2"
+          ],
+          [
+            "y1",
+            "2.g#c.x2"
+          ],
+          [
+            "y1",
+            "_cons"
+          ],
+          [
+            "y2",
+            "x2"
+          ],
+          [
+            "y2",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.8426834282383548
+          },
+          {
+            "kind": "finite",
+            "value": 2.0047829856816457
+          },
+          {
+            "kind": "finite",
+            "value": 1.9081344859805158
+          },
+          {
+            "kind": "finite",
+            "value": -0.5669011005883541
+          },
+          {
+            "kind": "finite",
+            "value": -0.4981484157155112
+          },
+          {
+            "kind": "finite",
+            "value": -0.4823864478860232
+          },
+          {
+            "kind": "finite",
+            "value": 0.9985755252134781
+          },
+          {
+            "kind": "finite",
+            "value": -0.013049968619237434
+          },
+          {
+            "kind": "finite",
+            "value": -0.4469534802958661
+          }
+        ]
+      },
+      "B_nocons": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y1",
+            "x1"
+          ],
+          [
+            "y2",
+            "x2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 2.3102007039428774
+          },
+          {
+            "kind": "finite",
+            "value": -0.10234477755755819
+          }
+        ]
+      },
+      "B_p_bare": {
+        "rows": 1,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y1",
+            "x1"
+          ],
+          [
+            "y1",
+            "_cons"
+          ],
+          [
+            "y2",
+            "x2"
+          ],
+          [
+            "y2",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 2.0353378847077295
+          },
+          {
+            "kind": "finite",
+            "value": 1.0377960093165912
+          },
+          {
+            "kind": "finite",
+            "value": 0.12686701885754756
+          },
+          {
+            "kind": "finite",
+            "value": -0.4699514595038719
+          }
+        ]
+      },
+      "B_r3_2sls": {
+        "rows": 1,
+        "cols": 6,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y1",
+            "y2"
+          ],
+          [
+            "y1",
+            "x1"
+          ],
+          [
+            "y1",
+            "_cons"
+          ],
+          [
+            "y2",
+            "x1"
+          ],
+          [
+            "y2",
+            "x2"
+          ],
+          [
+            "y2",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -4.466444522425562
+          },
+          {
+            "kind": "finite",
+            "value": 5.474043736059308
+          },
+          {
+            "kind": "finite",
+            "value": -1.2233390314183765
+          },
+          {
+            "kind": "finite",
+            "value": 0.7762942050312284
+          },
+          {
+            "kind": "finite",
+            "value": 0.11196437053294317
+          },
+          {
+            "kind": "finite",
+            "value": -0.49641275129241036
+          }
+        ]
+      },
+      "B_r3_ifp": {
+        "rows": 1,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y1",
+            "x1"
+          ],
+          [
+            "y1",
+            "_cons"
+          ],
+          [
+            "y2",
+            "x2"
+          ],
+          [
+            "y2",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 2.0353378847077295
+          },
+          {
+            "kind": "finite",
+            "value": 1.0377960093165912
+          },
+          {
+            "kind": "finite",
+            "value": 0.12686701885754756
+          },
+          {
+            "kind": "finite",
+            "value": -0.4699514595038719
+          }
+        ]
+      },
+      "B_r3_sure": {
+        "rows": 1,
+        "cols": 6,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y1",
+            "x1"
+          ],
+          [
+            "y1",
+            "x2"
+          ],
+          [
+            "y1",
+            "_cons"
+          ],
+          [
+            "y2",
+            "x1"
+          ],
+          [
+            "y2",
+            "x2"
+          ],
+          [
+            "y2",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 2.0145793973110098
+          },
+          {
+            "kind": "finite",
+            "value": -0.4994328523878775
+          },
+          {
+            "kind": "finite",
+            "value": 1.0028211488144376
+          },
+          {
+            "kind": "finite",
+            "value": 0.9179258308718885
+          },
+          {
+            "kind": "finite",
+            "value": 0.20788322373481372
+          },
+          {
+            "kind": "finite",
+            "value": -0.43987336399844
+          }
+        ]
+      },
+      "B_range": {
+        "rows": 1,
+        "cols": 9,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y1",
+            "x1"
+          ],
+          [
+            "y1",
+            "x2"
+          ],
+          [
+            "y1",
+            "_cons"
+          ],
+          [
+            "y2",
+            "x1"
+          ],
+          [
+            "y2",
+            "x2"
+          ],
+          [
+            "y2",
+            "_cons"
+          ],
+          [
+            "y3",
+            "x1"
+          ],
+          [
+            "y3",
+            "x2"
+          ],
+          [
+            "y3",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 2.006768736206869
+          },
+          {
+            "kind": "finite",
+            "value": -0.5000826494736956
+          },
+          {
+            "kind": "finite",
+            "value": 0.9938609824538047
+          },
+          {
+            "kind": "finite",
+            "value": 0.7762942050312279
+          },
+          {
+            "kind": "finite",
+            "value": 0.11196437053294327
+          },
+          {
+            "kind": "finite",
+            "value": -0.49641275129241014
+          },
+          {
+            "kind": "finite",
+            "value": 0.06261558553316077
+          },
+          {
+            "kind": "finite",
+            "value": -0.3165427093374414
+          },
+          {
+            "kind": "finite",
+            "value": 0.2043576772921915
+          }
+        ]
+      },
+      "B_ts": {
+        "rows": 1,
+        "cols": 8,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y1",
+            "L.x1"
+          ],
+          [
+            "y1",
+            "L2.x1"
+          ],
+          [
+            "y1",
+            "x2"
+          ],
+          [
+            "y1",
+            "_cons"
+          ],
+          [
+            "y2",
+            "L.x1"
+          ],
+          [
+            "y2",
+            "L2.x1"
+          ],
+          [
+            "y2",
+            "x2"
+          ],
+          [
+            "y2",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 3.6682352074326507
+          },
+          {
+            "kind": "finite",
+            "value": -1.989507980182807
+          },
+          {
+            "kind": "finite",
+            "value": -0.5339062722490825
+          },
+          {
+            "kind": "finite",
+            "value": 0.9867831201282636
+          },
+          {
+            "kind": "finite",
+            "value": 1.1639127509804135
+          },
+          {
+            "kind": "finite",
+            "value": -0.4957013198757747
+          },
+          {
+            "kind": "finite",
+            "value": 0.0805967723023149
+          },
+          {
+            "kind": "finite",
+            "value": -0.5275598404017494
+          }
+        ]
+      },
+      "B_ts_dep": {
+        "rows": 1,
+        "cols": 6,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "D_y1",
+            "D.x1"
+          ],
+          [
+            "D_y1",
+            "D.x2"
+          ],
+          [
+            "D_y1",
+            "_cons"
+          ],
+          [
+            "D_y2",
+            "D.x1"
+          ],
+          [
+            "D_y2",
+            "D.x2"
+          ],
+          [
+            "D_y2",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 2.0128868661345525
+          },
+          {
+            "kind": "finite",
+            "value": -0.5105072377236552
+          },
+          {
+            "kind": "finite",
+            "value": -0.012289761760354515
+          },
+          {
+            "kind": "finite",
+            "value": 0.6462071714697541
+          },
+          {
+            "kind": "finite",
+            "value": 0.15467091638921085
+          },
+          {
+            "kind": "finite",
+            "value": -0.006861663286413541
+          }
+        ]
+      },
+      "S_bare2": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ],
+          [
+            "",
+            "y2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "y1"
+          ],
+          [
+            "",
+            "y2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.3607396340712736
+          },
+          {
+            "kind": "finite",
+            "value": 0.19305772651668998
+          },
+          {
+            "kind": "finite",
+            "value": 0.19305772651668998
+          },
+          {
+            "kind": "finite",
+            "value": 1.3348133203337236
+          }
+        ]
+      },
+      "S_range": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ],
+          [
+            "",
+            "y2"
+          ],
+          [
+            "",
+            "y3"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "y1"
+          ],
+          [
+            "",
+            "y2"
+          ],
+          [
+            "",
+            "y3"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.3607396340712736
+          },
+          {
+            "kind": "finite",
+            "value": 0.19305772651668998
+          },
+          {
+            "kind": "finite",
+            "value": 0.17962614607328475
+          },
+          {
+            "kind": "finite",
+            "value": 0.19305772651668998
+          },
+          {
+            "kind": "finite",
+            "value": 1.3348133203337236
+          },
+          {
+            "kind": "finite",
+            "value": 0.7343151382404505
+          },
+          {
+            "kind": "finite",
+            "value": 0.17962614607328475
+          },
+          {
+            "kind": "finite",
+            "value": 0.7343151382404505
+          },
+          {
+            "kind": "finite",
+            "value": 0.7200433854700896
+          }
+        ]
+      },
+      "V_aw_if": {
+        "rows": 6,
+        "cols": 6,
+        "row_stripes": [
+          [
+            "y1",
+            "x1"
+          ],
+          [
+            "y1",
+            "x2"
+          ],
+          [
+            "y1",
+            "_cons"
+          ],
+          [
+            "y2",
+            "x1"
+          ],
+          [
+            "y2",
+            "x2"
+          ],
+          [
+            "y2",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y1",
+            "x1"
+          ],
+          [
+            "y1",
+            "x2"
+          ],
+          [
+            "y1",
+            "_cons"
+          ],
+          [
+            "y2",
+            "x1"
+          ],
+          [
+            "y2",
+            "x2"
+          ],
+          [
+            "y2",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.00957491101018144
+          },
+          {
+            "kind": "finite",
+            "value": 0.0022220962072389073
+          },
+          {
+            "kind": "finite",
+            "value": 0.0006670157395326594
+          },
+          {
+            "kind": "finite",
+            "value": 0.005286078824925208
+          },
+          {
+            "kind": "finite",
+            "value": 0.0012267660446704895
+          },
+          {
+            "kind": "finite",
+            "value": 0.0003682433991173569
+          },
+          {
+            "kind": "finite",
+            "value": 0.0022220962072389073
+          },
+          {
+            "kind": "finite",
+            "value": 0.011807709208234717
+          },
+          {
+            "kind": "finite",
+            "value": 0.002648708222316229
+          },
+          {
+            "kind": "finite",
+            "value": 0.0012267660446704895
+          },
+          {
+            "kind": "finite",
+            "value": 0.006518753182160505
+          },
+          {
+            "kind": "finite",
+            "value": 0.001462288310826378
+          },
+          {
+            "kind": "finite",
+            "value": 0.0006670157395326594
+          },
+          {
+            "kind": "finite",
+            "value": 0.002648708222316229
+          },
+          {
+            "kind": "finite",
+            "value": 0.006721151181089867
+          },
+          {
+            "kind": "finite",
+            "value": 0.0003682433991173568
+          },
+          {
+            "kind": "finite",
+            "value": 0.0014622883108263778
+          },
+          {
+            "kind": "finite",
+            "value": 0.0037105864377957225
+          },
+          {
+            "kind": "finite",
+            "value": 0.005286078824925208
+          },
+          {
+            "kind": "finite",
+            "value": 0.0012267660446704895
+          },
+          {
+            "kind": "finite",
+            "value": 0.0003682433991173568
+          },
+          {
+            "kind": "finite",
+            "value": 0.033393591283065675
+          },
+          {
+            "kind": "finite",
+            "value": 0.00774981328362031
+          },
+          {
+            "kind": "finite",
+            "value": 0.002326293263889388
+          },
+          {
+            "kind": "finite",
+            "value": 0.0012267660446704895
+          },
+          {
+            "kind": "finite",
+            "value": 0.006518753182160505
+          },
+          {
+            "kind": "finite",
+            "value": 0.0014622883108263778
+          },
+          {
+            "kind": "finite",
+            "value": 0.00774981328362031
+          },
+          {
+            "kind": "finite",
+            "value": 0.041180728976990176
+          },
+          {
+            "kind": "finite",
+            "value": 0.00923767121282598
+          },
+          {
+            "kind": "finite",
+            "value": 0.0003682433991173569
+          },
+          {
+            "kind": "finite",
+            "value": 0.001462288310826378
+          },
+          {
+            "kind": "finite",
+            "value": 0.0037105864377957225
+          },
+          {
+            "kind": "finite",
+            "value": 0.002326293263889388
+          },
+          {
+            "kind": "finite",
+            "value": 0.00923767121282598
+          },
+          {
+            "kind": "finite",
+            "value": 0.023440779267227464
+          }
+        ]
+      },
+      "V_bare2": {
+        "rows": 6,
+        "cols": 6,
+        "row_stripes": [
+          [
+            "y1",
+            "x1"
+          ],
+          [
+            "y1",
+            "x2"
+          ],
+          [
+            "y1",
+            "_cons"
+          ],
+          [
+            "y2",
+            "x1"
+          ],
+          [
+            "y2",
+            "x2"
+          ],
+          [
+            "y2",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y1",
+            "x1"
+          ],
+          [
+            "y1",
+            "x2"
+          ],
+          [
+            "y1",
+            "_cons"
+          ],
+          [
+            "y2",
+            "x1"
+          ],
+          [
+            "y2",
+            "x2"
+          ],
+          [
+            "y2",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.007431613300434002
+          },
+          {
+            "kind": "finite",
+            "value": 0.0011967862436264617
+          },
+          {
+            "kind": "finite",
+            "value": -0.0004734830864194075
+          },
+          {
+            "kind": "finite",
+            "value": 0.0039771908396666915
+          },
+          {
+            "kind": "finite",
+            "value": 0.0006404864048715105
+          },
+          {
+            "kind": "finite",
+            "value": -0.0002533948576057377
+          },
+          {
+            "kind": "finite",
+            "value": 0.0011967862436264617
+          },
+          {
+            "kind": "finite",
+            "value": 0.008063100390689387
+          },
+          {
+            "kind": "finite",
+            "value": 0.00013152398520048338
+          },
+          {
+            "kind": "finite",
+            "value": 0.0006404864048715105
+          },
+          {
+            "kind": "finite",
+            "value": 0.0043151450050946515
+          },
+          {
+            "kind": "finite",
+            "value": 0.00007038794511889787
+          },
+          {
+            "kind": "finite",
+            "value": -0.0004734830864194075
+          },
+          {
+            "kind": "finite",
+            "value": 0.00013152398520048338
+          },
+          {
+            "kind": "finite",
+            "value": 0.004544897104960217
+          },
+          {
+            "kind": "finite",
+            "value": -0.00025339485760573767
+          },
+          {
+            "kind": "finite",
+            "value": 0.00007038794511889787
+          },
+          {
+            "kind": "finite",
+            "value": 0.00243230135938583
+          },
+          {
+            "kind": "finite",
+            "value": 0.0039771908396666915
+          },
+          {
+            "kind": "finite",
+            "value": 0.0006404864048715105
+          },
+          {
+            "kind": "finite",
+            "value": -0.00025339485760573767
+          },
+          {
+            "kind": "finite",
+            "value": 0.027498548781664096
+          },
+          {
+            "kind": "finite",
+            "value": 0.004428363475218077
+          },
+          {
+            "kind": "finite",
+            "value": -0.0017519880573490805
+          },
+          {
+            "kind": "finite",
+            "value": 0.0006404864048715105
+          },
+          {
+            "kind": "finite",
+            "value": 0.0043151450050946515
+          },
+          {
+            "kind": "finite",
+            "value": 0.00007038794511889787
+          },
+          {
+            "kind": "finite",
+            "value": 0.004428363475218077
+          },
+          {
+            "kind": "finite",
+            "value": 0.02983518523654595
+          },
+          {
+            "kind": "finite",
+            "value": 0.0004866667003224113
+          },
+          {
+            "kind": "finite",
+            "value": -0.0002533948576057377
+          },
+          {
+            "kind": "finite",
+            "value": 0.00007038794511889787
+          },
+          {
+            "kind": "finite",
+            "value": 0.00243230135938583
+          },
+          {
+            "kind": "finite",
+            "value": -0.0017519880573490805
+          },
+          {
+            "kind": "finite",
+            "value": 0.0004866667003224113
+          },
+          {
+            "kind": "finite",
+            "value": 0.016817085294399514
+          }
+        ]
+      },
+      "V_mix1": {
+        "rows": 4,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "y1",
+            "x1"
+          ],
+          [
+            "y1",
+            "_cons"
+          ],
+          [
+            "y2",
+            "x2"
+          ],
+          [
+            "y2",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y1",
+            "x1"
+          ],
+          [
+            "y1",
+            "_cons"
+          ],
+          [
+            "y2",
+            "x2"
+          ],
+          [
+            "y2",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.009777615393718795
+          },
+          {
+            "kind": "finite",
+            "value": -0.000664519867486773
+          },
+          {
+            "kind": "finite",
+            "value": -0.0004972751206266308
+          },
+          {
+            "kind": "finite",
+            "value": -0.000013127803082871792
+          },
+          {
+            "kind": "finite",
+            "value": -0.000664519867486773
+          },
+          {
+            "kind": "finite",
+            "value": 0.006302625664401299
+          },
+          {
+            "kind": "finite",
+            "value": 0.00003379650190327186
+          },
+          {
+            "kind": "finite",
+            "value": 0.0019770815922369577
+          },
+          {
+            "kind": "finite",
+            "value": -0.0004972751206266308
+          },
+          {
+            "kind": "finite",
+            "value": 0.00003379650190327186
+          },
+          {
+            "kind": "finite",
+            "value": 0.03603567192806106
+          },
+          {
+            "kind": "finite",
+            "value": 0.000951322890303517
+          },
+          {
+            "kind": "finite",
+            "value": -0.000013127803082871792
+          },
+          {
+            "kind": "finite",
+            "value": 0.0019770815922369577
+          },
+          {
+            "kind": "finite",
+            "value": 0.000951322890303517
+          },
+          {
+            "kind": "finite",
+            "value": 0.021280988870544266
+          }
+        ]
+      },
+      "V_r3_2sls": {
+        "rows": 6,
+        "cols": 6,
+        "row_stripes": [
+          [
+            "y1",
+            "y2"
+          ],
+          [
+            "y1",
+            "x1"
+          ],
+          [
+            "y1",
+            "_cons"
+          ],
+          [
+            "y2",
+            "x1"
+          ],
+          [
+            "y2",
+            "x2"
+          ],
+          [
+            "y2",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y1",
+            "y2"
+          ],
+          [
+            "y1",
+            "x1"
+          ],
+          [
+            "y1",
+            "_cons"
+          ],
+          [
+            "y2",
+            "x1"
+          ],
+          [
+            "y2",
+            "x2"
+          ],
+          [
+            "y2",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 53.19078260314023
+          },
+          {
+            "kind": "finite",
+            "value": -40.407740099424984
+          },
+          {
+            "kind": "finite",
+            "value": 26.501727436341277
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -40.407740099424984
+          },
+          {
+            "kind": "finite",
+            "value": 31.296662535390116
+          },
+          {
+            "kind": "finite",
+            "value": -20.173486318058824
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 26.501727436341277
+          },
+          {
+            "kind": "finite",
+            "value": -20.173486318058824
+          },
+          {
+            "kind": "finite",
+            "value": 13.579872327568955
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.028569920812118538
+          },
+          {
+            "kind": "finite",
+            "value": 0.00460089711710969
+          },
+          {
+            "kind": "finite",
+            "value": -0.0018202473323107328
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.00460089711710969
+          },
+          {
+            "kind": "finite",
+            "value": 0.03099759505095682
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005056277405947129
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.0018202473323107328
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005056277405947129
+          },
+          {
+            "kind": "finite",
+            "value": 0.017472296409765727
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 80.\n\nTime variable: t, 1 to 80\n        Delta: 1 unit\n. sureg y1 y2 = x1 x2\n\nSeemingly unrelated regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\ny1                    80        2      .600616      0.8870     628.00   0.0000\ny2                    80        2     1.155341      0.2151      21.92   0.0000\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\ny1           |\n          x1 |   2.006769   .0862068    23.28   0.000     1.837807    2.175731\n          x2 |  -.5000826   .0897948    -5.57   0.000    -.6760772   -.3240881\n       _cons |    .993861   .0674159    14.74   0.000     .8617283    1.125994\n-------------+----------------------------------------------------------------\ny2           |\n          x1 |   .7762942   .1658269     4.68   0.000     .4512795    1.101309\n          x2 |   .1119644   .1727286     0.65   0.517    -.2265776    .4505063\n       _cons |  -.4964128   .1296807    -3.83   0.000    -.7505823   -.2422432\n------------------------------------------------------------------------------\n\nSeemingly unrelated regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\ny1                    80        2      .600616      0.8870     628.00   0.0000\ny2                    80        2     1.155341      0.2151      21.92   0.0000\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\ny1           |\n          x1 |   2.006769   .0862068    23.28   0.000     1.837807    2.175731\n          x2 |  -.5000826   .0897948    -5.57   0.000    -.6760772   -.3240881\n       _cons |    .993861   .0674159    14.74   0.000     .8617283    1.125994\n-------------+----------------------------------------------------------------\ny2           |\n          x1 |   .7762942   .1658269     4.68   0.000     .4512795    1.101309\n          x2 |   .1119644   .1727286     0.65   0.517    -.2265776    .4505063\n       _cons |  -.4964128   .1296807    -3.83   0.000    -.7505823   -.2422432\n------------------------------------------------------------------------------\n. sureg y1 x1 x2\n\nSeemingly unrelated regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\ny1                    80        2      .600616      0.8870     628.00   0.0000\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n          y1 | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\ny1           |\n          x1 |   2.006769   .0862068    23.28   0.000     1.837807    2.175731\n          x2 |  -.5000826   .0897948    -5.57   0.000    -.6760772   -.3240881\n       _cons |    .993861   .0674159    14.74   0.000     .8617283    1.125994\n------------------------------------------------------------------------------\n\nSeemingly unrelated regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\ny1                    80        2      .600616      0.8870     628.00   0.0000\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n          y1 | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\ny1           |\n          x1 |   2.006769   .0862068    23.28   0.000     1.837807    2.175731\n          x2 |  -.5000826   .0897948    -5.57   0.000    -.6760772   -.3240881\n       _cons |    .993861   .0674159    14.74   0.000     .8617283    1.125994\n------------------------------------------------------------------------------\n\nSeemingly unrelated regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\neq1                   80        2      .600616      0.8870     628.00   0.0000\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n          y1 | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\neq1          |\n          x1 |   2.006769   .0862068    23.28   0.000     1.837807    2.175731\n          x2 |  -.5000826   .0897948    -5.57   0.000    -.6760772   -.3240881\n       _cons |    .993861   .0674159    14.74   0.000     .8617283    1.125994\n------------------------------------------------------------------------------\n\nSeemingly unrelated regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\ny1                    80        1     1.786775     -0.0000      32.76   0.0000\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n          y1 | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\ny1           |\n       _cons |    1.14345   .1997675     5.72   0.000     .7519126    1.534987\n------------------------------------------------------------------------------\n. sureg y1-y3 = x1 x2\n\nSeemingly unrelated regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\ny1                    80        2      .600616      0.8870     628.00   0.0000\ny2                    80        2     1.155341      0.2151      21.92   0.0000\ny3                    80        2     .8485537      0.0810       7.06   0.0294\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\ny1           |\n          x1 |   2.006769   .0862068    23.28   0.000     1.837807    2.175731\n          x2 |  -.5000826   .0897948    -5.57   0.000    -.6760772   -.3240881\n       _cons |    .993861   .0674159    14.74   0.000     .8617283    1.125994\n-------------+----------------------------------------------------------------\ny2           |\n          x1 |   .7762942   .1658269     4.68   0.000     .4512795    1.101309\n          x2 |   .1119644   .1727286     0.65   0.517    -.2265776    .4505063\n       _cons |  -.4964128   .1296807    -3.83   0.000    -.7505823   -.2422432\n-------------+----------------------------------------------------------------\ny3           |\n          x1 |   .0626156   .1217935     0.51   0.607    -.1760952    .3013264\n          x2 |  -.3165427   .1268625    -2.50   0.013    -.5651887   -.0678967\n       _cons |   .2043577   .0952455     2.15   0.032     .0176799    .3910354\n------------------------------------------------------------------------------\n\nSeemingly unrelated regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\ny1                    80        2      .600616      0.8870     628.00   0.0000\ny2                    80        2     1.155341      0.2151      21.92   0.0000\ny3                    80        2     .8485537      0.0810       7.06   0.0294\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\ny1           |\n          x1 |   2.006769   .0862068    23.28   0.000     1.837807    2.175731\n          x2 |  -.5000826   .0897948    -5.57   0.000    -.6760772   -.3240881\n       _cons |    .993861   .0674159    14.74   0.000     .8617283    1.125994\n-------------+----------------------------------------------------------------\ny2           |\n          x1 |   .7762942   .1658269     4.68   0.000     .4512795    1.101309\n          x2 |   .1119644   .1727286     0.65   0.517    -.2265776    .4505063\n       _cons |  -.4964128   .1296807    -3.83   0.000    -.7505823   -.2422432\n-------------+----------------------------------------------------------------\ny3           |\n          x1 |   .0626156   .1217935     0.51   0.607    -.1760952    .3013264\n          x2 |  -.3165427   .1268625    -2.50   0.013    -.5651887   -.0678967\n       _cons |   .2043577   .0952455     2.15   0.032     .0176799    .3910354\n------------------------------------------------------------------------------\n\nSeemingly unrelated regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\ny1                    80        2      .600616      0.8870     628.00   0.0000\ny2                    80        2     1.155341      0.2151      21.92   0.0000\ny3                    80        2     .8485537      0.0810       7.06   0.0294\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\ny1           |\n          x1 |   2.006769   .0862068    23.28   0.000     1.837807    2.175731\n          x2 |  -.5000826   .0897948    -5.57   0.000    -.6760772   -.3240881\n       _cons |    .993861   .0674159    14.74   0.000     .8617283    1.125994\n-------------+----------------------------------------------------------------\ny2           |\n          x1 |   .7762942   .1658269     4.68   0.000     .4512795    1.101309\n          x2 |   .1119644   .1727286     0.65   0.517    -.2265776    .4505063\n       _cons |  -.4964128   .1296807    -3.83   0.000    -.7505823   -.2422432\n-------------+----------------------------------------------------------------\ny3           |\n          x1 |   .0626156   .1217935     0.51   0.607    -.1760952    .3013264\n          x2 |  -.3165427   .1268625    -2.50   0.013    -.5651887   -.0678967\n       _cons |   .2043577   .0952455     2.15   0.032     .0176799    .3910354\n------------------------------------------------------------------------------\n. sureg y1 y2 = x1 x2 if (sub == 1) [aw=aw], corr\n\nSeemingly unrelated regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\ny1                    60        2     .6061628      0.8941     506.68   0.0000\ny2                    60        2     1.132018      0.2960      25.23   0.0000\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\ny1           |\n          x1 |   2.014579   .0978515    20.59   0.000     1.822794    2.206365\n          x2 |  -.4994329   .1086633    -4.60   0.000     -.712409   -.2864567\n       _cons |   1.002821   .0819826    12.23   0.000     .8421382    1.163504\n-------------+----------------------------------------------------------------\ny2           |\n          x1 |   .9179258   .1827391     5.02   0.000     .5597637    1.276088\n          x2 |   .2078832   .2029304     1.02   0.306     -.189853    .6056194\n       _cons |  -.4398734   .1531038    -2.87   0.004    -.7399513   -.1397954\n------------------------------------------------------------------------------\n\nCorrelation matrix of residuals:\n\n        y1      y2\ny1  1.0000\ny2  0.2956  1.0000\n\nBreusch–Pagan test of independence: chi2(1) =     5.243, Pr = 0.0220\n\nSeemingly unrelated regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\ny1                    60        2     .6061628      0.8941     506.68   0.0000\ny2                    60        2     1.132018      0.2960      25.23   0.0000\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\ny1           |\n          x1 |   2.014579   .0978515    20.59   0.000     1.822794    2.206365\n          x2 |  -.4994329   .1086633    -4.60   0.000     -.712409   -.2864567\n       _cons |   1.002821   .0819826    12.23   0.000     .8421382    1.163504\n-------------+----------------------------------------------------------------\ny2           |\n          x1 |   .9179258   .1827391     5.02   0.000     .5597637    1.276088\n          x2 |   .2078832   .2029304     1.02   0.306     -.189853    .6056194\n       _cons |  -.4398734   .1531038    -2.87   0.004    -.7399513   -.1397954\n------------------------------------------------------------------------------\n\nSeemingly unrelated regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\ny1                   120        2     .6029042      0.8918     989.42   0.0000\ny2                   120        2      1.13204      0.3036      52.32   0.0000\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\ny1           |\n          x1 |   2.021893   .0691598    29.24   0.000     1.886342    2.157444\n          x2 |   -.417252    .072881    -5.73   0.000    -.5600961   -.2744079\n       _cons |   1.025159   .0552236    18.56   0.000     .9169228    1.133395\n-------------+----------------------------------------------------------------\ny2           |\n          x1 |   .9387125   .1298575     7.23   0.000     .6841965    1.193228\n          x2 |   .2268934   .1368446     1.66   0.097    -.0413172    .4951039\n       _cons |  -.4165466   .1036904    -4.02   0.000     -.619776   -.2133173\n------------------------------------------------------------------------------\n\nSeemingly unrelated regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\ny1                    80        6      .597731      0.8881     634.86   0.0000\ny2                    80        6     1.151352      0.2205      22.63   0.0009\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\ny1           |\n      g#c.x1 |\n          0  |   1.940412   .1496517    12.97   0.000       1.6471    2.233723\n          1  |   2.094327   .1476488    14.18   0.000     1.804941    2.383713\n          2  |   1.982906   .1476055    13.43   0.000     1.693604    2.272207\n             |\n      g#c.x2 |\n          0  |   -.565785    .156843    -3.61   0.000    -.8731916   -.2583784\n          1  |  -.4771089   .1528517    -3.12   0.002    -.7766928   -.1775251\n          2  |  -.4626654    .154735    -2.99   0.003    -.7659404   -.1593904\n             |\n       _cons |   .9928772   .0671046    14.80   0.000     .8613546      1.1244\n-------------+----------------------------------------------------------------\ny2           |\n      g#c.x1 |\n          0  |   .8682997   .2882596     3.01   0.003     .3033213    1.433278\n          1  |    .795585   .2844016     2.80   0.005     .2381682    1.353002\n          2  |   .6643296   .2843182     2.34   0.019     .1070763    1.221583\n             |\n      g#c.x2 |\n          0  |  -.0031337   .3021116    -0.01   0.992    -.5952615    .5889941\n          1  |   .1738828   .2944236     0.59   0.555    -.4031768    .7509423\n          2  |   .1621686   .2980511     0.54   0.586    -.4220008     .746338\n             |\n       _cons |   -.497582   .1292572    -3.85   0.000    -.7509214   -.2442426\n------------------------------------------------------------------------------\n\nSeemingly unrelated regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\ny1                    78        3     .6137284      0.8810     577.70   0.0000\ny2                    78        3     1.153919      0.1945      18.84   0.0003\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\ny1           |\n          x1 |\n         L1. |   3.668235   .2334732    15.71   0.000     3.210636    4.125834\n         L2. |  -1.989508   .2318201    -8.58   0.000    -2.443867   -1.535149\n             |\n          x2 |  -.5339063    .093147    -5.73   0.000     -.716471   -.3513415\n       _cons |   .9867831    .069813    14.13   0.000     .8499521    1.123614\n-------------+----------------------------------------------------------------\ny2           |\n          x1 |\n         L1. |   1.163913   .4389712     2.65   0.008     .3035449    2.024281\n         L2. |  -.4957013   .4358631    -1.14   0.255    -1.349977    .3585746\n             |\n          x2 |   .0805968    .175133     0.46   0.645    -.2626575    .4238511\n       _cons |  -.5275598   .1312609    -4.02   0.000    -.7848265   -.2702931\n------------------------------------------------------------------------------\n\nSeemingly unrelated regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\nD_y1                  79        2     .8904895      0.3663      45.67   0.0000\nD_y2                  79        2     1.278307      0.0245       1.98   0.3708\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nD_y1         |\n          x1 |\n         D1. |   2.012887    .328421     6.13   0.000     1.369193     2.65658\n             |\n          x2 |\n         D1. |  -.5105072   .2321319    -2.20   0.028    -.9654773   -.0555371\n             |\n       _cons |  -.0122898   .1003249    -0.12   0.903     -.208923    .1843435\n-------------+----------------------------------------------------------------\nD_y2         |\n          x1 |\n         D1. |   .6462072   .4714518     1.37   0.170    -.2778214    1.570236\n             |\n          x2 |\n         D1. |   .1546709   .3332277     0.46   0.643    -.4984434    .8077852\n             |\n       _cons |  -.0068617   .1440175    -0.05   0.962    -.2891307    .2754074\n------------------------------------------------------------------------------\n. sureg y1 x1 (y2 x2)\n\nSeemingly unrelated regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\ny1                    80        1     .7098421      0.8422     412.53   0.0000\ny2                    80        1     1.309483     -0.0083       0.58   0.4456\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\ny1           |\n          x1 |   2.008368   .0988818    20.31   0.000     1.814564    2.202173\n       _cons |   1.006954   .0793891    12.68   0.000     .8513544    1.162554\n-------------+----------------------------------------------------------------\ny2           |\n          x2 |   .1448014   .1898306     0.76   0.446    -.2272598    .5168626\n       _cons |  -.4427863     .14588    -3.04   0.002    -.7287059   -.1568666\n------------------------------------------------------------------------------\n\nSeemingly unrelated regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\ny1                    80        1     .7076462      0.8431     463.09   0.0000\ny2                    80        1      1.15961      0.2093      39.54   0.0000\ny3                    80        1     .8504484      0.0769      12.37   0.0004\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\ny1           |\n          x1 |   2.064645    .095943    21.52   0.000     1.876601     2.25269\n       _cons |   1.003129   .0793724    12.64   0.000     .8475623    1.158696\n-------------+----------------------------------------------------------------\ny2           |\n          x1 |   .6917145   .1100021     6.29   0.000     .4761144    .9073147\n       _cons |  -.4936202   .1297255    -3.81   0.000    -.7478774    -.239363\n-------------+----------------------------------------------------------------\ny3           |\n          x2 |  -.2883311   .0819696    -3.52   0.000    -.4489887   -.1276736\n       _cons |    .209358   .0950524     2.20   0.028     .0230587    .3956573\n------------------------------------------------------------------------------\n\nSeemingly unrelated regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\ne1                    80        1     .7098421      0.8422     412.53   0.0000\ne2                    80        1     1.309483     -0.0083       0.58   0.4456\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\ne1           |\n          x1 |   2.008368   .0988818    20.31   0.000     1.814564    2.202173\n       _cons |   1.006954   .0793891    12.68   0.000     .8513544    1.162554\n-------------+----------------------------------------------------------------\ne2           |\n          x2 |   .1448014   .1898306     0.76   0.446    -.2272598    .5168626\n       _cons |  -.4427863     .14588    -3.04   0.002    -.7287059   -.1568666\n------------------------------------------------------------------------------\n\nSeemingly unrelated regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\ny1                    80        6     .6016901      0.8866     620.35   0.0000\ny2                    80        1     1.304021      0.0001       0.00   0.9460\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\ny1           |\n      g#c.x1 |\n          0  |   1.842683   .1450702    12.70   0.000     1.558351    2.127016\n          1  |   2.004783   .1431286    14.01   0.000     1.724256     2.28531\n          2  |   1.908134   .1430866    13.34   0.000      1.62769    2.188579\n             |\n      g#c.x2 |\n          0  |  -.5669011   .1535791    -3.69   0.000    -.8679106   -.2658916\n          1  |  -.4981484   .1497497    -3.33   0.001    -.7916525   -.2046443\n          2  |  -.4823864   .1515563    -3.18   0.001    -.7794314   -.1853415\n             |\n       _cons |   .9985755   .0670904    14.88   0.000     .8670807     1.13007\n-------------+----------------------------------------------------------------\ny2           |\n          x2 |    -.01305   .1926128    -0.07   0.946    -.3905641    .3644642\n       _cons |  -.4469535   .1458826    -3.06   0.002    -.7328781   -.1610289\n------------------------------------------------------------------------------\n\nSeemingly unrelated regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\ny1                    60        1     .7075225      0.8538     336.42   0.0000\ny2                    60        1      1.35402     -0.0056       0.32   0.5718\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\ny1           |\n          x1 |   2.035338   .1109677    18.34   0.000     1.817845    2.252831\n       _cons |   1.037796   .0911029    11.39   0.000     .8592375    1.216354\n-------------+----------------------------------------------------------------\ny2           |\n          x2 |    .126867   .2243689     0.57   0.572    -.3128879     .566622\n       _cons |  -.4699515   .1746865    -2.69   0.007    -.8123308   -.1275722\n------------------------------------------------------------------------------\n\nSeemingly unrelated regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\ny1                    80        1     1.227322      0.6653     185.59   0.0000\ny2                    80        1     1.380912     -0.0036       0.26   0.6081\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\ny1           |\n          x1 |   2.310201   .1695803    13.62   0.000     1.977829    2.642572\n-------------+----------------------------------------------------------------\ny2           |\n          x2 |  -.1023448   .1995998    -0.51   0.608    -.4935532    .2888636\n------------------------------------------------------------------------------\n. sureg (y1 x1) (y1 x2) (y1 x3)\n\nSeemingly unrelated regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\ny1                    80        1     .7286269      0.8337     507.01   0.0000\n2y1                   80        1     1.728101      0.0646      11.04   0.0009\n3y1                   80        1     1.786691      0.0001       0.01   0.9376\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\ny1           |\n          x1 |   1.860216   .0826146    22.52   0.000     1.698294    2.022137\n       _cons |   1.017023   .0793031    12.82   0.000     .8615918    1.172454\n-------------+----------------------------------------------------------------\n2y1          |\n          x2 |  -.2595196   .0781195    -3.32   0.001     -.412631   -.1064083\n       _cons |   1.136599   .1872364     6.07   0.000     .7696219    1.503575\n-------------+----------------------------------------------------------------\n3y1          |\n          x3 |   .0061948   .0790773     0.08   0.938    -.1487938    .1611834\n       _cons |    1.14337   .1997331     5.72   0.000     .7518999    1.534839\n------------------------------------------------------------------------------\n\nSeemingly unrelated regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\ny1                    80        1     .7234907      0.8360     375.07   0.0000\n2y1                   80        1     1.309909     -0.0090       0.63   0.4268\n3y1                   80        1     1.687978      0.1075       5.08   0.0242\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\ny1           |\n          x1 |   1.889304   .0975547    19.37   0.000       1.6981    2.080508\n       _cons |   1.015046   .0793815    12.79   0.000     .8594613    1.170631\n-------------+----------------------------------------------------------------\n2y1          |\n          x2 |   .1508568   .1898289     0.79   0.427    -.2212009    .5229146\n       _cons |  -.4426264     .14588    -3.03   0.002    -.7285461   -.1567068\n-------------+----------------------------------------------------------------\n3y1          |\n          x2 |  -.5429548   .2409724    -2.25   0.024    -1.015252   -.0706575\n       _cons |   1.129116   .1873331     6.03   0.000     .7619499    1.496282\n------------------------------------------------------------------------------\n\nSeemingly unrelated regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\ny1                    80        1     .7234907      0.8360     375.07   0.0000\ny2                    80        1     1.309909     -0.0090       0.63   0.4268\n3y1                   80        1     1.687978      0.1075       5.08   0.0242\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\ny1           |\n          x1 |   1.889304   .0975547    19.37   0.000       1.6981    2.080508\n       _cons |   1.015046   .0793815    12.79   0.000     .8594613    1.170631\n-------------+----------------------------------------------------------------\ny2           |\n          x2 |   .1508568   .1898289     0.79   0.427    -.2212009    .5229146\n       _cons |  -.4426264     .14588    -3.03   0.002    -.7285461   -.1567068\n-------------+----------------------------------------------------------------\n3y1          |\n          x2 |  -.5429548   .2409724    -2.25   0.024    -1.015252   -.0706575\n       _cons |   1.129116   .1873331     6.03   0.000     .7619499    1.496282\n------------------------------------------------------------------------------\n. sureg (y1 x1 x2) (y2 x1 x3)\n\nSeemingly unrelated regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\ny1                    80        2     .6006233      0.8870     638.64   0.0000\ny2                    80        2     .6573208      0.7459     299.71   0.0000\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\ny1           |\n          x1 |   2.007354   .0859312    23.36   0.000     1.838932    2.175776\n          x2 |  -.4961412   .0768748    -6.45   0.000    -.6468131   -.3454693\n       _cons |   .9939253   .0674116    14.74   0.000      .861801     1.12605\n-------------+----------------------------------------------------------------\ny2           |\n          x1 |   .6990499   .0932904     7.49   0.000     .5162041    .8818957\n          x3 |   1.282202   .0839496    15.27   0.000     1.117664     1.44674\n       _cons |  -.5107141   .0737635    -6.92   0.000    -.6552879   -.3661403\n------------------------------------------------------------------------------\n\nSeemingly unrelated regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\ny1                    80        2     .6006233      0.8870     638.64   0.0000\ny2                    80        2     .6573208      0.7459     299.71   0.0000\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\ny1           |\n          x1 |   2.007354   .0859312    23.36   0.000     1.838932    2.175776\n          x2 |  -.4961412   .0768748    -6.45   0.000    -.6468131   -.3454693\n       _cons |   .9939253   .0674116    14.74   0.000      .861801     1.12605\n-------------+----------------------------------------------------------------\ny2           |\n          x1 |   .6990499   .0932904     7.49   0.000     .5162041    .8818957\n          x3 |   1.282202   .0839496    15.27   0.000     1.117664     1.44674\n       _cons |  -.5107141   .0737635    -6.92   0.000    -.6552879   -.3661403\n------------------------------------------------------------------------------\n\n\nSeemingly unrelated regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\ny1                    80        2     .6006233      0.8870     638.64   0.0000\ny2                    80        2     .6573208      0.7459     299.71   0.0000\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\ny1           |\n          x1 |   2.007354   .0859312    23.36   0.000     1.838932    2.175776\n          x2 |  -.4961412   .0768748    -6.45   0.000    -.6468131   -.3454693\n       _cons |   .9939253   .0674116    14.74   0.000      .861801     1.12605\n-------------+----------------------------------------------------------------\ny2           |\n          x1 |   .6990499   .0932904     7.49   0.000     .5162041    .8818957\n          x3 |   1.282202   .0839496    15.27   0.000     1.117664     1.44674\n       _cons |  -.5107141   .0737635    -6.92   0.000    -.6552879   -.3661403\n------------------------------------------------------------------------------\n\nCorrelation matrix of residuals:\n\n        y1      y2\ny1  1.0000\ny2  0.5184  1.0000\n\nBreusch–Pagan test of independence: chi2(1) =    21.503, Pr = 0.0000\n\nSeemingly unrelated regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\ny1                    80        2      .600616      0.8870     628.00   0.0000\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n          y1 | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\ny1           |\n          x1 |   2.006769   .0862068    23.28   0.000     1.837807    2.175731\n          x2 |  -.5000826   .0897948    -5.57   0.000    -.6760772   -.3240881\n       _cons |    .993861   .0674159    14.74   0.000     .8617283    1.125994\n------------------------------------------------------------------------------\n\nCorrelation matrix of residuals:\n\n        y1\ny1  1.0000\n\nBreusch–Pagan test of independence: chi2(0) =     0.000, Pr =      .\n\nSeemingly unrelated regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\ny1                    80        1     .7098421      0.8422     412.53   0.0000\ny2                    80        1     1.309483     -0.0083       0.58   0.4456\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\ny1           |\n          x1 |   2.008368   .0988818    20.31   0.000     1.814564    2.202173\n       _cons |   1.006954   .0793891    12.68   0.000     .8513544    1.162554\n-------------+----------------------------------------------------------------\ny2           |\n          x2 |   .1448014   .1898306     0.76   0.446    -.2272598    .5168626\n       _cons |  -.4427863     .14588    -3.04   0.002    -.7287059   -.1568666\n------------------------------------------------------------------------------\n. reg3 y1 y2 = x1 x2 if sub [aw=aw], sure\n\nSeemingly unrelated regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\ny1                    60        2     .6061628      0.8941     506.68   0.0000\ny2                    60        2     1.132018      0.2960      25.23   0.0000\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\ny1           |\n          x1 |   2.014579   .0978515    20.59   0.000     1.822794    2.206365\n          x2 |  -.4994329   .1086633    -4.60   0.000     -.712409   -.2864567\n       _cons |   1.002821   .0819826    12.23   0.000     .8421382    1.163504\n-------------+----------------------------------------------------------------\ny2           |\n          x1 |   .9179258   .1827391     5.02   0.000     .5597637    1.276088\n          x2 |   .2078832   .2029304     1.02   0.306     -.189853    .6056194\n       _cons |  -.4398734   .1531038    -2.87   0.004    -.7399513   -.1397954\n------------------------------------------------------------------------------\n\nTwo-stage least-squares regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"         F      P>F\n------------------------------------------------------------------------------\ny1                    80        2     5.461902     -7.9939       3.80   0.0246\ny2                    80        2     1.177633      0.2151      10.55   0.0001\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\ny1           |\n          y2 |  -4.466445   7.293201    -0.61   0.541    -18.87408    9.941187\n          x1 |   5.474044   5.594342     0.98   0.329    -5.577512     16.5256\n       _cons |  -1.223339   3.685088    -0.33   0.740    -8.503186    6.056508\n-------------+----------------------------------------------------------------\ny2           |\n          x1 |   .7762942   .1690264     4.59   0.000     .4423846    1.110204\n          x2 |   .1119644   .1760613     0.64   0.526    -.2358427    .4597714\n       _cons |  -.4964128   .1321828    -3.76   0.000    -.7575383   -.2352872\n------------------------------------------------------------------------------\nNote: Small-sample degrees-of-freedom adjustment applied when estimating\n      covariance matrix of residuals.\nEndogenous: y1 y2 \nExogenous:  x1 x2 \n. gen double ifrs = sin(_n * 0.77) + 0.3 * cos(_n * 0.51)\n\nThree-stage least-squares regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\ny1                    60        1     .7075225      0.8538     336.42   0.0000\ny2                    60        1      1.35402     -0.0056       0.32   0.5718\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\ny1           |\n          x1 |   2.035338   .1109677    18.34   0.000     1.817845    2.252831\n       _cons |   1.037796   .0911029    11.39   0.000     .8592375    1.216354\n-------------+----------------------------------------------------------------\ny2           |\n          x2 |    .126867   .2243689     0.57   0.572    -.3128879     .566622\n       _cons |  -.4699515   .1746865    -2.69   0.007    -.8123308   -.1275722\n------------------------------------------------------------------------------\nEndogenous: y1 y2 \nExogenous:  x1 x2 \n\nThree-stage least-squares regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\ny1                    60        1     .7075225      0.8538     336.42   0.0000\ny2                    60        1      1.35402     -0.0056       0.32   0.5718\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\ny1           |\n          x1 |   2.035338   .1109677    18.34   0.000     1.817845    2.252831\n       _cons |   1.037796   .0911029    11.39   0.000     .8592375    1.216354\n-------------+----------------------------------------------------------------\ny2           |\n          x2 |    .126867   .2243689     0.57   0.572    -.3128879     .566622\n       _cons |  -.4699515   .1746865    -2.69   0.007    -.8123308   -.1275722\n------------------------------------------------------------------------------\nEndogenous: y1 y2 \nExogenous:  x1 x2 \n\nThree-stage least-squares regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\ny1                    20        1     .7019005      0.7733      71.09   0.0000\ny2                    20        1     1.158292     -0.0148       0.17   0.6794\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\ny1           |\n          x1 |   2.052707   .2434541     8.43   0.000     1.575545    2.529868\n       _cons |    .900844   .1797506     5.01   0.000     .5485393    1.253149\n-------------+----------------------------------------------------------------\ny2           |\n          x2 |    .144637    .350024     0.41   0.679    -.5413975    .8306715\n       _cons |  -.3640047   .2574259    -1.41   0.157    -.8685503    .1405409\n------------------------------------------------------------------------------\nEndogenous: y1 y2 \nExogenous:  x1 x2 \n\nThree-stage least-squares regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\ny1                    38        1     .6719482      0.5615      41.19   0.0000\ny2                    38        1     1.272999      0.0096       2.44   0.1182\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\ny1           |\n          x1 |   1.881244    .293131     6.42   0.000     1.306718    2.455771\n       _cons |   .8765374   .2176871     4.03   0.000     .4498785    1.303196\n-------------+----------------------------------------------------------------\ny2           |\n          x2 |   .4178864   .2674778     1.56   0.118    -.1063605    .9421334\n       _cons |  -1.004803   .2065979    -4.86   0.000    -1.409727   -.5998785\n------------------------------------------------------------------------------\nEndogenous: y1 y2 \nExogenous:  x1 x2 \n\nThree-stage least-squares regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\ny1                    80        1     .7098421      0.8422     412.53   0.0000\ny2                    80        1     1.309483     -0.0083       0.58   0.4456\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\ny1           |\n          x1 |   2.008368   .0988818    20.31   0.000     1.814564    2.202173\n       _cons |   1.006954   .0793891    12.68   0.000     .8513544    1.162554\n-------------+----------------------------------------------------------------\ny2           |\n          x2 |   .1448014   .1898306     0.76   0.446    -.2272598    .5168626\n       _cons |  -.4427863     .14588    -3.04   0.002    -.7287059   -.1568666\n------------------------------------------------------------------------------\nEndogenous: y1 y2 \nExogenous:  x1 x2 \n\nThree-stage least-squares regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\ny1                    54        1     .6947134      0.8495     295.88   0.0000\ny2                    54        1     1.286162     -0.0059       0.80   0.3722\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\ny1           |\n          x1 |   2.035772   .1183517    17.20   0.000     1.803807    2.267737\n       _cons |   1.032804   .0946375    10.91   0.000      .847318     1.21829\n-------------+----------------------------------------------------------------\ny2           |\n          x2 |   .2030517   .2275216     0.89   0.372    -.2428824    .6489857\n       _cons |  -.3913188    .174445    -2.24   0.025    -.7332247   -.0494128\n------------------------------------------------------------------------------\nEndogenous: y1 y2 \nExogenous:  x1 x2 \n\nSeemingly unrelated regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\ny1                    60        1     .7073944      0.8558     342.43   0.0000\ny2                    60        1     1.353547     -0.0064       0.37   0.5439\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\ny1           |\n          x1 |   2.035111   .1099764    18.50   0.000     1.819561    2.250661\n       _cons |   1.113502   .0910168    12.23   0.000     .9351121    1.291892\n-------------+----------------------------------------------------------------\ny2           |\n          x2 |   .1418946   .2337783     0.61   0.544    -.3163025    .6000917\n       _cons |  -.4713443   .1816734    -2.59   0.009    -.8274176    -.115271\n------------------------------------------------------------------------------\n\nSeemingly unrelated regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\ny1                    80        1     .7098151      0.8422     412.76   0.0000\ny2                    80        1     1.309449     -0.0083       0.58   0.4471\nifrs                  80        1     .7609114      0.0000       0.00   0.9911\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\ny1           |\n          x1 |   2.008794   .0988747    20.32   0.000     1.815003    2.202585\n       _cons |   1.006925    .079389    12.68   0.000     .8513256    1.162525\n-------------+----------------------------------------------------------------\ny2           |\n          x2 |   .1443106   .1898269     0.76   0.447    -.2277432    .5163644\n       _cons |  -.4427992     .14588    -3.04   0.002    -.7287189   -.1568796\n-------------+----------------------------------------------------------------\nifrs         |\n       _cons |   .0009453   .0850725     0.01   0.991    -.1657937    .1676843\n------------------------------------------------------------------------------\n. sureg (y1 x1) (y2 x2)\n\nSeemingly unrelated regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\ny1                    80        1     .7098421      0.8422     412.53   0.0000\ny2                    80        1     1.309483     -0.0083       0.58   0.4456\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\ny1           |\n          x1 |   2.008368   .0988818    20.31   0.000     1.814564    2.202173\n       _cons |   1.006954   .0793891    12.68   0.000     .8513544    1.162554\n-------------+----------------------------------------------------------------\ny2           |\n          x2 |   .1448014   .1898306     0.76   0.446    -.2272598    .5168626\n       _cons |  -.4427863     .14588    -3.04   0.002    -.7287059   -.1568666\n------------------------------------------------------------------------------\n\n      Source |       SS           df       MS      Number of obs   =        80\n-------------+----------------------------------   F(1, 78)        =    419.45\n       Model |  215.357327         1  215.357327   Prob > F        =    0.0000\n    Residual |  40.0477609        78  .513432832   R-squared       =    0.8432\n-------------+----------------------------------   Adj R-squared   =    0.8412\n       Total |  255.405088        79   3.2329758   Root MSE        =    .71654\n\n------------------------------------------------------------------------------\n          y1 | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   2.080995   .1016092    20.48   0.000     1.878706    2.283283\n       _cons |   1.002018   .0804089    12.46   0.000     .8419363      1.1621\n------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

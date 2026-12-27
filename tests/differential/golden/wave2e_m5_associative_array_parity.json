@@ -1,0 +1,635 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2e_m5_associative_array_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(after_clear_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(after_end_key_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(after_end_nv)": {
+        "kind": "float",
+        "value": -99.0
+      },
+      "scalar(bc_tot)": {
+        "kind": "float",
+        "value": 54.0
+      },
+      "scalar(clear_after_fv_key_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(clear_after_fv_nv)": {
+        "kind": "float",
+        "value": -99.0
+      },
+      "scalar(colvec_loc_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(crud_a_ex_c)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(crud_a_get)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(crud_a_n)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(crud_b_ex_c)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(crud_b_n)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(crud_empty_k)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(crud_rm_ex)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(crud_rm_n)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(def_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(el_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(empty_fl_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(empty_fv)": {
+        "kind": "float",
+        "value": -5.0
+      },
+      "scalar(empty_keys_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(empty_nv)": {
+        "kind": "float",
+        "value": -5.0
+      },
+      "scalar(ex_1x0)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(ex_baddim)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(ex_badtype)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(iter_loc_cnt)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(iter_loc_sum)": {
+        "kind": "float",
+        "value": 69.0
+      },
+      "scalar(iter_val_cnt)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(iter_val_sum)": {
+        "kind": "float",
+        "value": 69.0
+      },
+      "scalar(j_indep_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(key_null_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(loc_shape_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(mat_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(n_after_badrm)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(n_after_clear)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(nextloc_null_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(nf_1x0)": {
+        "kind": "float",
+        "value": -42.0
+      },
+      "scalar(nf_after_clear)": {
+        "kind": "float",
+        "value": -42.0
+      },
+      "scalar(nf_baddim)": {
+        "kind": "float",
+        "value": -42.0
+      },
+      "scalar(nf_badtype)": {
+        "kind": "float",
+        "value": -42.0
+      },
+      "scalar(nf_miss)": {
+        "kind": "float",
+        "value": -42.0
+      },
+      "scalar(p_ex_rev)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(p_key_null_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(p_n)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(p_v1)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(p_v2)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(ptr_v)": {
+        "kind": "float",
+        "value": 654.0
+      },
+      "scalar(r_kshape_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r_meta_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r_n)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(r_v1)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(r_v2)": {
+        "kind": "float",
+        "value": 23.0
+      },
+      "scalar(r_v3)": {
+        "kind": "float",
+        "value": 34.0
+      },
+      "scalar(rc_bk_1arg)": {
+        "kind": "float",
+        "value": 3000.0
+      },
+      "scalar(rc_bkr_1arg)": {
+        "kind": "float",
+        "value": 3000.0
+      },
+      "scalar(rc_drop_aa)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_dump_arity)": {
+        "kind": "float",
+        "value": 3001.0
+      },
+      "scalar(rc_dump_empty)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_empty_recv)": {
+        "kind": "float",
+        "value": 3000.0
+      },
+      "scalar(rc_exists_class)": {
+        "kind": "float",
+        "value": 3250.0
+      },
+      "scalar(rc_exists_colvec)": {
+        "kind": "float",
+        "value": 3202.0
+      },
+      "scalar(rc_get_00)": {
+        "kind": "float",
+        "value": 3202.0
+      },
+      "scalar(rc_get_arity)": {
+        "kind": "float",
+        "value": 3001.0
+      },
+      "scalar(rc_get_class)": {
+        "kind": "float",
+        "value": 3250.0
+      },
+      "scalar(rc_get_colvec)": {
+        "kind": "float",
+        "value": 3202.0
+      },
+      "scalar(rc_key_2x2)": {
+        "kind": "float",
+        "value": 3201.0
+      },
+      "scalar(rc_key_arity)": {
+        "kind": "float",
+        "value": 3001.0
+      },
+      "scalar(rc_key_bad)": {
+        "kind": "float",
+        "value": 3301.0
+      },
+      "scalar(rc_key_uninit)": {
+        "kind": "float",
+        "value": 3201.0
+      },
+      "scalar(rc_mat_recv)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_n_arity)": {
+        "kind": "float",
+        "value": 3001.0
+      },
+      "scalar(rc_nextloc_2x2)": {
+        "kind": "float",
+        "value": 3201.0
+      },
+      "scalar(rc_nextloc_oob)": {
+        "kind": "float",
+        "value": 3301.0
+      },
+      "scalar(rc_nextval_uninit)": {
+        "kind": "float",
+        "value": 3201.0
+      },
+      "scalar(rc_nf_arity)": {
+        "kind": "float",
+        "value": 3001.0
+      },
+      "scalar(rc_put_00)": {
+        "kind": "float",
+        "value": 3202.0
+      },
+      "scalar(rc_put_02)": {
+        "kind": "float",
+        "value": 3202.0
+      },
+      "scalar(rc_put_10)": {
+        "kind": "float",
+        "value": 3200.0
+      },
+      "scalar(rc_put_2x2)": {
+        "kind": "float",
+        "value": 3202.0
+      },
+      "scalar(rc_put_arity)": {
+        "kind": "float",
+        "value": 3001.0
+      },
+      "scalar(rc_put_colvec)": {
+        "kind": "float",
+        "value": 3202.0
+      },
+      "scalar(rc_put_view2x1)": {
+        "kind": "float",
+        "value": 3202.0
+      },
+      "scalar(rc_put_wrongboth)": {
+        "kind": "float",
+        "value": 3200.0
+      },
+      "scalar(rc_put_wrongdim)": {
+        "kind": "float",
+        "value": 3200.0
+      },
+      "scalar(rc_put_wrongtype)": {
+        "kind": "float",
+        "value": 3250.0
+      },
+      "scalar(rc_qb_1arg)": {
+        "kind": "float",
+        "value": 3000.0
+      },
+      "scalar(rc_reinit_00kt)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_reinit_a3str)": {
+        "kind": "float",
+        "value": 3253.0
+      },
+      "scalar(rc_reinit_a3vec)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_reinit_a4str)": {
+        "kind": "float",
+        "value": 3253.0
+      },
+      "scalar(rc_reinit_a5str)": {
+        "kind": "float",
+        "value": 3253.0
+      },
+      "scalar(rc_reinit_a6)": {
+        "kind": "float",
+        "value": 3001.0
+      },
+      "scalar(rc_reinit_badkt)": {
+        "kind": "float",
+        "value": 3250.0
+      },
+      "scalar(rc_reinit_kdim0)": {
+        "kind": "float",
+        "value": 3250.0
+      },
+      "scalar(rc_reinit_kdim50)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_reinit_kdim50_9)": {
+        "kind": "float",
+        "value": 3250.0
+      },
+      "scalar(rc_reinit_kdim51)": {
+        "kind": "float",
+        "value": 3250.0
+      },
+      "scalar(rc_reinit_kdimhalf)": {
+        "kind": "float",
+        "value": 3250.0
+      },
+      "scalar(rc_reinit_kdimhuge)": {
+        "kind": "float",
+        "value": 3250.0
+      },
+      "scalar(rc_reinit_kdimneg)": {
+        "kind": "float",
+        "value": 3250.0
+      },
+      "scalar(rc_reinit_kdimstr)": {
+        "kind": "float",
+        "value": 3253.0
+      },
+      "scalar(rc_reinit_kdimvec)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_reinit_numkt)": {
+        "kind": "float",
+        "value": 3254.0
+      },
+      "scalar(rc_reinit_upper)": {
+        "kind": "float",
+        "value": 3250.0
+      },
+      "scalar(rc_reinit_veckt)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_remove_class)": {
+        "kind": "float",
+        "value": 3250.0
+      },
+      "scalar(rc_remove_colvec)": {
+        "kind": "float",
+        "value": 3202.0
+      },
+      "scalar(rc_sb_00)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_sb_0arg)": {
+        "kind": "float",
+        "value": 3000.0
+      },
+      "scalar(rc_sb_2arg)": {
+        "kind": "float",
+        "value": 3000.0
+      },
+      "scalar(rc_sb_cplx)": {
+        "kind": "float",
+        "value": 3253.0
+      },
+      "scalar(rc_sb_str)": {
+        "kind": "float",
+        "value": 3253.0
+      },
+      "scalar(rc_sb_svec)": {
+        "kind": "float",
+        "value": 3253.0
+      },
+      "scalar(rc_sb_vec)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_val_2x2)": {
+        "kind": "float",
+        "value": 3201.0
+      },
+      "scalar(rc_val_after_clear)": {
+        "kind": "float",
+        "value": 3010.0
+      },
+      "scalar(rc_val_after_end)": {
+        "kind": "float",
+        "value": 3010.0
+      },
+      "scalar(rc_val_arity)": {
+        "kind": "float",
+        "value": 3001.0
+      },
+      "scalar(rc_val_bad)": {
+        "kind": "float",
+        "value": 3301.0
+      },
+      "scalar(rc_val_null)": {
+        "kind": "float",
+        "value": 3010.0
+      },
+      "scalar(rc_val_uninit)": {
+        "kind": "float",
+        "value": 3201.0
+      },
+      "scalar(ref_v)": {
+        "kind": "float",
+        "value": 321.0
+      },
+      "scalar(reinit_after_fv_key_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(reinit_after_fv_nv)": {
+        "kind": "float",
+        "value": -99.0
+      },
+      "scalar(reinit_fail_preserved)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(reinit_reset_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sb_after_fn)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sb_after_inner)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(sb_after_reent)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(sb_after_reent_set0)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sb_after_reent_set1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(sb_bk0)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(sb_bk1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(sb_fn_q0)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sb_in_reent)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(sb_inner_q0)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sb_next_stmt)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sb_res_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sb_same_expr)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(self_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sub_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(view_snap_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(wrap_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(z_key_null_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(z_n)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(z_v1)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(z_vm1)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(z_vm2)": {
+        "kind": "float",
+        "value": 21.0
+      }
+    },
+    "matrices": {
+      "crud_b_vec": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 20.0
+          },
+          {
+            "kind": "finite",
+            "value": 30.0
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 3.\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: mata set matastrict on\n\n: \n: struct M5Wrap {\n>     class AssociativeArray scalar aa\n> }\n\n: \n: class M5SubAA extends AssociativeArray {\n>     private:\n>         real scalar tag\n>     public:\n>         void new()\n>         real scalar get_tag()\n>         void put2()\n> }\n\n: void M5SubAA::new() {\n>     tag = 77\n> }\n\n: real scalar M5SubAA::get_tag() {\n>     return(tag)\n> }\n\n: void M5SubAA::put2(string scalar k, real scalar v) {\n>     super.put(k, v * 2)\n> }\n\n: \n: void m5_fill_ref(class AssociativeArray scalar A) {\n>     A.put(\"ref\", 321)\n> }\n\n: \n: transmorphic m5_pass_through(transmorphic x) {\n>     return(x)\n> }\n\n: \n: real scalar m5_bc_path() {\n>     class AssociativeArray scalar A, A2\n>     class AssociativeArray matrix M\n>     transmorphic loc\n>     real scalar tot\n>     A = AssociativeArray()\n>     A.reinit(\"real\", 2)\n>     A.put((1, 2), 12)\n>     A.put((3, 4), 34)\n>     A.put((1, 2), 15)\n>     A2 = m5_pass_through(A)\n>     M = AssociativeArray(1, 2)\n>     M[2].put(\"z\", 5)\n>     tot = M[2].get(\"z\")\n>     for (loc = A2.firstloc(); loc != NULL; loc = A2.nextloc(loc)) {\n>         tot = tot + A2.get(A2.key(loc))\n>     }\n>     return(tot)\n> }\n\n: \n: void m5_run_all() {\n>     class AssociativeArray scalar A, B, R, Z, P, E, SelfA, Inner\n>     class AssociativeArray matrix M, Jm\n>     struct M5Wrap scalar w\n>     class M5SubAA scalar sub\n>     pointer(class AssociativeArray scalar) scalar ptr\n>     transmorphic loc, v\n>     real scalar x1, x2, sumv, cnt, rcnt, rsum\n>     string matrix ks\n>     real matrix rks, V\n>     string matrix SV1\n> \n>     // 1. Introspection & defaults\n>     st_numscalar(\"el_ok\", eltype(A) == \"class\" & orgtype(A) == \"scalar\" & classname(A) == \"AssociativeArray\")\n>     st_numscalar(\"def_ok\", A.keytype() == \"string\" & A.keydim() == 1 & A.N() == 0 & rows(A.notfound()) == 0 & cols(A.notfound()) == 0)\n>     ks = A.keys()\n>     st_numscalar(\"empty_keys_ok\", eltype(ks) == \"string\" & rows(ks) == 0 & cols(ks) == 1)\n> \n>     // 2. String CRUD, overwrite, empty string key, copy independence, pass-by-ref, pointer receiver\n>     A.put(\"a\", 10)\n>     A.put(\"b\", (20, 30))\n>     A.put(\"\", 5)\n>     A.put(\"a\", 11)\n>     B = A\n>     B.put(\"c\", 99)\n>     st_numscalar(\"crud_a_n\", A.N())\n>     st_numscalar(\"crud_b_n\", B.N())\n>     st_numscalar(\"crud_a_get\", A.get(\"a\"))\n>     st_numscalar(\"crud_empty_k\", A.get(\"\"))\n>     st_numscalar(\"crud_a_ex_c\", A.exists(\"c\"))\n>     st_numscalar(\"crud_b_ex_c\", B.exists(\"c\"))\n>     st_matrix(\"crud_b_vec\", A.get(\"b\"))\n>     A.remove(\"b\")\n>     st_numscalar(\"crud_rm_n\", A.N())\n>     st_numscalar(\"crud_rm_ex\", A.exists(\"b\"))\n> \n>     m5_fill_ref(A)\n>     ptr = &A\n>     ptr->put(\"ptr\", 654)\n>     A.dump()\n>     st_numscalar(\"ref_v\", A.get(\"ref\"))\n>     st_numscalar(\"ptr_v\", A.get(\"ptr\"))\n> \n>     // 3. notfound(), wrong key type/dim silent behavior, clear()/reinit() persistence\n>     A.notfound(-42)\n>     st_numscalar(\"nf_miss\", A.get(\"nope\"))\n>     st_numscalar(\"nf_badtype\", A.get(123))\n>     st_numscalar(\"nf_baddim\", A.get((\"a\", \"b\")))\n>     st_numscalar(\"nf_1x0\", A.get(J(1, 0, \"\")))\n>     st_numscalar(\"ex_badtype\", A.exists(123))\n>     st_numscalar(\"ex_baddim\", A.exists((\"a\", \"b\")))\n>     st_numscalar(\"ex_1x0\", A.exists(J(1, 0, \"\")))\n>     A.remove(123)\n>     A.remove((\"a\", \"b\"))\n>     A.remove(J(1, 0, \"\"))\n>     st_numscalar(\"n_after_badrm\", A.N())\n>     A.clear()\n>     st_numscalar(\"n_after_clear\", A.N())\n>     st_numscalar(\"nf_after_clear\", A.notfound())\n> \n>     // 4. reinit() variants: fractional keydim 2.9, optional tuning args, empty/missing resets\n>     R.notfound(-99)\n>     R.reinit(\"real\", 2.9, 16, 0.25, 0.75)\n>     st_numscalar(\"r_meta_ok\", R.keytype() == \"real\" & R.keydim() == 2.9 & R.notfound() == -99)\n>     R.put((1, 2), 12)\n>     R.put((., .a), 23)\n>     R.put((.z, 0), 34)\n>     rks = R.keys()\n>     st_numscalar(\"r_n\", R.N())\n>     st_numscalar(\"r_kshape_ok\", eltype(rks) == \"real\" & rows(rks) == 3 & cols(rks) == 2)\n>     st_numscalar(\"r_v1\", R.get((1, 2)))\n>     st_numscalar(\"r_v2\", R.get((., .a)))\n>     st_numscalar(\"r_v3\", R.get((.z, 0)))\n> \n>     // Iteration via firstloc/nextloc/key(loc)/val(loc) (order-independent sum/count + colvec loc)\n>     sumv = 0\n>     cnt = 0\n>     for (loc = R.firstloc(); loc != NULL; loc = R.nextloc(loc)) {\n>         sumv = sumv + R.get(R.key(loc))\n>         cnt = cnt + (R.val(loc) == R.get(R.key(loc)))\n>     }\n>     st_numscalar(\"iter_loc_sum\", sumv)\n>     st_numscalar(\"iter_loc_cnt\", cnt)\n>     loc = R.firstloc()\n>     st_numscalar(\"loc_shape_ok\", eltype(loc) == \"real\" & rows(loc) == 1 & cols(loc) == 2)\n>     st_numscalar(\"colvec_loc_ok\", R.get(R.key(loc')) == R.get(R.key(loc)) & R.val(loc') == R.val(loc))\n> \n>     // Iteration via firstval/nextval/key()/val() + key(NULL) + post-end cursor\n>     rsum = 0\n>     rcnt = 0\n>     for (v = R.firstval(); v != R.notfound(); v = R.nextval()) {\n>         rsum = rsum + v\n>         rcnt = rcnt + (v == R.val())\n>     }\n>     st_numscalar(\"iter_val_sum\", rsum)\n>     st_numscalar(\"iter_val_cnt\", rcnt)\n>     st_numscalar(\"after_end_nv\", R.nextval())\n>     st_numscalar(\"after_end_key_ok\", eltype(R.key()) == \"real\" & rows(R.key()) == 1 & cols(R.key()) == 2 & R.key()[1] == . & R.key()[2] == .)\n>     st_numscalar(\"key_null_ok\", eltype(R.key(NULL)) == \"real\" & rows(R.key(NULL)) == 1 & cols(R.key(NULL)) == 2 & R.key(NULL)[1] == .)\n>     st_numscalar(\"nextloc_null_ok\", R.nextloc(NULL) == NULL)\n> \n>     // clear() / reinit() after firstval resets cursor to NULL\n>     R.clear()\n>     st_numscalar(\"clear_after_fv_nv\", R.nextval())\n>     st_numscalar(\"clear_after_fv_key_ok\", rows(R.key()) == 1 & cols(R.key()) == 2 & R.key()[1] == .)\n>     R.reinit(\"\", .)\n>     st_numscalar(\"reinit_reset_ok\", R.keytype() == \"string\" & R.keydim() == 1 & R.N() == 0 & R.notfound() == -99)\n>     st_numscalar(\"reinit_after_fv_nv\", R.nextval())\n>     st_numscalar(\"reinit_after_fv_key_ok\", eltype(R.key()) == \"string\" & R.key() == \"\")\n> \n>     // Empty array firstloc/firstval/nextval\n>     E.notfound(-5)\n>     st_numscalar(\"empty_fl_ok\", E.firstloc() == NULL)\n>     st_numscalar(\"empty_fv\", E.firstval())\n>     st_numscalar(\"empty_nv\", E.nextval())\n> \n>     // 5. Complex & pointer keys\n>     Z.reinit(\"complex\", 1)\n>     Z.put(1+2i, 10)\n>     Z.put(C(., 1), 20)\n>     Z.put(C(1, .b), 21)\n>     st_numscalar(\"z_n\", Z.N())\n>     st_numscalar(\"z_v1\", Z.get(1+2i))\n>     st_numscalar(\"z_vm1\", Z.get(C(., .)))\n>     st_numscalar(\"z_vm2\", Z.get(C(.b, .b)))\n>     st_numscalar(\"z_key_null_ok\", eltype(Z.key(NULL)) == \"complex\" & Z.key(NULL) == C(., .))\n> \n>     x1 = 1\n>     x2 = 2\n>     P.reinit(\"pointer\", 2)\n>     P.put((&x1, &x2), 12)\n>     P.put((&x1, NULL), 10)\n>     st_numscalar(\"p_n\", P.N())\n>     st_numscalar(\"p_v1\", P.get((&x1, &x2)))\n>     st_numscalar(\"p_v2\", P.get((&x1, NULL)))\n>     st_numscalar(\"p_ex_rev\", P.exists((&x2, &x1)))\n>     st_numscalar(\"p_key_null_ok\", eltype(P.key(NULL)) == \"pointer\" & cols(P.key(NULL)) == 2 & P.key(NULL)[1] == NULL)\n> \n>     // 6. Matrices of AssociativeArray, J(), struct member, self-put, subclass + super\n>     M = AssociativeArray(2, 3)\n>     M[2, 1].put(\"m\", 88)\n>     st_numscalar(\"mat_ok\", rows(M) == 2 & cols(M) == 3 & M[2, 1].get(\"m\") == 88 & M[1, 1].N() == 0 & classname(M) == \"\")\n>     Jm = J(2, 2, AssociativeArray())\n>     Jm[1, 2].put(\"j\", 44)\n>     st_numscalar(\"j_indep_ok\", Jm[1, 2].get(\"j\") == 44 & Jm[1, 1].N() == 0)\n> \n>     w = M5Wrap()\n>     w.aa.put(\"wrap\", 55)\n>     st_numscalar(\"wrap_ok\", w.aa.keytype() == \"string\" & w.aa.N() == 1 & w.aa.get(\"wrap\") == 55)\n> \n>     SelfA.put(\"x\", 1)\n>     SelfA.put(\"self\", SelfA)\n>     Inner = SelfA.get(\"self\")\n>     st_numscalar(\"self_ok\", SelfA.N() == 2 & Inner.N() == 1 & Inner.get(\"x\") == 1)\n> \n>     sub.put2(\"k\", 21)\n>     st_numscalar(\"sub_ok\", classname(sub) == \"M5SubAA\" & sub.get_tag() == 77 & sub.N() == 1 & sub.get(\"k\") == 42)\n> \n>     // 7. Bytecode-compiled free function path\n>     st_numscalar(\"bc_tot\", m5_bc_path())\n> \n>     // 8. Views as keys and snapshot values\n>     st_view(V, ., \"x\")\n>     st_sview(SV1, 1, \"s\")\n>     A.clear()\n>     A.put(SV1, V)\n>     V[1, 1] = 999\n>     st_numscalar(\"view_snap_ok\", A.exists(\"alpha\") == 1 & A.get(\"alpha\")[1, 1] == 10 & V[1, 1] == 999)\n> }\nnote: variable V may be used before set.\nnote: variable SV1 may be used before set.\n\n: \n: m5_run_all()\n n=0  N=150  dupsize=5\n   1. status=1 ||              0x3a8f2318\n  32. status=1 |ptr|           0x3a8db1a8\n 110. status=1 |ref|           0x3a8eef68\n 119. status=1 |a|             0x3a8eba78\n\n: mata set matastrict off\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. mata: mata clear\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: G = AssociativeArray()\n\n: G.reinit(\"real\", 2)\n\n: G.put((1, 2), 10)\n\n: Gerr = AssociativeArray()\n\n: M2 = AssociativeArray(2, 2)\n\n: M0 = AssociativeArray(0, 0)\n\n: st_sview(SV_all=., ., \"s\")\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. capture mata: Gerr.reinit(\"bad\")\n. mata: st_numscalar(\"reinit_fail_preserved\", G.keytype() == \"real\" & G.keydim() == 2 & G.N() == 1 & G.get((1, 2)) == 10)\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: Gend = AssociativeArray()\n\n: Gend.put(\"a\", 1)\n\n: (void) Gend.firstval()\n\n: (void) Gend.nextval()\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: Gend.clear()\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. mata:\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: void m5_inner_sb() {\n>     st_numscalar(\"sb_inner_q0\", querybreakintr())\n>     (void) setbreakintr(0)\n> }\n\n: void m5_test_breakintr() {\n>     real scalar p1, q1, p2, q2, p3, q3, p4, q4\n>     st_numscalar(\"sb_fn_q0\", querybreakintr())\n>     p1 = setbreakintr(0)\n>     q1 = querybreakintr()\n>     p2 = setbreakintr(1)\n>     q2 = querybreakintr()\n>     (void) setbreakintr(0)\n>     p3 = setbreakintr(0.5)\n>     q3 = querybreakintr()\n>     (void) setbreakintr(0)\n>     p4 = setbreakintr(.)\n>     q4 = querybreakintr()\n>     st_numscalar(\"sb_res_ok\", p1 == 1 & q1 == 0 & p2 == 0 & q2 == 1 & p3 == 0 & q3 == 1 & p4 == 0 & q4 == 1)\n>     m5_inner_sb()\n>     st_numscalar(\"sb_after_inner\", querybreakintr())\n>     stata(`\"mata: st_numscalar(\"sb_in_reent\", querybreakintr())\"')\n>     st_numscalar(\"sb_after_reent\", querybreakintr())\n>     stata(\"mata: (void) setbreakintr(1)\")\n>     st_numscalar(\"sb_after_reent_set1\", querybreakintr())\n>     (void) setbreakintr(1)\n>     stata(\"mata: (void) setbreakintr(0)\")\n>     st_numscalar(\"sb_after_reent_set0\", querybreakintr())\n>     st_numscalar(\"sb_bk0\", breakkey())\n>     breakkeyreset()\n>     st_numscalar(\"sb_bk1\", breakkey())\n> }\n\n: m5_test_breakintr()\n\n: st_numscalar(\"sb_after_fn\", querybreakintr())\n\n: m5_tmp_same = setbreakintr(0) * 10 + querybreakintr()\n\n: st_numscalar(\"sb_same_expr\", m5_tmp_same)\n\n: st_numscalar(\"sb_next_stmt\", querybreakintr())\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

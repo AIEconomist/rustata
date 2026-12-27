@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "case_id": "control_flow_temp_resources",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(k_after)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(k_after_err)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(k_inside)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(k_top)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rc_tf_after)": {
+        "kind": "float",
+        "value": 601.0
+      },
+      "scalar(rc_tf_inside)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tn_after)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(t_do0)": {
+        "kind": "string",
+        "value": "__000003"
+      },
+      "scalar(t_inc0)": {
+        "kind": "string",
+        "value": "__000004"
+      },
+      "scalar(t_nested_a)": {
+        "kind": "string",
+        "value": "__000003"
+      },
+      "scalar(t_nested_b)": {
+        "kind": "string",
+        "value": "__000004"
+      },
+      "scalar(t_p0)": {
+        "kind": "string",
+        "value": "__000001"
+      },
+      "scalar(t_p1)": {
+        "kind": "string",
+        "value": "__000002"
+      },
+      "scalar(t_q0)": {
+        "kind": "string",
+        "value": "__000002"
+      },
+      "scalar(t_tn)": {
+        "kind": "string",
+        "value": "__000003"
+      },
+      "scalar(t_top0)": {
+        "kind": "string",
+        "value": "__000000"
+      },
+      "scalar(t_top1)": {
+        "kind": "string",
+        "value": "__000001"
+      },
+      "scalar(t_top2)": {
+        "kind": "string",
+        "value": "__000002"
+      },
+      "scalar(t_top3)": {
+        "kind": "string",
+        "value": "__000003"
+      },
+      "scalar(t_top4)": {
+        "kind": "string",
+        "value": "__000005"
+      },
+      "scalar(tf_do)": {
+        "kind": "string",
+        "value": ".000002"
+      },
+      "scalar(tf_p)": {
+        "kind": "string",
+        "value": ".000002"
+      },
+      "scalar(tf_top1)": {
+        "kind": "string",
+        "value": ".000001"
+      },
+      "scalar(tf_top2)": {
+        "kind": "string",
+        "value": ".000002"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 3.\nend of do-file\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "case_id": "aie279_m12_margins_estimability",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(m12_c10_b)": {
+        "kind": "float",
+        "value": 4.2680292067329635
+      },
+      "scalar(m12_c10_s)": {
+        "kind": "float",
+        "value": 0.2244489497122
+      },
+      "scalar(m12_c1_b)": {
+        "kind": "float",
+        "value": 42.44153809142659
+      },
+      "scalar(m12_c1_s)": {
+        "kind": "float",
+        "value": 6.163887472253441
+      },
+      "scalar(m12_c2_b)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m12_c2_s)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m12_c3_b)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m12_c3_s)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m12_c4_b)": {
+        "kind": "float",
+        "value": 1.240921750322339
+      },
+      "scalar(m12_c4_s)": {
+        "kind": "float",
+        "value": 0.042552346174521166
+      },
+      "scalar(m12_c5_b)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m12_c5_s)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m12_c6_b)": {
+        "kind": "float",
+        "value": 1156.324252981565
+      },
+      "scalar(m12_c6_s)": {
+        "kind": "float",
+        "value": 228.74729492999717
+      },
+      "scalar(m12_c7_b)": {
+        "kind": "float",
+        "value": 8.365489683381533
+      },
+      "scalar(m12_c7_s)": {
+        "kind": "float",
+        "value": 0.48242244818154933
+      },
+      "scalar(m12_c8_b)": {
+        "kind": "float",
+        "value": 2.258139798657042
+      },
+      "scalar(m12_c8_s)": {
+        "kind": "float",
+        "value": 0.12345983186156362
+      },
+      "scalar(m12_c9_b)": {
+        "kind": "float",
+        "value": 10.168505735392387
+      },
+      "scalar(m12_c9_s)": {
+        "kind": "float",
+        "value": 2.328205668235773
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 1,200.\n(440 missing values generated)\n. quietly regress ys i.f##i.d i.g\n(1,200 real changes made)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

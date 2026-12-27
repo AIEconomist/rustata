@@ -1,0 +1,733 @@
+{
+  "schema_version": 1,
+  "case_id": "estimators_v2_qreg_programmer",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(N)": {
+            "kind": "float",
+            "value": 60.0
+          },
+          "r(convcode)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "r(df_m)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "r(q)": {
+            "kind": "float",
+            "value": 0.5
+          },
+          "r(q_v)": {
+            "kind": "float",
+            "value": 2.0250000000000004
+          },
+          "r(sum_adev)": {
+            "kind": "float",
+            "value": 18.98235294117647
+          },
+          "r(sum_rdev)": {
+            "kind": "float",
+            "value": 20.499999999999996
+          },
+          "r(sum_w)": {
+            "kind": "float",
+            "value": 60.0
+          },
+          "r(tolerance)": {
+            "kind": "float",
+            "value": 1e-10
+          }
+        },
+        "matrices": {
+          "e(b)": {
+            "rows": 1,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.3431372549019608
+              },
+              {
+                "kind": "finite",
+                "value": -0.4568627450980394
+              },
+              {
+                "kind": "finite",
+                "value": 2.243137254901961
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 60.\n\n      Source |       SS           df       MS      Number of obs   =        60\n-------------+----------------------------------   F(1, 58)        =      9.85\n       Model |  6.18624205         1  6.18624205   Prob > F        =    0.0027\n    Residual |  36.4330913        58  .628156746   R-squared       =    0.1452\n-------------+----------------------------------   Adj R-squared   =    0.1304\n       Total |  42.6193333        59  .722361582   Root MSE        =    .79256\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .5107531    .162754     3.14   0.003     .1849657    .8365406\n       _cons |   2.216559   .1023324    21.66   0.000     2.011719      2.4214\n------------------------------------------------------------------------------\n\nIteration 1:  Sum of abs. weighted deviations =     100.85\nIteration 2:  Sum of abs. weighted deviations =  24.651064\nIteration 3:  Sum of abs. weighted deviations =  19.414286\nIteration 4:  Sum of abs. weighted deviations =   19.37619\nIteration 5:  Sum of abs. weighted deviations =      19.14\nIteration 6:  Sum of abs. weighted deviations =  18.987097\nIteration 7:  Sum of abs. weighted deviations =  18.982456\nIteration 8:  Sum of abs. weighted deviations =  18.982353\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(N)": {
+            "kind": "float",
+            "value": 60.0
+          },
+          "r(convcode)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "r(df_m)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "r(q)": {
+            "kind": "float",
+            "value": 0.25
+          },
+          "r(q_v)": {
+            "kind": "float",
+            "value": 1.7999999999999998
+          },
+          "r(sum_adev)": {
+            "kind": "float",
+            "value": 14.173076923076923
+          },
+          "r(sum_rdev)": {
+            "kind": "float",
+            "value": 16.224999999999994
+          },
+          "r(sum_w)": {
+            "kind": "float",
+            "value": 60.0
+          },
+          "r(tolerance)": {
+            "kind": "float",
+            "value": 1e-10
+          }
+        },
+        "matrices": {
+          "e(b)": {
+            "rows": 1,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.3461538461538462
+              },
+              {
+                "kind": "finite",
+                "value": -0.45384615384615384
+              },
+              {
+                "kind": "finite",
+                "value": 1.5538461538461539
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": null,
+        "stdout": "\nIteration 1:  Sum of abs. weighted deviations =     84.775\nIteration 2:  Sum of abs. weighted deviations =      32.38\nIteration 3:  Sum of abs. weighted deviations =  17.847222\nIteration 4:  Sum of abs. weighted deviations =  14.204348\nIteration 5:  Sum of abs. weighted deviations =  14.173077\nIteration 6:  Sum of abs. weighted deviations =  14.173077\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(N)": {
+            "kind": "float",
+            "value": 28.0
+          },
+          "r(convcode)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "r(df_m)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "r(q)": {
+            "kind": "float",
+            "value": 0.75
+          },
+          "r(q_v)": {
+            "kind": "float",
+            "value": 2.95
+          },
+          "r(sum_adev)": {
+            "kind": "float",
+            "value": 6.533333333333333
+          },
+          "r(sum_rdev)": {
+            "kind": "float",
+            "value": 7.943749999999999
+          },
+          "r(sum_w)": {
+            "kind": "float",
+            "value": 28.0
+          },
+          "r(tolerance)": {
+            "kind": "float",
+            "value": 1e-10
+          }
+        },
+        "matrices": {
+          "e(b)": {
+            "rows": 1,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 1.1666666666666667
+              },
+              {
+                "kind": "finite",
+                "value": -0.5666666666666668
+              },
+              {
+                "kind": "finite",
+                "value": 2.4
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          false,
+          true,
+          true,
+          false,
+          true,
+          false,
+          false,
+          true,
+          false,
+          false,
+          true,
+          false,
+          true,
+          true,
+          false,
+          true,
+          false,
+          false,
+          true,
+          false,
+          false,
+          true,
+          false,
+          true,
+          true,
+          false,
+          true,
+          false,
+          false,
+          true,
+          false,
+          false,
+          true,
+          false,
+          true,
+          true,
+          false,
+          true,
+          false,
+          false,
+          true,
+          false,
+          false,
+          true,
+          false,
+          true,
+          true,
+          false,
+          true,
+          false,
+          false,
+          true,
+          false,
+          false,
+          true,
+          false,
+          true,
+          true,
+          false
+        ],
+        "dataset": null,
+        "stdout": "Iteration 1:  Sum of abs. weighted deviations =       9.65\nIteration 2:  Sum of abs. weighted deviations =     8.3625\nIteration 3:  Sum of abs. weighted deviations =      8.175\nIteration 4:  Sum of abs. weighted deviations =  7.1818182\nIteration 5:  Sum of abs. weighted deviations =        6.8\nIteration 6:  Sum of abs. weighted deviations =      6.675\nIteration 7:  Sum of abs. weighted deviations =      6.585\nIteration 8:  Sum of abs. weighted deviations =  6.5333333\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(N)": {
+            "kind": "float",
+            "value": 60.0
+          },
+          "r(convcode)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "r(df_m)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "r(q)": {
+            "kind": "float",
+            "value": 0.5
+          },
+          "r(q_v)": {
+            "kind": "float",
+            "value": 2.0250000000000004
+          },
+          "r(sum_adev)": {
+            "kind": "float",
+            "value": 20.5
+          },
+          "r(sum_rdev)": {
+            "kind": "float",
+            "value": 20.499999999999996
+          },
+          "r(sum_w)": {
+            "kind": "float",
+            "value": 60.0
+          },
+          "r(tolerance)": {
+            "kind": "float",
+            "value": 1e-10
+          }
+        },
+        "matrices": {
+          "e(b)": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 2.0250000000000004
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": null,
+        "stdout": "\nIteration 1:  Sum of abs. weighted deviations =         21\nnote: alternate solutions exist.\nIteration 2:  Sum of abs. weighted deviations =       20.5\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(N)": {
+            "kind": "float",
+            "value": 60.0
+          },
+          "r(convcode)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "r(df_m)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "r(q)": {
+            "kind": "float",
+            "value": 0.5
+          },
+          "r(q_v)": {
+            "kind": "float",
+            "value": 2.0250000000000004
+          },
+          "r(sum_adev)": {
+            "kind": "float",
+            "value": 19.8425
+          },
+          "r(sum_rdev)": {
+            "kind": "float",
+            "value": 20.499999999999996
+          },
+          "r(sum_w)": {
+            "kind": "float",
+            "value": 60.0
+          },
+          "r(tolerance)": {
+            "kind": "float",
+            "value": 1e-10
+          }
+        },
+        "matrices": {
+          "e(b)": {
+            "rows": 1,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "o.x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.2250000000000001
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 2.0100000000000002
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": null,
+        "stdout": "\nnote: x1 omitted because of collinearity.\nIteration 1:  Sum of abs. weighted deviations =    28.3375\nIteration 2:  Sum of abs. weighted deviations =   20.88125\nIteration 3:  Sum of abs. weighted deviations =     19.925\nIteration 4:  Sum of abs. weighted deviations =    19.9025\nIteration 5:  Sum of abs. weighted deviations =      19.85\nIteration 6:  Sum of abs. weighted deviations =      19.85\nIteration 7:  Sum of abs. weighted deviations =    19.8425\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

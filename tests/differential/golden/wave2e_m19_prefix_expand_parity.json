@@ -1,0 +1,392 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2e_m19_prefix_expand_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(exp_0)": {
+        "kind": "string",
+        "value": "0|"
+      },
+      "scalar(exp_1)": {
+        "kind": "string",
+        "value": "0|1|0|(_b[x])||_pm_1|"
+      },
+      "scalar(exp_10)": {
+        "kind": "string",
+        "value": "0|0|2||(_b) (_se)||"
+      },
+      "scalar(exp_11)": {
+        "kind": "string",
+        "value": "0|1|0|(_b[x])||_pm_1|"
+      },
+      "scalar(exp_12)": {
+        "kind": "string",
+        "value": "0|0|1||(_b)||"
+      },
+      "scalar(exp_13)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(exp_14)": {
+        "kind": "string",
+        "value": "0|1|0|(_b[nosuch])||_pm_1|"
+      },
+      "scalar(exp_15)": {
+        "kind": "string",
+        "value": "0|1|0|(_b[x])||m|"
+      },
+      "scalar(exp_16)": {
+        "kind": "string",
+        "value": "110|"
+      },
+      "scalar(exp_17)": {
+        "kind": "string",
+        "value": "0|2|0|(_b[x]) (r(a))||_pm_1 _pm_1|m n"
+      },
+      "scalar(exp_18)": {
+        "kind": "string",
+        "value": "0|1|0|(_b[x])||_pm_1|"
+      },
+      "scalar(exp_19)": {
+        "kind": "string",
+        "value": "0|2|0|(r(a)) (_b[x])||_pm_1 _pm_1|m _eq2"
+      },
+      "scalar(exp_2)": {
+        "kind": "string",
+        "value": "0|0|1||(_b)||"
+      },
+      "scalar(exp_20)": {
+        "kind": "string",
+        "value": "0|3|0|(_b[x]) (_se[x]) (r(a))||q _pm_2 r|m m m"
+      },
+      "scalar(exp_21)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(exp_22)": {
+        "kind": "string",
+        "value": "0|1|1|(_b[x])|(_b)|_pm_1|_eq"
+      },
+      "scalar(exp_23)": {
+        "kind": "string",
+        "value": "110|"
+      },
+      "scalar(exp_24)": {
+        "kind": "string",
+        "value": "0|3|0|(_b[x] + 1) (2) (3)||q z w|"
+      },
+      "scalar(exp_25)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(exp_26)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(exp_27)": {
+        "kind": "string",
+        "value": "110|"
+      },
+      "scalar(exp_28)": {
+        "kind": "string",
+        "value": "7|"
+      },
+      "scalar(exp_29)": {
+        "kind": "string",
+        "value": "7|"
+      },
+      "scalar(exp_3)": {
+        "kind": "string",
+        "value": "0|2|0|(_se[x]) (_b[_cons])||_pm_1 _pm_2|"
+      },
+      "scalar(exp_30)": {
+        "kind": "string",
+        "value": "110|"
+      },
+      "scalar(exp_31)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(exp_32)": {
+        "kind": "string",
+        "value": "0|2|0|(exp(_b[x])) (log(3))||_pm_1 _pm_2|"
+      },
+      "scalar(exp_33)": {
+        "kind": "string",
+        "value": "0|2|0|(a:) (b)||_pm_1 _pm_2|"
+      },
+      "scalar(exp_34)": {
+        "kind": "string",
+        "value": "0|2|0|(a:b) (c)||_pm_1 _pm_2|"
+      },
+      "scalar(exp_35)": {
+        "kind": "string",
+        "value": "0|2|0|(a!) (b)||_pm_1 _pm_2|"
+      },
+      "scalar(exp_36)": {
+        "kind": "string",
+        "value": "0|3|0|(a) (:) (b)||_pm_1 _pm_2 _pm_3|"
+      },
+      "scalar(exp_37)": {
+        "kind": "string",
+        "value": "0|2|0|(b:) (c)||_pm_1 _pm_2|a a"
+      },
+      "scalar(exp_38)": {
+        "kind": "string",
+        "value": "0|1|0|(_b[x]r[2])||_pm_1|"
+      },
+      "scalar(exp_39)": {
+        "kind": "string",
+        "value": "0|1|1|([x])|(_b)|_pm_1|_eq"
+      },
+      "scalar(exp_4)": {
+        "kind": "string",
+        "value": "0|2|0|(r(a)) (r(b))||_pm_1 _pm_2|"
+      },
+      "scalar(exp_40)": {
+        "kind": "string",
+        "value": "0|1|0|(a:_b[x])||_pm_1|"
+      },
+      "scalar(exp_41)": {
+        "kind": "string",
+        "value": "7|"
+      },
+      "scalar(exp_42)": {
+        "kind": "string",
+        "value": "7|"
+      },
+      "scalar(exp_43)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(exp_44)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(exp_45)": {
+        "kind": "string",
+        "value": "0|1|0|(a/b)||_pm_1|"
+      },
+      "scalar(exp_46)": {
+        "kind": "string",
+        "value": "0|2|0|(exp(3)) (r(4))||_pm_1 _pm_2|"
+      },
+      "scalar(exp_47)": {
+        "kind": "string",
+        "value": "0|2|0|(x) (q)||_pm_1 _pm_2|"
+      },
+      "scalar(exp_48)": {
+        "kind": "string",
+        "value": "0|0|1||(_b y)||"
+      },
+      "scalar(exp_49)": {
+        "kind": "string",
+        "value": "0|2|0|(3) (4)||_pm_1 _pm_2|"
+      },
+      "scalar(exp_5)": {
+        "kind": "string",
+        "value": "0|2|0|(r(a)) (r(b)-1)||m _pm_2|"
+      },
+      "scalar(exp_50)": {
+        "kind": "string",
+        "value": "0|_pm_1|.1075|_pm_1||_pm_1|\"_\"|||1|0|1|0|"
+      },
+      "scalar(exp_51)": {
+        "kind": "string",
+        "value": "0|m1 m2|.1075 .023843|m1 m2||m1 m2|\"_\" \"_\"|||1|0|2|0|"
+      },
+      "scalar(exp_52)": {
+        "kind": "string",
+        "value": "0|x _cons|.1075 5.9379||_b_x _b_cons|||x _cons|_ _|1|0|0|2|(_b)"
+      },
+      "scalar(exp_53)": {
+        "kind": "string",
+        "value": "0|b:x b:_cons se:x se:_cons|.1075 5.9379 .023843 .83625||_b_x _b_cons _se_x _se_cons|||x _cons x _cons|b b se se|2|0|0|4|(_b) (_se)"
+      },
+      "scalar(exp_54)": {
+        "kind": "string",
+        "value": "0|e1:_pm_1|.1075|e1_pm_1||_pm_1|\"e1\"|||1|1|1|0|"
+      },
+      "scalar(exp_55)": {
+        "kind": "string",
+        "value": "111|"
+      },
+      "scalar(exp_56)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(exp_57)": {
+        "kind": "string",
+        "value": "111|"
+      },
+      "scalar(exp_58)": {
+        "kind": "string",
+        "value": "109|"
+      },
+      "scalar(exp_59)": {
+        "kind": "string",
+        "value": "0|se:x se:_cons e1:u e2:v|.023843 .83625 .1075 3|e1_u e2_v|_se_x _se_cons|u v|\"e1\" \"e2\"|x _cons|se se|3|2|2|2|(_se)"
+      },
+      "scalar(exp_6)": {
+        "kind": "string",
+        "value": "0|3|0|(a:) (_b[x]) (_b[x]/_se[x])||_bs_1 q z|"
+      },
+      "scalar(exp_60)": {
+        "kind": "string",
+        "value": "0|_eq1:x _eq1:_cons e1:u e1:v|.1075 5.9379 3 4|e1_u e1_v|_b_x _b_cons|u v|\"e1\" \"e1\"|x _cons|_eq1 _eq1|2|1|2|2|(_b)"
+      },
+      "scalar(exp_61)": {
+        "kind": "string",
+        "value": "0|u e2:v|3 4|__u e2_v||u v|\"_\" \"e2\"|||2|2|2|0|"
+      },
+      "scalar(exp_62)": {
+        "kind": "string",
+        "value": "322|"
+      },
+      "scalar(exp_63)": {
+        "kind": "string",
+        "value": "0|u u|3 4|u u2||u u|\"_\" \"_\"|||1|0|2|0|"
+      },
+      "scalar(exp_64)": {
+        "kind": "string",
+        "value": "0|u 1.g|3 4|u _pm_2||u 1.g|\"_\" \"_\"|||1|0|2|0|"
+      },
+      "scalar(exp_65)": {
+        "kind": "string",
+        "value": "0|a b b|1 2 3|a b _pm_3||a b b|\"_\" \"_\" \"_\"|||1|0|3|0|"
+      },
+      "scalar(exp_66)": {
+        "kind": "string",
+        "value": "0|e:a e:a e:a|1 2 3|e_a _pm_2 _pm_3||a a a|\"e\" \"e\" \"e\"|||1|1|3|0|"
+      },
+      "scalar(exp_67)": {
+        "kind": "string",
+        "value": "0|e:c1 f:c2 f:c3|1 2 3|e_ f_ _pm_3||c1 c2 c3|\"e\" \"f\" \"f\"|||2|2|3|0|"
+      },
+      "scalar(exp_68)": {
+        "kind": "string",
+        "value": "0|_pm_3 _pm_2 _pm_1|1 2 3|_pm_3 _pm_2 _pm_1||_pm_3 _pm_2 _pm_1|\"_\" \"_\" \"_\"|||1|0|3|0|"
+      },
+      "scalar(exp_69)": {
+        "kind": "string",
+        "value": "0|b:x b:_cons se:x se:_cons|.1075 5.9379 .023843 .83625||_b_x _b_cons _se_x _se_cons|||x _cons x _cons|b b se se|2|0|0|4|(_b) (_se)"
+      },
+      "scalar(exp_7)": {
+        "kind": "string",
+        "value": "0|1|0|(_b[x]/_se[x])||_pm_1|"
+      },
+      "scalar(exp_70)": {
+        "kind": "string",
+        "value": "0|"
+      },
+      "scalar(exp_71)": {
+        "kind": "string",
+        "value": "0|1b.b 2.b 3.b x 1b.b#co.x 2.b#c.x 3.b#c.x _cons|0 -1.0261 .07218 .099248 0 .024561 -.0007519 6.2737||_pm_1 _pm_2 _pm_3 _b_x _pm_5 _pm_6 _pm_7 _b_cons|||1b.b 2.b 3.b x 1b.b#co.x 2.b#c.x 3.b#c.x _cons|_ _ _ _ _ _ _ _|1|0|0|8|(_b)"
+      },
+      "scalar(exp_72)": {
+        "kind": "string",
+        "value": "0|"
+      },
+      "scalar(exp_73)": {
+        "kind": "string",
+        "value": "0|0|1||(_b y2)||"
+      },
+      "scalar(exp_74)": {
+        "kind": "string",
+        "value": "0|0|1||(_se y2)||"
+      },
+      "scalar(exp_75)": {
+        "kind": "string",
+        "value": "0|0|2||(_b y) (_b y2)||"
+      },
+      "scalar(exp_76)": {
+        "kind": "string",
+        "value": "110|"
+      },
+      "scalar(exp_77)": {
+        "kind": "string",
+        "value": "110|"
+      },
+      "scalar(exp_78)": {
+        "kind": "string",
+        "value": "0|0|1||(_b nosuch)||"
+      },
+      "scalar(exp_79)": {
+        "kind": "string",
+        "value": "0|1|0|([y2]_b[x])||_p_1|"
+      },
+      "scalar(exp_8)": {
+        "kind": "string",
+        "value": "0|0|0||||"
+      },
+      "scalar(exp_80)": {
+        "kind": "string",
+        "value": "0|1|0|(_b[y2:x])||_p_1|"
+      },
+      "scalar(exp_81)": {
+        "kind": "string",
+        "value": "0|y:x y:_cons y2:x y2:b y2:_cons y_se:x y_se:_cons y2_se:x y2_se:b y2_se:_cons|.1075 5.9379 -.0067312 -.40635 5.9847 .023442 .8222 .023198 .48932 1.2853||y_b_x y_b_cons y2_b_x y2_b_b y2_b_cons y_se_x y_se_cons y2_se_x y2_se_b y2_se_cons|||x _cons x b _cons x _cons x b _cons|y y y2 y2 y2 y_se y_se y2_se y2_se y2_se|4|0|0|10|(_b) (_se)"
+      },
+      "scalar(exp_82)": {
+        "kind": "string",
+        "value": "0|y2:x y2:b y2:_cons|-.0067312 -.40635 5.9847||y2_b_x y2_b_b y2_b_cons|||x b _cons|y2 y2 y2|1|0|0|3|(_b y2)"
+      },
+      "scalar(exp_83)": {
+        "kind": "string",
+        "value": "0|y:x y:_cons y_se:x y_se:_cons|.1075 5.9379 .023442 .8222||y_b_x y_b_cons y_se_x y_se_cons|||x _cons x _cons|y y y_se y_se|2|0|0|4|(_b y) (_se y)"
+      },
+      "scalar(exp_84)": {
+        "kind": "string",
+        "value": "303|"
+      },
+      "scalar(exp_85)": {
+        "kind": "string",
+        "value": "0|y:x y:_cons y_se:x y_se:_cons y2_se:x y2_se:b y2_se:_cons|.1075 5.9379 .023442 .8222 .023198 .48932 1.2853||y_b_x y_b_cons y_se_x y_se_cons y2_se_x y2_se_b y2_se_cons|||x _cons x _cons x b _cons|y y y_se y_se y2_se y2_se y2_se|3|0|0|7|(_b y) (_se)"
+      },
+      "scalar(exp_86)": {
+        "kind": "string",
+        "value": "111|"
+      },
+      "scalar(exp_87)": {
+        "kind": "string",
+        "value": "0|y2:x y2:b y2:_cons u|-.0067312 -.40635 5.9847 1|u|y2_b_x y2_b_b y2_b_cons|u|\"_\"|x b _cons|y2 y2 y2|2|0|1|3|(_b y2)"
+      },
+      "scalar(exp_88)": {
+        "kind": "string",
+        "value": "0|"
+      },
+      "scalar(exp_89)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(exp_9)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(exp_90)": {
+        "kind": "string",
+        "value": "0|u|3|u||u|\"_\"|||1|0|1|0|"
+      },
+      "scalar(exp_91)": {
+        "kind": "string",
+        "value": "0|"
+      },
+      "scalar(exp_92)": {
+        "kind": "string",
+        "value": "0|10 0 0 0 . 0"
+      },
+      "scalar(exp_93)": {
+        "kind": "string",
+        "value": "0|_b[x]|1|(_b[x]) _se[x]|_b[x]|_b[x] and A[1,2]"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n(5 missing values generated)\n. program define m19_ri, rclass\n  1.     return add\n  2.     matrix X = return(b)\n  3.     return scalar inner = X[1, 2] + return(s)\n  4. end\n",
+    "output_files": {},
+    "completed": true
+  }
+}

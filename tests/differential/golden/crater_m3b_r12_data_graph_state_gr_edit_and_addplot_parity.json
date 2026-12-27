@@ -1,0 +1,134 @@
+{
+  "schema_version": 1,
+  "case_id": "crater_m3b_r12_data_graph_state_gr_edit_and_addplot_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(rc_ap12_fn_n_ws_bad)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_ap12_fn_rng_ws_ok)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ap12_kd_nemp_at)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_ap12_kd_nws_at)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_ap12_kd_rng_at)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_ap12_lf_n_ws_bad)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_ap12_lf_n_ws_ok)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ap12_lf_rng_ws_bad)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ap12_lf_rng_ws_ok)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ap12_lp_bw_dup)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_ap12_lp_n_ws)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_g12_close_disp)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_g12_da_a)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_g12_da_b)": {
+        "kind": "float",
+        "value": 693.0
+      },
+      "scalar(rc_g12_da_bare)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_g12_da_disp)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_g12_drop_cur_disp)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_g12_drop_fb_disp)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_g12_ge_b)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_g12_ge_c)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_g12_ge_exp_a)": {
+        "kind": "float",
+        "value": 693.0
+      },
+      "scalar(rc_g12_ge_exp_b)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_g12_ge_exp_c)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_g12_ws_name)": {
+        "kind": "float",
+        "value": 693.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 40.\n\nSurvival-time data settings\n\n         Failure event: d!=0 & d<.\nObserved time interval: (0, t]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         40  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         40  observations remaining, representing\n         20  failures in single-record/single-failure data\n        820  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        40\n. scatter y x\n(file r12_g_ws.svg not found)\n. graph drop _all\n(file r12_ge_a.svg not found)\n. graph drop _all\n(file r12_da_b.svg not found)\n. capture sts graph, addplot(lfit y x, range( ) range(0 1)) nodraw\n",
+    "output_files": {
+      "r12_da_b.svg": [
+        75,
+        69,
+        69,
+        80,
+        10
+      ],
+      "r12_g_ws.svg": [
+        75,
+        69,
+        69,
+        80,
+        10
+      ],
+      "r12_ge_a.svg": [
+        75,
+        69,
+        69,
+        80,
+        10
+      ]
+    },
+    "completed": true
+  }
+}

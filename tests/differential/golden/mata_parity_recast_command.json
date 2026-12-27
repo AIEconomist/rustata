@@ -1,0 +1,264 @@
+{
+  "schema_version": 1,
+  "case_id": "mata_parity_recast_command",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(c_big)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(d_f1f)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(n1a)": {
+        "kind": "float",
+        "value": -1.0
+      },
+      "scalar(n1b)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(n1c)": {
+        "kind": "float",
+        "value": -2.0
+      },
+      "scalar(r_abbrev)": {
+        "kind": "float",
+        "value": 199.0
+      },
+      "scalar(r_empty)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(r_foo)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(r_if)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(r_in)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(r_int)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r_long)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r_longf)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r_mix)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(r_n2s)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(r_nosuch)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(r_nosuch2)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(r_novar)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(r_opt2)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r_optf)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r_part)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r_s2n)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(r_sort1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r_sort2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r_stata)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r_str0)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(r_str2046)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(r_strl)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(r_upper)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(s_bnd)": {
+        "kind": "float",
+        "value": -27.0
+      },
+      "scalar(s_longf)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(t_big)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(t_bigf)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(t_bnd)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(t_em)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(t_f1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(t_f1f)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(t_f2)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(t_i)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(t_int)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(t_l)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(t_lf)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(t_lff)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(t_long)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(t_longf)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(t_mix)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(t_mx)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(t_ob)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(t_part)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(t_qd)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(t_s3)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(t_s3b)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(t_s3l)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(t_s3n)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(t_s5)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(t_s5f)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(t_sl)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(t_slf)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(t_sm)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(t_wild)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(t_z)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(v_lff)": {
+        "kind": "float",
+        "value": 16777216.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 3.\n(2 missing values generated)\n(1 real change made)\n(1 real change made)\n(2 missing values generated)\n(1 real change made)\n(1 real change made)\n(3 missing values generated)\nn1:  3 values changed\nbig:  3 values would be changed; not changed\nbig:  3 values changed\n  3\nob:  3 values would be changed; not changed\ni2:  3 values would be changed; not changed\nl2:  3 values would be changed; not changed\nlf:  3 values would be changed; not changed\nlf:  3 values changed\nf1:  3 values would be changed; not changed\nf1:  3 values changed\nf2:  3 values changed\ns5:  3 values would be changed; not changed\ns5:  3 values changed\nsl:  3 values would be changed; not changed\nsl:  3 values changed\ns3:  3 values would be changed; not changed\nsp:  3 values changed\n",
+    "output_files": {},
+    "completed": true
+  }
+}

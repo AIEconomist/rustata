@@ -1,0 +1,1481 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2f_m4_stcox_tvc",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(c1_dfm)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(c1_ll)": {
+        "kind": "float",
+        "value": -188.8942741731298
+      },
+      "scalar(c1_rank)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(c5_cols_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(c5_dfm)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(coll_cols_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(coll_dfm)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(coll_ll)": {
+        "kind": "float",
+        "value": -188.8778633941808
+      },
+      "scalar(core_chi2)": {
+        "kind": "float",
+        "value": 0.7670555446695744
+      },
+      "scalar(core_dfm)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(core_keform)": {
+        "kind": "string",
+        "value": "2"
+      },
+      "scalar(core_ll)": {
+        "kind": "float",
+        "value": -188.8778633941808
+      },
+      "scalar(core_ll0)": {
+        "kind": "float",
+        "value": -189.26139116651558
+      },
+      "scalar(core_meta_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(core_rank)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(disj_N)": {
+        "kind": "float",
+        "value": 75.0
+      },
+      "scalar(disj_drop_xb1)": {
+        "kind": "float",
+        "value": -0.15296368226386298
+      },
+      "scalar(disj_ll)": {
+        "kind": "float",
+        "value": -170.6822046804848
+      },
+      "scalar(disj_stdp1)": {
+        "kind": "float",
+        "value": 0.21428747098011733
+      },
+      "scalar(disj_xb1)": {
+        "kind": "float",
+        "value": -0.15296368226386298
+      },
+      "scalar(full_chi2)": {
+        "kind": "float",
+        "value": 8.303623091383969
+      },
+      "scalar(full_dfm)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(full_ll)": {
+        "kind": "float",
+        "value": -150.51918173598955
+      },
+      "scalar(full_xbo1)": {
+        "kind": "float",
+        "value": -0.1887910022044676
+      },
+      "scalar(full_xbon1)": {
+        "kind": "float",
+        "value": -0.3887910022044676
+      },
+      "scalar(fw_N)": {
+        "kind": "float",
+        "value": 161.0
+      },
+      "scalar(fw_ll)": {
+        "kind": "float",
+        "value": -565.0316212068825
+      },
+      "scalar(gt_ll)": {
+        "kind": "float",
+        "value": -188.88602245215333
+      },
+      "scalar(gt_texp_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(iw_ll)": {
+        "kind": "float",
+        "value": -247.54693912311396
+      },
+      "scalar(lin_ll)": {
+        "kind": "float",
+        "value": -188.87786339418085
+      },
+      "scalar(lin_texp_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ln_ll)": {
+        "kind": "float",
+        "value": -188.8934783554467
+      },
+      "scalar(ln_texp_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(mr_chi2)": {
+        "kind": "float",
+        "value": 0.31028144834445137
+      },
+      "scalar(mr_ll)": {
+        "kind": "float",
+        "value": -42.30892989030738
+      },
+      "scalar(mr_nclust)": {
+        "kind": "float",
+        "value": 24.0
+      },
+      "scalar(pred_hr1)": {
+        "kind": "float",
+        "value": 0.8901422874070245
+      },
+      "scalar(pred_hr_mean)": {
+        "kind": "float",
+        "value": 0.8698639038584457
+      },
+      "scalar(pred_hr_sd)": {
+        "kind": "float",
+        "value": 0.062241991919717264
+      },
+      "scalar(pred_stdp1)": {
+        "kind": "float",
+        "value": 0.48241858915295505
+      },
+      "scalar(pred_stdp_mean)": {
+        "kind": "float",
+        "value": 0.7117841483091226
+      },
+      "scalar(pred_stdp_sd)": {
+        "kind": "float",
+        "value": 0.3193632844378565
+      },
+      "scalar(pred_xb1)": {
+        "kind": "float",
+        "value": -0.11637395554331734
+      },
+      "scalar(pred_xb_mean)": {
+        "kind": "float",
+        "value": -0.14194328937302927
+      },
+      "scalar(pred_xb_sd)": {
+        "kind": "float",
+        "value": 0.07150029514580876
+      },
+      "scalar(pw_chi2)": {
+        "kind": "float",
+        "value": 0.9394737820091346
+      },
+      "scalar(pw_ll)": {
+        "kind": "float",
+        "value": -186.1663143685752
+      },
+      "scalar(rc_bch)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_bs)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_cs)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_mg)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_nomain_none)": {
+        "kind": "float",
+        "value": 301.0
+      },
+      "scalar(rc_nomain_replay)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_phtest)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_psca)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_psch)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_stcurve_ch)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_stcurve_h)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_stcurve_s)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_stphtest)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_texp_badvar)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(rc_texp_cens_miss)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(rc_texp_empty)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_texp_miss)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(rc_texp_nosuch)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_texp_notvc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_texp_runif)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(rc_texp_str)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_texp_upper)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_tvc_empty)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tvc_sca)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_tvc_sch)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_tvc_upper)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(texp_cpi_ll)": {
+        "kind": "float",
+        "value": -188.8778633941808
+      },
+      "scalar(texp_lnvar_eq_ln)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(texp_lnvar_ll)": {
+        "kind": "float",
+        "value": -188.8934783554467
+      },
+      "scalar(texp_scalar_ll)": {
+        "kind": "float",
+        "value": -188.87786339418085
+      },
+      "scalar(texp_var_eq_core)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(texp_var_ll)": {
+        "kind": "float",
+        "value": -188.8778633941808
+      }
+    },
+    "matrices": {
+      "B_c1": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "main",
+            "x1"
+          ],
+          [
+            "main",
+            "x2"
+          ],
+          [
+            "tvc",
+            "x1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.08482951274103699
+          },
+          {
+            "kind": "finite",
+            "value": -0.036158375944550215
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      },
+      "B_core": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "main",
+            "x1"
+          ],
+          [
+            "main",
+            "x2"
+          ],
+          [
+            "tvc",
+            "x1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.04732282289474934
+          },
+          {
+            "kind": "finite",
+            "value": -0.03372821048578532
+          },
+          {
+            "kind": "finite",
+            "value": -0.0028600354268709717
+          }
+        ]
+      },
+      "B_disj": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "main",
+            "x1"
+          ],
+          [
+            "tvc",
+            "xmiss"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.07648184113193149
+          },
+          {
+            "kind": "finite",
+            "value": 0.00034645873351640187
+          }
+        ]
+      },
+      "B_full": {
+        "rows": 1,
+        "cols": 9,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "main",
+            "x1"
+          ],
+          [
+            "main",
+            "0b.g"
+          ],
+          [
+            "main",
+            "1.g"
+          ],
+          [
+            "main",
+            "2.g"
+          ],
+          [
+            "main",
+            "3.g"
+          ],
+          [
+            "tvc",
+            "0b.g"
+          ],
+          [
+            "tvc",
+            "1.g"
+          ],
+          [
+            "tvc",
+            "2.g"
+          ],
+          [
+            "tvc",
+            "3.g"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.06994465341792651
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.2489016953686146
+          },
+          {
+            "kind": "finite",
+            "value": -1.260619645024919
+          },
+          {
+            "kind": "finite",
+            "value": -0.5680549857296747
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.023185261770321007
+          },
+          {
+            "kind": "finite",
+            "value": 0.06437979223839653
+          },
+          {
+            "kind": "finite",
+            "value": -0.01024710642072708
+          }
+        ]
+      },
+      "B_fw": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "main",
+            "x1"
+          ],
+          [
+            "main",
+            "x2"
+          ],
+          [
+            "tvc",
+            "x1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.04719229044120241
+          },
+          {
+            "kind": "finite",
+            "value": 0.043506295767844934
+          },
+          {
+            "kind": "finite",
+            "value": -0.0027096426354406224
+          }
+        ]
+      },
+      "B_gt": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "main",
+            "x1"
+          ],
+          [
+            "main",
+            "x2"
+          ],
+          [
+            "tvc",
+            "x1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.10215532869969343
+          },
+          {
+            "kind": "finite",
+            "value": -0.037488994498846434
+          },
+          {
+            "kind": "finite",
+            "value": 0.02757181841865238
+          }
+        ]
+      },
+      "B_iw": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "main",
+            "x1"
+          ],
+          [
+            "main",
+            "x2"
+          ],
+          [
+            "tvc",
+            "x1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.043126145398898454
+          },
+          {
+            "kind": "finite",
+            "value": 0.008582663463313675
+          },
+          {
+            "kind": "finite",
+            "value": -0.008559807563950566
+          }
+        ]
+      },
+      "B_lin": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "main",
+            "x1"
+          ],
+          [
+            "main",
+            "x2"
+          ],
+          [
+            "tvc",
+            "x1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.04589280518131356
+          },
+          {
+            "kind": "finite",
+            "value": -0.033728210485785295
+          },
+          {
+            "kind": "finite",
+            "value": -0.0014300177134354965
+          }
+        ]
+      },
+      "B_ln": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "main",
+            "x1"
+          ],
+          [
+            "main",
+            "x2"
+          ],
+          [
+            "tvc",
+            "x1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.10091237406765742
+          },
+          {
+            "kind": "finite",
+            "value": -0.03663885623778508
+          },
+          {
+            "kind": "finite",
+            "value": 0.00666770838822262
+          }
+        ]
+      },
+      "B_mr": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "main",
+            "z1"
+          ],
+          [
+            "main",
+            "z2"
+          ],
+          [
+            "tvc",
+            "z1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.21348827114968097
+          },
+          {
+            "kind": "finite",
+            "value": 0.11886099660833721
+          },
+          {
+            "kind": "finite",
+            "value": -0.021205314236028124
+          }
+        ]
+      },
+      "B_pw": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "main",
+            "x1"
+          ],
+          [
+            "main",
+            "x2"
+          ],
+          [
+            "tvc",
+            "x1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.04312614539889882
+          },
+          {
+            "kind": "finite",
+            "value": 0.008582663463313692
+          },
+          {
+            "kind": "finite",
+            "value": -0.00855980756395059
+          }
+        ]
+      },
+      "V_core": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "main",
+            "x1"
+          ],
+          [
+            "main",
+            "x2"
+          ],
+          [
+            "tvc",
+            "x1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "main",
+            "x1"
+          ],
+          [
+            "main",
+            "x2"
+          ],
+          [
+            "tvc",
+            "x1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.05356230802001812
+          },
+          {
+            "kind": "finite",
+            "value": 0.001373043501414387
+          },
+          {
+            "kind": "finite",
+            "value": -0.0032673981428867163
+          },
+          {
+            "kind": "finite",
+            "value": 0.001373043501414387
+          },
+          {
+            "kind": "finite",
+            "value": 0.035999315729805755
+          },
+          {
+            "kind": "finite",
+            "value": -0.00020972778188228623
+          },
+          {
+            "kind": "finite",
+            "value": -0.0032673981428867163
+          },
+          {
+            "kind": "finite",
+            "value": -0.00020972778188228623
+          },
+          {
+            "kind": "finite",
+            "value": 0.00024933975420585907
+          }
+        ]
+      },
+      "V_full": {
+        "rows": 9,
+        "cols": 9,
+        "row_stripes": [
+          [
+            "main",
+            "x1"
+          ],
+          [
+            "main",
+            "0b.g"
+          ],
+          [
+            "main",
+            "1.g"
+          ],
+          [
+            "main",
+            "2.g"
+          ],
+          [
+            "main",
+            "3.g"
+          ],
+          [
+            "tvc",
+            "0b.g"
+          ],
+          [
+            "tvc",
+            "1.g"
+          ],
+          [
+            "tvc",
+            "2.g"
+          ],
+          [
+            "tvc",
+            "3.g"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "main",
+            "x1"
+          ],
+          [
+            "main",
+            "0b.g"
+          ],
+          [
+            "main",
+            "1.g"
+          ],
+          [
+            "main",
+            "2.g"
+          ],
+          [
+            "main",
+            "3.g"
+          ],
+          [
+            "tvc",
+            "0b.g"
+          ],
+          [
+            "tvc",
+            "1.g"
+          ],
+          [
+            "tvc",
+            "2.g"
+          ],
+          [
+            "tvc",
+            "3.g"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.010022506877772494
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.017213046867534276
+          },
+          {
+            "kind": "finite",
+            "value": -0.020759157205150508
+          },
+          {
+            "kind": "finite",
+            "value": -0.006676509756031701
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0008028478401826579
+          },
+          {
+            "kind": "finite",
+            "value": 0.0014752813176478032
+          },
+          {
+            "kind": "finite",
+            "value": 0.0008849475340537109
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.017213046867534276
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.6505964367094462
+          },
+          {
+            "kind": "finite",
+            "value": 0.24190787575234302
+          },
+          {
+            "kind": "finite",
+            "value": 0.22324750149067374
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.039111663122097545
+          },
+          {
+            "kind": "finite",
+            "value": -0.011697928389824037
+          },
+          {
+            "kind": "finite",
+            "value": -0.01042423162933146
+          },
+          {
+            "kind": "finite",
+            "value": -0.020759157205150508
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.24190787575234302
+          },
+          {
+            "kind": "finite",
+            "value": 0.8135075454743156
+          },
+          {
+            "kind": "finite",
+            "value": 0.2210009123432981
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.012012384982112642
+          },
+          {
+            "kind": "finite",
+            "value": -0.04173555218593264
+          },
+          {
+            "kind": "finite",
+            "value": -0.010450885281760957
+          },
+          {
+            "kind": "finite",
+            "value": -0.006676509756031701
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.22324750149067374
+          },
+          {
+            "kind": "finite",
+            "value": 0.2210009123432981
+          },
+          {
+            "kind": "finite",
+            "value": 0.5790282703252013
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.01025129202854508
+          },
+          {
+            "kind": "finite",
+            "value": -0.010100925793535658
+          },
+          {
+            "kind": "finite",
+            "value": -0.029019933860021538
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0008028478401826579
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.039111663122097545
+          },
+          {
+            "kind": "finite",
+            "value": -0.012012384982112642
+          },
+          {
+            "kind": "finite",
+            "value": -0.01025129202854508
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0030487774346259094
+          },
+          {
+            "kind": "finite",
+            "value": 0.0007953715297682414
+          },
+          {
+            "kind": "finite",
+            "value": 0.0006411361013976361
+          },
+          {
+            "kind": "finite",
+            "value": 0.0014752813176478032
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.011697928389824037
+          },
+          {
+            "kind": "finite",
+            "value": -0.04173555218593264
+          },
+          {
+            "kind": "finite",
+            "value": -0.010100925793535658
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0007953715297682414
+          },
+          {
+            "kind": "finite",
+            "value": 0.002523564048241541
+          },
+          {
+            "kind": "finite",
+            "value": 0.0006523374607432617
+          },
+          {
+            "kind": "finite",
+            "value": 0.0008849475340537109
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.01042423162933146
+          },
+          {
+            "kind": "finite",
+            "value": -0.010450885281760957
+          },
+          {
+            "kind": "finite",
+            "value": -0.029019933860021538
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0006411361013976361
+          },
+          {
+            "kind": "finite",
+            "value": 0.0006523374607432617
+          },
+          {
+            "kind": "finite",
+            "value": 0.0018253289385670008
+          }
+        ]
+      },
+      "V_fw": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "main",
+            "x1"
+          ],
+          [
+            "main",
+            "x2"
+          ],
+          [
+            "tvc",
+            "x1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "main",
+            "x1"
+          ],
+          [
+            "main",
+            "x2"
+          ],
+          [
+            "tvc",
+            "x1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.021571404535240278
+          },
+          {
+            "kind": "finite",
+            "value": 0.0006106000903854802
+          },
+          {
+            "kind": "finite",
+            "value": -0.0013110721673291565
+          },
+          {
+            "kind": "finite",
+            "value": 0.0006106000903854802
+          },
+          {
+            "kind": "finite",
+            "value": 0.01544507286720114
+          },
+          {
+            "kind": "finite",
+            "value": -0.00008592323154858704
+          },
+          {
+            "kind": "finite",
+            "value": -0.0013110721673291565
+          },
+          {
+            "kind": "finite",
+            "value": -0.00008592323154858704
+          },
+          {
+            "kind": "finite",
+            "value": 0.00009936626484685073
+          }
+        ]
+      },
+      "V_mr": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "main",
+            "z1"
+          ],
+          [
+            "main",
+            "z2"
+          ],
+          [
+            "tvc",
+            "z1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "main",
+            "z1"
+          ],
+          [
+            "main",
+            "z2"
+          ],
+          [
+            "tvc",
+            "z1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.2138594320673531
+          },
+          {
+            "kind": "finite",
+            "value": 0.038483275989875915
+          },
+          {
+            "kind": "finite",
+            "value": -0.018961336946661966
+          },
+          {
+            "kind": "finite",
+            "value": 0.038483275989875915
+          },
+          {
+            "kind": "finite",
+            "value": 0.10164221105135277
+          },
+          {
+            "kind": "finite",
+            "value": -0.003074782621346234
+          },
+          {
+            "kind": "finite",
+            "value": -0.018961336946661966
+          },
+          {
+            "kind": "finite",
+            "value": -0.003074782621346234
+          },
+          {
+            "kind": "finite",
+            "value": 0.0019101812241420573
+          }
+        ]
+      },
+      "V_pw": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "main",
+            "x1"
+          ],
+          [
+            "main",
+            "x2"
+          ],
+          [
+            "tvc",
+            "x1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "main",
+            "x1"
+          ],
+          [
+            "main",
+            "x2"
+          ],
+          [
+            "tvc",
+            "x1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.060737243632543195
+          },
+          {
+            "kind": "finite",
+            "value": -0.004535092708871643
+          },
+          {
+            "kind": "finite",
+            "value": -0.00345834238783919
+          },
+          {
+            "kind": "finite",
+            "value": -0.004535092708871643
+          },
+          {
+            "kind": "finite",
+            "value": 0.05082152095767654
+          },
+          {
+            "kind": "finite",
+            "value": 0.00018240157178725869
+          },
+          {
+            "kind": "finite",
+            "value": -0.00345834238783919
+          },
+          {
+            "kind": "finite",
+            "value": 0.00018240157178725869
+          },
+          {
+            "kind": "finite",
+            "value": 0.00023791474212196153
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 80.\n(5 missing values generated)\n\nSurvival-time data settings\n\n         Failure event: d!=0 & d<.\nObserved time interval: (0, t]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         80  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         80  observations remaining, representing\n         54  failures in single-record/single-failure data\n      1,155  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =      26.5\n. capture stcox, tvc(x1)\n. stcox x1 x2, tvc(x1)\n\n        Failure _d: d\n  Analysis time _t: t\n\nIteration 0:  Log likelihood = -189.26139\nIteration 1:  Log likelihood = -188.87787\nIteration 2:  Log likelihood = -188.87786\nRefining estimates:\nIteration 0:  Log likelihood = -188.87786\n\nCox regression with Breslow method for ties\n\nNo. of subjects =    80                                 Number of obs =     80\nNo. of failures =    54\nTime at risk    = 1,155\n                                                        LR chi2(3)    =   0.77\nLog likelihood = -188.87786                             Prob > chi2   = 0.8573\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nmain         |\n          x1 |   .9537794   .2207383    -0.20   0.838     .6059682    1.501226\n          x2 |   .9668342   .1834422    -0.18   0.859     .6665756    1.402344\n-------------+----------------------------------------------------------------\ntvc          |\n          x1 |   .9971441   .0157454    -0.18   0.856     .9667563    1.028487\n------------------------------------------------------------------------------\nNote: Variables in tvc equation interacted with _t.\nnote: prediction excludes time-varying covariates formed by stcox, tvc().\nnote: prediction excludes time-varying covariates formed by stcox, tvc().\nnote: prediction excludes time-varying covariates formed by stcox, tvc().\n. *    even if the tvc-only variable is later dropped) & constant tvc(c5) omitted cleanly\n. stcox x1, tvc(xmiss)\n\n        Failure _d: d\n  Analysis time _t: t\n\nIteration 0:  Log likelihood = -170.93782\nIteration 1:  Log likelihood = -170.68221\nIteration 2:  Log likelihood =  -170.6822\nRefining estimates:\nIteration 0:  Log likelihood =  -170.6822\n\nCox regression with Breslow method for ties\n\nNo. of subjects =    80                                 Number of obs =     75\nNo. of failures =    54\nTime at risk    = 1,155\n                                                        LR chi2(2)    =   0.51\nLog likelihood = -170.6822                              Prob > chi2   = 0.7744\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nmain         |\n          x1 |   .9263697   .0992547    -0.71   0.475     .7509023     1.14284\n-------------+----------------------------------------------------------------\ntvc          |\n       xmiss |   1.000347    .012159     0.03   0.977      .976797    1.024464\n------------------------------------------------------------------------------\nNote: Variables in tvc equation interacted with _t.\nnote: prediction excludes time-varying covariates formed by stcox, tvc().\nnote: prediction excludes time-varying covariates formed by stcox, tvc().\nnote: prediction excludes time-varying covariates formed by stcox, tvc().\n\n        Failure _d: d\n  Analysis time _t: t\n\nnote: c5 omitted because of collinearity.\nIteration 0:  Log likelihood = -189.26139\nIteration 1:  Log likelihood = -188.91252\nIteration 2:  Log likelihood = -188.91252\nRefining estimates:\nIteration 0:  Log likelihood = -188.91252\n\nCox regression with Breslow method for ties\n\nNo. of subjects =    80                                 Number of obs =     80\nNo. of failures =    54\nTime at risk    = 1,155\n                                                        LR chi2(1)    =   0.70\nLog likelihood = -188.91252                             Prob > chi2   = 0.4035\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nmain         |\n          x1 |   .9173798   .0948352    -0.83   0.404     .7491266    1.123423\n-------------+----------------------------------------------------------------\ntvc          |\n          c5 |          1  (omitted)\n------------------------------------------------------------------------------\nNote: Variables in tvc equation interacted with _t.\n. stcox x1 x2, tvc(x1) texp(ln(_t))\n\n        Failure _d: d\n  Analysis time _t: t\n\nIteration 0:  Log likelihood = -189.26139\nIteration 1:  Log likelihood = -188.89348\nIteration 2:  Log likelihood = -188.89348\nRefining estimates:\nIteration 0:  Log likelihood = -188.89348\n\nCox regression with Breslow method for ties\n\nNo. of subjects =    80                                 Number of obs =     80\nNo. of failures =    54\nTime at risk    = 1,155\n                                                        LR chi2(3)    =   0.74\nLog likelihood = -188.89348                             Prob > chi2   = 0.8647\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nmain         |\n          x1 |   .9040122   .3763696    -0.24   0.808     .3997528    2.044359\n          x2 |   .9640242   .1828697    -0.19   0.847     .6646914    1.398157\n-------------+----------------------------------------------------------------\ntvc          |\n          x1 |    1.00669   .1682699     0.04   0.968     .7254642    1.396933\n------------------------------------------------------------------------------\nNote: Variables in tvc equation interacted with ln(_t).\n\n        Failure _d: d\n  Analysis time _t: t\n\nIteration 0:  Log likelihood = -189.26139\nIteration 1:  Log likelihood = -188.88602\nIteration 2:  Log likelihood = -188.88602\nRefining estimates:\nIteration 0:  Log likelihood = -188.88602\n\nCox regression with Breslow method for ties\n\nNo. of subjects =    80                                 Number of obs =     80\nNo. of failures =    54\nTime at risk    = 1,155\n                                                        LR chi2(3)    =   0.75\nLog likelihood = -188.88602                             Prob > chi2   = 0.8612\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nmain         |\n          x1 |   .9028893   .1537383    -0.60   0.549     .6466917    1.260584\n          x2 |    .963205   .1826314    -0.20   0.843     .6642386    1.396733\n-------------+----------------------------------------------------------------\ntvc          |\n          x1 |   1.027955   .2207042     0.13   0.898     .6748691    1.565774\n------------------------------------------------------------------------------\nNote: Variables in tvc equation interacted with _t>10.\n\n        Failure _d: d\n  Analysis time _t: t\n\nIteration 0:  Log likelihood = -189.26139\nIteration 1:  Log likelihood = -188.87787\nIteration 2:  Log likelihood = -188.87786\nRefining estimates:\nIteration 0:  Log likelihood = -188.87786\n\nCox regression with Breslow method for ties\n\nNo. of subjects =    80                                 Number of obs =     80\nNo. of failures =    54\nTime at risk    = 1,155\n                                                        LR chi2(3)    =   0.77\nLog likelihood = -188.87786                             Prob > chi2   = 0.8573\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nmain         |\n          x1 |   .9551443   .2278215    -0.19   0.847     .5984667    1.524397\n          x2 |   .9668342   .1834422    -0.18   0.859     .6665756    1.402344\n-------------+----------------------------------------------------------------\ntvc          |\n          x1 |    .998571    .007884    -0.18   0.856     .9832377    1.014143\n------------------------------------------------------------------------------\nNote: Variables in tvc equation interacted with 2*_t+1.\n\n        Failure _d: d\n  Analysis time _t: t\n\nIteration 0:  Log likelihood = -189.26139\nIteration 1:  Log likelihood = -188.89427\nIteration 2:  Log likelihood = -188.89427\nRefining estimates:\nIteration 0:  Log likelihood = -188.89427\n\nCox regression with Breslow method for ties\n\nNo. of subjects =    80                                 Number of obs =     80\nNo. of failures =    54\nTime at risk    = 1,155\n                                                        LR chi2(2)    =   0.73\nLog likelihood = -188.89427                             Prob > chi2   = 0.6927\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nmain         |\n          x1 |   .9186689   .0952466    -0.82   0.413     .7497342    1.125669\n          x2 |   .9644875   .1825816    -0.19   0.849     .6655191     1.39776\n-------------+----------------------------------------------------------------\ntvc          |\n          x1 |          1  (omitted)\n------------------------------------------------------------------------------\nNote: Variables in tvc equation interacted with 1.\n. stcox x1 x2, tvc(x1) texp(t)\n\n        Failure _d: d\n  Analysis time _t: t\n\nIteration 0:  Log likelihood = -189.26139\nIteration 1:  Log likelihood = -188.87787\nIteration 2:  Log likelihood = -188.87786\nRefining estimates:\nIteration 0:  Log likelihood = -188.87786\n\nCox regression with Breslow method for ties\n\nNo. of subjects =    80                                 Number of obs =     80\nNo. of failures =    54\nTime at risk    = 1,155\n                                                        LR chi2(3)    =   0.77\nLog likelihood = -188.87786                             Prob > chi2   = 0.8573\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nmain         |\n          x1 |   .9537794   .2207383    -0.20   0.838     .6059682    1.501226\n          x2 |   .9668342   .1834422    -0.18   0.859     .6665756    1.402344\n-------------+----------------------------------------------------------------\ntvc          |\n          x1 |   .9971441   .0157454    -0.18   0.856     .9667563    1.028487\n------------------------------------------------------------------------------\nNote: Variables in tvc equation interacted with t.\n\n        Failure _d: d\n  Analysis time _t: t\n\nIteration 0:  Log likelihood = -189.26139\nIteration 1:  Log likelihood = -188.89348\nIteration 2:  Log likelihood = -188.89348\nRefining estimates:\nIteration 0:  Log likelihood = -188.89348\n\nCox regression with Breslow method for ties\n\nNo. of subjects =    80                                 Number of obs =     80\nNo. of failures =    54\nTime at risk    = 1,155\n                                                        LR chi2(3)    =   0.74\nLog likelihood = -188.89348                             Prob > chi2   = 0.8647\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nmain         |\n          x1 |   .9040122   .3763696    -0.24   0.808     .3997528    2.044359\n          x2 |   .9640242   .1828697    -0.19   0.847     .6646914    1.398157\n-------------+----------------------------------------------------------------\ntvc          |\n          x1 |    1.00669   .1682699     0.04   0.968     .7254642    1.396933\n------------------------------------------------------------------------------\nNote: Variables in tvc equation interacted with ln(t).\n\n        Failure _d: d\n  Analysis time _t: t\n\nIteration 0:  Log likelihood = -189.26139\nIteration 1:  Log likelihood = -188.87787\nIteration 2:  Log likelihood = -188.87786\nRefining estimates:\nIteration 0:  Log likelihood = -188.87786\n\nCox regression with Breslow method for ties\n\nNo. of subjects =    80                                 Number of obs =     80\nNo. of failures =    54\nTime at risk    = 1,155\n                                                        LR chi2(3)    =   0.77\nLog likelihood = -188.87786                             Prob > chi2   = 0.8573\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nmain         |\n          x1 |   .9537794   .2207383    -0.20   0.838     .6059682    1.501226\n          x2 |   .9668342   .1834422    -0.18   0.859     .6665756    1.402344\n-------------+----------------------------------------------------------------\ntvc          |\n          x1 |     .99909   .0050217    -0.18   0.856      .989296    1.008981\n------------------------------------------------------------------------------\nNote: Variables in tvc equation interacted with c(pi)*_t.\n\n        Failure _d: d\n  Analysis time _t: t\n\nIteration 0:  Log likelihood = -189.26139\nIteration 1:  Log likelihood = -188.87787\nIteration 2:  Log likelihood = -188.87786\nRefining estimates:\nIteration 0:  Log likelihood = -188.87786\n\nCox regression with Breslow method for ties\n\nNo. of subjects =    80                                 Number of obs =     80\nNo. of failures =    54\nTime at risk    = 1,155\n                                                        LR chi2(3)    =   0.77\nLog likelihood = -188.87786                             Prob > chi2   = 0.8573\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nmain         |\n          x1 |   .9537794   .2207383    -0.20   0.838     .6059682    1.501226\n          x2 |   .9668342   .1834422    -0.18   0.859     .6665756    1.402344\n-------------+----------------------------------------------------------------\ntvc          |\n          x1 |   .9988566    .006309    -0.18   0.856     .9865675    1.011299\n------------------------------------------------------------------------------\nNote: Variables in tvc equation interacted with scalar(zz_same)*_t.\n. stcox x1 x2, tvc(x1 xdup)\n\n        Failure _d: d\n  Analysis time _t: t\n\nnote: xdup omitted because of collinearity.\nIteration 0:  Log likelihood = -189.26139\nIteration 1:  Log likelihood = -188.87787\nIteration 2:  Log likelihood = -188.87786\nRefining estimates:\nIteration 0:  Log likelihood = -188.87786\n\nCox regression with Breslow method for ties\n\nNo. of subjects =    80                                 Number of obs =     80\nNo. of failures =    54\nTime at risk    = 1,155\n                                                        LR chi2(3)    =   0.77\nLog likelihood = -188.87786                             Prob > chi2   = 0.8573\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nmain         |\n          x1 |   .9537794   .2207383    -0.20   0.838     .6059682    1.501226\n          x2 |   .9668342   .1834422    -0.18   0.859     .6665756    1.402344\n-------------+----------------------------------------------------------------\ntvc          |\n          x1 |   .9971441   .0157454    -0.18   0.856     .9667563    1.028487\n        xdup |          1  (omitted)\n------------------------------------------------------------------------------\nNote: Variables in tvc equation interacted with _t.\n\n        Failure _d: d\n  Analysis time _t: t\n\nIteration 0:  Log pseudolikelihood = -154.37658\nIteration 1:  Log pseudolikelihood = -150.54431\nIteration 2:  Log pseudolikelihood = -150.51918\nIteration 3:  Log pseudolikelihood = -150.51918\nRefining estimates:\nIteration 0:  Log pseudolikelihood = -150.51918\n\nStratified Cox regression with Efron method for ties\nStrata variable: s\n\nNo. of subjects =    80                                 Number of obs =     80\nNo. of failures =    54\nTime at risk    = 1,155\n                                                        Wald chi2(7)  =   8.30\nLog pseudolikelihood = -150.51918                       Prob > chi2   = 0.3066\n\n------------------------------------------------------------------------------\n             |               Robust\n          _t | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nmain         |\n          x1 |  -.0699447   .1001125    -0.70   0.485    -.2661615    .1262722\n             |\n           g |\n          1  |  -.2489017   .8065956    -0.31   0.758      -1.8298    1.331997\n          2  |   -1.26062   .9019465    -1.40   0.162    -3.028402    .5071631\n          3  |   -.568055   .7609391    -0.75   0.455    -2.059468    .9233582\n         off |          1  (offset)\n-------------+----------------------------------------------------------------\ntvc          |\n           g |\n          1  |   .0231853   .0552157     0.42   0.675    -.0850356    .1314061\n          2  |   .0643798   .0502351     1.28   0.200    -.0340792    .1628388\n          3  |  -.0102471   .0427239    -0.24   0.810    -.0939843    .0734901\n------------------------------------------------------------------------------\nNote: Variables in tvc equation interacted with _t.\nnote: prediction excludes time-varying covariates formed by stcox, tvc().\nnote: prediction excludes time-varying covariates formed by stcox, tvc().\n. preserve\n\nSurvival-time data settings\n\n         Failure event: d!=0 & d<.\nObserved time interval: (0, t]\n     Exit on or before: failure\n                Weight: [pweight=pw]\n\n--------------------------------------------------------------------------\n         80  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         80  observations remaining, representing\n         54  failures in single-record/single-failure data\n      1,155  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =      26.5\n\n        Failure _d: d\n  Analysis time _t: t\n            Weight: [pweight=pw]\n\n(sum of wgt is 100)\nIteration 0:  Log pseudolikelihood = -186.54701\nIteration 1:  Log pseudolikelihood = -186.16637\nIteration 2:  Log pseudolikelihood = -186.16631\nRefining estimates:\nIteration 0:  Log pseudolikelihood = -186.16631\n\nCox regression with Breslow method for ties\n\nNo. of subjects =   100                                 Number of obs =     80\nNo. of failures =    66\nTime at risk    = 1,455\n                                                        Wald chi2(3)  =   0.94\nLog pseudolikelihood = -186.16631                       Prob > chi2   = 0.8159\n\n------------------------------------------------------------------------------\n             |               Robust\n          _t | Haz. ratio   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nmain         |\n          x1 |    1.04407   .2573102     0.17   0.861     .6440973    1.692417\n          x2 |    1.00862   .2273795     0.04   0.970     .6483891    1.568986\n-------------+----------------------------------------------------------------\ntvc          |\n          x1 |   .9914767    .015293    -0.55   0.579     .9619515    1.021908\n------------------------------------------------------------------------------\nNote: Variables in tvc equation interacted with _t.\n\nSurvival-time data settings\n\n         Failure event: d!=0 & d<.\nObserved time interval: (0, t]\n     Exit on or before: failure\n                Weight: [fweight=fw]\n\n--------------------------------------------------------------------------\n         80  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         80  physical observations remaining, equal to\n        161  weighted observations, representing\n        135  failures in single-record/single-failure data\n    2,315.5  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =      26.5\n\n        Failure _d: d\n  Analysis time _t: t\n            Weight: [fweight=fw]\n\nIteration 0:  Log likelihood = -565.90558\nIteration 1:  Log likelihood = -565.03166\nIteration 2:  Log likelihood = -565.03162\nRefining estimates:\nIteration 0:  Log likelihood = -565.03162\n\nCox regression with Breslow method for ties\n\nNo. of subjects =     161                               Number of obs =    161\nNo. of failures =     135\nTime at risk    = 2,315.5\n                                                        LR chi2(3)    =   1.75\nLog likelihood = -565.03162                             Prob > chi2   = 0.6263\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nmain         |\n          x1 |    .953904   .1401018    -0.32   0.748     .7152978    1.272103\n          x2 |   1.044467   .1298044     0.35   0.726     .8186697     1.33254\n-------------+----------------------------------------------------------------\ntvc          |\n          x1 |    .997294   .0099413    -0.27   0.786     .9779986     1.01697\n------------------------------------------------------------------------------\nNote: Variables in tvc equation interacted with _t.\n\nSurvival-time data settings\n\n         Failure event: d!=0 & d<.\nObserved time interval: (0, t]\n     Exit on or before: failure\n                Weight: [iweight=pw]\n\n--------------------------------------------------------------------------\n         80  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         80  observations remaining, representing\n         54  failures in single-record/single-failure data\n      1,155  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =      26.5\n\n        Failure _d: d\n  Analysis time _t: t\n            Weight: [iweight=pw]\n\nIteration 0:  Log likelihood = -248.02281\nIteration 1:  Log likelihood =   -247.547\nIteration 2:  Log likelihood = -247.54694\nRefining estimates:\nIteration 0:  Log likelihood = -247.54694\n\nCox regression with Breslow method for ties\n\nNo. of subjects =   100                                 Number of obs =    100\nNo. of failures =    66\nTime at risk    = 1,455\n                                                        LR chi2(3)    =   0.95\nLog likelihood = -247.54694                             Prob > chi2   = 0.8129\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nmain         |\n          x1 |    1.04407   .2155614     0.21   0.835     .6966074    1.564843\n          x2 |    1.00862   .1736846     0.05   0.960     .7196979    1.413528\n-------------+----------------------------------------------------------------\ntvc          |\n          x1 |   .9914767   .0137613    -0.62   0.537     .9648686    1.018819\n------------------------------------------------------------------------------\nNote: Variables in tvc equation interacted with _t.\n. preserve\nNumber of observations (_N) was 0, now 48.\n\nSurvival-time data settings\n\n           ID variable: sid\n         Failure event: fail!=0 & fail<.\nObserved time interval: (t0, t1]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         48  total observations\n          3  observations begin on or after (first) failure\n--------------------------------------------------------------------------\n         45  observations remaining, representing\n         24  subjects\n         17  failures in single-failure-per-subject data\n        227  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        15\n\n        Failure _d: fail\n  Analysis time _t: t1\n       ID variable: sid\n\nIteration 0:  Log pseudolikelihood = -42.443016\nIteration 1:  Log pseudolikelihood = -42.308937\nIteration 2:  Log pseudolikelihood =  -42.30893\nRefining estimates:\nIteration 0:  Log pseudolikelihood =  -42.30893\n\nCox regression with Breslow method for ties\n\nNo. of subjects =  24                                   Number of obs =     45\nNo. of failures =  17\nTime at risk    = 227\n                                                        Wald chi2(3)  =   0.31\nLog pseudolikelihood = -42.30893                        Prob > chi2   = 0.9581\n\n                                   (Std. err. adjusted for 24 clusters in sid)\n------------------------------------------------------------------------------\n             |               Robust\n          _t | Haz. ratio   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nmain         |\n          z1 |   1.237989   .5725072     0.46   0.644     .5001257    3.064463\n          z2 |   1.126213   .3590523     0.37   0.709     .6029009    2.103756\n-------------+----------------------------------------------------------------\ntvc          |\n          z1 |   .9790179   .0427886    -0.49   0.628     .8986454    1.066579\n------------------------------------------------------------------------------\nNote: Variables in tvc equation interacted with _t.\n",
+    "output_files": {},
+    "completed": true
+  }
+}

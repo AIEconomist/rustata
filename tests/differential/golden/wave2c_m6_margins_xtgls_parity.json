@@ -1,0 +1,1917 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2c_m6_margins_xtgls_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(N_ts)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(meta_m0)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(meta_post)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(meta_xb)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rc_mix_eydx)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(rc_mix_eydx_g)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(rc_mix_eyex)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(rc_pr)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_stdp)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(rc_uncond)": {
+        "kind": "float",
+        "value": 322.0
+      }
+    },
+    "matrices": {
+      "B_am": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 12.128173791925008
+          }
+        ]
+      },
+      "B_at": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "x1",
+            "1bn._at"
+          ],
+          [
+            "x1",
+            "2._at"
+          ],
+          [
+            "x1",
+            "3._at"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.5257202156076026
+          },
+          {
+            "kind": "finite",
+            "value": 0.7754423429070485
+          },
+          {
+            "kind": "finite",
+            "value": 1.1595794843050804
+          }
+        ]
+      },
+      "B_aw": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "0bn.g"
+          ],
+          [
+            "",
+            "1.g"
+          ],
+          [
+            "",
+            "2.g"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 11.733977616482704
+          },
+          {
+            "kind": "finite",
+            "value": 12.77272498180369
+          },
+          {
+            "kind": "finite",
+            "value": 11.90121062333898
+          }
+        ]
+      },
+      "B_awnw": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "0bn.g"
+          ],
+          [
+            "",
+            "1.g"
+          ],
+          [
+            "",
+            "2.g"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 11.69269061557776
+          },
+          {
+            "kind": "finite",
+            "value": 12.717094220213047
+          },
+          {
+            "kind": "finite",
+            "value": 11.820117862225533
+          }
+        ]
+      },
+      "B_cps": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "0bn.g"
+          ],
+          [
+            "",
+            "1.g"
+          ],
+          [
+            "",
+            "2.g"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 11.767731323048258
+          },
+          {
+            "kind": "finite",
+            "value": 12.928497755192703
+          },
+          {
+            "kind": "finite",
+            "value": 12.575904062022088
+          }
+        ]
+      },
+      "B_ct": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "r1vs0.g"
+          ],
+          [
+            "",
+            "r2vs0.g"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.9544231140933022
+          },
+          {
+            "kind": "finite",
+            "value": 0.0483920459300613
+          }
+        ]
+      },
+      "B_dy": {
+        "rows": 1,
+        "cols": 5,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "0b.g"
+          ],
+          [
+            "",
+            "1.g"
+          ],
+          [
+            "",
+            "2.g"
+          ],
+          [
+            "",
+            "x2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.8202473476065771
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.9544231140933022
+          },
+          {
+            "kind": "finite",
+            "value": 0.0483920459300613
+          },
+          {
+            "kind": "finite",
+            "value": -0.5438101467734197
+          }
+        ]
+      },
+      "B_dyex": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.14510602100333428
+          }
+        ]
+      },
+      "B_eydx": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.06847039524896567
+          }
+        ]
+      },
+      "B_eyex": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.007621978635311516
+          }
+        ]
+      },
+      "B_eyex_xb": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.007621978640447415
+          }
+        ]
+      },
+      "B_har1": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "x1",
+            "0bn.g"
+          ],
+          [
+            "x1",
+            "1.g"
+          ],
+          [
+            "x1",
+            "2.g"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.48701604412510235
+          },
+          {
+            "kind": "finite",
+            "value": 0.7696897662859143
+          },
+          {
+            "kind": "finite",
+            "value": 1.145568291402416
+          }
+        ]
+      },
+      "B_m0": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 12.115815256179525
+          }
+        ]
+      },
+      "B_mg": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "0bn.g"
+          ],
+          [
+            "",
+            "1.g"
+          ],
+          [
+            "",
+            "2.g"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 11.793902063246184
+          },
+          {
+            "kind": "finite",
+            "value": 12.748325177339487
+          },
+          {
+            "kind": "finite",
+            "value": 11.842294109176246
+          }
+        ]
+      },
+      "B_mix_dyex": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.3688938611082442
+          }
+        ]
+      },
+      "B_mix_eydx_xb": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.4978037591483781
+          }
+        ]
+      },
+      "B_mix_eyex_xb": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.1073750601274144
+          }
+        ]
+      },
+      "B_nc": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "0bn.g"
+          ],
+          [
+            "",
+            "1.g"
+          ],
+          [
+            "",
+            "2.g"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      },
+      "B_ov": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "0bn.g"
+          ],
+          [
+            "",
+            "1.g"
+          ],
+          [
+            "",
+            "2.g"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 11.84512605184509
+          },
+          {
+            "kind": "finite",
+            "value": 12.802328011575845
+          },
+          {
+            "kind": "finite",
+            "value": 11.699991705117643
+          }
+        ]
+      },
+      "B_post": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "0bn.g"
+          ],
+          [
+            "",
+            "1.g"
+          ],
+          [
+            "",
+            "2.g"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 11.793902063246184
+          },
+          {
+            "kind": "finite",
+            "value": 12.748325177339487
+          },
+          {
+            "kind": "finite",
+            "value": 11.842294109176246
+          }
+        ]
+      },
+      "B_pw": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "1vs0bn.g"
+          ],
+          [
+            "",
+            "2vs0.g"
+          ],
+          [
+            "",
+            "2vs1.g"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.9544231140933022
+          },
+          {
+            "kind": "finite",
+            "value": 0.0483920459300613
+          },
+          {
+            "kind": "finite",
+            "value": -0.9060310681632409
+          }
+        ]
+      },
+      "B_ts": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "0bn.g"
+          ],
+          [
+            "",
+            "1.g"
+          ],
+          [
+            "",
+            "2.g"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 11.832532020006312
+          },
+          {
+            "kind": "finite",
+            "value": 12.652240581100543
+          },
+          {
+            "kind": "finite",
+            "value": 11.811675825317899
+          }
+        ]
+      },
+      "B_xb": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 12.115815256179525
+          }
+        ]
+      },
+      "V_am": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.007009027223541551
+          }
+        ]
+      },
+      "V_at": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "x1",
+            "1bn._at"
+          ],
+          [
+            "x1",
+            "2._at"
+          ],
+          [
+            "x1",
+            "3._at"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "x1",
+            "1bn._at"
+          ],
+          [
+            "x1",
+            "2._at"
+          ],
+          [
+            "x1",
+            "3._at"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.023923982669364283
+          },
+          {
+            "kind": "finite",
+            "value": 0.00010971296653521784
+          },
+          {
+            "kind": "finite",
+            "value": -0.00015194835248891897
+          },
+          {
+            "kind": "finite",
+            "value": 0.00010971296653521784
+          },
+          {
+            "kind": "finite",
+            "value": 0.031586200982591565
+          },
+          {
+            "kind": "finite",
+            "value": -0.00005217615577323559
+          },
+          {
+            "kind": "finite",
+            "value": -0.00015194835248891897
+          },
+          {
+            "kind": "finite",
+            "value": -0.00005217615577323559
+          },
+          {
+            "kind": "finite",
+            "value": 0.025020048770021897
+          }
+        ]
+      },
+      "V_aw": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "0bn.g"
+          ],
+          [
+            "",
+            "1.g"
+          ],
+          [
+            "",
+            "2.g"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "0bn.g"
+          ],
+          [
+            "",
+            "1.g"
+          ],
+          [
+            "",
+            "2.g"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.01746268309900026
+          },
+          {
+            "kind": "finite",
+            "value": -0.000086569184363533
+          },
+          {
+            "kind": "finite",
+            "value": -3.7766184630000366e-6
+          },
+          {
+            "kind": "finite",
+            "value": -0.00008656918436353428
+          },
+          {
+            "kind": "finite",
+            "value": 0.018457179918196377
+          },
+          {
+            "kind": "finite",
+            "value": 4.433205515045279e-6
+          },
+          {
+            "kind": "finite",
+            "value": -3.7766184630000637e-6
+          },
+          {
+            "kind": "finite",
+            "value": 4.433205515045313e-6
+          },
+          {
+            "kind": "finite",
+            "value": 0.01687526573129773
+          }
+        ]
+      },
+      "V_awnw": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "0bn.g"
+          ],
+          [
+            "",
+            "1.g"
+          ],
+          [
+            "",
+            "2.g"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "0bn.g"
+          ],
+          [
+            "",
+            "1.g"
+          ],
+          [
+            "",
+            "2.g"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.017498836101422163
+          },
+          {
+            "kind": "finite",
+            "value": -0.00007653279561529308
+          },
+          {
+            "kind": "finite",
+            "value": 0.000013044021793098826
+          },
+          {
+            "kind": "finite",
+            "value": -0.00007653279561529427
+          },
+          {
+            "kind": "finite",
+            "value": 0.01917286437519521
+          },
+          {
+            "kind": "finite",
+            "value": -0.000011190438541186119
+          },
+          {
+            "kind": "finite",
+            "value": 0.000013044021793097633
+          },
+          {
+            "kind": "finite",
+            "value": -0.000011190438541186776
+          },
+          {
+            "kind": "finite",
+            "value": 0.016682939186764823
+          }
+        ]
+      },
+      "V_cps": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "0bn.g"
+          ],
+          [
+            "",
+            "1.g"
+          ],
+          [
+            "",
+            "2.g"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "0bn.g"
+          ],
+          [
+            "",
+            "1.g"
+          ],
+          [
+            "",
+            "2.g"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 4.588914867602037e-7
+          },
+          {
+            "kind": "finite",
+            "value": -1.987283974403773e-7
+          },
+          {
+            "kind": "finite",
+            "value": -1.582551273111854e-7
+          },
+          {
+            "kind": "finite",
+            "value": -1.9872839744037731e-7
+          },
+          {
+            "kind": "finite",
+            "value": 6.621838679911864e-7
+          },
+          {
+            "kind": "finite",
+            "value": -2.1012127064950394e-7
+          },
+          {
+            "kind": "finite",
+            "value": -1.5825512731118542e-7
+          },
+          {
+            "kind": "finite",
+            "value": -2.10121270649504e-7
+          },
+          {
+            "kind": "finite",
+            "value": 7.851704951256783e-7
+          }
+        ]
+      },
+      "V_ct": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1vs0.g"
+          ],
+          [
+            "",
+            "r2vs0.g"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "r1vs0.g"
+          ],
+          [
+            "",
+            "r2vs0.g"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.04273293900521492
+          },
+          {
+            "kind": "finite",
+            "value": 0.021024721512310104
+          },
+          {
+            "kind": "finite",
+            "value": 0.021024721512310104
+          },
+          {
+            "kind": "finite",
+            "value": 0.041859707650932915
+          }
+        ]
+      },
+      "V_dy": {
+        "rows": 5,
+        "cols": 5,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "0b.g"
+          ],
+          [
+            "",
+            "1.g"
+          ],
+          [
+            "",
+            "2.g"
+          ],
+          [
+            "",
+            "x2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "0b.g"
+          ],
+          [
+            "",
+            "1.g"
+          ],
+          [
+            "",
+            "2.g"
+          ],
+          [
+            "",
+            "x2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.008926823259835988
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.002089728233636924
+          },
+          {
+            "kind": "finite",
+            "value": 0.0006372871433678793
+          },
+          {
+            "kind": "finite",
+            "value": 0.00048002506708329565
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.002089728233636924
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.04273293900521492
+          },
+          {
+            "kind": "finite",
+            "value": 0.021024721512310104
+          },
+          {
+            "kind": "finite",
+            "value": -0.0023641572413185263
+          },
+          {
+            "kind": "finite",
+            "value": 0.0006372871433678795
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.021024721512310104
+          },
+          {
+            "kind": "finite",
+            "value": 0.04185970765093292
+          },
+          {
+            "kind": "finite",
+            "value": -0.0013155913442561588
+          },
+          {
+            "kind": "finite",
+            "value": 0.00048002506708329565
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.0023641572413185263
+          },
+          {
+            "kind": "finite",
+            "value": -0.0013155913442561588
+          },
+          {
+            "kind": "finite",
+            "value": 0.008618624214019068
+          }
+        ]
+      },
+      "V_dyex": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0005086383338877485
+          }
+        ]
+      },
+      "V_eydx": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.00006247340357363253
+          }
+        ]
+      },
+      "V_eyex": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.8360784019764608e-6
+          }
+        ]
+      },
+      "V_eyex_xb": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.8360783963360267e-6
+          }
+        ]
+      },
+      "V_har1": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "x1",
+            "0bn.g"
+          ],
+          [
+            "x1",
+            "1.g"
+          ],
+          [
+            "x1",
+            "2.g"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "x1",
+            "0bn.g"
+          ],
+          [
+            "x1",
+            "1.g"
+          ],
+          [
+            "x1",
+            "2.g"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.02352993955656168
+          },
+          {
+            "kind": "finite",
+            "value": 0.00008248598277980912
+          },
+          {
+            "kind": "finite",
+            "value": 0.00019370461133458652
+          },
+          {
+            "kind": "finite",
+            "value": 0.00008248598277980912
+          },
+          {
+            "kind": "finite",
+            "value": 0.028492438576039905
+          },
+          {
+            "kind": "finite",
+            "value": 0.00018178151993543043
+          },
+          {
+            "kind": "finite",
+            "value": 0.00019370461133458652
+          },
+          {
+            "kind": "finite",
+            "value": 0.00018178151993543043
+          },
+          {
+            "kind": "finite",
+            "value": 0.021733023256515542
+          }
+        ]
+      },
+      "V_m0": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.006876946816018944
+          }
+        ]
+      },
+      "V_mg": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "0bn.g"
+          ],
+          [
+            "",
+            "1.g"
+          ],
+          [
+            "",
+            "2.g"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "0bn.g"
+          ],
+          [
+            "",
+            "1.g"
+          ],
+          [
+            "",
+            "2.g"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.02082689189884153
+          },
+          {
+            "kind": "finite",
+            "value": -0.000162125484875493
+          },
+          {
+            "kind": "finite",
+            "value": -0.00001790268676857623
+          },
+          {
+            "kind": "finite",
+            "value": -0.0001621254848754942
+          },
+          {
+            "kind": "finite",
+            "value": 0.021581796136622408
+          },
+          {
+            "kind": "finite",
+            "value": 0.000017801441824503864
+          },
+          {
+            "kind": "finite",
+            "value": -0.000017902686768580833
+          },
+          {
+            "kind": "finite",
+            "value": 0.000017801441824500882
+          },
+          {
+            "kind": "finite",
+            "value": 0.02099701037855423
+          }
+        ]
+      },
+      "V_mix_eyex_xb": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.411568622759617
+          }
+        ]
+      },
+      "V_nc": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "0bn.g"
+          ],
+          [
+            "",
+            "1.g"
+          ],
+          [
+            "",
+            "2.g"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "0bn.g"
+          ],
+          [
+            "",
+            "1.g"
+          ],
+          [
+            "",
+            "2.g"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      },
+      "V_ov": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "0bn.g"
+          ],
+          [
+            "",
+            "1.g"
+          ],
+          [
+            "",
+            "2.g"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "0bn.g"
+          ],
+          [
+            "",
+            "1.g"
+          ],
+          [
+            "",
+            "2.g"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.02063084044805682
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -3.469446951953614e-18
+          },
+          {
+            "kind": "finite",
+            "value": -3.389327332472225e-18
+          },
+          {
+            "kind": "finite",
+            "value": 0.020630840448056836
+          },
+          {
+            "kind": "finite",
+            "value": -3.516540932787347e-18
+          },
+          {
+            "kind": "finite",
+            "value": 1.340763055394731e-19
+          },
+          {
+            "kind": "finite",
+            "value": 3.0138354790133915e-18
+          },
+          {
+            "kind": "finite",
+            "value": 0.020630840448056843
+          }
+        ]
+      },
+      "V_post": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "0bn.g"
+          ],
+          [
+            "",
+            "1.g"
+          ],
+          [
+            "",
+            "2.g"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "0bn.g"
+          ],
+          [
+            "",
+            "1.g"
+          ],
+          [
+            "",
+            "2.g"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.02082689189884153
+          },
+          {
+            "kind": "finite",
+            "value": -0.0001621254848754936
+          },
+          {
+            "kind": "finite",
+            "value": -0.000017902686768578532
+          },
+          {
+            "kind": "finite",
+            "value": -0.0001621254848754936
+          },
+          {
+            "kind": "finite",
+            "value": 0.021581796136622408
+          },
+          {
+            "kind": "finite",
+            "value": 0.000017801441824502373
+          },
+          {
+            "kind": "finite",
+            "value": -0.000017902686768578532
+          },
+          {
+            "kind": "finite",
+            "value": 0.000017801441824502373
+          },
+          {
+            "kind": "finite",
+            "value": 0.02099701037855423
+          }
+        ]
+      },
+      "V_pw": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "1vs0bn.g"
+          ],
+          [
+            "",
+            "2vs0.g"
+          ],
+          [
+            "",
+            "2vs1.g"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "1vs0bn.g"
+          ],
+          [
+            "",
+            "2vs0.g"
+          ],
+          [
+            "",
+            "2vs1.g"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.04273293900521492
+          },
+          {
+            "kind": "finite",
+            "value": 0.021024721512310104
+          },
+          {
+            "kind": "finite",
+            "value": -0.02170821749290482
+          },
+          {
+            "kind": "finite",
+            "value": 0.021024721512310104
+          },
+          {
+            "kind": "finite",
+            "value": 0.041859707650932915
+          },
+          {
+            "kind": "finite",
+            "value": 0.020834986138622814
+          },
+          {
+            "kind": "finite",
+            "value": -0.021708217492904823
+          },
+          {
+            "kind": "finite",
+            "value": 0.02083498613862281
+          },
+          {
+            "kind": "finite",
+            "value": 0.04254320363152764
+          }
+        ]
+      },
+      "V_ts": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "0bn.g"
+          ],
+          [
+            "",
+            "1.g"
+          ],
+          [
+            "",
+            "2.g"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "0bn.g"
+          ],
+          [
+            "",
+            "1.g"
+          ],
+          [
+            "",
+            "2.g"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.02151067662035318
+          },
+          {
+            "kind": "finite",
+            "value": 0.00006357725395879366
+          },
+          {
+            "kind": "finite",
+            "value": -0.0002530943153765189
+          },
+          {
+            "kind": "finite",
+            "value": 0.00006357725395879344
+          },
+          {
+            "kind": "finite",
+            "value": 0.02870371088382808
+          },
+          {
+            "kind": "finite",
+            "value": -0.00013707906415977322
+          },
+          {
+            "kind": "finite",
+            "value": -0.00025309431537652154
+          },
+          {
+            "kind": "finite",
+            "value": -0.00013707906415977566
+          },
+          {
+            "kind": "finite",
+            "value": 0.02179026437297164
+          }
+        ]
+      },
+      "V_xb": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0068769468160189435
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 120.\n\nPanel variable: id (strongly balanced)\n Time variable: t, 1 to 12\n         Delta: 1 unit\n. xtgls y_pos c.x1##i.g x2\n\nCross-sectional time-series FGLS regression\n\nCoefficients:  generalized least squares\nPanels:        homoskedastic\nCorrelation:   no autocorrelation\n\nEstimated covariances      =         1          Number of obs     =        120\nEstimated autocorrelations =         0          Number of groups  =         10\nEstimated coefficients     =         7          Time periods      =         12\n                                                Wald chi2(6)      =     156.16\nLog likelihood             = -158.7473          Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n       y_pos | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .5257202   .1546738     3.40   0.001     .2225651    .8288753\n             |\n           g |\n          1  |   .9064835   .2150196     4.22   0.000     .4850528    1.327914\n          2  |  -.0732912   .2050242    -0.36   0.721    -.4751313    .3285489\n             |\n      g#c.x1 |\n          1  |   .2497221   .2351399     1.06   0.288    -.2111435    .7105878\n          2  |   .6338593   .2219187     2.86   0.004     .1989065    1.068812\n             |\n          x2 |  -.5438101   .0928365    -5.86   0.000    -.7257664   -.3618539\n       _cons |   11.79769   .1458347    80.90   0.000     11.51186    12.08352\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 120\n\nExpression: Fitted values, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   12.11582   .0829274   146.10   0.000     11.95328    12.27835\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 120\n\nExpression: Fitted values, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           g |\n          0  |    11.7939   .1443153    81.72   0.000     11.51105    12.07675\n          1  |   12.74833   .1469074    86.78   0.000     12.46039    13.03626\n          2  |   11.84229   .1449035    81.73   0.000     11.55829     12.1263\n------------------------------------------------------------------------------\n\nAverage marginal effects                                   Number of obs = 120\n\nExpression: Fitted values, predict()\ndy/dx wrt:  x1 1.g 2.g x2\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .8202473   .0944819     8.68   0.000     .6350663    1.005428\n             |\n           g |\n          1  |   .9544231   .2067195     4.62   0.000     .5492604    1.359586\n          2  |    .048392   .2045965     0.24   0.813    -.3526096    .4493937\n             |\n          x2 |  -.5438101   .0928365    -5.86   0.000    -.7257664   -.3618539\n------------------------------------------------------------------------------\nNote: dy/dx for factor levels is the discrete change from the base level.\n\nAverage marginal effects                                   Number of obs = 120\n\nExpression: Fitted values, predict()\ndy/dx wrt:  x1\n1._at: g = 0\n2._at: g = 1\n3._at: g = 2\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nx1           |\n         _at |\n          1  |   .5257202   .1546738     3.40   0.001     .2225651    .8288753\n          2  |   .7754423   .1777251     4.36   0.000     .4271076    1.123777\n          3  |   1.159579   .1581773     7.33   0.000     .8495577    1.469601\n------------------------------------------------------------------------------\n\nAdjusted predictions                                       Number of obs = 120\n\nExpression: Fitted values, predict()\nAt: x1  =  .191972 (mean)\n    0.g = .3333333 (mean)\n    1.g = .3333333 (mean)\n    2.g = .3333333 (mean)\n    x2  = .1925511 (mean)\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   12.12817   .0837199   144.87   0.000     11.96409    12.29226\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 120\n\nExpression: Fitted values, predict()\nOver:       g\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           g |\n          0  |   11.84513   .1436344    82.47   0.000     11.56361    12.12664\n          1  |   12.80233   .1436344    89.13   0.000     12.52081    13.08385\n          2  |   11.69999   .1436344    81.46   0.000     11.41847    11.98151\n------------------------------------------------------------------------------\n\nPairwise comparisons of predictive margins                 Number of obs = 120\n\nExpression: Fitted values, predict()\n\n--------------------------------------------------------------\n             |            Delta-method         Unadjusted\n             |   Contrast   std. err.     [95% conf. interval]\n-------------+------------------------------------------------\n           g |\n     1 vs 0  |   .9544231   .2067195      .5492604    1.359586\n     2 vs 0  |    .048392   .2045965     -.3526096    .4493937\n     2 vs 1  |  -.9060311     .20626     -1.310293   -.5017688\n--------------------------------------------------------------\n\nContrasts of predictive margins                            Number of obs = 120\n\nExpression: Fitted values, predict()\n\n------------------------------------------------\n             |         df        chi2     P>chi2\n-------------+----------------------------------\n           g |\n   (1 vs 0)  |          1       21.32     0.0000\n   (2 vs 0)  |          1        0.06     0.8130\n      Joint  |          2       26.95     0.0000\n------------------------------------------------\n\n--------------------------------------------------------------\n             |            Delta-method\n             |   Contrast   std. err.     [95% conf. interval]\n-------------+------------------------------------------------\n           g |\n   (1 vs 0)  |   .9544231   .2067195      .5492604    1.359586\n   (2 vs 0)  |    .048392   .2045965     -.3526096    .4493937\n--------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 120\n\nExpression: Fitted values, predict(xb)\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   12.11582   .0829274   146.10   0.000     11.95328    12.27835\n------------------------------------------------------------------------------\n. margins, eyex(x1)\n\nAverage marginal effects                                   Number of obs = 120\n\nExpression: Fitted values, predict()\ney/ex wrt:  x1\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      ey/ex   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    .007622    .001355     5.62   0.000     .0049662    .0102778\n------------------------------------------------------------------------------\n\nAverage marginal effects                                   Number of obs = 120\n\nExpression: Fitted values, predict()\ney/dx wrt:  x1\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      ey/dx   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .0684704    .007904     8.66   0.000     .0529788     .083962\n------------------------------------------------------------------------------\n\nAverage marginal effects                                   Number of obs = 120\n\nExpression: Fitted values, predict()\ndy/ex wrt:  x1\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/ex   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    .145106    .022553     6.43   0.000     .1009029    .1893091\n------------------------------------------------------------------------------\n\nAverage marginal effects                                   Number of obs = 120\n\nExpression: Fitted values, predict(xb)\ney/ex wrt:  x1\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      ey/ex   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    .007622    .001355     5.62   0.000     .0049662    .0102778\n------------------------------------------------------------------------------\n. capture margins, predict(stdp)\n. xtgls y_pos c.x1##i.g x2, panels(hetero) corr(ar1)\n\nCross-sectional time-series FGLS regression\n\nCoefficients:  generalized least squares\nPanels:        heteroskedastic\nCorrelation:   common AR(1) coefficient for all panels  (0.0970)\n\nEstimated covariances      =        10          Number of obs     =        120\nEstimated autocorrelations =         1          Number of groups  =         10\nEstimated coefficients     =         7          Time periods      =         12\n                                                Wald chi2(6)      =     174.38\n                                                Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n       y_pos | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    .487016   .1533947     3.17   0.001     .1863679    .7876642\n             |\n           g |\n          1  |   .9023627    .193263     4.67   0.000     .5235742    1.281151\n          2  |   -.005984   .1804155    -0.03   0.974    -.3595918    .3476238\n             |\n      g#c.x1 |\n          1  |   .2826737   .2277222     1.24   0.214    -.1636536    .7290011\n          2  |   .6585522   .2118385     3.11   0.002     .2433564    1.073748\n             |\n          x2 |  -.5278312   .0844934    -6.25   0.000    -.6934352   -.3622272\n       _cons |   11.76986   .1355984    86.80   0.000      11.5041    12.03563\n------------------------------------------------------------------------------\n\nAverage marginal effects                                   Number of obs = 120\n\nExpression: Fitted values, predict()\ndy/dx wrt:  x1\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nx1           |\n           g |\n          0  |    .487016   .1533947     3.17   0.001     .1863679    .7876642\n          1  |   .7696898    .168797     4.56   0.000     .4388537    1.100526\n          2  |   1.145568   .1474212     7.77   0.000      .856628    1.434509\n------------------------------------------------------------------------------\n(sum of wgt is 209.9245179763842)\n\nCross-sectional time-series FGLS regression\n\nCoefficients:  generalized least squares\nPanels:        heteroskedastic\nCorrelation:   no autocorrelation\n\nEstimated covariances      =        10          Number of obs     =        120\nEstimated autocorrelations =         0          Number of groups  =         10\nEstimated coefficients     =         7          Time periods      =         12\n                                                Wald chi2(6)      =     206.02\n                                                Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n       y_pos | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    .500233   .1381914     3.62   0.000     .2293828    .7710833\n             |\n           g |\n          1  |   .9793135   .2029076     4.83   0.000     .5816219    1.377005\n          2  |   .0022965   .1878327     0.01   0.990    -.3658488    .3704418\n             |\n      g#c.x1 |\n          1  |   .2348785   .2052495     1.14   0.252    -.1674031      .63716\n          2  |   .6518176   .1882856     3.46   0.001     .2827845    1.020851\n             |\n          x2 |  -.4834221   .0842343    -5.74   0.000    -.6485182   -.3183259\n       _cons |   11.68974   .1359712    85.97   0.000     11.42324    11.95624\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 120\n\nExpression: Fitted values, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           g |\n          0  |   11.73398   .1321464    88.80   0.000     11.47498    11.99298\n          1  |   12.77272   .1358572    94.02   0.000     12.50645      13.039\n          2  |   11.90121   .1299048    91.61   0.000      11.6466    12.15582\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 120\n\nExpression: Fitted values, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           g |\n          0  |   11.69269   .1322832    88.39   0.000     11.43342    11.95196\n          1  |   12.71709   .1384661    91.84   0.000     12.44571    12.98848\n          2  |   11.82012   .1291625    91.51   0.000     11.56696    12.07327\n------------------------------------------------------------------------------\n\nIteration 1:  Tolerance = .06441695\nIteration 2:  Tolerance = .05749786\nIteration 3:  Tolerance = .04823377\nIteration 4:  Tolerance = .03790001\nIteration 5:  Tolerance = .0277669\nIteration 6:  Tolerance = .02268631\nIteration 7:  Tolerance = .01845929\nIteration 8:  Tolerance = .01498784\nIteration 9:  Tolerance = .01235836\nIteration 10: Tolerance = .01408817\nIteration 11: Tolerance = .01703413\nIteration 12: Tolerance = .01965615\nIteration 13: Tolerance = .02214171\nIteration 14: Tolerance = .02463934\nIteration 15: Tolerance = .02727021\nIteration 16: Tolerance = .03013336\nIteration 17: Tolerance = .03175167\nIteration 18: Tolerance = .03290146\nIteration 19: Tolerance = .03391565\nIteration 20: Tolerance = .034679\nIteration 21: Tolerance = .03500866\nIteration 22: Tolerance = .03465507\nIteration 23: Tolerance = .03333879\nIteration 24: Tolerance = .03085327\nIteration 25: Tolerance = .02722585\nIteration 26: Tolerance = .02282705\nIteration 27: Tolerance = .01826689\nIteration 28: Tolerance = .01410616\nIteration 29: Tolerance = .01064418\nIteration 30: Tolerance = .00792689\nIteration 31: Tolerance = .00586693\nIteration 32: Tolerance = .00444955\nIteration 33: Tolerance = .00335252\nIteration 34: Tolerance = .00251468\nIteration 35: Tolerance = .00188039\nIteration 36: Tolerance = .00140307\nIteration 37: Tolerance = .00104531\nIteration 38: Tolerance = .00077793\nIteration 39: Tolerance = .0005785\nIteration 40: Tolerance = .00042995\nIteration 41: Tolerance = .00031941\nIteration 42: Tolerance = .00023722\nIteration 43: Tolerance = .00017614\nIteration 44: Tolerance = .00013077\nIteration 45: Tolerance = .00009707\nIteration 46: Tolerance = .00007205\nIteration 47: Tolerance = .00005348\nIteration 48: Tolerance = .00003969\nIteration 49: Tolerance = .00002945\nIteration 50: Tolerance = .05675952\nIteration 51: Tolerance = .02221503\nIteration 52: Tolerance = .02238773\nIteration 53: Tolerance = .01886042\nIteration 54: Tolerance = .01473049\nIteration 55: Tolerance = .01118538\nIteration 56: Tolerance = .00835926\nIteration 57: Tolerance = .00618412\nIteration 58: Tolerance = .00454713\nIteration 59: Tolerance = .00333219\nIteration 60: Tolerance = .00243767\nIteration 61: Tolerance = .00178186\nIteration 62: Tolerance = .00130208\nIteration 63: Tolerance = .00095141\nIteration 64: Tolerance = .00069521\nIteration 65: Tolerance = .00050803\nIteration 66: Tolerance = .00037127\nIteration 67: Tolerance = .00027135\nIteration 68: Tolerance = .00019833\nIteration 69: Tolerance = .00014497\nIteration 70: Tolerance = .00010597\nIteration 71: Tolerance = .00007746\nIteration 72: Tolerance = .00005662\nIteration 73: Tolerance = .00004139\nIteration 74: Tolerance = .00003026\nIteration 75: Tolerance = .05071186\nIteration 76: Tolerance = .0137256\nIteration 77: Tolerance = .00965276\nIteration 78: Tolerance = .00699955\nIteration 79: Tolerance = .0052393\nIteration 80: Tolerance = .00417818\nIteration 81: Tolerance = .00351393\nIteration 82: Tolerance = .00289641\nIteration 83: Tolerance = .00235794\nIteration 84: Tolerance = .00190317\nIteration 85: Tolerance = .00152646\nIteration 86: Tolerance = .00121852\nIteration 87: Tolerance = .00096917\nIteration 88: Tolerance = .00076869\nIteration 89: Tolerance = .00060837\nIteration 90: Tolerance = .00048068\nIteration 91: Tolerance = .00037929\nIteration 92: Tolerance = .00029898\nIteration 93: Tolerance = .00023549\nIteration 94: Tolerance = .00018537\nIteration 95: Tolerance = .00014584\nIteration 96: Tolerance = .0001147\nIteration 97: Tolerance = .00009018\nIteration 98: Tolerance = .00007089\nIteration 99: Tolerance = .00005571\nIteration 100: Tolerance = .00004378\nIteration 101: Tolerance = .0000344\nIteration 102: Tolerance = .00002702\nIteration 103: Tolerance = .00002123\nIteration 104: Tolerance = .00001668\nIteration 105: Tolerance = .0000131\nIteration 106: Tolerance = .00001029\nIteration 107: Tolerance = 8.082e-06\nIteration 108: Tolerance = 6.348e-06\nIteration 109: Tolerance = 4.986e-06\nIteration 110: Tolerance = .08485684\nIteration 111: Tolerance = .03214058\nIteration 112: Tolerance = .00836851\nIteration 113: Tolerance = .00185798\nIteration 114: Tolerance = .00068702\nIteration 115: Tolerance = .00040501\nIteration 116: Tolerance = .0002846\nIteration 117: Tolerance = .00020975\nIteration 118: Tolerance = .0001567\nIteration 119: Tolerance = .0001176\nIteration 120: Tolerance = .00008842\nIteration 121: Tolerance = .00006652\nIteration 122: Tolerance = .00005007\nIteration 123: Tolerance = .00003769\nIteration 124: Tolerance = .00002837\nIteration 125: Tolerance = .00002136\nIteration 126: Tolerance = .05173531\nIteration 127: Tolerance = .01096414\nIteration 128: Tolerance = .00875125\nIteration 129: Tolerance = .00685692\nIteration 130: Tolerance = .00537739\nIteration 131: Tolerance = .0042436\nIteration 132: Tolerance = .00337008\nIteration 133: Tolerance = .00268999\nIteration 134: Tolerance = .00215545\nIteration 135: Tolerance = .0017322\nIteration 136: Tolerance = .0013952\nIteration 137: Tolerance = .00112574\nIteration 138: Tolerance = .00090957\nIteration 139: Tolerance = .00073572\nIteration 140: Tolerance = .00059562\nIteration 141: Tolerance = .00048254\nIteration 142: Tolerance = .00039114\nIteration 143: Tolerance = .0003172\nIteration 144: Tolerance = .00025733\nIteration 145: Tolerance = .00020883\nIteration 146: Tolerance = .0001695\nIteration 147: Tolerance = .00013761\nIteration 148: Tolerance = .00011174\nIteration 149: Tolerance = .00009074\nIteration 150: Tolerance = .0000737\nIteration 151: Tolerance = .00005986\nIteration 152: Tolerance = .00004862\nIteration 153: Tolerance = .0000395\nIteration 154: Tolerance = .00003209\nIteration 155: Tolerance = .00002607\nIteration 156: Tolerance = .00002118\nIteration 157: Tolerance = .00001721\nIteration 158: Tolerance = .00001398\nIteration 159: Tolerance = .00001136\nIteration 160: Tolerance = 9.228e-06\nIteration 161: Tolerance = 7.498e-06\nIteration 162: Tolerance = 6.092e-06\nIteration 163: Tolerance = 4.950e-06\nIteration 164: Tolerance = 4.022e-06\nIteration 165: Tolerance = .09046452\nIteration 166: Tolerance = .03888492\nIteration 167: Tolerance = .01152023\nIteration 168: Tolerance = .00334883\nIteration 169: Tolerance = .0017047\nIteration 170: Tolerance = .00119592\nIteration 171: Tolerance = .00091061\nIteration 172: Tolerance = .00070464\nIteration 173: Tolerance = .00054695\nIteration 174: Tolerance = .00042481\nIteration 175: Tolerance = .00033\nIteration 176: Tolerance = .00025636\nIteration 177: Tolerance = .00019916\nIteration 178: Tolerance = .00015473\nIteration 179: Tolerance = .00012021\nIteration 180: Tolerance = .00009339\nIteration 181: Tolerance = .00007255\nIteration 182: Tolerance = .00005637\nIteration 183: Tolerance = .00004379\nIteration 184: Tolerance = .00003402\nIteration 185: Tolerance = .00002643\nIteration 186: Tolerance = .00002054\nIteration 187: Tolerance = .00001595\nIteration 188: Tolerance = .05469239\nIteration 189: Tolerance = .00785545\nIteration 190: Tolerance = .00731636\nIteration 191: Tolerance = .0060153\nIteration 192: Tolerance = .00480356\nIteration 193: Tolerance = .00382005\nIteration 194: Tolerance = .00304527\nIteration 195: Tolerance = .00243612\nIteration 196: Tolerance = .00195495\nIteration 197: Tolerance = .00157283\nIteration 198: Tolerance = .00126797\nIteration 199: Tolerance = .00102385\nIteration 200: Tolerance = .00082779\nIteration 201: Tolerance = .00066996\nIteration 202: Tolerance = .00054267\nIteration 203: Tolerance = .00043986\nIteration 204: Tolerance = .00035672\nIteration 205: Tolerance = .00028941\nIteration 206: Tolerance = .00023489\nIteration 207: Tolerance = .0001907\nIteration 208: Tolerance = .00015485\nIteration 209: Tolerance = .00012577\nIteration 210: Tolerance = .00010216\nIteration 211: Tolerance = .000083\nIteration 212: Tolerance = .00006743\nIteration 213: Tolerance = .00005479\nIteration 214: Tolerance = .00004453\nIteration 215: Tolerance = .00003618\nIteration 216: Tolerance = .00002941\nIteration 217: Tolerance = .0000239\nIteration 218: Tolerance = .00001942\nIteration 219: Tolerance = .00001579\nIteration 220: Tolerance = .00001283\nIteration 221: Tolerance = .00001043\nIteration 222: Tolerance = 8.476e-06\nIteration 223: Tolerance = 6.889e-06\nIteration 224: Tolerance = 5.600e-06\nIteration 225: Tolerance = 4.552e-06\nIteration 226: Tolerance = .09376615\nIteration 227: Tolerance = .04137161\nIteration 228: Tolerance = .0131779\nIteration 229: Tolerance = .00437738\nIteration 230: Tolerance = .0024092\nIteration 231: Tolerance = .00174045\nIteration 232: Tolerance = .0013489\nIteration 233: Tolerance = .00106064\nIteration 234: Tolerance = .00083641\nIteration 235: Tolerance = .00066\nIteration 236: Tolerance = .0005209\nIteration 237: Tolerance = .00041116\nIteration 238: Tolerance = .00032456\nIteration 239: Tolerance = .00025621\nIteration 240: Tolerance = .00020226\nIteration 241: Tolerance = .00015968\nIteration 242: Tolerance = .00012606\nIteration 243: Tolerance = .00009953\nIteration 244: Tolerance = .00007858\nIteration 245: Tolerance = .00006204\nIteration 246: Tolerance = .00004898\nIteration 247: Tolerance = .00003867\nIteration 248: Tolerance = .00003053\nIteration 249: Tolerance = .00002411\nIteration 250: Tolerance = .00001903\nIteration 251: Tolerance = .00001503\nIteration 252: Tolerance = .05590746\nIteration 253: Tolerance = .00908742\nIteration 254: Tolerance = .00674687\nIteration 255: Tolerance = .005643\nIteration 256: Tolerance = .00451771\nIteration 257: Tolerance = .00358825\nIteration 258: Tolerance = .00285324\nIteration 259: Tolerance = .00227531\nIteration 260: Tolerance = .00181941\nIteration 261: Tolerance = .00145814\nIteration 262: Tolerance = .00117071\nIteration 263: Tolerance = .00094128\nIteration 264: Tolerance = .00075767\nIteration 265: Tolerance = .00061042\nIteration 266: Tolerance = .00049215\nIteration 267: Tolerance = .00039702\nIteration 268: Tolerance = .00032043\nIteration 269: Tolerance = .00025871\nIteration 270: Tolerance = .00020898\nIteration 271: Tolerance = .00016901\nIteration 272: Tolerance = .00013668\nIteration 273: Tolerance = .00011053\nIteration 274: Tolerance = .00008939\nIteration 275: Tolerance = .00007229\nIteration 276: Tolerance = .00005846\nIteration 277: Tolerance = .00004727\nIteration 278: Tolerance = .00003823\nIteration 279: Tolerance = .00003091\nIteration 280: Tolerance = .000025\nIteration 281: Tolerance = .00002022\nIteration 282: Tolerance = .00001635\nIteration 283: Tolerance = .00001322\nIteration 284: Tolerance = .00001069\nIteration 285: Tolerance = 8.645e-06\nIteration 286: Tolerance = 6.991e-06\nIteration 287: Tolerance = 5.653e-06\nIteration 288: Tolerance = 4.571e-06\nIteration 289: Tolerance = .09512371\nIteration 290: Tolerance = .04231997\nIteration 291: Tolerance = .01377827\nIteration 292: Tolerance = .00483329\nIteration 293: Tolerance = .00272406\nIteration 294: Tolerance = .00197921\nIteration 295: Tolerance = .00153969\nIteration 296: Tolerance = .00121586\nIteration 297: Tolerance = .00096335\nIteration 298: Tolerance = .00076396\nIteration 299: Tolerance = .00060604\nconvergence not achieved\n\nCross-sectional time-series FGLS regression\n\nCoefficients:  generalized least squares\nPanels:        heteroskedastic with cross-sectional correlation\nCorrelation:   panel-specific AR(1)\n\nEstimated covariances      =        55          Number of obs     =        120\nEstimated autocorrelations =        10          Number of groups  =         10\nEstimated coefficients     =         7          Time periods      =         12\n                                                Wald chi2(6)      =   1.72e+07\n                                                Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n       y_pos | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .1821153   .0008649   210.55   0.000       .18042    .1838105\n             |\n           g |\n          1  |   1.006827   .0013739   732.84   0.000     1.004134    1.009519\n          2  |   .5337211   .0011743   454.51   0.000     .5314195    .5360226\n             |\n      g#c.x1 |\n          1  |   .8018862   .0011018   727.79   0.000     .7997267    .8040457\n          2  |   1.429644   .0012603  1134.36   0.000     1.427174    1.432114\n             |\n          x2 |  -.8160935   .0003485 -2341.49   0.000    -.8167766   -.8154104\n       _cons |   11.88991   .0007213  1.6e+04   0.000      11.8885    11.89132\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 120\n\nExpression: Fitted values, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           g |\n          0  |   11.76773   .0006774  1.7e+04   0.000      11.7664    11.76906\n          1  |    12.9285   .0008137  1.6e+04   0.000      12.9269    12.93009\n          2  |    12.5759   .0008861  1.4e+04   0.000     12.57417    12.57764\n------------------------------------------------------------------------------\n\nCross-sectional time-series FGLS regression\n\nCoefficients:  generalized least squares\nPanels:        heteroskedastic\nCorrelation:   no autocorrelation\n\nEstimated covariances      =        10          Number of obs     =        110\nEstimated autocorrelations =         0          Number of groups  =         10\nEstimated coefficients     =         5          Time periods      =         11\n                                                Wald chi2(4)      =      91.27\n                                                Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n       y_pos | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |\n         --. |    .838314   .1057497     7.93   0.000     .6310485     1.04558\n         L1. |   .1180564   .1059367     1.11   0.265    -.0895758    .3256885\n             |\n           g |\n          1  |   .8197086   .2238018     3.66   0.000     .3810651    1.258352\n          2  |  -.0208562   .2093015    -0.10   0.921    -.4310797    .3893673\n             |\n       _cons |   11.64749   .1484873    78.44   0.000     11.35646    11.93852\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 110\n\nExpression: Fitted values, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           g |\n          0  |   11.83253   .1466652    80.68   0.000     11.54507    12.11999\n          1  |   12.65224   .1694217    74.68   0.000     12.32018     12.9843\n          2  |   11.81168   .1476153    80.02   0.000     11.52236      12.101\n------------------------------------------------------------------------------\n\nCross-sectional time-series FGLS regression\n\nCoefficients:  generalized least squares\nPanels:        homoskedastic\nCorrelation:   no autocorrelation\n\nEstimated covariances      =         1          Number of obs     =        120\nEstimated autocorrelations =         0          Number of groups  =         10\nEstimated coefficients     =         3          Time periods      =         12\n                                                Wald chi2(3)      =     264.77\nLog likelihood             = -400.4758          Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n       y_pos | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |     1.6102   .6981079     2.31   0.021     .2419335    2.978466\n             |\n           g |\n          1  |   12.23845   1.104126    11.08   0.000     10.07441     14.4025\n          2  |   11.58543   1.077866    10.75   0.000     9.472852    13.69801\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 120\n\nExpression: Fitted values, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           g |\n          0  |          .  (not estimable)\n          1  |          .  (not estimable)\n          2  |          .  (not estimable)\n------------------------------------------------------------------------------\n. xtgls y_mix x1 i.g\n\nCross-sectional time-series FGLS regression\n\nCoefficients:  generalized least squares\nPanels:        homoskedastic\nCorrelation:   no autocorrelation\n\nEstimated covariances      =         1          Number of obs     =        120\nEstimated autocorrelations =         0          Number of groups  =         10\nEstimated coefficients     =         4          Time periods      =         12\n                                                Wald chi2(3)      =     273.95\nLog likelihood             = -186.2643          Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n       y_mix | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.921602    .117722    16.32   0.000     1.690871    2.152333\n             |\n           g |\n          1  |   .3141096    .256518     1.22   0.221    -.1886564    .8168756\n          2  |   .6063041    .255671     2.37   0.018     .1051981     1.10741\n             |\n       _cons |  -.5134849   .1815675    -2.83   0.005    -.8693506   -.1576192\n------------------------------------------------------------------------------\n\nAverage marginal effects                                   Number of obs = 120\n\nExpression: Fitted values, predict()\ndy/ex wrt:  x1\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/ex   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3688939   .0225993    16.32   0.000        .3246    .4131877\n------------------------------------------------------------------------------\n\nAverage marginal effects                                   Number of obs = 120\n\nExpression: Fitted values, predict(xb)\ney/ex wrt:  x1\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      ey/ex   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.107375   .6415361     1.73   0.084    -.1500127    2.364763\n------------------------------------------------------------------------------\n\nAverage marginal effects                                   Number of obs = 120\n\nExpression: Fitted values, predict(xb)\ney/dx wrt:  x1\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      ey/dx   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .4978038   2.904386     0.17   0.864    -5.194689    6.190296\n------------------------------------------------------------------------------\n. xtgls y_pos c.x1##i.g x2\n\nCross-sectional time-series FGLS regression\n\nCoefficients:  generalized least squares\nPanels:        homoskedastic\nCorrelation:   no autocorrelation\n\nEstimated covariances      =         1          Number of obs     =        120\nEstimated autocorrelations =         0          Number of groups  =         10\nEstimated coefficients     =         7          Time periods      =         12\n                                                Wald chi2(6)      =     156.16\nLog likelihood             = -158.7473          Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n       y_pos | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .5257202   .1546738     3.40   0.001     .2225651    .8288753\n             |\n           g |\n          1  |   .9064835   .2150196     4.22   0.000     .4850528    1.327914\n          2  |  -.0732912   .2050242    -0.36   0.721    -.4751313    .3285489\n             |\n      g#c.x1 |\n          1  |   .2497221   .2351399     1.06   0.288    -.2111435    .7105878\n          2  |   .6338593   .2219187     2.86   0.004     .1989065    1.068812\n             |\n          x2 |  -.5438101   .0928365    -5.86   0.000    -.7257664   -.3618539\n       _cons |   11.79769   .1458347    80.90   0.000     11.51186    12.08352\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 120\n\nExpression: Fitted values, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           g |\n          0  |    11.7939   .1443153    81.72   0.000     11.51105    12.07675\n          1  |   12.74833   .1469074    86.78   0.000     12.46039    13.03626\n          2  |   11.84229   .1449035    81.73   0.000     11.55829     12.1263\n------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

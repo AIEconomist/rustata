@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "case_id": "gauntlet_w2_temp_holds",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(probe_text)": {
+        "kind": "string",
+        "value": "r1=0 r2=0 rrestore=111 c1=0 c2=0 unhold_tmp=111 var_tmp=111 c3=0 unhold_named=0 ecmd=regress c4=0 unhold_tmp3=111|"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 30.\n(file __probe.txt not found)\n.     tempname zzin\n.     file open `zzin' using \"__probe.txt\", read text\n.     file read `zzin' zzline\n.     while r(eof) == 0 {\n  2.         local zzall `\"`macval(zzall)'`macval(zzline)'|\"'\n  3.         file read `zzin' zzline\n  4.     }\n.     file close `zzin'\n. }\n",
+    "output_files": {},
+    "completed": true
+  }
+}

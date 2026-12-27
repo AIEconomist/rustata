@@ -1,0 +1,169 @@
+{
+  "fixture_version": 1,
+  "protocol_version": "1.0",
+  "name": "auth_contract",
+  "description": "Transport authentication contract for `rustata serve` (and any future transport). Placeholders: {token} is the server's bearer token, {bad_token} any other value, {session_cookie} the cookie issued by the token exchange, {host} the bound host:port, {origin} an allowed origin, {bad_origin} any other origin. The protocol crate pins the constants and executes rpc_probe; the transport tests execute every case over HTTP/WebSocket.",
+  "endpoints": {
+    "auth_session": "/api/auth/session",
+    "rpc": "/api/rpc",
+    "ws": "/ws"
+  },
+  "cookie": {
+    "name": "rustata_session",
+    "attributes": ["HttpOnly", "SameSite=Strict", "Path=/"],
+    "max_age_secs": 43200,
+    "set_cookie_example": "rustata_session={session_id}; HttpOnly; SameSite=Strict; Path=/; Max-Age=43200"
+  },
+  "limits": {
+    "max_rpc_body_bytes": 1048576,
+    "max_ws_message_bytes": 1048576,
+    "ws_close_message_too_big": 1009,
+    "min_token_bytes": 32
+  },
+  "rules": [
+    "Tokens are compared in constant time.",
+    "Tokens are never accepted in query strings.",
+    "Cookie-authenticated /api/rpc and /ws requests require an Origin header equal to an allowed origin.",
+    "Bearer-authenticated requests may omit Origin; when present it must be allowed.",
+    "Every route rejects a Host header other than the bound address (or an allowed origin's host) with 403.",
+    "Static assets (GET /) need no credentials and no Origin.",
+    "Bodies over max_rpc_body_bytes are rejected with 413; WebSocket messages over max_ws_message_bytes close the socket with 1009."
+  ],
+  "cases": [
+    {
+      "name": "exchange_bearer_header",
+      "request": { "method": "POST", "path": "/api/auth/session", "headers": { "Host": "{host}", "Origin": "{origin}", "Authorization": "Bearer {token}" }, "body": null },
+      "expect": { "status": 200, "set_cookie": true }
+    },
+    {
+      "name": "exchange_json_token",
+      "request": { "method": "POST", "path": "/api/auth/session", "headers": { "Host": "{host}", "Origin": "{origin}", "Content-Type": "application/json" }, "body": { "token": "{token}" } },
+      "expect": { "status": 200, "set_cookie": true }
+    },
+    {
+      "name": "exchange_invalid_token",
+      "request": { "method": "POST", "path": "/api/auth/session", "headers": { "Host": "{host}", "Origin": "{origin}", "Authorization": "Bearer {bad_token}" }, "body": null },
+      "expect": { "status": 401, "set_cookie": false }
+    },
+    {
+      "name": "rpc_without_credentials",
+      "request": { "method": "POST", "path": "/api/rpc", "headers": { "Host": "{host}", "Origin": "{origin}", "Content-Type": "application/json" }, "body": "rpc_probe" },
+      "expect": { "status": 401 }
+    },
+    {
+      "name": "rpc_bearer_without_origin",
+      "request": { "method": "POST", "path": "/api/rpc", "headers": { "Host": "{host}", "Authorization": "Bearer {token}", "Content-Type": "application/json" }, "body": "rpc_probe" },
+      "expect": { "status": 200, "body": "rpc_probe.response" }
+    },
+    {
+      "name": "rpc_bearer_bad_origin",
+      "request": { "method": "POST", "path": "/api/rpc", "headers": { "Host": "{host}", "Origin": "{bad_origin}", "Authorization": "Bearer {token}", "Content-Type": "application/json" }, "body": "rpc_probe" },
+      "expect": { "status": 403 }
+    },
+    {
+      "name": "rpc_cookie_allowed_origin",
+      "request": { "method": "POST", "path": "/api/rpc", "headers": { "Host": "{host}", "Origin": "{origin}", "Cookie": "rustata_session={session_cookie}", "Content-Type": "application/json" }, "body": "rpc_probe" },
+      "expect": { "status": 200, "body": "rpc_probe.response" }
+    },
+    {
+      "name": "rpc_cookie_without_origin",
+      "request": { "method": "POST", "path": "/api/rpc", "headers": { "Host": "{host}", "Cookie": "rustata_session={session_cookie}", "Content-Type": "application/json" }, "body": "rpc_probe" },
+      "expect": { "status": 403 }
+    },
+    {
+      "name": "rpc_cookie_bad_origin",
+      "request": { "method": "POST", "path": "/api/rpc", "headers": { "Host": "{host}", "Origin": "{bad_origin}", "Cookie": "rustata_session={session_cookie}", "Content-Type": "application/json" }, "body": "rpc_probe" },
+      "expect": { "status": 403 }
+    },
+    {
+      "name": "rpc_invalid_cookie",
+      "request": { "method": "POST", "path": "/api/rpc", "headers": { "Host": "{host}", "Origin": "{origin}", "Cookie": "rustata_session={bad_token}", "Content-Type": "application/json" }, "body": "rpc_probe" },
+      "expect": { "status": 401 }
+    },
+    {
+      "name": "bad_host_static",
+      "request": { "method": "GET", "path": "/", "headers": { "Host": "evil.example" }, "body": null },
+      "expect": { "status": 403 }
+    },
+    {
+      "name": "bad_host_rpc",
+      "request": { "method": "POST", "path": "/api/rpc", "headers": { "Host": "evil.example", "Authorization": "Bearer {token}", "Content-Type": "application/json" }, "body": "rpc_probe" },
+      "expect": { "status": 403 }
+    },
+    {
+      "name": "bad_host_auth",
+      "request": { "method": "POST", "path": "/api/auth/session", "headers": { "Host": "evil.example", "Authorization": "Bearer {token}" }, "body": null },
+      "expect": { "status": 403, "set_cookie": false }
+    },
+    {
+      "name": "static_without_origin",
+      "request": { "method": "GET", "path": "/", "headers": { "Host": "{host}" }, "body": null },
+      "expect": { "status": 200 }
+    },
+    {
+      "name": "ws_query_token_rejected",
+      "request": { "method": "GET", "path": "/ws?token={token}", "headers": { "Host": "{host}", "Origin": "{origin}", "Upgrade": "websocket", "Connection": "Upgrade" }, "body": null },
+      "expect": { "status": 401 }
+    },
+    {
+      "name": "ws_cookie_allowed_origin",
+      "request": { "method": "GET", "path": "/ws", "headers": { "Host": "{host}", "Origin": "{origin}", "Cookie": "rustata_session={session_cookie}", "Upgrade": "websocket", "Connection": "Upgrade" }, "body": null },
+      "expect": { "status": 101 }
+    },
+    {
+      "name": "ws_cookie_without_origin",
+      "request": { "method": "GET", "path": "/ws", "headers": { "Host": "{host}", "Cookie": "rustata_session={session_cookie}", "Upgrade": "websocket", "Connection": "Upgrade" }, "body": null },
+      "expect": { "status": 403 }
+    },
+    {
+      "name": "rpc_body_too_large",
+      "request": { "method": "POST", "path": "/api/rpc", "headers": { "Host": "{host}", "Authorization": "Bearer {token}", "Content-Type": "application/json" }, "body": { "oversize_bytes": 1048577 } },
+      "expect": { "status": 413 }
+    },
+    {
+      "name": "ws_message_too_large",
+      "request": { "method": "WS", "path": "/ws", "headers": { "Host": "{host}", "Origin": "{origin}", "Cookie": "rustata_session={session_cookie}" }, "body": { "oversize_bytes": 1048577 } },
+      "expect": { "ws_close_code": 1009 }
+    }
+  ],
+  "rpc_probe": {
+    "request": { "jsonrpc": "2.0", "protocol_version": "1.0", "id": "probe-1", "method": "session.info" },
+    "response": {
+      "jsonrpc": "2.0",
+      "protocol_version": "1.0",
+      "id": "probe-1",
+      "result": {
+        "protocol_version": "1.0",
+        "session_id": "$nonempty_string",
+        "workspace": "$nonempty_string",
+        "busy": false,
+        "request_id": null,
+        "last_event_seq": 0,
+        "event_capacity": 1024,
+        "methods": [
+          "dataset.first_panel_gap",
+          "dataset.merge_counts",
+          "dataset.meta",
+          "dataset.page",
+          "dataset.summary",
+          "estimation.card",
+          "estimation.export",
+          "events.poll",
+          "files.import_data",
+          "files.list",
+          "files.open_dta",
+          "files.read_do",
+          "files.save_dta",
+          "files.write_do",
+          "plots.get",
+          "plots.list",
+          "session.cancel",
+          "session.eval",
+          "session.info",
+          "session.inspect",
+          "session.run_file"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "case_id": "w3b_r2_05_pca_predict_types",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(first)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_10)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_11)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_3)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_4)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_5)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_6)": {
+            "kind": "float",
+            "value": 109.0
+          },
+          "scalar(rc_7)": {
+            "kind": "float",
+            "value": 110.0
+          },
+          "scalar(rc_8)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(resulting_vars)": {
+            "kind": "string",
+            "value": "x y pc1 pc2"
+          },
+          "scalar(second)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(status)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(types0)": {
+            "kind": "string",
+            "value": "double double"
+          },
+          "scalar(types1)": {
+            "kind": "string",
+            "value": "double float"
+          },
+          "scalar(types2)": {
+            "kind": "string",
+            "value": "float double"
+          },
+          "scalar(types3)": {
+            "kind": "string",
+            "value": "long int"
+          },
+          "scalar(types9)": {
+            "kind": "string",
+            "value": "double double"
+          },
+          "scalar(v10)": {
+            "kind": "string",
+            "value": "x y z a b c"
+          },
+          "scalar(v11)": {
+            "kind": "string",
+            "value": "x y z"
+          },
+          "scalar(v4)": {
+            "kind": "string",
+            "value": "x y z a"
+          },
+          "scalar(v7)": {
+            "kind": "string",
+            "value": "x y z"
+          },
+          "scalar(v8)": {
+            "kind": "string",
+            "value": "x y z pc1 pc2 pc3"
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 16.\n\nPrincipal components/correlation                 Number of obs    =         16\n                                                 Number of comp.  =          2\n                                                 Trace            =          2\n    Rotation: (unrotated = principal)            Rho              =     1.0000\n\n    --------------------------------------------------------------------------\n       Component |   Eigenvalue   Difference         Proportion   Cumulative\n    -------------+------------------------------------------------------------\n           Comp1 |      1.08575      .171499             0.5429       0.5429\n           Comp2 |      .914251            .             0.4571       1.0000\n    --------------------------------------------------------------------------\n\nPrincipal components (eigenvectors) \n\n    ------------------------------------------------\n        Variable |    Comp1     Comp2 | Unexplained \n    -------------+--------------------+-------------\n               x |  -0.7071    0.7071 |           0 \n               y |   0.7071    0.7071 |           0 \n    ------------------------------------------------\nNumber of observations (_N) was 0, now 16.\n\nPrincipal components/correlation                 Number of obs    =         16\n                                                 Number of comp.  =          3\n                                                 Trace            =          3\n    Rotation: (unrotated = principal)            Rho              =     1.0000\n\n    --------------------------------------------------------------------------\n       Component |   Eigenvalue   Difference         Proportion   Cumulative\n    -------------+------------------------------------------------------------\n           Comp1 |       1.1715      .171499             0.3905       0.3905\n           Comp2 |            1      .171499             0.3333       0.7238\n           Comp3 |      .828501            .             0.2762       1.0000\n    --------------------------------------------------------------------------\n\nPrincipal components (eigenvectors) \n\n    ----------------------------------------------------------\n        Variable |    Comp1     Comp2     Comp3 | Unexplained \n    -------------+------------------------------+-------------\n               x |  -0.7071   -0.0000    0.7071 |           0 \n               y |   0.3536    0.8660    0.3536 |           0 \n               z |   0.6124   -0.5000    0.6124 |           0 \n    ----------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

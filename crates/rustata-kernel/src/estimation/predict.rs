@@ -1,0 +1,2302 @@
+//! Postestimation `predict [type] newvar [if] [in] [, xb stdp residuals score d xbd pr mu]`.
+
+use std::cell::LazyCell;
+use std::collections::HashMap;
+use std::ops::Range;
+
+use crate::commands::{
+    eval_row_mask, extract_if_in, is_valid_stata_varname, parse_options, split_options,
+};
+use crate::dataset::{
+    ColumnData, PackedCol, StataNum, StataStorageType, StataValue, StataVariable,
+};
+use crate::estimation::factor::{DesignRows, UnseenLevelPolicy};
+use crate::estimation::ml_common::abbrev;
+use crate::estimation::result::{AbsorbedFeRows, AregSampleSignature, PredictionLink};
+use crate::estimation::xb_rows::XbRows;
+use crate::runtime::ado_loader::{OptionToken, split_option_tokens};
+use crate::runtime::expr::{eval_expr, parse_expr};
+use crate::session::{SessionError, StataMissing, StataSession};
+
+/// `equation()` among the options of `predict`, and the other options.
+fn split_equation(options: &str) -> Result<(Option<String>, String), SessionError> {
+    let (mut equation, mut others) = (None, Vec::new());
+    for OptionToken { raw, name, arg } in split_option_tokens(options) {
+        match arg.filter(|_| abbrev(&name, "equation", 2)) {
+            Some(own) if equation.is_none() => equation = Some(own),
+            Some(_) => return Err(SessionError::syntax("equation() given twice")),
+            None => others.push(raw),
+        }
+    }
+    Ok((equation, others.join(" ")))
+}
+
+/// The columns of `e(b)` that `equation()` stands for: `#2`, a name, or the first equation.
+///
+/// Black-box: r(198) if no equation has a name, and a free parameter (`/lnalpha`) is an equation.
+fn equation_columns(
+    stripes: &[(String, String)],
+    equation: &str,
+) -> Result<Range<usize>, SessionError> {
+    let equation = equation.trim();
+    let unnamed = |(own, _): &(String, String)| matches!(own.as_str(), "" | "_");
+    if equation.contains(',') || stripes.iter().all(unnamed) {
+        return Err(SessionError::syntax("equation() invalid"));
+    }
+    let mut all: Vec<Range<usize>> = Vec::new();
+    for (at, (own, _)) in stripes.iter().enumerate() {
+        match all.last_mut() {
+            Some(last) if own != "/" && stripes[last.start].0 == *own => last.end = at + 1,
+            _ => all.push(at..at + 1),
+        }
+    }
+    let found = match equation.strip_prefix('#') {
+        Some(number) => all.get(number.parse::<usize>().unwrap_or(0).wrapping_sub(1)),
+        None if equation.is_empty() => all.first(),
+        None => all.iter().find(|own| stripes[own.start].0 == equation),
+    };
+    let missing = || SessionError::runtime(303, format!("equation {equation} not found"));
+    found.cloned().ok_or_else(missing)
+}
+
+/// `predict [type] newvar [if] [in] [, xb | stdp]` with no estimation command behind `e()`,
+/// only a posted `e(b)` (and optionally `e(V)`, e.g. `_qreg`, `ereturn post b V`): the linear
+/// prediction `x'b` or standard error `sqrt(x' V x)` over the variables named by the columns
+/// of `e(b)` (`_cons` is the intercept). Black-box Stata 19.5: the default type is `float`,
+/// observations outside `if` / `in` or with a missing regressor are missing, `stdp` without
+/// `e(V)` is r(321), and the default statistic is that of the program named in `e(predict)`.
+/// `equation()` picks another equation than the first one.
+fn predict_from_eb(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    let (main, opts_raw) = split_options(rest);
+    let (equation, opts_raw) = split_equation(opts_raw)?;
+    let mut assumed = true;
+    let mut want_stdp = false;
+    let mut chosen = false;
+    for opt in parse_options(&opts_raw)? {
+        if opt.arg.is_some() {
+            return Err(SessionError::syntax(format!(
+                "option {} takes no argument on predict",
+                opt.name
+            )));
+        }
+        match opt.name.to_ascii_lowercase().as_str() {
+            "xb" => {
+                if chosen {
+                    return Err(SessionError::syntax(
+                        "predict accepts at most one statistic option",
+                    ));
+                }
+                assumed = false;
+                chosen = true;
+            }
+            "stdp" => {
+                if chosen {
+                    return Err(SessionError::syntax(
+                        "predict accepts at most one statistic option",
+                    ));
+                }
+                if session.e_returns().get_matrix("V").is_none() {
+                    return Err(SessionError::runtime(
+                        321,
+                        "requested action not valid after most recent estimation command",
+                    ));
+                }
+                assumed = false;
+                want_stdp = true;
+                chosen = true;
+            }
+            other => {
+                return Err(SessionError::not_implemented(format!(
+                    "predict, {other} after e(b)-only results"
+                )));
+            }
+        }
+    }
+    let e = session.e_returns();
+    let program = e.get_macro("predict").unwrap_or_default();
+    let own_cmd = match program {
+        "factor_p" => Some("factor"),
+        "gmm_p" => Some("gmm"),
+        "pca_p" => Some("pca"),
+        "sem_p" => Some("sem"),
+        "xtabond_p" => Some("xtabond"),
+        _ => None,
+    };
+    if own_cmd.is_some() && e.get_macro("cmd") != own_cmd {
+        return Err(SessionError::runtime(301, "last estimates not found"));
+    }
+    let refused = match program {
+        // These need the other results or the parameters of their own model.
+        "factor_p" | "meglm_p" | "mlogit_p" | "mprobit_p" | "pca_p" | "sem_p" | "stcox_p"
+        | "streg_p" | "teffects_p" => true,
+        "glim_p" => !want_stdp,
+        "mixed_p" => e.get_macro("ivars").is_none(),
+        "xtmelogit_p" => assumed || e.get_macro("ivars").is_none(),
+        "bipr_p" | "heckprobit_p" => {
+            let b = e.get_matrix("b");
+            assumed || b.is_some_and(|b| b.col_stripes.iter().all(|(eq, _)| eq != "/"))
+        }
+        // So do the default statistics of these.
+        "clogit_p" | "ologit_p" | "oprobi_p" | "ppmlhdfe_p" | "xtgee_p" | "xtlogit_fe_p"
+        | "zip_p" => assumed,
+        "reg3_p" => {
+            let b = e.get_matrix("b").and_then(|b| b.col_stripes.first());
+            assumed && b.is_some_and(|(eq, _)| eq.is_empty())
+        }
+        _ => equation.is_some() && !program.is_empty(),
+    };
+    if refused {
+        return Err(SessionError::not_implemented(format!(
+            "predict by {program} from these parameters"
+        )));
+    }
+    let count = assumed
+        && matches!(
+            program,
+            "gnbreg_p" | "nbreg_p" | "poisso_p" | "tnbreg_p" | "ztp_p"
+        );
+    let (target, if_expr, in_range) = extract_if_in(main)?;
+    let words: Vec<&str> = target.split_whitespace().collect();
+    let (storage, name) = match words.as_slice() {
+        [ty] if StataStorageType::parse(ty).is_some() => {
+            return Err(SessionError::runtime(103, "too few variables specified"));
+        }
+        [name] => (session.default_numeric_type(), *name),
+        [ty, name] if StataStorageType::parse(ty).is_some() => {
+            (parse_numeric_storage_type(ty)?, *name)
+        }
+        [ty, _, _, ..] if StataStorageType::parse(ty).is_some() => {
+            return Err(SessionError::runtime(
+                101,
+                "predict: only one new variable allowed",
+            ));
+        }
+        [_, _, ..] => {
+            return Err(SessionError::runtime(103, "too many variables specified"));
+        }
+        _ => return Err(SessionError::syntax("predict [type] newvar")),
+    };
+    if !is_valid_stata_varname(name) {
+        return Err(SessionError::runtime(198, format!("{name} invalid name")));
+    }
+    if session.dataset().variable(name).is_some() {
+        return Err(SessionError::runtime(
+            110,
+            format!("{name} already defined"),
+        ));
+    }
+    // Black-box: `predict` without a program behind it has the plain label.
+    let fitted = assumed && !program.is_empty();
+    let b = session.e_returns().get_matrix("b").cloned().expect("e(b)");
+    let first_eq = b.col_stripes.iter().map(|(eq, _)| eq);
+    let k_eq = first_eq.take_while(|eq| **eq == b.col_stripes[0].0).count();
+    let own = match &equation {
+        Some(equation) => equation_columns(&b.col_stripes, equation)?,
+        None if b.col_stripes[0].0 == "/" => 0..1,
+        None => 0..k_eq,
+    };
+    let v_mat = if want_stdp {
+        let v = session
+            .e_returns()
+            .get_matrix("V")
+            .cloned()
+            .ok_or_else(|| {
+                SessionError::runtime(
+                    321,
+                    "requested action not valid after most recent estimation command",
+                )
+            })?;
+        if v.rows != b.cols || v.cols != b.cols {
+            return Err(SessionError::runtime(
+                321,
+                "e(V) dimensions do not match e(b)",
+            ));
+        }
+        Some(v)
+    } else {
+        None
+    };
+    let mut terms: Vec<(Option<usize>, f64)> = Vec::with_capacity(own.len());
+    for j in own.clone() {
+        let (eq, term) = &b.col_stripes[j];
+        let coef = match b.values[j] {
+            crate::session::MatrixCell::Finite(v) => v,
+            _ => 0.0,
+        };
+        if term == "_cons" || eq == "/" {
+            terms.push((None, coef));
+        } else {
+            let idx = session.dataset().variable_index(term).ok_or_else(|| {
+                SessionError::not_implemented(format!(
+                    "predict after e(b)-only results with coefficient {term}"
+                ))
+            })?;
+            terms.push((Some(idx), coef));
+        }
+    }
+    let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
+    let ds = session.dataset();
+    let k = terms.len();
+    let v_flat: Option<Vec<f64>> = v_mat.map(|v| {
+        (0..k * k)
+            .map(|cell| (own.start + cell % k, own.start + cell / k))
+            .map(|(row, col)| match v.values[row * v.cols + col] {
+                crate::session::MatrixCell::Finite(x) => x,
+                _ => 0.0,
+            })
+            .collect()
+    });
+    let values: Vec<Option<f64>> = (0..ds.n_obs())
+        .map(|row| {
+            if !mask[row] {
+                return None;
+            }
+            if let Some(vf) = &v_flat {
+                let mut x_vec = Vec::with_capacity(k);
+                for &(idx, _) in &terms {
+                    let x = match idx {
+                        None => 1.0,
+                        Some(i) => match ds.variables()[i].data().get_num(row) {
+                            Some(StataNum::Finite(x)) => x,
+                            _ => return None,
+                        },
+                    };
+                    x_vec.push(x);
+                }
+                quad_form_sqrt(&x_vec, vf)
+            } else {
+                let mut xb = 0.0;
+                for &(idx, coef) in &terms {
+                    let x = match idx {
+                        None => 1.0,
+                        Some(i) => match ds.variables()[i].data().get_num(row) {
+                            Some(StataNum::Finite(x)) => x,
+                            _ => return None,
+                        },
+                    };
+                    xb += coef * x;
+                }
+                Some(if count { xb.exp() } else { xb })
+            }
+        })
+        .collect();
+    let label = if want_stdp {
+        "S.E. of the prediction"
+    } else if count {
+        "Predicted number of events"
+    } else if fitted {
+        "Fitted values"
+    } else {
+        "Linear prediction"
+    };
+    add_prediction_variable(session, name, storage, &values, label)?;
+    if count {
+        session.write_output_line("(option n assumed; predicted number of events)");
+    } else if assumed {
+        session.write_output_line("(option xb assumed; fitted values)");
+    }
+    Ok(())
+}
+
+/// The error variance of a linear fit and the residual sum of squares that belongs to it.
+///
+/// `rss / df_r` is exact where `e(rmse)^2` is rounded, so that `1 - h == 0` holds on rows of unit
+/// leverage. After `regress, mse1` Stata 19.5 (black-box) goes by `e(rmse)`, which is 1.
+fn error_variance(est: &crate::estimation::result::EstimationResult) -> (f64, f64) {
+    let get = |name: &str| match est.scalars.get(name) {
+        Some(crate::session::StataScalar::Float(value)) if value.is_finite() => *value,
+        _ => f64::NAN,
+    };
+    let (rss, df_r, rmse) = (get("rss"), get("df_r"), get("rmse"));
+    if est.cmd == "regress" && rmse == 1.0 {
+        (1.0, df_r)
+    } else if rss.is_finite() && df_r > 0.0 {
+        (rss / df_r, rss)
+    } else {
+        (rmse * rmse, rss)
+    }
+}
+
+/// Compute the quadratic form `q = x' V x` for a `k`-vector `x` and a `k × k` covariance matrix
+/// whose columns follow each other in `v_columns` (`None` if dimensions mismatch or non-finite).
+fn quad_form_value(x: &[f64], v_columns: &[f64]) -> Option<f64> {
+    /// Up to this number of values in `x` one element of `V x` after the other is faster.
+    const FEW: usize = 10;
+    let k = x.len();
+    if v_columns.len() != k * k {
+        return None;
+    }
+    let used = (0..k).filter(|&b| x[b] != 0.0);
+    if k <= FEW {
+        return quad_form_of(x, v_columns, used);
+    }
+    let mut entries = Vec::with_capacity(k);
+    entries.extend(used);
+    if entries.len() <= FEW.max(k / 8) {
+        return quad_form_of(x, v_columns, entries.iter().copied());
+    }
+    // All elements take a column together; each one adds its products in the same order.
+    let mut vx = vec![0.0f64; k];
+    // `dispatch` only selects the instruction set.
+    faer::traits::pulp::Arch::new().dispatch(
+        #[inline(always)]
+        || {
+            for (&xb, column) in x.iter().zip(v_columns.chunks_exact(k)) {
+                if xb != 0.0 {
+                    for (sum, v) in vx.iter_mut().zip(column) {
+                        *sum += v * xb;
+                    }
+                }
+            }
+        },
+    );
+    let q = entries.iter().fold(0.0f64, |q, &a| q + x[a] * vx[a]);
+    q.is_finite().then_some(q)
+}
+
+/// `x' V x` over the entries `used` of `x`, one element of `V x` after the other.
+fn quad_form_of(
+    x: &[f64],
+    v_columns: &[f64],
+    used: impl Iterator<Item = usize> + Clone,
+) -> Option<f64> {
+    let element = |a: usize| {
+        let products = used.clone().map(|b| v_columns[b * x.len() + a] * x[b]);
+        products.fold(0.0f64, |sum, product| sum + product)
+    };
+    let q = used.clone().fold(0.0f64, |q, a| q + x[a] * element(a));
+    q.is_finite().then_some(q)
+}
+
+/// Returns `None` if `q = x' V x` is negative or non-finite (matching black-box Stata 19.5
+/// where `sqrt(negative)` becomes `.`, while `q == 0.0` produces `0.0`).
+fn quad_form_sqrt(x: &[f64], v_columns: &[f64]) -> Option<f64> {
+    let q = quad_form_value(x, v_columns)?;
+    (q >= 0.0).then(|| q.sqrt())
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum PredictStat {
+    Xb,
+    Stdp,
+    Residuals,
+    Rstandard,
+    Rstudent,
+    Hat,
+    Leverage,
+    Cooksd,
+    Score,
+    Response,
+    FixedEffectsD,
+    Xbd,
+    Eta,
+    Pr,
+    Mu,
+    Stdr,
+    Stdf,
+    Dfits,
+    Welsch,
+    Covratio,
+    Dfbeta,
+}
+
+impl PredictStat {
+    /// The option of a residual or influence statistic, which needs `e(V)` and `e(rmse)`.
+    fn residual_option(self) -> Option<&'static str> {
+        Some(match self {
+            PredictStat::Cooksd => "cooksd",
+            PredictStat::Rstandard => "rstandard",
+            PredictStat::Rstudent => "rstudent",
+            PredictStat::Hat => "hat",
+            PredictStat::Leverage => "leverage",
+            PredictStat::Stdr => "stdr",
+            PredictStat::Stdf => "stdf",
+            _ if self.is_influence() => "dfits",
+            _ => return None,
+        })
+    }
+
+    /// Statistics that Stata gives after `regress` only, and only inside the estimation sample.
+    fn is_influence(self) -> bool {
+        matches!(
+            self,
+            PredictStat::Dfits | PredictStat::Welsch | PredictStat::Covratio | PredictStat::Dfbeta
+        )
+    }
+}
+
+/// The column of `e(b)` that `dfbeta(name)` names, with its name there (black-box Stata 19.5).
+fn dfbeta_column(session: &StataSession, name: &str) -> Result<(usize, String), SessionError> {
+    if name.split_whitespace().count() != 1 || name.starts_with("i.") {
+        return Err(SessionError::runtime(103, "dfbeta() takes one variable"));
+    }
+    let b = session.e_returns().get_matrix("b");
+    let stripes = b.map_or(&[][..], |b| b.col_stripes.as_slice());
+    let options = super::postest::CoefLookupOpts {
+        default_first_eq_only: true,
+        allow_abbrev: true,
+        strict_omit: false,
+    };
+    super::postest::find_coef_in_stripes(stripes, None, name, options)
+        .filter(|&column| stripes[column].1 != "_cons")
+        .map(|column| (column, stripes[column].1.clone()))
+        .ok_or_else(|| SessionError::runtime(111, format!("{name} not found in the model")))
+}
+
+/// Execute `predict [type] newvar [if] [in] [, xb stdp residuals score res d xbd eta pr mu]`.
+pub fn exec_predict(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    // `mean`, `margins, post`, `nlcom, post`, and the like leave nothing to predict from. Results a
+    // program posts under one of these names do, unless they say so too.
+    if session.e_returns().get_macro("predict") == Some("_no_predict") {
+        return Err(SessionError::runtime(301, "last estimates not found"));
+    }
+    let active = session
+        .active_estimation()
+        .filter(|est| est.macros.get("predict").map(String::as_str) != Some("_no_predict"));
+    let Some(mut est) = active.cloned() else {
+        if session.e_returns().get_matrix("b").is_some() {
+            return predict_from_eb(session, rest);
+        }
+        return Err(SessionError::runtime(301, "last estimates not found"));
+    };
+    // Black-box Stata 19.5: `ereturn post b, noclear` keeps the model but drops `e(V)`, after
+    // which every standard-error statistic (`stdp`, `stddp`, `stdpsel`, ...) is `r(321)`.
+    let has_v = session.e_returns().get_matrix("V").is_some();
+    let options = split_option_tokens(split_options(rest).1);
+    if !has_v
+        && !matches!(est.cmd.as_str(), "factor" | "pca")
+        && options
+            .iter()
+            .any(|opt| opt.arg.is_none() && opt.name.to_ascii_lowercase().starts_with("std"))
+    {
+        return Err(SessionError::runtime(
+            321,
+            "requested action not valid after most recent estimation command",
+        ));
+    }
+    // `pr` after `ivprobit` finds the equations of the endogenous variables by name.
+    if est.cmd == "ivprobit"
+        && options
+            .iter()
+            .any(|opt| matches!(opt.name.to_ascii_lowercase().as_str(), "p" | "pr"))
+        && let Some(b) = session.e_returns().get_matrix("b")
+        && est
+            .stripes
+            .iter()
+            .zip(&b.col_stripes)
+            .any(|(own, posted)| own.0 != posted.0 && own.0 != est.depvar)
+    {
+        return Err(SessionError::not_implemented(
+            "predict, pr after renaming the equations of the endogenous variables",
+        ));
+    }
+    // These have one equation with variables, and their `xb` and `stdp` are about that one.
+    let named = ["probit", "logit", "logistic", "poisson", "nbreg", "tobit"];
+    let (main, options) = split_options(rest);
+    if named.contains(&est.cmd.as_str())
+        && let (Some(equation), others) = split_equation(options)?
+    {
+        if equation_columns(&est.stripes, &equation)?.start > 0 {
+            let text = "predict, equation() of an ancillary parameter";
+            return Err(SessionError::not_implemented(text));
+        }
+        let words = others.split_whitespace();
+        let words: Vec<&str> = words.filter(|own| !abbrev(own, "nooffset", 5)).collect();
+        let statistic = match words[..] {
+            [] => "xb",
+            ["xb" | "stdp"] => "",
+            _ => return Err(SessionError::syntax("equation() goes with xb or stdp")),
+        };
+        return exec_predict(session, &format!("{main}, {others} {statistic}"));
+    }
+    if est.cmd == "xtreg" {
+        return crate::estimation::xtreg::predict_xtreg(session, &est, rest);
+    }
+    if est.cmd == "pca" {
+        return crate::estimation::pca::predict_pca(session, &est, rest);
+    }
+    if est.cmd == "factor" {
+        return crate::estimation::psychometrics::predict_factor(session, &est, rest);
+    }
+    if est.cmd == "ml" {
+        return crate::estimation::ml::predict_ml(session, &est, rest);
+    }
+    // Model-specific predict contracts (multi-variable stubs, `outcome()`, ...).
+    match est.cmd.as_str() {
+        "ologit" | "oprobit" | "mlogit" => {
+            return crate::estimation::discrete::predict_discrete(session, &est, rest);
+        }
+        "poisson" | "glm" => {
+            return crate::estimation::glm_count::predict_glm_count(session, &est, rest);
+        }
+        "ivregress" | "ivreg" | "newey" => {
+            return crate::estimation::ivregress::predict_linear_v2(session, &est, rest);
+        }
+        "stcox" => return crate::estimation::survival::predict_stcox(session, &est, rest),
+        "streg" => return crate::estimation::survival::predict_streg(session, &est, rest),
+        "teffects" => return crate::estimation::teffects::predict_teffects(session, &est, rest),
+        _ if est.macros.get("cmd2").map(String::as_str) == Some("streg") => {
+            return crate::estimation::survival::predict_streg(session, &est, rest);
+        }
+        _ => {}
+    }
+    if crate::estimation::heavy_predict::handles_heavy_predict(&est.cmd) {
+        return crate::estimation::heavy_predict::exec_heavy_predict(session, &est, rest);
+    }
+    if !has_v {
+        // The checks below then reject the other statistics that need it (`hat`, `rstandard`).
+        est.v.clear();
+    }
+
+    let is_ppmlhdfe = est.cmd == "ppmlhdfe";
+    let is_logit_cmd = matches!(est.cmd.as_str(), "logit" | "logistic");
+    let (main_raw, opts_raw) = split_options(rest);
+    let opts = parse_options(opts_raw)?;
+    if matches!(est.cmd.as_str(), "probit" | "logit" | "logistic")
+        && opts.len() == 1
+        && opts[0].arg.is_none()
+        && {
+            let lower = opts[0].name.to_ascii_lowercase();
+            lower.len() >= 2 && "score".starts_with(&lower)
+        }
+    {
+        return predict_binary_score(session, &est, main_raw);
+    }
+
+    let mut chosen: Option<PredictStat> = None;
+    let mut nooffset = false;
+    let mut dfbeta_of = String::new();
+    let is_regress = est.cmd == "regress";
+    for opt in opts {
+        let is_dfbeta =
+            is_regress && opt.name.len() >= 3 && "dfbeta".starts_with(opt.name.as_str());
+        if let Some(name) = opt.arg.as_ref().filter(|_| is_dfbeta) {
+            // Black-box Stata 19.5: `dfbeta()` is the same as no option.
+            if name.trim().is_empty() {
+                continue;
+            }
+            dfbeta_of = name.trim().to_string();
+        } else if opt.arg.is_some() {
+            return Err(SessionError::syntax(format!(
+                "option {} takes no argument on predict",
+                opt.name
+            )));
+        }
+        let lower = opt.name.to_ascii_lowercase();
+        if lower.len() >= 5 && "nooffset".starts_with(&lower) {
+            nooffset = true;
+            continue;
+        }
+        let is_short_for = |full: &str, min: usize| {
+            is_regress && lower.len() >= min && full.starts_with(opt.name.as_str())
+        };
+        let stat = if lower == "xb" {
+            PredictStat::Xb
+        } else if is_dfbeta && opt.arg.is_some() {
+            PredictStat::Dfbeta
+        } else if is_short_for("dfits", 3) {
+            PredictStat::Dfits
+        } else if is_short_for("welsch", 1) {
+            PredictStat::Welsch
+        } else if is_short_for("covratio", 3) {
+            PredictStat::Covratio
+        } else if matches!(est.cmd.as_str(), "regress" | "areg") && opt.name == "stdr" {
+            PredictStat::Stdr
+        } else if matches!(est.cmd.as_str(), "regress" | "areg") && opt.name == "stdf" {
+            PredictStat::Stdf
+        } else if lower == "stdp" {
+            PredictStat::Stdp
+        } else if lower.len() >= 2 && "score".starts_with(&lower) {
+            PredictStat::Score
+        } else if lower.len() >= 4 && "rstudent".starts_with(&lower) {
+            PredictStat::Rstudent
+        } else if (lower.len() >= 3 && "rstandard".starts_with(&lower))
+            || (is_logit_cmd && lower == "rs")
+        {
+            PredictStat::Rstandard
+        } else if !lower.is_empty() && "hat".starts_with(&lower) {
+            PredictStat::Hat
+        } else if !lower.is_empty() && "leverage".starts_with(&lower) {
+            PredictStat::Leverage
+        } else if is_ppmlhdfe && "response".starts_with(&lower) && lower.len() >= 3 {
+            PredictStat::Response
+        } else if !is_ppmlhdfe && "residuals".starts_with(&lower) && !lower.is_empty() {
+            PredictStat::Residuals
+        } else if !lower.is_empty() && "cooksd".starts_with(&lower) {
+            PredictStat::Cooksd
+        } else if lower == "d" {
+            PredictStat::FixedEffectsD
+        } else if lower == "xbd" {
+            PredictStat::Xbd
+        } else if lower == "eta" {
+            PredictStat::Eta
+        } else if lower == "pr" || lower == "p" {
+            PredictStat::Pr
+        } else if lower == "mu" {
+            PredictStat::Mu
+        } else {
+            return Err(SessionError::option_not_allowed(&opt.name));
+        };
+        if chosen.is_some() {
+            return Err(SessionError::syntax(
+                "predict accepts at most one statistic option",
+            ));
+        }
+        chosen = Some(stat);
+    }
+
+    if nooffset && (chosen == Some(PredictStat::Score) || is_ppmlhdfe) {
+        return Err(SessionError::runtime(198, "option nooffset not allowed"));
+    }
+
+    let (stat, assumed_default) = match chosen {
+        Some(s) => (s, false),
+        None => match est.prediction_link {
+            PredictionLink::Linear | PredictionLink::Unsupported => (PredictStat::Xb, true),
+            PredictionLink::PoissonExp => (PredictStat::Mu, true),
+            PredictionLink::Logistic | PredictionLink::Probit => (PredictStat::Pr, true),
+        },
+    };
+
+    let is_reghdfe =
+        est.cmd == "reghdfe" || (est.cmd == "ivreghdfe" && est.macros.contains_key("absvars"));
+
+    // Black-box Stata 19.5: `stdp` is rejected after `ppmlhdfe` (`rc = 9`) and requires `e(V)`
+    // (`rc = 321` otherwise); `score` is supported after `regress`, `areg`, `logit`, and `probit`,
+    // returning `rc = 9` after `reghdfe`/`ppmlhdfe` and `rc = 198` after other commands here.
+    if stat == PredictStat::Stdp {
+        if is_ppmlhdfe {
+            return Err(SessionError::runtime(
+                9,
+                "option stdp not allowed after ppmlhdfe",
+            ));
+        }
+        let k = est.b.len();
+        if est.v.len() != k.saturating_mul(k) {
+            return Err(SessionError::runtime(
+                321,
+                "requested action not valid after most recent estimation command",
+            ));
+        }
+    }
+    if let Some(opt_label) = stat.residual_option() {
+        if stat == PredictStat::Leverage && est.cmd != "regress" {
+            return Err(SessionError::runtime(198, "option leverage not allowed"));
+        }
+        if matches!(est.cmd.as_str(), "regress" | "areg") {
+            // Black-box Stata 19.5: non-OLS VCE (`robust`, `cluster`, `hc2`, `hc3`) and `pweight`
+            // are rejected with `r(198)` before the `aweight`/`iweight` `r(135)` check (`regress
+            // [aw=...], vce(robust)` -> `r(198)`). `fweight` is allowed for all four; `aweight`
+            // and `iweight` are allowed for `hat`/`leverage` and rejected (`r(135)`) for
+            // `cooksd`, `rstandard`, and `rstudent`.
+            let vce = est.macros.get("vce").map(String::as_str).unwrap_or("ols");
+            let vcetype = est.macros.get("vcetype").map(String::as_str).unwrap_or("");
+            let wtype = est.macros.get("wtype").map(String::as_str).unwrap_or("");
+            if vce != "ols" || !vcetype.is_empty() || wtype == "pweight" {
+                return Err(SessionError::option_not_allowed(opt_label));
+            }
+            if stat == PredictStat::Dfbeta && !wtype.is_empty() {
+                return Err(SessionError::runtime(
+                    398,
+                    "dfbeta() is not possible with weighted data",
+                ));
+            }
+            if !matches!(
+                stat,
+                PredictStat::Hat | PredictStat::Leverage | PredictStat::Covratio
+            ) && matches!(wtype, "aweight" | "iweight")
+            {
+                return Err(SessionError::runtime(
+                    135,
+                    "not possible with weighted data",
+                ));
+            }
+            let k = est.b.len();
+            if est.v.len() != k.saturating_mul(k) {
+                return Err(SessionError::runtime(
+                    321,
+                    "requested action not valid after most recent estimation command",
+                ));
+            }
+        } else if is_logit_cmd && matches!(stat, PredictStat::Rstandard | PredictStat::Hat) {
+            let wtype = est.macros.get("wtype").map(String::as_str).unwrap_or("");
+            if matches!(wtype, "pweight" | "iweight" | "aweight") {
+                return Err(SessionError::runtime(
+                    135,
+                    "not possible with weighted data",
+                ));
+            }
+            let k = est.b.len();
+            if est.v.len() != k.saturating_mul(k) {
+                return Err(SessionError::runtime(
+                    321,
+                    "requested action not valid after most recent estimation command",
+                ));
+            }
+        } else {
+            return Err(SessionError::option_not_allowed(opt_label));
+        }
+    }
+    if stat == PredictStat::Score && !matches!(est.cmd.as_str(), "regress" | "areg") {
+        let code = if is_reghdfe || is_ppmlhdfe { 9 } else { 198 };
+        return Err(SessionError::runtime(
+            code,
+            format!("option score not allowed after {}", est.cmd),
+        ));
+    }
+
+    let dfbeta = match stat {
+        PredictStat::Dfbeta => Some(dfbeta_column(session, &dfbeta_of)?),
+        _ => None,
+    };
+
+    // Enforce model-appropriate prediction statistics.
+    match (est.prediction_link, stat) {
+        (
+            PredictionLink::Linear,
+            PredictStat::Pr | PredictStat::Mu | PredictStat::Eta | PredictStat::Response,
+        ) => {
+            return Err(SessionError::runtime(
+                198,
+                format!("option {:?} not allowed after {}", stat, est.cmd),
+            ));
+        }
+        (PredictionLink::PoissonExp, PredictStat::Pr | PredictStat::Residuals) => {
+            return Err(SessionError::runtime(
+                198,
+                format!("option not allowed after {}", est.cmd),
+            ));
+        }
+        (PredictionLink::Probit, PredictStat::Residuals)
+        | (
+            PredictionLink::Logistic | PredictionLink::Probit,
+            PredictStat::Mu | PredictStat::Eta | PredictStat::Response,
+        ) => {
+            return Err(SessionError::runtime(
+                198,
+                format!("option not allowed after {}", est.cmd),
+            ));
+        }
+        _ => {}
+    }
+
+    let reghdfe_resid_var = if is_reghdfe
+        && matches!(
+            stat,
+            PredictStat::FixedEffectsD | PredictStat::Xbd | PredictStat::Residuals
+        ) {
+        let Some(rv) = est.macros.get("resid").cloned() else {
+            return Err(SessionError::runtime(
+                9,
+                "you must add the resid option to reghdfe before running this prediction",
+            ));
+        };
+        if session.dataset().variable_index(&rv).is_none() {
+            return Err(SessionError::runtime(
+                111,
+                format!("variable {rv} not found"),
+            ));
+        }
+        Some(rv)
+    } else {
+        None
+    };
+
+    // `ppmlhdfe` non-`xb` predictions (`mu`, `eta`, `xbd`, `d`, `res`) require `d(varname)`
+    // whenever FEs were absorbed (`e(absvars) != "_cons"`), returning `_rc = 9` otherwise.
+    let ppml_has_fe = is_ppmlhdfe
+        && est
+            .macros
+            .get("absvars")
+            .is_some_and(|a| !a.is_empty() && a != "_cons");
+    let ppml_d_var: Option<String> = if is_ppmlhdfe
+        && matches!(
+            stat,
+            PredictStat::Mu
+                | PredictStat::Eta
+                | PredictStat::Xbd
+                | PredictStat::FixedEffectsD
+                | PredictStat::Response
+        ) {
+        if let Some(dv) = est.macros.get("d").cloned() {
+            if session.dataset().variable_index(&dv).is_none() {
+                return Err(SessionError::runtime(
+                    111,
+                    format!("variable {dv} not found"),
+                ));
+            }
+            Some(dv)
+        } else if ppml_has_fe || stat == PredictStat::FixedEffectsD {
+            return Err(SessionError::runtime(
+                9,
+                "predict requires the -d- option of ppmlhdfe",
+            ));
+        } else {
+            None
+        }
+    } else {
+        None
+    };
+
+    if !is_reghdfe
+        && !is_ppmlhdfe
+        && matches!(stat, PredictStat::FixedEffectsD | PredictStat::Xbd)
+        && est.absorbed_fe.is_empty()
+    {
+        return Err(SessionError::runtime(
+            198,
+            format!(
+                "option {:?} requires an absorbed fixed-effects estimation",
+                stat
+            ),
+        ));
+    }
+
+    let (head_raw, if_expr, in_range) = extract_if_in(main_raw)?;
+    let default_type = if is_reghdfe || is_ppmlhdfe {
+        StataStorageType::Double
+    } else {
+        session.default_numeric_type()
+    };
+    let (storage_type, newvar): (StataStorageType, String) = if stat == PredictStat::Score {
+        // Black-box Stata 19.5: `predict [type] newvar|stub*, score` after `regress`/`areg`
+        // accepts `stub*` (expanded to `stub1`) and rejects >1 new variable with `r(103)`.
+        let targets = parse_predict_targets(session, &head_raw, 1, default_type)?;
+        match targets.vars.as_slice() {
+            [(name, st)] => (*st, name.clone()),
+            _ => return Err(SessionError::runtime(103, "too many variables specified")),
+        }
+    } else {
+        let tokens: Vec<&str> = head_raw.split_whitespace().collect();
+        let (st, name) = match tokens.as_slice() {
+            // Black-box Stata 19.5: `predict float` (a type and no name) is `r(103)`.
+            [ty_raw] if StataStorageType::parse(ty_raw).is_some() => {
+                return Err(SessionError::runtime(103, "too few variables specified"));
+            }
+            [name] => (default_type, *name),
+            [ty_raw, name] if StataStorageType::parse(ty_raw).is_some() => {
+                let st = parse_numeric_storage_type(ty_raw)?;
+                (st, *name)
+            }
+            // Black-box Stata 19.5: `predict double a b, stdp` (with storage type) is `r(101)`,
+            // while `predict a b, stdp` (without storage type) is `r(103)`.
+            [ty_raw, _, _, ..] if StataStorageType::parse(ty_raw).is_some() => {
+                return Err(SessionError::runtime(
+                    101,
+                    "predict: only one new variable allowed",
+                ));
+            }
+            [_, _, ..] => {
+                return Err(SessionError::runtime(103, "too many variables specified"));
+            }
+            _ => {
+                return Err(SessionError::syntax(
+                    "predict expects `[type] newvar [if] [in] [, statistic]`",
+                ));
+            }
+        };
+        if !is_valid_stata_varname(name) {
+            return Err(SessionError::syntax(format!(
+                "invalid variable name `{name}`"
+            )));
+        }
+        if session.dataset().variable_index(name).is_some() {
+            return Err(SessionError::runtime(
+                110,
+                format!("variable {name} already defined"),
+            ));
+        }
+        (st, name.to_string())
+    };
+    let newvar = newvar.as_str();
+
+    let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
+    let n_obs = session.dataset().n_obs();
+
+    // Validate all required design, FE, and dependent variables up front even if `if`/`in`
+    // matches 0 rows (matching Stata: `predict p if 0` after `drop x` returns `_rc = 111`).
+    if stat != PredictStat::FixedEffectsD {
+        est.design.validate_variables_present(session.dataset())?;
+    }
+    if matches!(
+        stat,
+        PredictStat::FixedEffectsD
+            | PredictStat::Xbd
+            | PredictStat::Mu
+            | PredictStat::Pr
+            | PredictStat::Residuals
+            | PredictStat::Score
+    ) {
+        for fe in &est.absorbed_fe {
+            for gvar in &fe.group_vars {
+                if session.dataset().variable_index(gvar).is_none() {
+                    return Err(SessionError::runtime(
+                        111,
+                        format!("variable {gvar} not found"),
+                    ));
+                }
+            }
+            if let Some(svar) = &fe.slope_var {
+                let v = session.dataset().variable(svar).ok_or_else(|| {
+                    SessionError::runtime(111, format!("variable {svar} not found"))
+                })?;
+                if !v.storage_type().is_numeric() {
+                    return Err(SessionError::type_mismatch(format!(
+                        "variable {svar} is string; numeric variable required"
+                    )));
+                }
+            }
+        }
+    }
+    let is_logit_pattern_stat = is_logit_cmd
+        && matches!(
+            stat,
+            PredictStat::Residuals | PredictStat::Rstandard | PredictStat::Hat
+        );
+    if matches!(
+        stat,
+        PredictStat::Residuals
+            | PredictStat::Rstandard
+            | PredictStat::Rstudent
+            | PredictStat::Cooksd
+            | PredictStat::Score
+            | PredictStat::Response
+    ) || stat.is_influence()
+        || is_logit_pattern_stat
+        || (is_reghdfe && matches!(stat, PredictStat::FixedEffectsD | PredictStat::Xbd))
+    {
+        let dep = session.dataset().variable(&est.depvar).ok_or_else(|| {
+            SessionError::runtime(111, format!("variable {} not found", est.depvar))
+        })?;
+        if !dep.storage_type().is_numeric() {
+            return Err(SessionError::type_mismatch(format!(
+                "variable {} is string; numeric variable required",
+                est.depvar
+            )));
+        }
+    }
+
+    let restrict_to_esample = ((est.cmd == "areg" || is_reghdfe)
+        && matches!(
+            stat,
+            PredictStat::FixedEffectsD
+                | PredictStat::Xbd
+                | PredictStat::Residuals
+                | PredictStat::Score
+        ))
+        || stat.is_influence()
+        || is_logit_pattern_stat;
+    let esample_mask = session.e_sample().map(|m| m.to_vec());
+
+    // Stata `areg_p` verifies estimation-sample integrity for `d`, `xbd`, `residuals`, and `score`
+    // and fails with `_rc = 459` if any estimation-sample observation was dropped or modified
+    // (while staying invariant to `sort` and out-of-sample edits/drops).
+    if est.cmd == "areg"
+        && matches!(
+            stat,
+            PredictStat::FixedEffectsD
+                | PredictStat::Xbd
+                | PredictStat::Residuals
+                | PredictStat::Score
+        )
+        && let Some(expected_sig) = &est.areg_sample_signature
+    {
+        let current_esample_rows: Vec<usize> = esample_mask
+            .as_deref()
+            .map(|m| {
+                m.iter()
+                    .enumerate()
+                    .filter_map(|(r, &ok)| ok.then_some(r))
+                    .collect()
+            })
+            .unwrap_or_default();
+        let current_sig = AregSampleSignature::compute(
+            session,
+            &est.depvar,
+            &est.design,
+            &expected_sig.absorb_var,
+            expected_sig.weight_expr.as_deref(),
+            &current_esample_rows,
+        )?;
+        if current_sig.as_ref() != Some(expected_sig) {
+            return Err(SessionError::runtime(
+                459,
+                "something that should be true of your data is not",
+            ));
+        }
+    }
+
+    // `e(V)` by column for the statistics with a quadratic form; its size is checked above.
+    let v_columns = match stat == PredictStat::Stdp || stat.residual_option().is_some() {
+        true => crate::estimation::ml_common::transpose(&est.v, est.b.len(), est.b.len()),
+        false => Vec::new(),
+    };
+
+    if !nooffset && !matches!(stat, PredictStat::Stdp | PredictStat::FixedEffectsD) {
+        validate_offset_present(&est, session)?;
+    }
+
+    let _rows = est.design.pin_rows(session.dataset(), &est.b);
+    let effects = LazyCell::new(|| absorbed_fe_rows(&est, session));
+    let mut xb_rows = XbRows::new(&est.design, session.dataset(), &est.b, true);
+    let offset = OffsetRows::new(&est, session, nooffset);
+    let ppml_offset = OffsetRows::new(&est, session, false);
+
+    // Stata `logit_p` computes covariate-pattern (grouped) Pearson residuals, leverage (`hat`),
+    // and standardized Pearson residuals (`rstandard`) over `e(sample)` (rejecting resampling
+    // VCEs with `_rc = 198` and `[pw]`/`[iw]`/reposted `[aw]` with `_rc = 135`, weighting groups
+    // by `[fw]`).
+    let logit_grouped_values: Option<Vec<Option<f64>>> = if is_logit_pattern_stat {
+        let vce = est
+            .macros
+            .get("vce")
+            .map(|s| s.to_ascii_lowercase())
+            .unwrap_or_default();
+        if matches!(vce.as_str(), "jackknife" | "bootstrap" | "brr" | "sdr") {
+            let opt_name = match stat {
+                PredictStat::Residuals => "residuals",
+                PredictStat::Rstandard => "rstandard",
+                PredictStat::Hat => "hat",
+                _ => "option",
+            };
+            return Err(SessionError::option_not_allowed(opt_name));
+        }
+        if matches!(
+            est.macros.get("wtype").map(String::as_str),
+            Some("pweight" | "iweight" | "aweight")
+        ) {
+            return Err(SessionError::runtime(
+                135,
+                "not possible with weighted data",
+            ));
+        }
+        let fw_ast = if est.macros.get("wtype").map(String::as_str) == Some("fweight") {
+            let expr = est
+                .macros
+                .get("wexp")
+                .map(|s| s.trim().trim_start_matches('=').trim())
+                .unwrap_or("");
+            if expr.is_empty() {
+                None
+            } else {
+                Some(parse_expr(expr)?)
+            }
+        } else {
+            None
+        };
+
+        let mut row_keys: Vec<Option<Vec<u64>>> = vec![None; n_obs];
+        // `(m_j, y_j, p_j, xVx_j)` per distinct covariate pattern.
+        let mut groups: HashMap<Vec<u64>, (f64, f64, f64, f64)> = HashMap::new();
+        for (row, key_slot) in row_keys.iter_mut().enumerate() {
+            if !esample_mask
+                .as_deref()
+                .and_then(|m| m.get(row).copied())
+                .unwrap_or(false)
+            {
+                continue;
+            }
+            let Some(StataNum::Finite(yv)) = session
+                .dataset()
+                .variable(&est.depvar)
+                .expect("validated depvar")
+                .data()
+                .get_num(row)
+            else {
+                continue;
+            };
+            let Some(mut x_row) =
+                est.design
+                    .evaluate_row(session.dataset(), row, UnseenLevelPolicy::Zero)?
+            else {
+                continue;
+            };
+            let off_val = if nooffset {
+                0.0
+            } else {
+                match offset.get(row)? {
+                    Some(v) => v,
+                    None => continue,
+                }
+            };
+            let Some(eta) = evaluate_linear_index(&est, &mut xb_rows, &offset, &effects, row)?
+            else {
+                continue;
+            };
+            let p = 1.0 / (1.0 + (-eta).exp());
+            let w = if let Some(ast) = &fw_ast {
+                match eval_expr(ast, session, Some(row))?.as_num()? {
+                    StataNum::Finite(v) if v.is_finite() && v > 0.0 => v,
+                    _ => continue,
+                }
+            } else {
+                1.0
+            };
+            for (c, xj) in est.design.columns.iter().zip(x_row.iter_mut()) {
+                if c.is_omitted {
+                    *xj = 0.0;
+                }
+            }
+            let mut key: Vec<u64> = est
+                .design
+                .columns
+                .iter()
+                .zip(x_row.iter())
+                .filter_map(|(c, &v)| {
+                    if c.is_omitted {
+                        None
+                    } else {
+                        let norm = if v == 0.0 { 0.0 } else { v };
+                        Some(norm.to_bits())
+                    }
+                })
+                .collect();
+            if !nooffset && est.macros.contains_key("offset") {
+                let norm_off = if off_val == 0.0 { 0.0 } else { off_val };
+                key.push(norm_off.to_bits());
+            }
+            let q_val = if matches!(stat, PredictStat::Hat | PredictStat::Rstandard) {
+                quad_form_value(&x_row, &v_columns).unwrap_or(f64::NAN)
+            } else {
+                0.0
+            };
+            let yb = if yv == 0.0 { 0.0 } else { 1.0 };
+            let entry = groups.entry(key.clone()).or_insert((0.0, 0.0, p, q_val));
+            entry.0 += w;
+            entry.1 += w * yb;
+            *key_slot = Some(key);
+        }
+
+        let mut per_row = vec![None; n_obs];
+        for (row, key_opt) in row_keys.into_iter().enumerate() {
+            if let Some(key) = key_opt
+                && let Some(&(m_j, y_j, p_j, q_j)) = groups.get(&key)
+            {
+                let v_j = m_j * p_j * (1.0 - p_j);
+                match stat {
+                    PredictStat::Residuals => {
+                        let denom = v_j.sqrt();
+                        if denom > 0.0 && denom.is_finite() {
+                            per_row[row] = Some((y_j - m_j * p_j) / denom);
+                        }
+                    }
+                    PredictStat::Hat => {
+                        let h_j = v_j * q_j;
+                        if h_j.is_finite() {
+                            per_row[row] = Some(h_j.max(0.0));
+                        }
+                    }
+                    PredictStat::Rstandard => {
+                        let denom = v_j.sqrt();
+                        let h_j = v_j * q_j;
+                        let one_minus_h = 1.0 - h_j;
+                        if denom > 0.0
+                            && denom.is_finite()
+                            && one_minus_h.is_finite()
+                            && one_minus_h > 8.0 * f64::EPSILON
+                        {
+                            let r_j = (y_j - m_j * p_j) / denom;
+                            let rs = r_j / one_minus_h.sqrt();
+                            if rs.is_finite() {
+                                per_row[row] = Some(rs);
+                            }
+                        }
+                    }
+                    _ => unreachable!(),
+                }
+            }
+        }
+        Some(per_row)
+    } else {
+        None
+    };
+
+    // For `regress`/`areg` `hat`/`leverage`, when `rmse == 0` (perfect fit), `e(V)` is all zeros
+    // so `(x' e(V) x) / rmse^2` is `0/0`; compute `(X' W X)^{-1}` from `e(sample)` once as an
+    // exact fallback so `predict, hat` still matches Stata 19.5 on perfect-fit regressions.
+    let (ols_s2, ols_rss) = error_variance(&est);
+    let ols_xtx_inv_fallback: Option<Vec<f64>> = if matches!(est.cmd.as_str(), "regress" | "areg")
+        && matches!(stat, PredictStat::Hat | PredictStat::Leverage)
+        && !(ols_s2.is_finite() && ols_s2 > 0.0)
+    {
+        let k = est.design.columns.len();
+        compute_ols_xtx_inv_fallback(session, &est, esample_mask.as_deref())?
+            .map(|inv| crate::estimation::ml_common::transpose(&inv, k, k))
+    } else {
+        None
+    };
+
+    let numeric = |name: &str| session.dataset().variable(name).map(StataVariable::data);
+    let resid_col = reghdfe_resid_var
+        .as_ref()
+        .map(|name| numeric(name).expect("validated resid var"));
+    let d_col = ppml_d_var
+        .as_ref()
+        .map(|name| numeric(name).expect("validated d var"));
+    let finite = |data: &ColumnData, row: usize| match data.get_num(row) {
+        Some(StataNum::Finite(v)) => Some(v),
+        _ => None,
+    };
+    let normal = statrs::distribution::Normal::new(0.0, 1.0).expect("standard normal");
+    let depvar = numeric(&est.depvar);
+    let outcome = |row: usize| finite(depvar.expect("validated depvar"), row);
+    let scalar = |name: &str| match est.scalars.get(name) {
+        Some(crate::session::StataScalar::Float(v)) => *v,
+        _ => f64::NAN,
+    };
+    let (df_r, rank) = (scalar("df_r"), scalar("rank"));
+    // Black-box Stata 19.5 counts a constant in COVRATIO and DFBETA after `noconstant` too.
+    let k = scalar("df_m") + 1.0;
+    // `e(df_r)` is another number after `regress, mse1`.
+    let df = scalar("N") - k;
+    // For `dfbeta()` Stata fits the rows of the sample that `if` and `in` keep, with a constant.
+    let has_constant = rank >= k && est.stripes.iter().any(|(_, name)| name == "_cons");
+    let mut sample = esample_mask.iter().flatten().zip(&mask);
+    if stat == PredictStat::Dfbeta && (!has_constant || sample.any(|(used, kept)| *used && !kept)) {
+        let command = "predict, dfbeta() without a constant or for a part of the sample";
+        return Err(SessionError::not_implemented(command));
+    }
+    if stat == PredictStat::Dfbeta && df_r <= 1.0 {
+        return Err(SessionError::runtime(2000, "no observations"));
+    }
+    // Black-box Stata 19.5, equal to the last bits: DFITS = `rstudent * sqrt(h / (1 - h))`, Welsch
+    // distance = `DFITS * sqrt((N - 1) / (1 - h))`, COVRATIO = `((df - rstandard^2) /
+    // (df - 1))^k / (1 - h)`, and DFBETA = `rstudent * (Cx)_j / sqrt(C_jj * (1 - h))` with
+    // `C = e(V) / e(rmse)^2`.
+    let influence = |x_row: &[f64], e_i: f64, h_i: f64, rstudent: f64| {
+        let rest = 1.0 - h_i;
+        let dfits = rstudent * (h_i / rest).sqrt();
+        let value = match (stat, &dfbeta) {
+            (PredictStat::Dfits, _) => dfits,
+            (PredictStat::Welsch, _) => dfits * ((scalar("N") - 1.0) / rest).sqrt(),
+            (PredictStat::Covratio, _) => {
+                ((df - e_i * e_i / (ols_s2 * rest)) / (df - 1.0)).powf(k) / rest
+            }
+            (_, Some((j, _))) => {
+                let v = &v_columns[j * x_row.len()..(j + 1) * x_row.len()];
+                let cx: f64 = x_row.iter().zip(v).map(|(x, v)| x * v).sum::<f64>() / ols_s2;
+                rstudent * cx / (v[*j] / ols_s2 * rest).sqrt()
+            }
+            _ => rstudent,
+        };
+        value.is_finite().then_some(value)
+    };
+    let mut design_rows: Option<DesignRows<'_>> = None;
+    let mut value_of = |row: usize| -> Result<Option<f64>, SessionError> {
+        if !mask[row]
+            || (restrict_to_esample
+                && !esample_mask
+                    .as_deref()
+                    .and_then(|m| m.get(row).copied())
+                    .unwrap_or(false))
+        {
+            return Ok(None);
+        }
+        Ok(if let Some(resid) = resid_col {
+            let res_v = finite(resid, row);
+            match stat {
+                PredictStat::Residuals => res_v,
+                PredictStat::Xbd => {
+                    let y = outcome(row);
+                    match (y, res_v) {
+                        (Some(yv), Some(rv_val)) => Some(yv - rv_val),
+                        _ => None,
+                    }
+                }
+                PredictStat::FixedEffectsD => {
+                    let y = outcome(row);
+                    let xb = xb_rows.get(row)?;
+                    match (y, res_v, xb) {
+                        (Some(yv), Some(rv_val), Some(xb_val)) => Some((yv - rv_val) - xb_val),
+                        _ => None,
+                    }
+                }
+                _ => unreachable!("reghdfe_resid_var only set for d/xbd/residuals"),
+            }
+        } else if is_ppmlhdfe {
+            let read_d = || d_col.map_or(Some(0.0), |data| finite(data, row));
+            match stat {
+                PredictStat::Xb => {
+                    let xb = xb_rows.get(row)?;
+                    let off = ppml_offset.get(row)?;
+                    match (xb, off) {
+                        (Some(a), Some(o)) => Some(a + o),
+                        _ => None,
+                    }
+                }
+                PredictStat::Stdp => {
+                    // Black-box Stata 19.5: `stdp = sqrt(x_i' e(V) x_i)` over the active
+                    // design columns (omitted/unseen columns contribute 0; perfect-prediction
+                    // excluded rows on `logit`/`probit` evaluate to missing, matching `xb`).
+                    match design_rows
+                        .get_or_insert_with(|| est.design.rows(session.dataset()))
+                        .get(row)?
+                    {
+                        Some(x_row) => quad_form_sqrt(x_row, &v_columns),
+                        None => None,
+                    }
+                }
+                PredictStat::FixedEffectsD => read_d(),
+                PredictStat::Eta | PredictStat::Xbd => {
+                    let xb = xb_rows.get(row)?;
+                    let off = ppml_offset.get(row)?;
+                    let dv = read_d();
+                    match (xb, off, dv) {
+                        (Some(a), Some(o), Some(b)) => Some(a + o + b),
+                        _ => None,
+                    }
+                }
+                PredictStat::Mu => {
+                    let xb = xb_rows.get(row)?;
+                    let off = ppml_offset.get(row)?;
+                    let dv = read_d();
+                    match (xb, off, dv) {
+                        (Some(a), Some(o), Some(b)) => Some((a + o + b).exp()),
+                        _ => None,
+                    }
+                }
+                PredictStat::Response => {
+                    let y = outcome(row);
+                    let xb = xb_rows.get(row)?;
+                    let off = ppml_offset.get(row)?;
+                    let dv = read_d();
+                    match (y, xb, off, dv) {
+                        (Some(yv), Some(a), Some(o), Some(b)) => Some(yv - (a + o + b).exp()),
+                        _ => None,
+                    }
+                }
+                _ => unreachable!("invalid ppmlhdfe predict stat rejected above"),
+            }
+        } else {
+            match stat {
+                PredictStat::Xb => {
+                    let xb = xb_rows.get(row)?;
+                    let off = offset.get(row)?;
+                    match (xb, off) {
+                        (Some(a), Some(b)) => Some(a + b),
+                        _ => None,
+                    }
+                }
+                PredictStat::Stdp => {
+                    // Black-box Stata 19.5: `stdp = sqrt(x_i' e(V) x_i)` over the active
+                    // design columns (omitted/unseen columns contribute 0; perfect-prediction
+                    // excluded rows on `logit`/`probit` evaluate to missing, matching `xb`).
+                    match design_rows
+                        .get_or_insert_with(|| est.design.rows(session.dataset()))
+                        .get(row)?
+                    {
+                        Some(x_row) => quad_form_sqrt(x_row, &v_columns),
+                        None => None,
+                    }
+                }
+                PredictStat::FixedEffectsD => evaluate_absorbed_fe_sum(&est, &effects, row)?,
+                PredictStat::Xbd | PredictStat::Eta => {
+                    let xb = xb_rows.get(row)?;
+                    let d = evaluate_absorbed_fe_sum(&est, &effects, row)?;
+                    let off = offset.get(row)?;
+                    match (xb, d, off) {
+                        (Some(a), Some(b), Some(c)) => Some(a + b + c),
+                        _ => None,
+                    }
+                }
+                PredictStat::Mu => {
+                    let eta = evaluate_linear_index(&est, &mut xb_rows, &offset, &effects, row)?;
+                    eta.map(f64::exp)
+                }
+                PredictStat::Pr => {
+                    let eta = evaluate_linear_index(&est, &mut xb_rows, &offset, &effects, row)?;
+                    if est.prediction_link == PredictionLink::Probit {
+                        eta.map(|z| statrs::distribution::ContinuousCDF::cdf(&normal, z))
+                    } else {
+                        eta.map(|z| 1.0 / (1.0 + (-z).exp()))
+                    }
+                }
+                PredictStat::Residuals | PredictStat::Score => {
+                    let y = outcome(row);
+                    match est.prediction_link {
+                        PredictionLink::Linear => {
+                            if est.absorbed_fe.is_empty() {
+                                let yhat = evaluate_linear_index(
+                                    &est,
+                                    &mut xb_rows,
+                                    &offset,
+                                    &effects,
+                                    row,
+                                )?;
+                                match (y, yhat) {
+                                    (Some(yv), Some(yh)) => Some(yv - yh),
+                                    _ => None,
+                                }
+                            } else {
+                                let xb = xb_rows.get(row)?;
+                                let d = evaluate_absorbed_fe_sum(&est, &effects, row)?;
+                                match (y, xb, d) {
+                                    (Some(yv), Some(xbv), Some(dv)) => Some((yv - xbv) - dv),
+                                    _ => None,
+                                }
+                            }
+                        }
+                        PredictionLink::PoissonExp => {
+                            let yhat =
+                                evaluate_linear_index(&est, &mut xb_rows, &offset, &effects, row)?
+                                    .map(f64::exp);
+                            match (y, yhat) {
+                                (Some(yv), Some(yh)) => Some(yv - yh),
+                                _ => None,
+                            }
+                        }
+                        PredictionLink::Probit | PredictionLink::Unsupported => None,
+                        PredictionLink::Logistic => {
+                            if let Some(grouped) = &logit_grouped_values {
+                                grouped[row]
+                            } else {
+                                let p = evaluate_linear_index(
+                                    &est,
+                                    &mut xb_rows,
+                                    &offset,
+                                    &effects,
+                                    row,
+                                )?
+                                .map(|z| 1.0 / (1.0 + (-z).exp()));
+                                match (y, p) {
+                                    (Some(yv), Some(pv)) => {
+                                        let yb = if yv == 0.0 { 0.0 } else { 1.0 };
+                                        let denom = (pv * (1.0 - pv)).sqrt();
+                                        if denom > 0.0 && denom.is_finite() {
+                                            Some((yb - pv) / denom)
+                                        } else {
+                                            None
+                                        }
+                                    }
+                                    _ => None,
+                                }
+                            }
+                        }
+                    }
+                }
+                PredictStat::Hat | PredictStat::Leverage => {
+                    if let Some(grouped) = &logit_grouped_values {
+                        grouped[row]
+                    } else {
+                        match design_rows
+                            .get_or_insert_with(|| est.design.rows(session.dataset()))
+                            .get(row)?
+                        {
+                            Some(x_row) => {
+                                if ols_s2.is_finite() && ols_s2 > 0.0 {
+                                    quad_form_value(x_row, &v_columns)
+                                        .map(|q| (q / ols_s2).max(0.0))
+                                } else if let Some(ref inv) = ols_xtx_inv_fallback {
+                                    quad_form_value(x_row, inv).map(|q| q.max(0.0))
+                                } else {
+                                    None
+                                }
+                            }
+                            None => None,
+                        }
+                    }
+                }
+                PredictStat::Stdr | PredictStat::Stdf => {
+                    let x_row = design_rows
+                        .get_or_insert_with(|| est.design.rows(session.dataset()))
+                        .get(row)?;
+                    let q = x_row.and_then(|x_row| quad_form_value(x_row, &v_columns));
+                    let sign = if stat == PredictStat::Stdr { -1.0 } else { 1.0 };
+                    q.map(|q| match ols_s2 > 0.0 {
+                        true => ols_s2.sqrt() * (1.0 + sign * (q / ols_s2)).sqrt(),
+                        false => 0.0,
+                    })
+                    .filter(|se| se.is_finite())
+                }
+                PredictStat::Rstandard
+                | PredictStat::Rstudent
+                | PredictStat::Dfits
+                | PredictStat::Welsch
+                | PredictStat::Covratio
+                | PredictStat::Dfbeta => {
+                    if let Some(grouped) = &logit_grouped_values {
+                        grouped[row]
+                    } else if !(ols_s2.is_finite() && ols_s2 > 0.0) {
+                        None
+                    } else {
+                        let rmse = ols_s2.sqrt();
+                        let rss = ols_rss;
+                        let y = outcome(row);
+                        let off = offset.get(row)?;
+                        match (
+                            y,
+                            design_rows
+                                .get_or_insert_with(|| est.design.rows(session.dataset()))
+                                .get(row)?,
+                            off,
+                        ) {
+                            (Some(yv), Some(x_row), Some(off_v)) => {
+                                let xb: f64 = x_row.iter().zip(&est.b).map(|(x, b)| x * b).sum();
+                                let e_i = yv - (xb + off_v);
+                                match quad_form_value(x_row, &v_columns) {
+                                    Some(q) => {
+                                        let h_i = (q / ols_s2).max(0.0);
+                                        let one_minus_h = 1.0 - h_i;
+                                        if one_minus_h <= 8.0 * f64::EPSILON {
+                                            // Exact unit leverage (`1 - h == 0`) or out-of-sample
+                                            // `h > 1`: missing `.` (consistent with `cooksd` and
+                                            // Stata 19.5 exact `1 - h == 0`).
+                                            None
+                                        } else if stat == PredictStat::Rstandard {
+                                            let rs = e_i / (rmse * one_minus_h.sqrt());
+                                            rs.is_finite().then_some(rs)
+                                        } else if df_r.is_finite() && df_r > 1.0 && rss.is_finite()
+                                        {
+                                            let rss_del = rss - (e_i * e_i) / one_minus_h;
+                                            let s_del = (rss_del / (df_r - 1.0)).sqrt();
+                                            match rss_del <= 0.0 {
+                                                true if stat == PredictStat::Rstudent => Some(0.0),
+                                                true => influence(x_row, e_i, h_i, f64::NAN),
+                                                false => {
+                                                    let rt = e_i / (s_del * one_minus_h.sqrt());
+                                                    influence(x_row, e_i, h_i, rt)
+                                                }
+                                            }
+                                        } else {
+                                            None
+                                        }
+                                    }
+                                    None => None,
+                                }
+                            }
+                            _ => None,
+                        }
+                    }
+                }
+                PredictStat::Cooksd => {
+                    // Black-box Stata 19.5 (`regress` & `areg`):
+                    // `D_i = (e_i^2 / (e(rank) * s^2)) * h_i / (1 - h_i)^2` where
+                    // `e_i = y_i - (x_i' b)` (without absorbed `d` for `areg`),
+                    // `h_i = (x_i' e(V) x_i) / s^2`, and `s = e(rmse)`.
+                    // Evaluates out-of-sample rows too; unit-leverage (`1 - h_i == 0`),
+                    // perfect-fit (`s == 0`), or saturated (`df_r == 0`) rows return missing.
+                    let s2 = ols_s2;
+                    if !(s2.is_finite() && s2 > 0.0 && rank.is_finite() && rank > 0.0) {
+                        None
+                    } else {
+                        let y = outcome(row);
+                        let off = offset.get(row)?;
+                        match (
+                            y,
+                            design_rows
+                                .get_or_insert_with(|| est.design.rows(session.dataset()))
+                                .get(row)?,
+                            off,
+                        ) {
+                            (Some(yv), Some(x_row), Some(off_v)) => {
+                                let xb: f64 = x_row.iter().zip(&est.b).map(|(x, b)| x * b).sum();
+                                let e_i = yv - (xb + off_v);
+                                match quad_form_value(x_row, &v_columns) {
+                                    Some(q) => {
+                                        let h_i = (q / s2).max(0.0);
+                                        let one_minus_h = 1.0 - h_i;
+                                        // Treat QR/sweep roundoff within 8 ULPs of exact `h == 1`
+                                        // as unit leverage (missing `.`, matching Stata 19.5).
+                                        if one_minus_h.abs() <= 8.0 * f64::EPSILON {
+                                            None
+                                        } else {
+                                            let d = (e_i * e_i) / (rank * s2) * h_i
+                                                / (one_minus_h * one_minus_h);
+                                            d.is_finite().then_some(d)
+                                        }
+                                    }
+                                    None => None,
+                                }
+                            }
+                            _ => None,
+                        }
+                    }
+                }
+                PredictStat::Response => None,
+            }
+        })
+    };
+    let (col, missing_count) = prediction_column(storage_type, n_obs, &mut value_of)?;
+
+    let mut var = StataVariable::new(newvar, col);
+    let label = if stat == PredictStat::Cooksd {
+        "Cook's D".to_string()
+    } else if stat == PredictStat::Rstandard {
+        if is_logit_cmd {
+            "standardized Pearson residual".to_string()
+        } else {
+            "Standardized residuals".to_string()
+        }
+    } else if stat == PredictStat::Rstudent {
+        "Studentized residuals".to_string()
+    } else if let Some((_, name)) = &dfbeta {
+        format!("DFBETA, {name}")
+    } else if stat.is_influence() || matches!(stat, PredictStat::Stdr | PredictStat::Stdf) {
+        match stat {
+            PredictStat::Dfits => "DFITS",
+            PredictStat::Welsch => "Welsch distance",
+            PredictStat::Covratio => "COVRATIO",
+            PredictStat::Stdr => "S.E. of the residual",
+            _ => "S.E. of the forecast",
+        }
+        .to_string()
+    } else if matches!(stat, PredictStat::Hat | PredictStat::Leverage) {
+        if is_logit_cmd {
+            if est.macros.contains_key("wtype") {
+                "weighted leverage".to_string()
+            } else {
+                "leverage".to_string()
+            }
+        } else {
+            "Leverage".to_string()
+        }
+    } else if stat == PredictStat::Stdp {
+        if est.cmd == "rreg" {
+            format!("S.E. of prediction of {}", est.depvar)
+        } else {
+            "S.E. of the prediction".to_string()
+        }
+    } else if est.cmd == "areg" {
+        let absvar = est.macros.get("absvar").map(String::as_str).unwrap_or("fe");
+        match (stat, assumed_default) {
+            (PredictStat::Xb, true) => "Xb".to_string(),
+            (PredictStat::Xb, false) => "Linear prediction".to_string(),
+            (PredictStat::Residuals | PredictStat::Score | PredictStat::Response, _) => {
+                "Residuals".to_string()
+            }
+            (PredictStat::FixedEffectsD, _) => format!("d[{absvar}]"),
+            (PredictStat::Xbd | PredictStat::Eta, _) => format!("Xb + d[{absvar}]"),
+            (PredictStat::Pr, _) => "Pr(y=1)".to_string(),
+            (PredictStat::Mu, _) => "Predicted mean".to_string(),
+            _ => unreachable!("handled above"),
+        }
+    } else if is_reghdfe {
+        let absvars = est
+            .macros
+            .get("absvars")
+            .map(String::as_str)
+            .unwrap_or("fe");
+        match stat {
+            PredictStat::Xb => "Linear prediction".to_string(),
+            PredictStat::Residuals | PredictStat::Score | PredictStat::Response => {
+                "Residuals".to_string()
+            }
+            PredictStat::FixedEffectsD => format!("d[{absvars}]"),
+            PredictStat::Xbd | PredictStat::Eta => format!("Xb + d[{absvars}]"),
+            PredictStat::Pr => "Pr(y=1)".to_string(),
+            PredictStat::Mu => "Predicted mean".to_string(),
+            _ => unreachable!("handled above"),
+        }
+    } else if is_ppmlhdfe {
+        let absvars = est
+            .macros
+            .get("absvars")
+            .map(String::as_str)
+            .unwrap_or("_cons");
+        match stat {
+            PredictStat::Xb => "Linear prediction".to_string(),
+            PredictStat::Mu => format!("Predicted mean of {}", est.depvar),
+            PredictStat::FixedEffectsD => format!("d[{absvars}]"),
+            PredictStat::Eta | PredictStat::Xbd => format!("Linear prediction: xb + d[{absvars}]"),
+            PredictStat::Response | PredictStat::Residuals | PredictStat::Score => {
+                "response residual".to_string()
+            }
+            PredictStat::Pr => format!("Pr({})", est.depvar),
+            _ => unreachable!("handled above"),
+        }
+    } else if est.cmd == "probit" {
+        match stat {
+            PredictStat::Pr => format!("Pr({})", est.depvar),
+            _ => "Linear prediction".to_string(),
+        }
+    } else if est.cmd == "logit" || est.cmd == "logistic" {
+        match stat {
+            PredictStat::Pr => format!("Pr({})", est.depvar),
+            PredictStat::Xb => "Linear prediction (log odds)".to_string(),
+            PredictStat::Residuals | PredictStat::Score | PredictStat::Response => {
+                if est.macros.contains_key("wtype") {
+                    "weighted Pearson residual".to_string()
+                } else {
+                    "Pearson residual".to_string()
+                }
+            }
+            _ => "Linear prediction".to_string(),
+        }
+    } else if est.cmd == "ivreg2" || est.cmd == "ivreghdfe" {
+        match stat {
+            PredictStat::Xb => "Linear prediction",
+            PredictStat::Residuals | PredictStat::Score | PredictStat::Response => "Residuals",
+            PredictStat::FixedEffectsD => "Fixed effects",
+            PredictStat::Xbd | PredictStat::Eta => "Linear prediction + fixed effects",
+            PredictStat::Pr => "Pr(y=1)",
+            PredictStat::Mu => "Predicted mean",
+            _ => unreachable!("handled above"),
+        }
+        .to_string()
+    } else {
+        match (stat, assumed_default) {
+            (PredictStat::Xb, true) if est.cmd != "qreg" && est.cmd != "bsqreg" => "Fitted values",
+            (PredictStat::Xb, _) => "Linear prediction",
+            (PredictStat::Residuals | PredictStat::Score | PredictStat::Response, _) => "Residuals",
+            (PredictStat::FixedEffectsD, _) => "Fixed effects",
+            (PredictStat::Xbd | PredictStat::Eta, _) => "Linear prediction + fixed effects",
+            (PredictStat::Pr, _) => "Pr(y=1)",
+            (PredictStat::Mu, _) => "Predicted mean",
+            _ => unreachable!("handled above"),
+        }
+        .to_string()
+    };
+    var.label = Some(label);
+    // They read the data that the new variable joins.
+    drop((xb_rows, design_rows));
+    session.dataset_mut().add_variable(var)?;
+
+    if assumed_default {
+        let desc = match stat {
+            PredictStat::Xb => "(option xb assumed; fitted values)",
+            PredictStat::Mu => "(option mu assumed; predicted mean)",
+            PredictStat::Pr => "(option pr assumed; Pr(y=1))",
+            _ => "",
+        };
+        if !desc.is_empty() {
+            session.write_output_line(desc);
+        }
+    }
+    if missing_count > 0 {
+        session.write_output_line(&format!(
+            "({missing_count} missing value{} generated)",
+            if missing_count == 1 { "" } else { "s" }
+        ));
+    }
+    Ok(())
+}
+
+/// The absorbed effects for a loop over rows that calls [`evaluate_absorbed_fe_sum`].
+fn absorbed_fe_rows<'a>(
+    est: &'a crate::estimation::result::EstimationResult,
+    session: &'a StataSession,
+) -> Vec<AbsorbedFeRows<'a>> {
+    (est.absorbed_fe.iter())
+        .map(|fe| AbsorbedFeRows::new(fe, session.dataset()))
+        .collect()
+}
+
+fn evaluate_absorbed_fe_sum(
+    est: &crate::estimation::result::EstimationResult,
+    effects: &[AbsorbedFeRows<'_>],
+    row: usize,
+) -> Result<Option<f64>, SessionError> {
+    let mut sum = est.absorbed_constant_shift;
+    for fe in effects {
+        let Some(v) = fe.evaluate_row(row)? else {
+            return Ok(None);
+        };
+        sum += v;
+    }
+    Ok(Some(sum))
+}
+
+/// Parse `e(offset)` (`varname` or `ln(varname)`) into `(varname, take_ln)`.
+fn parse_offset_spec(est: &crate::estimation::result::EstimationResult) -> Option<(&str, bool)> {
+    let raw = est.macros.get("offset")?.trim();
+    if raw.is_empty() {
+        return None;
+    }
+    if let Some(inner) = raw.strip_prefix("ln(").and_then(|s| s.strip_suffix(')')) {
+        let name = inner.trim();
+        (!name.is_empty()).then_some((name, true))
+    } else {
+        Some((raw, false))
+    }
+}
+
+fn validate_offset_present(
+    est: &crate::estimation::result::EstimationResult,
+    session: &StataSession,
+) -> Result<(), SessionError> {
+    if let Some((var, _)) = parse_offset_spec(est)
+        && session.dataset().variable(var).is_none()
+    {
+        return Err(SessionError::runtime(
+            111,
+            format!("variable {var} not found"),
+        ));
+    }
+    Ok(())
+}
+
+/// `e(offset)` for a loop over rows.
+struct OffsetRows<'a> {
+    /// The name of the variable, its data if it exists, and whether the offset is its logarithm.
+    variable: Option<(&'a str, Option<&'a ColumnData>, bool)>,
+}
+
+impl<'a> OffsetRows<'a> {
+    fn new(
+        est: &'a crate::estimation::result::EstimationResult,
+        session: &'a StataSession,
+        nooffset: bool,
+    ) -> Self {
+        let spec = parse_offset_spec(est).filter(|_| !nooffset);
+        let variable = spec.map(|(name, take_ln)| {
+            let data = session.dataset().variable(name).map(StataVariable::data);
+            (name, data, take_ln)
+        });
+        Self { variable }
+    }
+
+    /// The offset of a row: 0 without `e(offset)`, `None` if it is missing.
+    #[inline]
+    fn get(&self, row: usize) -> Result<Option<f64>, SessionError> {
+        let Some((name, data, take_ln)) = self.variable else {
+            return Ok(Some(0.0));
+        };
+        let Some(data) = data else {
+            return Err(SessionError::runtime(
+                111,
+                format!("variable {name} not found"),
+            ));
+        };
+        Ok(match data.get_num(row) {
+            Some(StataNum::Finite(v)) if take_ln => (v > 0.0).then(|| v.ln()),
+            Some(StataNum::Finite(v)) => Some(v),
+            _ => None,
+        })
+    }
+}
+
+/// `predict [type] newvar|stub* [if] [in], score` after `probit` / `logit`: the equation-level
+/// score `d lnL / d xb` (one equation, so `stub*` names `stub1`). Observations with a missing
+/// covariate or offset get `.`. Black-box Stata 19.5: the score includes `e(offset)`, is evaluated
+/// from the fitted coefficients on every observation including those excluded by perfect-prediction
+/// rules (`e(rules)`), and treats missing outcomes (`.`, `.a`..`.z`) as `y != 0` (positive),
+/// including intercept-only models.
+fn predict_binary_score(
+    session: &mut StataSession,
+    est: &crate::estimation::result::EstimationResult,
+    main_raw: &str,
+) -> Result<(), SessionError> {
+    let (head, mask) = predict_head_and_mask(session, main_raw)?;
+    let targets = parse_predict_targets(session, &head, 1, session.default_numeric_type())?;
+    let [(newvar, storage_type)] = targets.vars.as_slice() else {
+        return Err(SessionError::runtime(103, "too many variables specified"));
+    };
+    est.design.validate_variables_present(session.dataset())?;
+    validate_offset_present(est, session)?;
+    if session.dataset().variable(&est.depvar).is_none() {
+        return Err(SessionError::runtime(
+            111,
+            format!("variable {} not found", est.depvar),
+        ));
+    }
+    let n_obs = session.dataset().n_obs();
+    let mut xb_rows = XbRows::new(&est.design, session.dataset(), &est.b, false);
+    let offset = OffsetRows::new(est, session, false);
+    let depvar = session.dataset().variable(&est.depvar);
+    let depvar = depvar.expect("validated depvar").data();
+    let effects = absorbed_fe_rows(est, session);
+    let mut values = Vec::with_capacity(n_obs);
+    for (row, keep) in mask.iter().enumerate().take(n_obs) {
+        let y_positive = match depvar.get_num(row) {
+            Some(StataNum::Finite(v)) => v != 0.0,
+            // Black-box Stata 19.5: `y != 0` evaluates true for missing outcomes (`.` / `.a`..`.z`)
+            // in binary `predict ..., score` (both with regressors and intercept-only).
+            Some(StataNum::Missing(_)) => true,
+            None => false,
+        };
+        let xb = match xb_rows.get(row)? {
+            Some(xb) if !est.absorbed_fe.is_empty() => {
+                evaluate_absorbed_fe_sum(est, &effects, row)?.map(|d| xb + d)
+            }
+            other => other,
+        };
+        let off = offset.get(row)?;
+        let eta = match (xb, off) {
+            (Some(a), Some(b)) => Some(a + b),
+            _ => None,
+        };
+        let score = match (keep, eta) {
+            (true, Some(eta)) => Some(if est.cmd == "probit" {
+                crate::estimation::probit::probit_score(y_positive, eta)
+            } else {
+                let p = 1.0 / (1.0 + (-eta).exp());
+                if y_positive { 1.0 - p } else { -p }
+            }),
+            _ => None,
+        };
+        values.push(score);
+    }
+    drop(xb_rows);
+    let label = format!("equation-level score from {}", est.cmd);
+    add_prediction_variable(session, newvar, *storage_type, &values, &label)?;
+    Ok(())
+}
+
+fn evaluate_linear_index(
+    est: &crate::estimation::result::EstimationResult,
+    xb_rows: &mut XbRows<'_>,
+    offset: &OffsetRows<'_>,
+    effects: &[AbsorbedFeRows<'_>],
+    row: usize,
+) -> Result<Option<f64>, SessionError> {
+    let Some(xb) = xb_rows.get(row)? else {
+        return Ok(None);
+    };
+    let Some(off) = offset.get(row)? else {
+        return Ok(None);
+    };
+    if est.absorbed_fe.is_empty() {
+        return Ok(Some(xb + off));
+    }
+    let Some(d) = evaluate_absorbed_fe_sum(est, effects, row)? else {
+        return Ok(None);
+    };
+    Ok(Some(xb + d + off))
+}
+
+fn parse_numeric_storage_type(raw: &str) -> Result<StataStorageType, SessionError> {
+    match raw.to_ascii_lowercase().as_str() {
+        "byte" => Ok(StataStorageType::Byte),
+        "int" => Ok(StataStorageType::Int),
+        "long" => Ok(StataStorageType::Long),
+        "float" => Ok(StataStorageType::Float),
+        "double" => Ok(StataStorageType::Double),
+        _ => Err(SessionError::syntax(format!(
+            "invalid numeric storage type `{raw}` on predict"
+        ))),
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Multi-variable `predict` targets: `predict [type] newvar1 [[type] newvar2 ...]`,
+// `predict [type] stub*`, shared by the model-specific predict implementations.
+// ---------------------------------------------------------------------------------------------
+
+/// Parsed `newvarlist` of a model-specific `predict`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct PredictTargets {
+    /// `(name, storage type)` of each new variable, in order.
+    pub vars: Vec<(String, StataStorageType)>,
+}
+
+/// New-variable range `stem#a-stem#b` (e.g. `p1-p4` -> `p1 p2 p3 p4`).
+fn new_var_range(a: &str, b: &str) -> Option<Vec<String>> {
+    let split = |s: &str| {
+        let digits = s.len() - s.trim_end_matches(|c: char| c.is_ascii_digit()).len();
+        let (stem, num) = s.split_at(s.len() - digits);
+        (!stem.is_empty() && !num.is_empty())
+            .then(|| num.parse::<u32>().ok().map(|n| (stem.to_string(), n)))
+            .flatten()
+    };
+    let (stem_a, lo) = split(a)?;
+    let (stem_b, hi) = split(b)?;
+    (stem_a == stem_b && lo <= hi).then(|| (lo..=hi).map(|k| format!("{stem_a}{k}")).collect())
+}
+
+/// Parse `[type] newvar [[type] newvar ...]`, `[type] stub*` (expanded to `stub1 ...
+/// stub<stub_count>`) or a `stem#a-stem#b` range. Black-box Stata 19.5: other wildcards
+/// (`P*_*`) are `r(198)`; a type with no name is `r(103)`; an existing name is `r(110)`.
+pub(crate) fn parse_predict_targets(
+    session: &StataSession,
+    head: &str,
+    stub_count: usize,
+    default_type: StataStorageType,
+) -> Result<PredictTargets, SessionError> {
+    let tokens: Vec<&str> = head.split_whitespace().collect();
+    if tokens.is_empty() {
+        return Err(SessionError::runtime(100, "varlist required"));
+    }
+    let mut vars: Vec<(String, StataStorageType)> = Vec::new();
+    let mut pending_type: Option<StataStorageType> = None;
+    let mut stub = false;
+    for tok in tokens {
+        if let Some(st) = StataStorageType::parse(tok)
+            && pending_type.is_none()
+            && !tok.contains('*')
+        {
+            if !st.is_numeric() {
+                return Err(SessionError::type_mismatch(format!(
+                    "{tok} not allowed: predictions are numeric"
+                )));
+            }
+            pending_type = Some(st);
+            continue;
+        }
+        let ty = pending_type.take().unwrap_or(default_type);
+        if let Some(stem) = tok.strip_suffix('*') {
+            if stem.contains(['*', '?', '~']) || stem.is_empty() || !vars.is_empty() || stub {
+                return Err(SessionError::syntax(format!("{tok} invalid name")));
+            }
+            stub = true;
+            for k in 1..=stub_count {
+                vars.push((format!("{stem}{k}"), ty));
+            }
+            continue;
+        }
+        if !stub
+            && let Some((a, b)) = tok.split_once('-')
+            && let Some(range) = new_var_range(a, b)
+        {
+            vars.extend(range.into_iter().map(|name| (name, ty)));
+            continue;
+        }
+        if tok.contains(['*', '?', '~', '-']) || stub {
+            return Err(SessionError::syntax(format!("{tok} invalid name")));
+        }
+        vars.push((tok.to_string(), ty));
+    }
+    if pending_type.is_some() {
+        return Err(SessionError::runtime(103, "too few variables specified"));
+    }
+    for (name, _) in &vars {
+        if !is_valid_stata_varname(name) {
+            return Err(SessionError::syntax(format!("{name} invalid name")));
+        }
+        if session.dataset().variable_index(name).is_some() {
+            return Err(SessionError::runtime(
+                110,
+                format!("variable {name} already defined"),
+            ));
+        }
+    }
+    for (i, (a, _)) in vars.iter().enumerate() {
+        if vars[..i].iter().any(|(b, _)| b == a) {
+            return Err(SessionError::runtime(110, format!("{a} already defined")));
+        }
+    }
+    Ok(PredictTargets { vars })
+}
+
+/// A column of type `storage` with the value of every row, `.` where it is `None` or not finite,
+/// and the number of its missing values.
+fn prediction_column(
+    storage: StataStorageType,
+    n_obs: usize,
+    value_of: &mut dyn FnMut(usize) -> Result<Option<f64>, SessionError>,
+) -> Result<(ColumnData, usize), SessionError> {
+    macro_rules! column {
+        ($variant:ident, $to_cell:ident) => {{
+            let mut cells = Vec::with_capacity(n_obs);
+            let mut missing = 0usize;
+            for row in 0..n_obs {
+                let value = value_of(row)?.filter(|v| v.is_finite());
+                let value = value.map_or(StataNum::Missing(StataMissing::Dot), StataNum::from_f64);
+                let cell = value.$to_cell();
+                missing += usize::from(cell.is_missing());
+                cells.push(cell);
+            }
+            let cells = PackedCol::from_vec_with_hint(cells, Some(missing > 0));
+            Ok((ColumnData::$variant(cells), missing))
+        }};
+    }
+    match storage {
+        StataStorageType::Byte => column!(Byte, to_packed_byte),
+        StataStorageType::Int => column!(Int, to_packed_int),
+        StataStorageType::Long => column!(Long, to_packed_long),
+        StataStorageType::Float => column!(Float, to_packed_float),
+        StataStorageType::Double => column!(Double, to_packed_double),
+        StataStorageType::Str(_) | StataStorageType::StrL => {
+            Err(SessionError::type_mismatch("type mismatch"))
+        }
+    }
+}
+
+/// Add one prediction variable (`None` / non-finite values are missing `.`) with `label`,
+/// writing Stata's `(# missing values generated)` note; returns the missing count.
+pub(crate) fn add_prediction_variable(
+    session: &mut StataSession,
+    name: &str,
+    storage: StataStorageType,
+    values: &[Option<f64>],
+    label: &str,
+) -> Result<usize, SessionError> {
+    let n_obs = session.dataset().n_obs();
+    let mut value_of = |row: usize| Ok(values.get(row).copied().flatten());
+    let (col, missing) = prediction_column(storage, n_obs, &mut value_of)?;
+    let mut var = StataVariable::new(name, col);
+    var.label = Some(label.to_string());
+    session.dataset_mut().add_variable(var)?;
+    if missing > 0 {
+        session.write_output_line(&format!(
+            "({missing} missing value{} generated)",
+            if missing == 1 { "" } else { "s" }
+        ));
+    }
+    Ok(missing)
+}
+
+/// Exact `(X' W X)^{-1}` fallback for `regress` / `areg` `predict, hat` / `leverage` when
+/// `e(rmse) == 0` (perfect fit, where `e(V)` is zero so `x' e(V) x / rmse^2` is `0/0`).
+fn compute_ols_xtx_inv_fallback(
+    session: &StataSession,
+    est: &crate::estimation::result::EstimationResult,
+    esample_mask: Option<&[bool]>,
+) -> Result<Option<Vec<f64>>, SessionError> {
+    let k = est.design.columns.len();
+    if k == 0 {
+        return Ok(None);
+    }
+    let active_cols: Vec<usize> = est
+        .design
+        .columns
+        .iter()
+        .enumerate()
+        .filter_map(|(j, c)| (!c.is_omitted).then_some(j))
+        .collect();
+    let p = active_cols.len();
+    if p == 0 {
+        return Ok(Some(vec![0.0; k * k]));
+    }
+    let wtype = est.macros.get("wtype").map(String::as_str).unwrap_or("");
+    let w_ast = if !wtype.is_empty() {
+        let expr = est
+            .macros
+            .get("wexp")
+            .map(|s| s.trim().trim_start_matches('=').trim())
+            .unwrap_or("");
+        if expr.is_empty() {
+            None
+        } else {
+            Some(parse_expr(expr)?)
+        }
+    } else {
+        None
+    };
+    let n_obs = session.dataset().n_obs();
+    let mut rows = Vec::new();
+    let mut x_rows: Vec<Vec<f64>> = Vec::new();
+    let mut raw_w = Vec::new();
+    for row in 0..n_obs {
+        if !esample_mask
+            .and_then(|m| m.get(row).copied())
+            .unwrap_or(false)
+        {
+            continue;
+        }
+        let Some(x_full) =
+            est.design
+                .evaluate_row(session.dataset(), row, UnseenLevelPolicy::Zero)?
+        else {
+            continue;
+        };
+        let w = if let Some(ref ast) = w_ast {
+            match eval_expr(ast, session, Some(row))?.as_num()? {
+                StataNum::Finite(v) if v.is_finite() && v > 0.0 => v,
+                _ => continue,
+            }
+        } else {
+            1.0
+        };
+        let x_act: Vec<f64> = active_cols.iter().map(|&j| x_full[j]).collect();
+        rows.push(row);
+        x_rows.push(x_act);
+        raw_w.push(w);
+    }
+    let n = rows.len();
+    if n == 0 {
+        return Ok(None);
+    }
+    let w_sum: f64 = raw_w.iter().sum();
+    let weights: Vec<f64> = if wtype == "aweight" && w_sum > 0.0 {
+        let scale = (n as f64) / w_sum;
+        raw_w.iter().map(|&w| w * scale).collect()
+    } else {
+        raw_w
+    };
+
+    // For `areg`, demean non-constant columns within each absorbed group (preserving the
+    // grand-mean constant column matching `areg`'s parameterized design).
+    if est.cmd == "areg"
+        && let Some(absvar) = est.macros.get("absvar")
+        && let Some(abs_col) = session.dataset().variable(absvar)
+    {
+        let mut grp_sums: HashMap<String, (f64, Vec<f64>)> = HashMap::new();
+        let mut row_keys: Vec<String> = Vec::with_capacity(n);
+        let mut grand_w = 0.0;
+        let mut grand_x = vec![0.0; p];
+        for (idx, &row) in rows.iter().enumerate() {
+            let key = match abs_col.data().get(row) {
+                Some(StataValue::Numeric(StataNum::Finite(v))) => {
+                    let norm = if v == 0.0 { 0.0 } else { v };
+                    format!("n:{:016x}", norm.to_bits())
+                }
+                Some(StataValue::Str(s)) => format!("s:{s}"),
+                Some(StataValue::StrBytes(b)) => format!("s:{}", String::from_utf8_lossy(&b)),
+                Some(StataValue::StrL(l)) => {
+                    format!("s:{}", String::from_utf8_lossy(l.as_bytes()))
+                }
+                _ => String::new(),
+            };
+            let w = weights[idx];
+            grand_w += w;
+            let entry = grp_sums
+                .entry(key.clone())
+                .or_insert_with(|| (0.0, vec![0.0; p]));
+            entry.0 += w;
+            for j in 0..p {
+                entry.1[j] += w * x_rows[idx][j];
+                grand_x[j] += w * x_rows[idx][j];
+            }
+            row_keys.push(key);
+        }
+        if grand_w > 0.0 {
+            for gx in &mut grand_x {
+                *gx /= grand_w;
+            }
+        }
+        let is_const: Vec<bool> = active_cols
+            .iter()
+            .map(|&c| {
+                matches!(
+                    est.design.columns[c].components.as_slice(),
+                    [crate::estimation::factor::FittedComponent::Constant]
+                )
+            })
+            .collect();
+        for (idx, key) in row_keys.iter().enumerate() {
+            if let Some((gw, gsum)) = grp_sums.get(key)
+                && *gw > 0.0
+            {
+                for j in 0..p {
+                    if !is_const[j] {
+                        x_rows[idx][j] = x_rows[idx][j] - gsum[j] / *gw + grand_x[j];
+                    }
+                }
+            }
+        }
+    }
+
+    let mut xtx = vec![0.0; p * p];
+    for (idx, xr) in x_rows.iter().enumerate() {
+        let w = weights[idx];
+        for r in 0..p {
+            let wr = w * xr[r];
+            for c in r..p {
+                xtx[r * p + c] += wr * xr[c];
+            }
+        }
+    }
+    for r in 0..p {
+        for c in 0..r {
+            xtx[r * p + c] = xtx[c * p + r];
+        }
+    }
+    let (inv_p, _) = crate::estimation::ml_common::sym_invsym_pivoted(&xtx, p);
+    let mut inv_full = vec![0.0; k * k];
+    for (ra, &rf) in active_cols.iter().enumerate() {
+        for (ca, &cf) in active_cols.iter().enumerate() {
+            inv_full[rf * k + cf] = inv_p[ra * p + ca];
+        }
+    }
+    Ok(Some(inv_full))
+}
+
+/// The `if`/`in` row mask of a `predict` head (`newvars [if] [in]`), and the head text.
+pub(crate) fn predict_head_and_mask(
+    session: &StataSession,
+    main_raw: &str,
+) -> Result<(String, Vec<bool>), SessionError> {
+    let (head, if_expr, in_range) = extract_if_in(main_raw)?;
+    let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
+    Ok((head, mask))
+}

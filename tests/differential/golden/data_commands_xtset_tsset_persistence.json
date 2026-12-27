@@ -1,0 +1,250 @@
+{
+  "schema_version": 1,
+  "case_id": "data_commands_xtset_tsset_persistence",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "r(panelvar)": {
+        "kind": "string",
+        "value": "firm"
+      },
+      "r(timevar)": {
+        "kind": "string",
+        "value": "year"
+      },
+      "r(tmax)": {
+        "kind": "float",
+        "value": 2023.0
+      },
+      "r(tmin)": {
+        "kind": "float",
+        "value": 2021.0
+      },
+      "scalar(xt_imax)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(xt_imin)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(xt_tmax)": {
+        "kind": "float",
+        "value": 2023.0
+      },
+      "scalar(xt_tmin)": {
+        "kind": "float",
+        "value": 2021.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 6,
+      "variables": [
+        {
+          "name": "firm",
+          "storage_type": {
+            "kind": "int"
+          },
+          "label": null,
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "year",
+          "storage_type": {
+            "kind": "int"
+          },
+          "label": null,
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2021.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2022.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2023.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2021.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2022.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2023.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "y",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2031.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2032.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2033.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2041.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2042.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2043.0
+              }
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [
+        {
+          "target": "_dta",
+          "name": "_TSdelta",
+          "value": "+1.0000000000000X+000"
+        },
+        {
+          "target": "_dta",
+          "name": "_TSitrvl",
+          "value": "1"
+        },
+        {
+          "target": "_dta",
+          "name": "_TSpanel",
+          "value": "firm"
+        },
+        {
+          "target": "_dta",
+          "name": "_TStvar",
+          "value": "year"
+        },
+        {
+          "target": "_dta",
+          "name": "iis",
+          "value": "firm"
+        },
+        {
+          "target": "_dta",
+          "name": "tis",
+          "value": "year"
+        }
+      ],
+      "sort_keys": [
+        "firm",
+        "year"
+      ],
+      "unordered_tie_keys": null
+    },
+    "stdout": "Number of observations (_N) was 0, now 6.\n\nPanel variable: firm (strongly balanced)\n Time variable: year, 2021 to 2023\n         Delta: 1 unit\n(file panel.dta not found)\nfile panel.dta saved\n\nPanel variable: firm (strongly balanced)\n Time variable: year, 2021 to 2023\n         Delta: 1 unit\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "case_id": "stepner_saven",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(a5_12)": {
+            "kind": "float",
+            "value": 10.0
+          },
+          "scalar(a5_13)": {
+            "kind": "float",
+            "value": 10.0
+          },
+          "scalar(mz11)": {
+            "kind": "float",
+            "value": 4.333333333333333
+          },
+          "scalar(mz12)": {
+            "kind": "float",
+            "value": 4.333333333333333
+          },
+          "scalar(mz13)": {
+            "kind": "float",
+            "value": 4.333333333333333
+          },
+          "scalar(n11)": {
+            "kind": "float",
+            "value": 25.0
+          },
+          "scalar(n12)": {
+            "kind": "float",
+            "value": 25.0
+          },
+          "scalar(n13)": {
+            "kind": "float",
+            "value": 25.0
+          },
+          "scalar(ver12)": {
+            "kind": "float",
+            "value": 115.0
+          },
+          "scalar(ver13)": {
+            "kind": "float",
+            "value": 117.0
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 25.\n(saving in Stata 12 format, which Stata 11 can read)\n(file v11.dta not found)\nfile v11.dta saved\n(saving in Stata 12 format, which can be read by Stata 11 or 12)\n(file v12.dta not found)\nfile v12.dta saved\n  (file \"v12.dta\" is .dta-format 115 from Stata 12)\n(saving in Stata 13 format)\n(file v13.dta not found)\nfile v13.dta saved\n  (file \"v13.dta\" is .dta-format 117 from Stata 13)\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

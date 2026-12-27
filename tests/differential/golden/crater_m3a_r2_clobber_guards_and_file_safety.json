@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "case_id": "crater_m3a_r2_clobber_guards_and_file_safety",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(intact_cnt)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(rc_av_norep)": {
+        "kind": "float",
+        "value": 602.0
+      },
+      "scalar(rc_avs_norep)": {
+        "kind": "float",
+        "value": 602.0
+      },
+      "scalar(rc_est_conf)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_est_dupcl)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_est_dupon)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_fo_conf)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_fo_dup)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_gc_quoted)": {
+        "kind": "float",
+        "value": 601.0
+      },
+      "scalar(rc_sc_bare)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_sc_norep)": {
+        "kind": "float",
+        "value": 602.0
+      },
+      "scalar(rc_sg_norep)": {
+        "kind": "float",
+        "value": 602.0
+      },
+      "scalar(rc_sl_bogus)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_sl_norep)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_sw_drop)": {
+        "kind": "float",
+        "value": 199.0
+      },
+      "scalar(rc_tab0_tex)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tr_bare)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_tr_duprep)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_tr_lsbad)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_x_still)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_z_still)": {
+        "kind": "float",
+        "value": 0.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 36.\n. file open fh using \"guard_av.gph\", write replace\n(file guard_av.gph not found)\n(file guard_avs.gph not found)\n(file guard_sg.gph not found)\n(file guard_sl.dta not found)\n(file guard_sl2.dta not found)\n(file guard_sc.dta not found)\n(file guard_out.pdf not found)\n(file guard_tab0 not found)\n(file guard_est.csv not found)\n(file guard_fo.txt not found)\n(file guard_in.smcl not found)\n. capture stepwise, pr(.2): drop x z\n. quietly regress y x z\n\nSurvival-time data settings\n\n         Failure event: fail!=0 & fail<.\nObserved time interval: (0, stt]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         36  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         36  observations remaining, representing\n         24  failures in single-record/single-failure data\n        234  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        12\n. capture translate \"guard_in.smcl\" \"guard_out.pdf\", replace linesize(bad)\n. *    duplicate / conflicting options fail with r(198) and preserve guard_est.csv\n. quietly regress y x z\n(file guard_tab0.tex not found)\n(output written to guard_tab0.tex)\n. capture file open fh using \"guard_fo.txt\", write replace binary text\n. quietly twoway scatter y x, name(memonly, replace) nodraw\n. scalar intact_cnt = 0\n",
+    "output_files": {},
+    "completed": true
+  }
+}

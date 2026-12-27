@@ -1,0 +1,222 @@
+{
+  "schema_version": 1,
+  "case_id": "reghdfe_pw_2way",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "e(F)": {
+        "kind": "float",
+        "value": 209.03966199819712
+      },
+      "e(N)": {
+        "kind": "float",
+        "value": 34.0
+      },
+      "e(N_full)": {
+        "kind": "float",
+        "value": 36.0
+      },
+      "e(df_a)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "e(df_m)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "e(df_r)": {
+        "kind": "float",
+        "value": 21.0
+      },
+      "e(mss)": {
+        "kind": "float",
+        "value": 5787.7317578441125
+      },
+      "e(num_singletons)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "e(r2)": {
+        "kind": "float",
+        "value": 0.9925688270070239
+      },
+      "e(r2_a)": {
+        "kind": "float",
+        "value": 0.988322442439609
+      },
+      "e(r2_a_within)": {
+        "kind": "float",
+        "value": 0.9332525348214894
+      },
+      "e(r2_within)": {
+        "kind": "float",
+        "value": 0.9390566622283165
+      },
+      "e(rank)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "e(rmse)": {
+        "kind": "float",
+        "value": 1.4364579593519602
+      },
+      "e(rss)": {
+        "kind": "float",
+        "value": 43.33164084869755
+      }
+    },
+    "matrices": {
+      "e(V)": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.010972937799116483
+          },
+          {
+            "kind": "finite",
+            "value": -0.0008079308524300635
+          },
+          {
+            "kind": "finite",
+            "value": -0.1356944149450205
+          },
+          {
+            "kind": "finite",
+            "value": -0.0008079308524300635
+          },
+          {
+            "kind": "finite",
+            "value": 0.0062165796466403895
+          },
+          {
+            "kind": "finite",
+            "value": 0.01158811165518166
+          },
+          {
+            "kind": "finite",
+            "value": -0.1356944149450205
+          },
+          {
+            "kind": "finite",
+            "value": 0.01158811165518166
+          },
+          {
+            "kind": "finite",
+            "value": 1.7313703903046471
+          }
+        ]
+      },
+      "e(b)": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.83392512076125
+          },
+          {
+            "kind": "finite",
+            "value": -0.9638622695251406
+          },
+          {
+            "kind": "finite",
+            "value": 7.3622956333672
+          }
+        ]
+      }
+    },
+    "sample": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false
+    ],
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 36.\n. replace firm = 99 in 35\n(1 real change made)\n(1 real change made)\n\nPanel variable: firm (unbalanced)\n Time variable: year, 1 to 99, but with a gap\n         Delta: 1 unit\n(dropped 2 singleton observations)\n(MWFE estimator converged in 3 iterations)\n\nHDFE Linear regression                            Number of obs   =         34\nAbsorbing 2 HDFE groups                           F(   2,     21) =     209.04\n                                                  Prob > F        =     0.0000\n                                                  R-squared       =     0.9926\n                                                  Adj R-squared   =     0.9883\n                                                  Within R-sq.    =     0.9391\n                                                  Root MSE        =     1.4365\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.833925   .1047518    17.51   0.000     1.616082    2.051768\n          x2 |  -.9638623   .0788453   -12.22   0.000     -1.12783   -.7998945\n       _cons |   7.362296   1.315815     5.60   0.000     4.625908    10.09868\n------------------------------------------------------------------------------\n\nAbsorbed degrees of freedom:\n-----------------------------------------------------+\n Absorbed FE | Categories  - Redundant  = Num. Coefs |\n-------------+---------------------------------------|\n        firm |         6           0           6     |\n        year |         6           1           5     |\n-----------------------------------------------------+\n\n. local __rustata_obs_rc = 0\n\n. qui noi di \"__RSE_50911523__\"\n",
+    "output_files": {},
+    "completed": true
+  }
+}

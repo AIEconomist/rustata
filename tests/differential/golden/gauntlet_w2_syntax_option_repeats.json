@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "case_id": "gauntlet_w2_syntax_option_repeats",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(probe_text)": {
+        "kind": "string",
+        "value": "rc1=0 t=[x] n=[3] s=[a b] v=[x y] rc2=0 t=[x] rc3=198 f=[] rc4=0 vce=[robust] rc5=198 n=[0]|[touse(x)]rc=0:t=x,s=,v=,n=0,f=,w=,r=0,m= [s(a)]rc=0:t=,s=a,v=,n=0,f=,w=,r=0,m= [r(1)]rc=0:t=,s=,v=,n=0,f=,w=,r=1,m= [nm(a)]rc=0:t=,s=,v=,n=0,f=,w=,r=0,m=a [touse(x) touse(x)]rc=198:t=,s=,v=,n=,f=,w=,r=,m= [touse(x) touse(y)]rc=198:t=,s=,v=,n=,f=,w=,r=,m= [s(a) s(b)]rc=198:t=,s=,v=,n=,f=,w=,r=,m= [v(x) v(y)]rc=198:t=,s=,v=,n=,f=,w=,r=,m= [n(1) n(2)]rc=198:t=,s=,v=,n=,f=,w=,r=,m= [flag flag]rc=198:t=,s=,v=,n=,f=,w=,r=,m= [w() w(x)]rc=198:t=,s=,v=,n=,f=,w=,r=,m= [w(x) w()]rc=198:t=,s=,v=,n=,f=,w=,r=,m= [r(1) r(2)]rc=198:t=,s=,v=,n=,f=,w=,r=,m= [nm(a) nm(b)]rc=198:t=,s=,v=,n=,f=,w=,r=,m= [s(a) s()]rc=198:t=,s=,v=,n=,f=,w=,r=,m=|[zss, a(p) a(q)]rc=0:a=<q>,b=<> [zss, a(p)]rc=0:a=<>,b=<> [zss]rc=0:a=<>,b=<> [zss, a(p) a(q) a(r)]rc=198:a=<>,b=<> [zvs, a(x) a(junk words)]rc=0:a=<junk words>,b=<> [zvs, a(junk words) a(x)]rc=111:a=<>,b=<> [zvs, a(x)]rc=0:a=<>,b=<> [zvs, a(junk w)]rc=111:a=<>,b=<> [zsv, a(x) b(k) a(y)]rc=0:a=<y>,b=<k> [zsv, a(junk w) a(x)]rc=0:a=<x>,b=<> [zsv, a(x) a(junk w)]rc=111:a=<>,b=<> [zint]rc=0:a=<2>,b=<> [zint, n(5)]rc=0:a=<2>,b=<> [zint, n(5) n(6)]rc=0:a=<6>,b=<>|[zst, a(p) a(q)]rc=0:a=<p>,f=<>,o=<a(q)> [zst, a(p) other(1) a(q)]rc=0:a=<p>,f=<>,o=<other(1) a(q)> [zst, flag flag]rc=0:a=<>,f=<flag>,o=<flag> [zst, f fl]rc=0:a=<>,f=<flag>,o=<fl> [zabb, al(p) alpha(q)]rc=0:a=<q>,f=<>,o=<> [zabb, alp(p)]rc=0:a=<>,f=<>,o=<>|"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 10.\noption flag() incorrectly specified\n\nLinear regression                               Number of obs     =         10\n                                                F(1, 8)           =     597.88\n                                                Prob > F          =     0.0000\n                                                R-squared         =     0.9818\n                                                Root MSE          =     .85812\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.963636   .0803074    24.45   0.000     1.778447    2.148826\n       _cons |        1.2   .5183891     2.31   0.049     .0045926    2.395407\n------------------------------------------------------------------------------\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           x |         10         5.5     3.02765          1         10\noption ( not allowed\n(file __probe.txt not found)\nNumber of observations (_N) was 0, now 10.\nNumber of observations (_N) was 0, now 3.\n  2.         local pa\n  3.         local pb\n  4.         capture `call'\n  5.         local res `res' [`call']rc=`=_rc':a=<`pa'>,b=<`pb'>\n  6. }\n.     tempname zzin\n.     file open `zzin' using \"__probe.txt\", read text\n.     file read `zzin' zzline\n.     while r(eof) == 0 {\n  2.         local zzall `\"`macval(zzall)'`macval(zzline)'|\"'\n  3.         file read `zzin' zzline\n  4.     }\n.     file close `zzin'\n. }\n",
+    "output_files": {},
+    "completed": true
+  }
+}

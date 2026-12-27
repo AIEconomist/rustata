@@ -1,0 +1,168 @@
+{
+  "schema_version": 1,
+  "case_id": "aie279_m11_mixed_clusters",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(m11_a1_b)": {
+        "kind": "float",
+        "value": 39.84719826282481
+      },
+      "scalar(m11_a1_ll)": {
+        "kind": "float",
+        "value": -908.8824807025198
+      },
+      "scalar(m11_a1_p)": {
+        "kind": "float",
+        "value": 1564.69963226975
+      },
+      "scalar(m11_a1_r)": {
+        "kind": "float",
+        "value": 0.7413521380641556
+      },
+      "scalar(m11_a1_s)": {
+        "kind": "float",
+        "value": 7.83137084917319
+      },
+      "scalar(m11_a2_b)": {
+        "kind": "float",
+        "value": 7.116406803084978
+      },
+      "scalar(m11_a2_ll)": {
+        "kind": "float",
+        "value": -937.5368450301936
+      },
+      "scalar(m11_a2_s)": {
+        "kind": "float",
+        "value": 3.4710721791679653
+      },
+      "scalar(m11_a3_b)": {
+        "kind": "float",
+        "value": 9.983590121129062
+      },
+      "scalar(m11_a3_ll)": {
+        "kind": "float",
+        "value": -930.207525543786
+      },
+      "scalar(m11_a3_s)": {
+        "kind": "float",
+        "value": 5.208393395246175
+      },
+      "scalar(m11_a4_b)": {
+        "kind": "float",
+        "value": 13.301277638350326
+      },
+      "scalar(m11_a4_s)": {
+        "kind": "float",
+        "value": 3.402621396025172
+      },
+      "scalar(m11_a5_b)": {
+        "kind": "float",
+        "value": 9.078330253594192
+      },
+      "scalar(m11_a5_s)": {
+        "kind": "float",
+        "value": 2.7684793498040325
+      },
+      "scalar(m11_b1_b)": {
+        "kind": "float",
+        "value": 7.971426531696041
+      },
+      "scalar(m11_b1_ll)": {
+        "kind": "float",
+        "value": -928.2069658704445
+      },
+      "scalar(m11_b1_m)": {
+        "kind": "float",
+        "value": 8.917684374078796
+      },
+      "scalar(m11_b1_s)": {
+        "kind": "float",
+        "value": 4.991818431488502
+      },
+      "scalar(m11_b2_b)": {
+        "kind": "float",
+        "value": -1.331042513290245
+      },
+      "scalar(m11_b2_s)": {
+        "kind": "float",
+        "value": 3.0642330194928946
+      },
+      "scalar(m11_c1_b)": {
+        "kind": "float",
+        "value": 39.84719826282481
+      },
+      "scalar(m11_c1_g)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "scalar(m11_c1_s)": {
+        "kind": "float",
+        "value": 7.328737810732068
+      },
+      "scalar(m11_c2_b)": {
+        "kind": "float",
+        "value": 9.983590121129062
+      },
+      "scalar(m11_c2_g)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(m11_c2_s)": {
+        "kind": "float",
+        "value": 5.329887826653855
+      },
+      "scalar(m11_c3_b)": {
+        "kind": "float",
+        "value": 3.1454342642893085
+      },
+      "scalar(m11_c3_s)": {
+        "kind": "float",
+        "value": 2.102672958329059
+      },
+      "scalar(m11_w1_b)": {
+        "kind": "float",
+        "value": 12.660254895266192
+      },
+      "scalar(m11_w1_s)": {
+        "kind": "float",
+        "value": 2.1746118782445416
+      },
+      "scalar(m11_w2_b)": {
+        "kind": "float",
+        "value": 8.516703948141599
+      },
+      "scalar(m11_w2_ll)": {
+        "kind": "float",
+        "value": -957.1958002990218
+      },
+      "scalar(m11_w2_s)": {
+        "kind": "float",
+        "value": 1.474297425217832
+      },
+      "scalar(m11_w3_b)": {
+        "kind": "float",
+        "value": 15.281663072202802
+      },
+      "scalar(m11_w3_s)": {
+        "kind": "float",
+        "value": 1.168814246636858
+      },
+      "scalar(m11_w4_b)": {
+        "kind": "float",
+        "value": 7.105396161862827
+      },
+      "scalar(m11_w4_s)": {
+        "kind": "float",
+        "value": 1.2895487786962534
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 600.\n. quietly mixed y x1 x2 i.d i.f || top:, `tl'\nconvergence not achieved\n. quietly mixed y c.x1##i.d x2 || top: || sub:, `tl'\nconvergence not achieved\n. quietly mixed y x1 x2 i.d i.f || top:, vce(robust) `tl'\n. quietly mixed y x1 x2 i.d [pw = w1] || top:, `tl'\n",
+    "output_files": {},
+    "completed": true
+  }
+}

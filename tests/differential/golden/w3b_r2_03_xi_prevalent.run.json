@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "case_id": "w3b_r2_03_xi_prevalent",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(d_none)": {
+            "kind": "string",
+            "value": "_Ig_2 _Ig_3"
+          },
+          "scalar(d_other)": {
+            "kind": "string",
+            "value": "_Ig_1 _Ig_3"
+          },
+          "scalar(d_p)": {
+            "kind": "string",
+            "value": "_Ig_1 _Ig_3"
+          },
+          "scalar(d_upper)": {
+            "kind": "string",
+            "value": "_Ig_1 _Ig_3"
+          },
+          "scalar(d_xprev)": {
+            "kind": "string",
+            "value": "_Ig_1 _Ig_3"
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 10.\ni.g               _Ig_1-3             (naturally coded; _Ig_2 omitted)\ni.g               _Ig_1-3             (naturally coded; _Ig_2 omitted)\ni.g               _Ig_1-3             (naturally coded; _Ig_2 omitted)\ni.g               _Ig_1-3             (naturally coded; _Ig_2 omitted)\ni.g               _Ig_1-3             (naturally coded; _Ig_1 omitted)\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

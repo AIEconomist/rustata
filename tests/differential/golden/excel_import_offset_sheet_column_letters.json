@@ -1,0 +1,147 @@
+{
+  "schema_version": 1,
+  "case_id": "excel_import_offset_sheet_column_letters",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 4,
+      "variables": [
+        {
+          "name": "C",
+          "storage_type": {
+            "kind": "str",
+            "width": 5
+          },
+          "label": null,
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "first"
+            },
+            {
+              "kind": "str",
+              "value": ".5"
+            },
+            {
+              "kind": "str",
+              "value": "1.5"
+            },
+            {
+              "kind": "str",
+              "value": "2.5"
+            }
+          ]
+        },
+        {
+          "name": "D",
+          "storage_type": {
+            "kind": "str",
+            "width": 6
+          },
+          "label": null,
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "second"
+            },
+            {
+              "kind": "str",
+              "value": "u"
+            },
+            {
+              "kind": "str",
+              "value": "v"
+            },
+            {
+              "kind": "str",
+              "value": "w"
+            }
+          ]
+        },
+        {
+          "name": "E",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            }
+          ]
+        },
+        {
+          "name": "F",
+          "storage_type": {
+            "kind": "str",
+            "width": 6
+          },
+          "label": null,
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "fourth"
+            },
+            {
+              "kind": "str",
+              "value": "0"
+            },
+            {
+              "kind": "str",
+              "value": "100"
+            },
+            {
+              "kind": "str",
+              "value": "200"
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "(4 vars, 4 obs)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

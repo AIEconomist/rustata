@@ -1,0 +1,290 @@
+{
+  "schema_version": 1,
+  "case_id": "ado_and_postest_probit_iweight",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "e(N)": {
+        "kind": "float",
+        "value": 80.0
+      },
+      "e(chi2)": {
+        "kind": "float",
+        "value": 6.959044370963397
+      },
+      "e(chi2type)": {
+        "kind": "string",
+        "value": "LR"
+      },
+      "e(cmd)": {
+        "kind": "string",
+        "value": "probit"
+      },
+      "e(converged)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "e(depvar)": {
+        "kind": "string",
+        "value": "y_bin"
+      },
+      "e(df_m)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "e(ic)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "e(k)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "e(k_dv)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "e(k_eq)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "e(ll)": {
+        "kind": "float",
+        "value": -71.93616637343374
+      },
+      "e(ll_0)": {
+        "kind": "float",
+        "value": -75.41568855891543
+      },
+      "e(p)": {
+        "kind": "float",
+        "value": 0.030822134778343377
+      },
+      "e(predict)": {
+        "kind": "string",
+        "value": "probit_p"
+      },
+      "e(r2_p)": {
+        "kind": "float",
+        "value": 0.04613790912700433
+      },
+      "e(rank)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "e(title)": {
+        "kind": "string",
+        "value": "Probit regression"
+      },
+      "e(vce)": {
+        "kind": "string",
+        "value": "oim"
+      },
+      "e(wexp)": {
+        "kind": "string",
+        "value": "= pw"
+      },
+      "e(wtype)": {
+        "kind": "string",
+        "value": "iweight"
+      }
+    },
+    "matrices": {
+      "e(V)": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "y_bin",
+            "x1"
+          ],
+          [
+            "y_bin",
+            "x2"
+          ],
+          [
+            "y_bin",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y_bin",
+            "x1"
+          ],
+          [
+            "y_bin",
+            "x2"
+          ],
+          [
+            "y_bin",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.03752302797803456
+          },
+          {
+            "kind": "finite",
+            "value": -0.0028963725850066112
+          },
+          {
+            "kind": "finite",
+            "value": 0.0006975578677937394
+          },
+          {
+            "kind": "finite",
+            "value": -0.0028963725850066112
+          },
+          {
+            "kind": "finite",
+            "value": 0.037709072014454094
+          },
+          {
+            "kind": "finite",
+            "value": -0.001917788507579918
+          },
+          {
+            "kind": "finite",
+            "value": 0.0006975578677937394
+          },
+          {
+            "kind": "finite",
+            "value": -0.001917788507579918
+          },
+          {
+            "kind": "finite",
+            "value": 0.015075564907297022
+          }
+        ]
+      },
+      "e(b)": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y_bin",
+            "x1"
+          ],
+          [
+            "y_bin",
+            "x2"
+          ],
+          [
+            "y_bin",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.33177446052697385
+          },
+          {
+            "kind": "finite",
+            "value": -0.4016028745857257
+          },
+          {
+            "kind": "finite",
+            "value": 0.1712121201479685
+          }
+        ]
+      }
+    },
+    "sample": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 80.\n\nIteration 0:  Log likelihood = -75.415689  \nIteration 1:  Log likelihood = -71.943758  \nIteration 2:  Log likelihood = -71.936167  \nIteration 3:  Log likelihood = -71.936166  \n\nProbit regression                                       Number of obs =     80\n                                                        LR chi2(2)    =   6.96\n                                                        Prob > chi2   = 0.0308\nLog likelihood = -71.936166                             Pseudo R2     = 0.0461\n\n------------------------------------------------------------------------------\n       y_bin | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3317745   .1937086     1.71   0.087    -.0478875    .7114364\n          x2 |  -.4016029   .1941882    -2.07   0.039    -.7822048   -.0210009\n       _cons |   .1712121   .1227826     1.39   0.163    -.0694373    .4118616\n------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

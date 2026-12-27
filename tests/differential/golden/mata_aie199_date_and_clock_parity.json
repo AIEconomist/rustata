@@ -1,0 +1,801 @@
+{
+  "schema_version": 1,
+  "case_id": "mata_aie199_date_and_clock_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(C_2020)": {
+        "kind": "float",
+        "value": 1894702857000.0
+      },
+      "scalar(C_leap_post)": {
+        "kind": "float",
+        "value": 394416001000.0
+      },
+      "scalar(C_leap_pre)": {
+        "kind": "float",
+        "value": 394415999000.0
+      },
+      "scalar(C_leap_sec)": {
+        "kind": "float",
+        "value": 394416000000.0
+      },
+      "scalar(C_nonleap_60)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(c_frac)": {
+        "kind": "float",
+        "value": 1894702830250.0
+      },
+      "scalar(c_neg)": {
+        "kind": "float",
+        "value": -1.0
+      },
+      "scalar(c_plain)": {
+        "kind": "float",
+        "value": 1894702830000.0
+      },
+      "scalar(d_19y)": {
+        "kind": "float",
+        "value": 12798.0
+      },
+      "scalar(d_1dig_yr)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(d_20y)": {
+        "kind": "float",
+        "value": 21929.0
+      },
+      "scalar(d_2dig_noty)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(d_3dig_yr)": {
+        "kind": "float",
+        "value": -533252.0
+      },
+      "scalar(d_ampm)": {
+        "kind": "float",
+        "value": 21929.0
+      },
+      "scalar(d_both_ty_c)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(d_compact)": {
+        "kind": "float",
+        "value": 21929.0
+      },
+      "scalar(d_empty_b_c)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(d_empty_ok_c)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(d_empty_ok_r)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(d_epoch0)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(d_epochm1)": {
+        "kind": "float",
+        "value": -1.0
+      },
+      "scalar(d_hms)": {
+        "kind": "float",
+        "value": 21929.0
+      },
+      "scalar(d_leap_no)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(d_leap_yes)": {
+        "kind": "float",
+        "value": 14669.0
+      },
+      "scalar(d_low_mask)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(d_max_bad)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(d_max_ok)": {
+        "kind": "float",
+        "value": 2936549.0
+      },
+      "scalar(d_min_bad)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(d_min_ok)": {
+        "kind": "float",
+        "value": -679350.0
+      },
+      "scalar(d_mon_full)": {
+        "kind": "float",
+        "value": 22159.0
+      },
+      "scalar(d_mon_lo)": {
+        "kind": "float",
+        "value": 21929.0
+      },
+      "scalar(d_mon_up)": {
+        "kind": "float",
+        "value": 21929.0
+      },
+      "scalar(d_scalar)": {
+        "kind": "float",
+        "value": 21929.0
+      },
+      "scalar(d_skip1)": {
+        "kind": "float",
+        "value": 21929.0
+      },
+      "scalar(d_skip2)": {
+        "kind": "float",
+        "value": 21929.0
+      },
+      "scalar(d_skip_mid)": {
+        "kind": "float",
+        "value": 21929.0
+      },
+      "scalar(d_sp_mask)": {
+        "kind": "float",
+        "value": 21929.0
+      },
+      "scalar(d_ty_1000)": {
+        "kind": "float",
+        "value": -379838.0
+      },
+      "scalar(d_ty_999)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(d_ty_9999)": {
+        "kind": "float",
+        "value": 2907344.0
+      },
+      "scalar(d_ty_9999p1)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(d_ty_extm)": {
+        "kind": "float",
+        "value": 21929.0
+      },
+      "scalar(d_ty_miss)": {
+        "kind": "float",
+        "value": 21929.0
+      },
+      "scalar(p_cofd)": {
+        "kind": "float",
+        "value": 1894665600000.0
+      },
+      "scalar(p_cofd_frac)": {
+        "kind": "float",
+        "value": 43200000.0
+      },
+      "scalar(p_day)": {
+        "kind": "float",
+        "value": 15.0
+      },
+      "scalar(p_dhms)": {
+        "kind": "float",
+        "value": 3723500.0
+      },
+      "scalar(p_dofc_neg)": {
+        "kind": "float",
+        "value": -2.0
+      },
+      "scalar(p_dofc_pos)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(p_dofh)": {
+        "kind": "float",
+        "value": -184.0
+      },
+      "scalar(p_dofm)": {
+        "kind": "float",
+        "value": -31.0
+      },
+      "scalar(p_dofq)": {
+        "kind": "float",
+        "value": -92.0
+      },
+      "scalar(p_dofw_52)": {
+        "kind": "float",
+        "value": 366.0
+      },
+      "scalar(p_dofw_m1)": {
+        "kind": "float",
+        "value": -8.0
+      },
+      "scalar(p_dofy)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(p_dow0)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(p_dow_max1)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(p_dow_max2)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(p_doy)": {
+        "kind": "float",
+        "value": 366.0
+      },
+      "scalar(p_halfyear)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(p_halfyearly)": {
+        "kind": "float",
+        "value": 121.0
+      },
+      "scalar(p_hh_neg)": {
+        "kind": "float",
+        "value": 23.0
+      },
+      "scalar(p_hms)": {
+        "kind": "float",
+        "value": 3723500.0
+      },
+      "scalar(p_hofd)": {
+        "kind": "float",
+        "value": 120.0
+      },
+      "scalar(p_hours)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(p_mdyhms)": {
+        "kind": "float",
+        "value": 1898639999500.0
+      },
+      "scalar(p_minutes)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(p_mm_neg)": {
+        "kind": "float",
+        "value": 59.0
+      },
+      "scalar(p_mofd)": {
+        "kind": "float",
+        "value": 720.0
+      },
+      "scalar(p_month)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(p_monthly1)": {
+        "kind": "float",
+        "value": 722.0
+      },
+      "scalar(p_monthly2)": {
+        "kind": "float",
+        "value": 722.0
+      },
+      "scalar(p_monthly3)": {
+        "kind": "float",
+        "value": 722.0
+      },
+      "scalar(p_qofd)": {
+        "kind": "float",
+        "value": 240.0
+      },
+      "scalar(p_quarter)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(p_quarterly)": {
+        "kind": "float",
+        "value": 241.0
+      },
+      "scalar(p_seconds)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(p_ss_neg)": {
+        "kind": "float",
+        "value": 59.999
+      },
+      "scalar(p_week)": {
+        "kind": "float",
+        "value": 52.0
+      },
+      "scalar(p_weekly)": {
+        "kind": "float",
+        "value": 3124.0
+      },
+      "scalar(p_wofd)": {
+        "kind": "float",
+        "value": 51.0
+      },
+      "scalar(p_year)": {
+        "kind": "float",
+        "value": 2020.0
+      },
+      "scalar(p_yearly1)": {
+        "kind": "float",
+        "value": 2020.0
+      },
+      "scalar(p_yearly2)": {
+        "kind": "float",
+        "value": 2020.0
+      },
+      "scalar(p_yh)": {
+        "kind": "float",
+        "value": 121.0
+      },
+      "scalar(p_ym)": {
+        "kind": "float",
+        "value": 722.0
+      },
+      "scalar(p_ym_bad)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(p_ym_frac)": {
+        "kind": "float",
+        "value": 728.5
+      },
+      "scalar(p_yofd)": {
+        "kind": "float",
+        "value": 2020.0
+      },
+      "scalar(p_yq)": {
+        "kind": "float",
+        "value": 241.0
+      },
+      "scalar(p_yw)": {
+        "kind": "float",
+        "value": 3171.0
+      },
+      "scalar(r2_C_y)": {
+        "kind": "float",
+        "value": 1893456027000.0
+      },
+      "scalar(r2_c_0am)": {
+        "kind": "float",
+        "value": 1894667400000.0
+      },
+      "scalar(r2_c_13pm)": {
+        "kind": "float",
+        "value": 1894714200000.0
+      },
+      "scalar(r2_c_aml)": {
+        "kind": "float",
+        "value": 1894696200000.0
+      },
+      "scalar(r2_c_cmpf)": {
+        "kind": "float",
+        "value": 41445123.0
+      },
+      "scalar(r2_c_cmpfp)": {
+        "kind": "float",
+        "value": 84645500.0
+      },
+      "scalar(r2_c_cmpp)": {
+        "kind": "float",
+        "value": 84645000.0
+      },
+      "scalar(r2_c_dotsp)": {
+        "kind": "float",
+        "value": 37230500.0
+      },
+      "scalar(r2_c_hm)": {
+        "kind": "float",
+        "value": 51780000.0
+      },
+      "scalar(r2_c_hms)": {
+        "kind": "float",
+        "value": 45296000.0
+      },
+      "scalar(r2_c_pmnoh)": {
+        "kind": "float",
+        "value": 1894708800000.0
+      },
+      "scalar(r2_c_ymhm)": {
+        "kind": "float",
+        "value": 1898691780000.0
+      },
+      "scalar(r2_d_17y)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(r2_d_21y)": {
+        "kind": "float",
+        "value": 85834.0
+      },
+      "scalar(r2_d_3dm)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(r2_d_5dy)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(r2_d_d31)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r2_d_d32)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(r2_d_emp)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(r2_d_hms)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r2_d_hsh)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(r2_d_md)": {
+        "kind": "float",
+        "value": 74.0
+      },
+      "scalar(r2_d_md29)": {
+        "kind": "float",
+        "value": 59.0
+      },
+      "scalar(r2_d_md30)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(r2_d_my)": {
+        "kind": "float",
+        "value": 21915.0
+      },
+      "scalar(r2_d_y)": {
+        "kind": "float",
+        "value": 21915.0
+      },
+      "scalar(r2_d_ym)": {
+        "kind": "float",
+        "value": 21975.0
+      },
+      "scalar(r2_dhms_nf)": {
+        "kind": "float",
+        "value": -86400000.0
+      },
+      "scalar(r2_dhms_ob)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(r2_dofc_hi)": {
+        "kind": "float",
+        "value": 2936549.0
+      },
+      "scalar(r2_hms_1001)": {
+        "kind": "float",
+        "value": 1000.0
+      },
+      "scalar(r2_hms_fr)": {
+        "kind": "float",
+        "value": 1234.0
+      },
+      "scalar(r2_hms_nh)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(r2_hms_nm)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(r2_per_mq)": {
+        "kind": "float",
+        "value": 722.0
+      },
+      "scalar(r2_per_msp)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(r2_per_yneg)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(r2_ss_nf)": {
+        "kind": "float",
+        "value": 59.999
+      },
+      "scalar(r2_ss_pf)": {
+        "kind": "float",
+        "value": 1.5
+      },
+      "scalar(r2_ym_9999p1)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(rc_d_1arg)": {
+        "kind": "float",
+        "value": 3000.0
+      },
+      "scalar(rc_d_4arg)": {
+        "kind": "float",
+        "value": 3000.0
+      },
+      "scalar(rc_d_conf)": {
+        "kind": "float",
+        "value": 3200.0
+      },
+      "scalar(rc_d_empty_conf)": {
+        "kind": "float",
+        "value": 3200.0
+      },
+      "scalar(rc_d_num0)": {
+        "kind": "float",
+        "value": 3254.0
+      },
+      "scalar(rc_d_num1)": {
+        "kind": "float",
+        "value": 3254.0
+      },
+      "scalar(rc_d_str2)": {
+        "kind": "float",
+        "value": 3253.0
+      },
+      "scalar(rc_daily_absent)": {
+        "kind": "float",
+        "value": 3499.0
+      },
+      "scalar(rc_hours_0)": {
+        "kind": "float",
+        "value": 3000.0
+      },
+      "scalar(rc_minutes_0)": {
+        "kind": "float",
+        "value": 3000.0
+      },
+      "scalar(rc_seconds_0)": {
+        "kind": "float",
+        "value": 3000.0
+      }
+    },
+    "matrices": {
+      "d_2x2": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 21929.0
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 21974.0
+          }
+        ]
+      },
+      "d_mask_vec": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 21916.0
+          },
+          {
+            "kind": "finite",
+            "value": 21946.0
+          }
+        ]
+      },
+      "d_outer": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 21916.0
+          },
+          {
+            "kind": "finite",
+            "value": 21946.0
+          },
+          {
+            "kind": "finite",
+            "value": 21978.0
+          },
+          {
+            "kind": "finite",
+            "value": 22008.0
+          }
+        ]
+      },
+      "d_ty_vec": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -14609.0
+          },
+          {
+            "kind": "finite",
+            "value": 21916.0
+          }
+        ]
+      },
+      "d_vec_mask": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 21929.0
+          },
+          {
+            "kind": "finite",
+            "value": 21929.0
+          }
+        ]
+      },
+      "mdy_outer": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 21929.0
+          },
+          {
+            "kind": "finite",
+            "value": 21943.0
+          },
+          {
+            "kind": "finite",
+            "value": 21960.0
+          },
+          {
+            "kind": "finite",
+            "value": 21974.0
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: // Core date() scalar, matrices, broadcasts, masks, topyear, boundaries\n: st_numscalar(\"d_scalar\", date(\"2020-01-15\", \"YMD\"))\n\n: st_matrix(\"d_2x2\", date((\"2020-01-15\", \"15jan1960\" \\ \"bad\", \"2020-02-29\"), \"YMD\"))\n\n: st_matrix(\"d_vec_mask\", date((\"2020-01-15\", \"15jan2020\"), (\"YMD\", \"DMY\")))\n\n: st_matrix(\"d_mask_vec\", date(\"01/02/20\", (\"MDY\", \"DMY\"), 2050))\n\n: st_matrix(\"d_ty_vec\", date(\"01/02/20\", \"MDY\", (2019, 2050)))\n\n: st_matrix(\"d_outer\", date((\"01/02/20\" \\ \"03/04/20\"), (\"MDY\", \"DMY\"), 2050))\n\n: \n: st_numscalar(\"d_low_mask\", date(\"2020-01-15\", \"ymd\"))\n\n: st_numscalar(\"d_skip1\", date(\"2020-01-15 junk\", \"YMD#\"))\n\n: st_numscalar(\"d_skip2\", date(\"2020-01-15 foo bar\", \"YMD#\"))\n\n: st_numscalar(\"d_skip_mid\", date(\"2020-01-15T10:20:30\", \"YMD#hms\"))\n\n: st_numscalar(\"d_hms\", date(\"2020-01-15 10:20:30\", \"YMDhms\"))\n\n: st_numscalar(\"d_ampm\", date(\"2020-01-15 3pm\", \"YMDh\"))\n\n: st_numscalar(\"d_20y\", date(\"20-01-15\", \"20YMD\"))\n\n: st_numscalar(\"d_19y\", date(\"15-01-95\", \"DM19Y\"))\n\n: st_numscalar(\"d_sp_mask\", date(\"2020-01-15\", \" Y M D \"))\n\n: st_numscalar(\"d_compact\", date(\"20200115\", \"YMD\"))\n\n: st_numscalar(\"d_mon_up\", date(\"15JAN2020\", \"DMY\"))\n\n: st_numscalar(\"d_mon_lo\", date(\"15jan2020\", \"DMY\"))\n\n: st_numscalar(\"d_mon_full\", date(\"September 1, 2020\", \"MDY\"))\n\n: st_numscalar(\"d_epoch0\", date(\"1960-01-01\", \"YMD\"))\n\n: st_numscalar(\"d_epochm1\", date(\"1959-12-31\", \"YMD\"))\n\n: st_numscalar(\"d_min_ok\", date(\"0100-01-01\", \"YMD\"))\n\n: st_numscalar(\"d_min_bad\", date(\"0099-12-31\", \"YMD\"))\n\n: st_numscalar(\"d_max_ok\", date(\"9999-12-31\", \"YMD\"))\n\n: st_numscalar(\"d_max_bad\", date(\"10000-01-01\", \"YMD\"))\n\n: st_numscalar(\"d_leap_no\", date(\"1900-02-29\", \"YMD\"))\n\n: st_numscalar(\"d_leap_yes\", date(\"2000-02-29\", \"YMD\"))\n\n: st_numscalar(\"d_2dig_noty\", date(\"15-01-20\", \"DMY\"))\n\n: st_numscalar(\"d_1dig_yr\", date(\"01/02/5\", \"MDY\", 2050))\n\n: st_numscalar(\"d_3dig_yr\", date(\"01/02/500\", \"MDY\"))\n\n: st_numscalar(\"d_both_ty_c\", date(\"01/02/20\", \"MD20Y\", 2050))\n\n: st_numscalar(\"d_ty_miss\", date(\"2020-01-15\", \"YMD\", .))\n\n: st_numscalar(\"d_ty_extm\", date(\"2020-01-15\", \"YMD\", .a))\n\n: st_numscalar(\"d_ty_999\", date(\"2020-01-15\", \"YMD\", 999))\n\n: st_numscalar(\"d_ty_1000\", date(\"15-01-20\", \"DMY\", 1000.9))\n\n: st_numscalar(\"d_ty_9999\", date(\"15-01-20\", \"DMY\", 9999))\n\n: st_numscalar(\"d_ty_9999p1\", date(\"2020-01-15\", \"YMD\", 9999.1))\n\n: st_numscalar(\"d_empty_ok_r\", rows(date(J(0, 2, \"\"), J(0, 2, \"\"))))\n\n: st_numscalar(\"d_empty_ok_c\", cols(date(J(0, 2, \"\"), J(0, 2, \"\"))))\n\n: st_numscalar(\"d_empty_b_c\", cols(date(J(0, 2, \"\"), J(0, 1, \"\"))))\n\n: \n: // clock() & Clock() (including leap second 1972-06-30 23:59:60)\n: st_numscalar(\"c_plain\", clock(\"2020-01-15 10:20:30\", \"YMDhms\"))\n\n: st_numscalar(\"c_frac\", clock(\"2020-01-15 10:20:30.25\", \"YMDhms\"))\n\n: st_numscalar(\"c_neg\", clock(\"1959-12-31 23:59:59.999\", \"YMDhms\"))\n\n: st_numscalar(\"C_leap_pre\", Clock(\"1972-06-30 23:59:59\", \"YMDhms\"))\n\n: st_numscalar(\"C_leap_sec\", Clock(\"1972-06-30 23:59:60\", \"YMDhms\"))\n\n: st_numscalar(\"C_leap_post\", Clock(\"1972-07-01 00:00:00\", \"YMDhms\"))\n\n: st_numscalar(\"C_nonleap_60\", Clock(\"2020-01-15 23:59:60\", \"YMDhms\"))\n\n: st_numscalar(\"C_2020\", Clock(\"2020-01-15 10:20:30\", \"YMDhms\"))\n\n: \n: // Calendar extractors, converters, and periodic parsers\n: st_matrix(\"mdy_outer\", mdy((1 \\ 2), (15, 29), 2020))\n\n: st_numscalar(\"p_year\", year(21929.9))\n\n: st_numscalar(\"p_month\", month(21929))\n\n: st_numscalar(\"p_day\", day(21929.9))\n\n: st_numscalar(\"p_dow0\", dow(0))\n\n: st_numscalar(\"p_dow_max1\", dow(2936550))\n\n: st_numscalar(\"p_dow_max2\", dow(2936551))\n\n: st_numscalar(\"p_doy\", doy(365))\n\n: st_numscalar(\"p_week\", week(365))\n\n: st_numscalar(\"p_quarter\", quarter(date(\"2020-04-01\", \"YMD\")))\n\n: st_numscalar(\"p_halfyear\", halfyear(date(\"2020-07-01\", \"YMD\")))\n\n: st_numscalar(\"p_cofd\", cofd(21929))\n\n: st_numscalar(\"p_cofd_frac\", cofd(0.5))\n\n: st_numscalar(\"p_dofc_pos\", dofc(86399999))\n\n: st_numscalar(\"p_dofc_neg\", dofc(-86400001))\n\n: st_numscalar(\"p_ym\", ym(2020, 3))\n\n: st_numscalar(\"p_ym_frac\", ym(2020.5, 3.5))\n\n: st_numscalar(\"p_ym_bad\", ym(100, 1))\n\n: st_numscalar(\"p_yq\", yq(2020, 2))\n\n: st_numscalar(\"p_yh\", yh(2020, 2))\n\n: st_numscalar(\"p_yw\", yw(2020, 52))\n\n: st_numscalar(\"p_mofd\", mofd(21929))\n\n: st_numscalar(\"p_dofm\", dofm(-1))\n\n: st_numscalar(\"p_qofd\", qofd(21929))\n\n: st_numscalar(\"p_dofq\", dofq(-1))\n\n: st_numscalar(\"p_hofd\", hofd(21929))\n\n: st_numscalar(\"p_dofh\", dofh(-1))\n\n: st_numscalar(\"p_wofd\", wofd(365))\n\n: st_numscalar(\"p_dofw_m1\", dofw(-1))\n\n: st_numscalar(\"p_dofw_52\", dofw(52))\n\n: st_numscalar(\"p_yofd\", yofd(21929))\n\n: st_numscalar(\"p_dofy\", dofy(1960))\n\n: st_numscalar(\"p_monthly1\", monthly(\"2020m3\", \"ym\"))\n\n: st_numscalar(\"p_monthly2\", monthly(\"Mar 2020\", \"MY\"))\n\n: st_numscalar(\"p_monthly3\", monthly(\"20-03\", \"YM\", 2050))\n\n: st_numscalar(\"p_quarterly\", quarterly(\"2020q2\", \"yq\"))\n\n: st_numscalar(\"p_weekly\", weekly(\"2020w5\", \"YW\"))\n\n: st_numscalar(\"p_halfyearly\", halfyearly(\"2020h2\", \"YH\"))\n\n: st_numscalar(\"p_yearly1\", yearly(\"2020\", \"y\"))\n\n: st_numscalar(\"p_yearly2\", yearly(\"20\", \"Y\", 2050))\n\n: st_numscalar(\"p_hms\", hms(1, 2, 3.5))\n\n: st_numscalar(\"p_dhms\", dhms(0, 1, 2, 3.5))\n\n: st_numscalar(\"p_mdyhms\", mdyhms(2, 29, 2020, 23, 59, 59.5))\n\n: st_numscalar(\"p_hh_neg\", hh(-1))\n\n: st_numscalar(\"p_mm_neg\", mm(-1))\n\n: st_numscalar(\"p_ss_neg\", ss(-1))\n\n: st_numscalar(\"p_hours\", hours(3600000))\n\n: st_numscalar(\"p_minutes\", minutes(60000))\n\n: st_numscalar(\"p_seconds\", seconds(1000))\n\n: \n: // Round 2 parity: partial masks, fractional timestamps, compact times, AM/PM, century/digit checks\n: st_numscalar(\"r2_d_y\", date(\"2020\", \"Y\"))\n\n: st_numscalar(\"r2_d_my\", date(\"jan2020\", \"MY\"))\n\n: st_numscalar(\"r2_d_ym\", date(\"202003\", \"YM\"))\n\n: st_numscalar(\"r2_d_md\", date(\"3/15\", \"MD\"))\n\n: st_numscalar(\"r2_d_md29\", date(\"2/29\", \"MD\"))\n\n: st_numscalar(\"r2_d_md30\", date(\"2/30\", \"MD\"))\n\n: st_numscalar(\"r2_d_d31\", date(\"31\", \"D\"))\n\n: st_numscalar(\"r2_d_d32\", date(\"32\", \"D\"))\n\n: st_numscalar(\"r2_d_hms\", date(\"10:20:30\", \"hms\"))\n\n: st_numscalar(\"r2_d_emp\", date(\"2020\", \"\"))\n\n: st_numscalar(\"r2_d_hsh\", date(\"2020\", \"#\"))\n\n: st_numscalar(\"r2_c_hm\", clock(\"14:23\", \"hm\"))\n\n: st_numscalar(\"r2_c_hms\", clock(\"12:34:56\", \"hms\"))\n\n: st_numscalar(\"r2_c_ymhm\", clock(\"2020-03 14:23\", \"YMhm\"))\n\n: st_numscalar(\"r2_C_y\", Clock(\"2020\", \"Y\"))\n\n: st_numscalar(\"r2_c_pmnoh\", clock(\"2020-01-15 pm\", \"YMD\"))\n\n: st_numscalar(\"r2_c_aml\", clock(\"am 2020-01-15 8:30\", \"YMDhm\"))\n\n: st_numscalar(\"r2_c_13pm\", clock(\"2020-01-15 13:30 pm\", \"YMDhm\"))\n\n: st_numscalar(\"r2_c_0am\", clock(\"2020-01-15 0:30 am\", \"YMDhm\"))\n\n: st_numscalar(\"r2_c_cmpf\", clock(\"1960-01-01 113045.123\", \"YMDhms\"))\n\n: st_numscalar(\"r2_c_cmpp\", clock(\"1960-01-01 113045pm\", \"YMDhms\"))\n\n: st_numscalar(\"r2_c_cmpfp\", clock(\"1960-01-01 113045.5pm\", \"YMDhms\"))\n\n: st_numscalar(\"r2_c_dotsp\", clock(\"10:20:30. 5\", \"hms\"))\n\n: st_numscalar(\"r2_d_17y\", date(\"1/2/95\", \"MD17Y\"))\n\n: st_numscalar(\"r2_d_21y\", date(\"1/2/95\", \"MD21Y\"))\n\n: st_numscalar(\"r2_d_5dy\", date(\"1/2/02020\", \"MDY\"))\n\n: st_numscalar(\"r2_d_3dm\", date(\"1960-002-29\", \"YMD\"))\n\n: st_numscalar(\"r2_hms_nh\", hms(-0.2, 0, 0))\n\n: st_numscalar(\"r2_hms_nm\", hms(0, -0.5, 0))\n\n: st_numscalar(\"r2_hms_fr\", hms(0, 0, 1.2345))\n\n: st_numscalar(\"r2_hms_1001\", hms(0, 0, 1.001))\n\n: st_numscalar(\"r2_dhms_nf\", dhms(-0.5, 0, 0, 0))\n\n: st_numscalar(\"r2_dhms_ob\", dhms(2936549.001, 0, 0, 0))\n\n: st_numscalar(\"r2_ss_nf\", ss(-0.5))\n\n: st_numscalar(\"r2_ss_pf\", ss(1500.9))\n\n: st_numscalar(\"r2_dofc_hi\", dofc(253717919999999.5))\n\n: st_numscalar(\"r2_ym_9999p1\", ym(9999.1, 1))\n\n: st_numscalar(\"r2_per_mq\", monthly(\"2020q3\", \"YM\"))\n\n: st_numscalar(\"r2_per_msp\", monthly(\"2020 m 3\", \"YM\"))\n\n: st_numscalar(\"r2_per_yneg\", yearly(\"-2020\", \"Y\"))\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

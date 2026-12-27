@@ -1,0 +1,4187 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2c_m2_meta_regress_core",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(H2_res)": {
+            "kind": "float",
+            "value": 1.0000000000205411
+          },
+          "e(I2_res)": {
+            "kind": "float",
+            "value": 2.05410417320266e-9
+          },
+          "e(N)": {
+            "kind": "float",
+            "value": 12.0
+          },
+          "e(Q_res)": {
+            "kind": "float",
+            "value": 2.1667006891724805
+          },
+          "e(R2)": {
+            "kind": "float",
+            "value": 99.99999999928448
+          },
+          "e(_meta_ll)": {
+            "kind": "float",
+            "value": 5.843814598976377
+          },
+          "e(_meta_ll_r)": {
+            "kind": "float",
+            "value": -3.559677352245407
+          },
+          "e(chi2)": {
+            "kind": "float",
+            "value": 37.70529789201382
+          },
+          "e(cmd)": {
+            "kind": "string",
+            "value": "meta regress"
+          },
+          "e(converged)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(depvar)": {
+            "kind": "string",
+            "value": "_meta_es"
+          },
+          "e(df_Q_res)": {
+            "kind": "float",
+            "value": 10.0
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(method)": {
+            "kind": "string",
+            "value": "reml"
+          },
+          "e(model)": {
+            "kind": "string",
+            "value": "random"
+          },
+          "e(p)": {
+            "kind": "float",
+            "value": 8.228079148964509e-10
+          },
+          "e(p_Q_res)": {
+            "kind": "float",
+            "value": 0.9948954398990865
+          },
+          "e(tau2)": {
+            "kind": "float",
+            "value": 4.3495366323443407e-13
+          }
+        },
+        "matrices": {
+          "e(V)": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0012679354434787906
+              },
+              {
+                "kind": "finite",
+                "value": -0.003091438450395738
+              },
+              {
+                "kind": "finite",
+                "value": -0.003091438450395738
+              },
+              {
+                "kind": "finite",
+                "value": 0.0092479671243098
+              }
+            ]
+          },
+          "e(b)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.21865013973059894
+              },
+              {
+                "kind": "finite",
+                "value": -0.04757810639185028
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": {
+          "dataset_label": null,
+          "n_obs": 12,
+          "variables": [
+            {
+              "name": "_meta_regweight",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Regression weights",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 69.44444444234686
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 44.444444443585276
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 30.864197530449864
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 82.64462809620277
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 24.99999999972815
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 51.02040816213308
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 39.06249999933631
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 59.171597631613196
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 20.661157024607714
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 99.99999999565044
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 34.6020761240467
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 27.700831024596994
+                  }
+                }
+              ]
+            },
+            {
+              "name": "pxb",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Linear prediction",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.17107203333874865
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.3897221730693476
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.061746963473449185
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.6083723127999465
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.28039710320404815
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.8270224525305454
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.21480206128486845
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.49904724293464703
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.12734200539262888
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.717697382665246
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.4334522010154674
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.9363475223958448
+                  }
+                }
+              ]
+            },
+            {
+              "name": "psp",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "S.E. of the prediction",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.06582572192537743
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.04420356429793881
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.08045814150714495
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.04594295825525918
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.05316489933170066
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.06930675736755072
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.060451152858894984
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.041417042314409076
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.07150625348529348
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.05603665902027724
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.04221901809618386
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.08426573325613246
+                  }
+                }
+              ]
+            },
+            {
+              "name": "pfit",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Fitted values (xb + u)",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.1710720333411327
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.38972217307109275
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.06174696347127782
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.6083723128003644
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.280397103204805
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.8270224525299458
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.21480206128376741
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.4990472429351863
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.12734200539193383
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.7176973826649112
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.43345220101496396
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.936347522395407
+                  }
+                }
+              ]
+            },
+            {
+              "name": "pres",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Residuals (y - (xb+u))",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.07892796665886731
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.09027782692890723
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -0.16174696347127782
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.011627687199635584
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.06960289679519499
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -0.02702245252994573
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -0.06480206128376742
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0209527570648137
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -0.07734200539193382
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -0.0076973826649112675
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -0.033452201014963934
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -0.03634752239540695
+                  }
+                }
+              ]
+            }
+          ],
+          "value_labels": {},
+          "characteristics": [
+            {
+              "target": "_dta",
+              "name": "_meta_K",
+              "value": "12"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datatype",
+              "value": "Generic"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datavars",
+              "value": "es se"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabel",
+              "value": "Effect size"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabeldb",
+              "value": "Effect size"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_estype",
+              "value": "Generic"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esvar",
+              "value": "es"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esvardb",
+              "value": "es"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_level",
+              "value": "95"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_marker",
+              "value": "_meta_ds_1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_method",
+              "value": "reml"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_methodlabel",
+              "value": "REML"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_model",
+              "value": "random"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_modellabel",
+              "value": "Random effects"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_setcmdline",
+              "value": "meta set es se , studylabel(study)"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_sevar",
+              "value": "se"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_studylabel",
+              "value": "study"
+            }
+          ],
+          "sort_keys": [],
+          "unordered_tie_keys": null
+        },
+        "stdout": "Number of observations (_N) was 0, now 12.\n(12 missing values generated)\n(12 missing values generated)\n(12 missing values generated)\n(12 missing values generated)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(4 real changes made)\n(4 real changes made)\n(4 real changes made)\n\nMeta-analysis setting information\n\n Study information\n    No. of studies: 12\n       Study label: study\n        Study size: N/A\n\n       Effect size\n              Type: <generic>\n             Label: Effect size\n          Variable: es\n\n         Precision\n         Std. err.: se\n                CI: [_meta_cil, _meta_ciu]\n          CI level: 95%\n\n  Model and method\n             Model: Random effects\n            Method: REML\n\n  Effect-size label: Effect size\n        Effect size: es\n          Std. err.: se\n\nRandom-effects meta-regression                      Number of obs  =        12\nMethod: REML                                        Residual heterogeneity:\n                                                                tau2 = 4.3e-13\n                                                              I2 (%) =    0.00\n                                                                  H2 =    1.00\n                                                       R-squared (%) =  100.00\n                                                    Wald chi2(1)   =     37.71\n                                                    Prob > chi2    =    0.0000\n------------------------------------------------------------------------------\n    _meta_es | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .2186501   .0356081     6.14   0.000     .1488596    .2884407\n       _cons |  -.0475781   .0961664    -0.49   0.621    -.2360607    .1409045\n------------------------------------------------------------------------------\nTest of residual homogeneity: Q_res = chi2(10) =  2.17   Prob > Q_res = 0.9949\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(H2_res)": {
+            "kind": "float",
+            "value": 4.154864852352204
+          },
+          "e(I2_res)": {
+            "kind": "float",
+            "value": 75.93182845805761
+          },
+          "e(N)": {
+            "kind": "float",
+            "value": 12.0
+          },
+          "e(Q_res)": {
+            "kind": "float",
+            "value": 34.778234678509385
+          },
+          "e(R2)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "e(_meta_ll)": {
+            "kind": "float",
+            "value": -4.463835560096505
+          },
+          "e(_meta_ll_r)": {
+            "kind": "float",
+            "value": -3.559677352245407
+          },
+          "e(chi2)": {
+            "kind": "float",
+            "value": 0.963104686721411
+          },
+          "e(cmd)": {
+            "kind": "string",
+            "value": "meta regress"
+          },
+          "e(converged)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(depvar)": {
+            "kind": "string",
+            "value": "_meta_es"
+          },
+          "e(df_Q_res)": {
+            "kind": "float",
+            "value": 9.0
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(method)": {
+            "kind": "string",
+            "value": "reml"
+          },
+          "e(model)": {
+            "kind": "string",
+            "value": "random"
+          },
+          "e(p)": {
+            "kind": "float",
+            "value": 0.6178235726933146
+          },
+          "e(p_Q_res)": {
+            "kind": "float",
+            "value": 0.00006519501578004923
+          },
+          "e(tau2)": {
+            "kind": "float",
+            "value": 0.0700396457738582
+          }
+        },
+        "matrices": {
+          "e(V)": {
+            "rows": 4,
+            "cols": 4,
+            "row_stripes": [
+              [
+                "",
+                "1b.grp"
+              ],
+              [
+                "",
+                "2.grp"
+              ],
+              [
+                "",
+                "3.grp"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "1b.grp"
+              ],
+              [
+                "",
+                "2.grp"
+              ],
+              [
+                "",
+                "3.grp"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.04612477847352322
+              },
+              {
+                "kind": "finite",
+                "value": 0.022428971462626197
+              },
+              {
+                "kind": "finite",
+                "value": -0.0224289714626262
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.022428971462626197
+              },
+              {
+                "kind": "finite",
+                "value": 0.04714128966257441
+              },
+              {
+                "kind": "finite",
+                "value": -0.022428971462626197
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": -0.0224289714626262
+              },
+              {
+                "kind": "finite",
+                "value": -0.022428971462626197
+              },
+              {
+                "kind": "finite",
+                "value": 0.0224289714626262
+              }
+            ]
+          },
+          "e(b)": {
+            "rows": 1,
+            "cols": 4,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "1b.grp"
+              ],
+              [
+                "",
+                "2.grp"
+              ],
+              [
+                "",
+                "3.grp"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.13559192491493788
+              },
+              {
+                "kind": "finite",
+                "value": 0.20895438397654206
+              },
+              {
+                "kind": "finite",
+                "value": 0.33014542614386566
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": {
+          "dataset_label": null,
+          "n_obs": 12,
+          "variables": [
+            {
+              "name": "pfit",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Fitted values (xb + u)",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.26366768093227794
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.44356450380194223
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.03604802810259021
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.5773014917386526
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.3920711463563431
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.7269123849978657
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.23451386578969027
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.5094520070913153
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.24986914563242196
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.6886480576935025
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.4406306741957423
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.7772513629599642
+                  }
+                }
+              ]
+            },
+            {
+              "name": "pfitfx",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Fitted values; fixed portion (xb)",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.33014542614386566
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.33014542614386566
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.33014542614386566
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.33014542614386566
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.46573735105880354
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.46573735105880354
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.46573735105880354
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.46573735105880354
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.5390998101204078
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.5390998101204078
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.5390998101204078
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.5390998101204078
+                  }
+                }
+              ]
+            },
+            {
+              "name": "pres",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Residuals (y - (xb+u))",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -0.013667680932277937
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.03643549619805775
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -0.1360480281025902
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.04269850826134736
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -0.042071146356343125
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.07308761500213434
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -0.08451386578969028
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.010547992908684689
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -0.19986914563242197
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.021351942306497507
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -0.04063067419574229
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.1227486370400358
+                  }
+                }
+              ]
+            },
+            {
+              "name": "presfx",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Residuals; fixed portion (y - xb)",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -0.08014542614386566
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.14985457385613432
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -0.43014542614386564
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.28985457385613433
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -0.11573735105880356
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.3342626489411965
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -0.3157373510588035
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.05426264894119648
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -0.48909981012040776
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.1709001898795922
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -0.13909981012040773
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.36090018987959227
+                  }
+                }
+              ]
+            },
+            {
+              "name": "pre",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Predicted random effects",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -0.06647774521158772
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.11341907765807656
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -0.29409739804127544
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.24715606559478703
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -0.07366620470246042
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.2611750339390621
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -0.23122348526911324
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.04371465603251173
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -0.2892306644879858
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.14954824757309465
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -0.09846913592466543
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.23815155283955655
+                  }
+                }
+              ]
+            },
+            {
+              "name": "plev",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Leverage",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.26562133529899323
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.24237148602704323
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.21894815521072314
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.27305902346324046
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.21533881579003014
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.26434516564999055
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.24776134226726665
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.2725546762927126
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.2086490384067214
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.30875096911060446
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.24977164620572853
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.2328283462769457
+                  }
+                }
+              ]
+            }
+          ],
+          "value_labels": {},
+          "characteristics": [
+            {
+              "target": "_dta",
+              "name": "_meta_K",
+              "value": "12"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datatype",
+              "value": "Generic"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datavars",
+              "value": "es se"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabel",
+              "value": "Effect size"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabeldb",
+              "value": "Effect size"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_estype",
+              "value": "Generic"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esvar",
+              "value": "es"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esvardb",
+              "value": "es"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_level",
+              "value": "95"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_marker",
+              "value": "_meta_ds_1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_method",
+              "value": "reml"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_methodlabel",
+              "value": "REML"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_model",
+              "value": "random"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_modellabel",
+              "value": "Random effects"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_setcmdline",
+              "value": "meta set es se , studylabel(study)"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_sevar",
+              "value": "se"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_studylabel",
+              "value": "study"
+            }
+          ],
+          "sort_keys": [],
+          "unordered_tie_keys": null
+        },
+        "stdout": "\n  Effect-size label: Effect size\n        Effect size: es\n          Std. err.: se\n\nRandom-effects meta-regression                      Number of obs  =        12\nMethod: REML                                        Residual heterogeneity:\n                                                                tau2 =  .07004\n                                                              I2 (%) =   75.93\n                                                                  H2 =    4.15\n                                                       R-squared (%) =    0.00\n                                                    Wald chi2(2)   =      0.96\n                                                    Prob > chi2    =    0.6178\n------------------------------------------------------------------------------\n    _meta_es | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         grp |\n          2  |   .1355919   .2147668     0.63   0.528    -.2853433    .5565271\n          3  |   .2089544   .2171204     0.96   0.336    -.2165939    .6345026\n             |\n       _cons |   .3301454   .1497631     2.20   0.027     .0366152    .6236756\n------------------------------------------------------------------------------\nTest of residual homogeneity: Q_res = chi2(9) = 34.78    Prob > Q_res = 0.0001\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(F)": {
+            "kind": "float",
+            "value": 54.61350386656638
+          },
+          "e(H2_res)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(I2_res)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "e(N)": {
+            "kind": "float",
+            "value": 12.0
+          },
+          "e(Q_res)": {
+            "kind": "float",
+            "value": 1.8562327688990972
+          },
+          "e(R2)": {
+            "kind": "float",
+            "value": 100.0
+          },
+          "e(cmd)": {
+            "kind": "string",
+            "value": "meta regress"
+          },
+          "e(depvar)": {
+            "kind": "string",
+            "value": "_meta_es"
+          },
+          "e(df_Q_res)": {
+            "kind": "float",
+            "value": 8.0
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 3.0
+          },
+          "e(df_r)": {
+            "kind": "float",
+            "value": 8.0
+          },
+          "e(method)": {
+            "kind": "string",
+            "value": "dlaird"
+          },
+          "e(model)": {
+            "kind": "string",
+            "value": "random"
+          },
+          "e(p)": {
+            "kind": "float",
+            "value": 0.000011342612269402046
+          },
+          "e(p_Q_res)": {
+            "kind": "float",
+            "value": 0.9851065087804662
+          },
+          "e(tau2)": {
+            "kind": "float",
+            "value": 0.0
+          }
+        },
+        "matrices": {
+          "e(V)": {
+            "rows": 5,
+            "cols": 5,
+            "row_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "1b.grp"
+              ],
+              [
+                "",
+                "2.grp"
+              ],
+              [
+                "",
+                "3.grp"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "1b.grp"
+              ],
+              [
+                "",
+                "2.grp"
+              ],
+              [
+                "",
+                "3.grp"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.00036821617046731733
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": -0.00023928279097026507
+              },
+              {
+                "kind": "finite",
+                "value": -0.00045886777139838073
+              },
+              {
+                "kind": "finite",
+                "value": -0.0006828411081466791
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": -0.00023928279097026507
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0025074161042089277
+              },
+              {
+                "kind": "finite",
+                "value": 0.0013185589998282801
+              },
+              {
+                "kind": "finite",
+                "value": -0.0005766271970333118
+              },
+              {
+                "kind": "finite",
+                "value": -0.00045886777139838073
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0013185589998282801
+              },
+              {
+                "kind": "finite",
+                "value": 0.0028603714709177315
+              },
+              {
+                "kind": "finite",
+                "value": -0.00016941626119199726
+              },
+              {
+                "kind": "finite",
+                "value": -0.0006828411081466791
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": -0.0005766271970333118
+              },
+              {
+                "kind": "finite",
+                "value": -0.00016941626119199726
+              },
+              {
+                "kind": "finite",
+                "value": 0.002286666450123201
+              }
+            ]
+          },
+          "e(b)": {
+            "rows": 1,
+            "cols": 5,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "1b.grp"
+              ],
+              [
+                "",
+                "2.grp"
+              ],
+              [
+                "",
+                "3.grp"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.22857215466623887
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": -0.03580622880721594
+              },
+              {
+                "kind": "finite",
+                "value": -0.06115570059292739
+              },
+              {
+                "kind": "finite",
+                "value": -0.04195744569077159
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": {
+          "dataset_label": null,
+          "n_obs": 12,
+          "variables": [
+            {
+              "name": "plev",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Leverage",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.08952780585396944
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.04569629775136685
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.052341956314609604
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.12426159797099028
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.042573571161653403
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.1099640660615831
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.07648289405694439
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0787905165740543
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.06646961860503978
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.13268913300661558
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.05421635272389241
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.05510257436882482
+                  }
+                }
+              ]
+            }
+          ],
+          "value_labels": {},
+          "characteristics": [
+            {
+              "target": "_dta",
+              "name": "_meta_K",
+              "value": "12"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datatype",
+              "value": "Generic"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datavars",
+              "value": "es se"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabel",
+              "value": "Effect size"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabeldb",
+              "value": "Effect size"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_estype",
+              "value": "Generic"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esvar",
+              "value": "es"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esvardb",
+              "value": "es"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_level",
+              "value": "95"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_marker",
+              "value": "_meta_ds_1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_method",
+              "value": "reml"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_methodlabel",
+              "value": "REML"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_model",
+              "value": "random"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_modellabel",
+              "value": "Random effects"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_setcmdline",
+              "value": "meta set es se , studylabel(study)"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_sevar",
+              "value": "se"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_studylabel",
+              "value": "study"
+            }
+          ],
+          "sort_keys": [],
+          "unordered_tie_keys": null
+        },
+        "stdout": "\n  Effect-size label: Effect size\n        Effect size: es\n          Std. err.: se\n\nRandom-effects meta-regression                      Number of obs  =        12\nMethod: DerSimonian–Laird                           Residual heterogeneity:\nSE adjustment: Knapp–Hartung                                    tau2 =       0\n                                                              I2 (%) =    0.00\n                                                                  H2 =    1.00\n                                                       R-squared (%) =  100.00\n                                                    Model F(3,8)   =     54.61\n                                                    Prob > F       =    0.0000\n------------------------------------------------------------------------------\n    _meta_es | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .2285722    .019189    11.91   0.000     .1843223     .272822\n             |\n         grp |\n          2  |  -.0358062   .0500741    -0.72   0.495    -.1512773    .0796649\n          3  |  -.0611557   .0534824    -1.14   0.286    -.1844864     .062175\n             |\n       _cons |  -.0419574   .0478191    -0.88   0.406    -.1522285    .0683136\n------------------------------------------------------------------------------\nTest of residual homogeneity: Q_res = chi2(8) =  1.86    Prob > Q_res = 0.9851\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(F)": {
+            "kind": "float",
+            "value": 125.77611379127958
+          },
+          "e(H2_res)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(I2_res)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "e(N)": {
+            "kind": "float",
+            "value": 10.0
+          },
+          "e(Q_res)": {
+            "kind": "float",
+            "value": 2.076376217827182
+          },
+          "e(R2)": {
+            "kind": "float",
+            "value": 100.0
+          },
+          "e(cmd)": {
+            "kind": "string",
+            "value": "meta regress"
+          },
+          "e(depvar)": {
+            "kind": "string",
+            "value": "_meta_es"
+          },
+          "e(df_Q_res)": {
+            "kind": "float",
+            "value": 8.0
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(df_r)": {
+            "kind": "float",
+            "value": 8.0
+          },
+          "e(method)": {
+            "kind": "string",
+            "value": "dlaird"
+          },
+          "e(model)": {
+            "kind": "string",
+            "value": "random"
+          },
+          "e(p)": {
+            "kind": "float",
+            "value": 3.583983429699802e-6
+          },
+          "e(p_Q_res)": {
+            "kind": "float",
+            "value": 0.9785804439790498
+          },
+          "e(tau2)": {
+            "kind": "float",
+            "value": 0.0
+          }
+        },
+        "matrices": {
+          "e(V)": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0003906562310495772
+              },
+              {
+                "kind": "finite",
+                "value": -0.0009159310467864559
+              },
+              {
+                "kind": "finite",
+                "value": -0.0009159310467864559
+              },
+              {
+                "kind": "finite",
+                "value": 0.002644406499748193
+              }
+            ]
+          },
+          "e(b)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.2216646624290034
+              },
+              {
+                "kind": "finite",
+                "value": -0.05050212516706759
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          false,
+          false
+        ],
+        "dataset": {
+          "dataset_label": null,
+          "n_obs": 12,
+          "variables": [
+            {
+              "name": "pfit_oos",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Fitted values (xb + u)",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.1711625372619358
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.3928271996909392
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.06033020604743411
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.6144918621199427
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.2819948684764375
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.836156524548946
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.21549546974773648
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.5036595309054408
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.12682960477613514
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.7253241933344443
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.43716013217673994
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.9469888557634476
+                  }
+                }
+              ]
+            },
+            {
+              "name": "pre_oos",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Predicted random effects",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -0.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "plev_oos",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Leverage",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.08355559980728185
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.02414698830225237
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.056362330577905295
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.05493605772526055
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.019389746981259344
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.07997233786988678
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.03940300625672227
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.02996169880921718
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.029523487866975066
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.10184280026003222
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.017477026026565423
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.06403921765717531
+                  }
+                }
+              ]
+            }
+          ],
+          "value_labels": {},
+          "characteristics": [
+            {
+              "target": "_dta",
+              "name": "_meta_K",
+              "value": "12"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datatype",
+              "value": "Generic"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datavars",
+              "value": "es se"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabel",
+              "value": "Effect size"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabeldb",
+              "value": "Effect size"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_estype",
+              "value": "Generic"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esvar",
+              "value": "es"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esvardb",
+              "value": "es"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_level",
+              "value": "95"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_marker",
+              "value": "_meta_ds_1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_method",
+              "value": "reml"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_methodlabel",
+              "value": "REML"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_model",
+              "value": "random"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_modellabel",
+              "value": "Random effects"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_setcmdline",
+              "value": "meta set es se , studylabel(study)"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_sevar",
+              "value": "se"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_studylabel",
+              "value": "study"
+            }
+          ],
+          "sort_keys": [],
+          "unordered_tie_keys": null
+        },
+        "stdout": "\n  Effect-size label: Effect size\n        Effect size: es\n          Std. err.: se\n\nRandom-effects meta-regression                      Number of obs  =        10\nMethod: DerSimonian–Laird                           Residual heterogeneity:\nSE adjustment: Knapp–Hartung                                    tau2 =       0\n                                                              I2 (%) =    0.00\n                                                                  H2 =    1.00\n                                                       R-squared (%) =  100.00\n                                                    Model F(1,8)   =    125.78\n                                                    Prob > F       =    0.0000\n------------------------------------------------------------------------------\n    _meta_es | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .2216647    .019765    11.21   0.000     .1760864    .2672429\n       _cons |  -.0505021   .0514238    -0.98   0.355    -.1690856    .0680814\n------------------------------------------------------------------------------\nTest of residual homogeneity: Q_res = chi2(8) =  2.08    Prob > Q_res = 0.9786\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(H2_res)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(I2_res)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "e(N)": {
+            "kind": "float",
+            "value": 12.0
+          },
+          "e(Q_res)": {
+            "kind": "float",
+            "value": 2.1667006891724805
+          },
+          "e(chi2)": {
+            "kind": "float",
+            "value": 37.70529789279569
+          },
+          "e(cmd)": {
+            "kind": "string",
+            "value": "meta regress"
+          },
+          "e(depvar)": {
+            "kind": "string",
+            "value": "_meta_es"
+          },
+          "e(df_Q_res)": {
+            "kind": "float",
+            "value": 10.0
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(method)": {
+            "kind": "string",
+            "value": "invvariance"
+          },
+          "e(model)": {
+            "kind": "string",
+            "value": "fixed"
+          },
+          "e(p)": {
+            "kind": "float",
+            "value": 8.228079145666499e-10
+          },
+          "e(p_Q_res)": {
+            "kind": "float",
+            "value": 0.9948954398990865
+          },
+          "e(tau2)": {
+            "kind": "float",
+            "value": 0.0
+          }
+        },
+        "matrices": {
+          "e(V)": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.001267935443450057
+              },
+              {
+                "kind": "finite",
+                "value": -0.0030914384503324846
+              },
+              {
+                "kind": "finite",
+                "value": -0.0030914384503324846
+              },
+              {
+                "kind": "finite",
+                "value": 0.009247967124127334
+              }
+            ]
+          },
+          "e(b)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.2186501397303885
+              },
+              {
+                "kind": "finite",
+                "value": -0.04757810639114807
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": {
+          "dataset_label": null,
+          "n_obs": 12,
+          "variables": [
+            {
+              "name": "_meta_es",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Generic ES",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.25
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.48
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -0.1
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.62
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.35
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.8
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.15
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.52
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.05
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.71
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.4
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.9
+                  }
+                }
+              ]
+            }
+          ],
+          "value_labels": {},
+          "characteristics": [
+            {
+              "target": "_dta",
+              "name": "_meta_K",
+              "value": "12"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datatype",
+              "value": "Generic"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datavars",
+              "value": "es se"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabel",
+              "value": "Effect size"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabeldb",
+              "value": "Effect size"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_estype",
+              "value": "Generic"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esvar",
+              "value": "es"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esvardb",
+              "value": "es"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_level",
+              "value": "95"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_marker",
+              "value": "_meta_ds_1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_method",
+              "value": "reml"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_methodlabel",
+              "value": "REML"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_model",
+              "value": "random"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_modellabel",
+              "value": "Random effects"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_setcmdline",
+              "value": "meta set es se , studylabel(study)"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_sevar",
+              "value": "se"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_studylabel",
+              "value": "study"
+            }
+          ],
+          "sort_keys": [],
+          "unordered_tie_keys": null
+        },
+        "stdout": "\n  Effect-size label: Effect size\n        Effect size: es\n          Std. err.: se\n\nFixed-effects meta-regression                       Number of obs  =        12\nMethod: Inverse-variance                            Wald chi2(1)   =     37.71\n                                                    Prob > chi2    =    0.0000\n------------------------------------------------------------------------------\n    _meta_es | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .2186501   .0356081     6.14   0.000     .1488596    .2884407\n       _cons |  -.0475781   .0961664    -0.49   0.621    -.2360607    .1409045\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(H2_res)": {
+            "kind": "float",
+            "value": 1.201002585117705
+          },
+          "e(I2_res)": {
+            "kind": "float",
+            "value": 16.736232511773117
+          },
+          "e(N)": {
+            "kind": "float",
+            "value": 12.0
+          },
+          "e(Q_res)": {
+            "kind": "float",
+            "value": 2.1667006891724805
+          },
+          "e(R2)": {
+            "kind": "float",
+            "value": 93.88342344536365
+          },
+          "e(chi2)": {
+            "kind": "float",
+            "value": 31.53993131742842
+          },
+          "e(cmd)": {
+            "kind": "string",
+            "value": "meta regress"
+          },
+          "e(depvar)": {
+            "kind": "string",
+            "value": "_meta_es"
+          },
+          "e(df_Q_res)": {
+            "kind": "float",
+            "value": 10.0
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(method)": {
+            "kind": "string",
+            "value": "sjonkman"
+          },
+          "e(model)": {
+            "kind": "string",
+            "value": "random"
+          },
+          "e(p)": {
+            "kind": "float",
+            "value": 1.9538082907419788e-8
+          },
+          "e(p_Q_res)": {
+            "kind": "float",
+            "value": 0.9948954398990865
+          },
+          "e(tau2)": {
+            "kind": "float",
+            "value": 0.004256201406690559
+          }
+        },
+        "matrices": {
+          "e(V)": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0015388857735976346
+              },
+              {
+                "kind": "finite",
+                "value": -0.003689724855449671
+              },
+              {
+                "kind": "finite",
+                "value": -0.003689724855449671
+              },
+              {
+                "kind": "finite",
+                "value": 0.010980057657336534
+              }
+            ]
+          },
+          "e(b)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.22030967206329616
+              },
+              {
+                "kind": "finite",
+                "value": -0.05316845035594825
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": {
+          "dataset_label": null,
+          "n_obs": 12,
+          "variables": [
+            {
+              "name": "_meta_es",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Generic ES",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.25
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.48
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -0.1
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.62
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.35
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.8
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.15
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.52
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.05
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.71
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.4
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.9
+                  }
+                }
+              ]
+            }
+          ],
+          "value_labels": {},
+          "characteristics": [
+            {
+              "target": "_dta",
+              "name": "_meta_K",
+              "value": "12"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datatype",
+              "value": "Generic"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datavars",
+              "value": "es se"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabel",
+              "value": "Effect size"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabeldb",
+              "value": "Effect size"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_estype",
+              "value": "Generic"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esvar",
+              "value": "es"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esvardb",
+              "value": "es"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_level",
+              "value": "95"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_marker",
+              "value": "_meta_ds_1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_method",
+              "value": "reml"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_methodlabel",
+              "value": "REML"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_model",
+              "value": "random"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_modellabel",
+              "value": "Random effects"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_setcmdline",
+              "value": "meta set es se , studylabel(study)"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_sevar",
+              "value": "se"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_studylabel",
+              "value": "study"
+            }
+          ],
+          "sort_keys": [],
+          "unordered_tie_keys": null
+        },
+        "stdout": "\n  Effect-size label: Effect size\n        Effect size: es\n          Std. err.: se\n\nRandom-effects meta-regression                      Number of obs  =        12\nMethod: Sidik–Jonkman                               Residual heterogeneity:\n                                                                tau2 = .004256\n                                                              I2 (%) =   16.74\n                                                                  H2 =    1.20\n                                                       R-squared (%) =   93.88\n                                                    Wald chi2(1)   =     31.54\n                                                    Prob > chi2    =    0.0000\n------------------------------------------------------------------------------\n    _meta_es | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .2203097   .0392286     5.62   0.000      .143423    .2971964\n       _cons |  -.0531685   .1047858    -0.51   0.612    -.2585448    .1522079\n------------------------------------------------------------------------------\nTest of residual homogeneity: Q_res = chi2(10) =  2.17   Prob > Q_res = 0.9949\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(H2_res)": {
+            "kind": "float",
+            "value": 1.2078467259690455
+          },
+          "e(I2_res)": {
+            "kind": "float",
+            "value": 17.208038197254854
+          },
+          "e(N)": {
+            "kind": "float",
+            "value": 12.0
+          },
+          "e(Q_res)": {
+            "kind": "float",
+            "value": 1.8562327688990972
+          },
+          "e(R2)": {
+            "kind": "float",
+            "value": 93.33158729689649
+          },
+          "e(chi2)": {
+            "kind": "float",
+            "value": 31.35135828813104
+          },
+          "e(cmd)": {
+            "kind": "string",
+            "value": "meta regress"
+          },
+          "e(depvar)": {
+            "kind": "string",
+            "value": "_meta_es"
+          },
+          "e(df_Q_res)": {
+            "kind": "float",
+            "value": 8.0
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 3.0
+          },
+          "e(method)": {
+            "kind": "string",
+            "value": "sjonkman"
+          },
+          "e(model)": {
+            "kind": "string",
+            "value": "random"
+          },
+          "e(p)": {
+            "kind": "float",
+            "value": 7.168869349095115e-7
+          },
+          "e(p_Q_res)": {
+            "kind": "float",
+            "value": 0.9851065087804662
+          },
+          "e(tau2)": {
+            "kind": "float",
+            "value": 0.004640194931563271
+          }
+        },
+        "matrices": {
+          "e(V)": {
+            "rows": 5,
+            "cols": 5,
+            "row_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "1b.grp"
+              ],
+              [
+                "",
+                "2.grp"
+              ],
+              [
+                "",
+                "3.grp"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "1b.grp"
+              ],
+              [
+                "",
+                "2.grp"
+              ],
+              [
+                "",
+                "3.grp"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0019225336969852305
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": -0.0012774617898019419
+              },
+              {
+                "kind": "finite",
+                "value": -0.0023625025844816977
+              },
+              {
+                "kind": "finite",
+                "value": -0.003481734824874128
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": -0.0012774617898019419
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.013513163588482157
+              },
+              {
+                "kind": "finite",
+                "value": 0.007248387421416602
+              },
+              {
+                "kind": "finite",
+                "value": -0.003365079683981136
+              },
+              {
+                "kind": "finite",
+                "value": -0.0023625025844816977
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.007248387421416602
+              },
+              {
+                "kind": "finite",
+                "value": 0.015647902979235837
+              },
+              {
+                "kind": "finite",
+                "value": -0.0014000559618119498
+              },
+              {
+                "kind": "finite",
+                "value": -0.003481734824874128
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": -0.003365079683981136
+              },
+              {
+                "kind": "finite",
+                "value": -0.0014000559618119498
+              },
+              {
+                "kind": "finite",
+                "value": 0.011984049857416815
+              }
+            ]
+          },
+          "e(b)": {
+            "rows": 1,
+            "cols": 5,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "1b.grp"
+              ],
+              [
+                "",
+                "2.grp"
+              ],
+              [
+                "",
+                "3.grp"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.23001861253854067
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": -0.03419968143974869
+              },
+              {
+                "kind": "finite",
+                "value": -0.06291662886822648
+              },
+              {
+                "kind": "finite",
+                "value": -0.04659087573314541
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": {
+          "dataset_label": null,
+          "n_obs": 12,
+          "variables": [
+            {
+              "name": "_meta_es",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Generic ES",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.25
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.48
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -0.1
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.62
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.35
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.8
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.15
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.52
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.05
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.71
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.4
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.9
+                  }
+                }
+              ]
+            }
+          ],
+          "value_labels": {},
+          "characteristics": [
+            {
+              "target": "_dta",
+              "name": "_meta_K",
+              "value": "12"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datatype",
+              "value": "Generic"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datavars",
+              "value": "es se"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabel",
+              "value": "Effect size"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabeldb",
+              "value": "Effect size"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_estype",
+              "value": "Generic"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esvar",
+              "value": "es"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esvardb",
+              "value": "es"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_level",
+              "value": "95"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_marker",
+              "value": "_meta_ds_1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_method",
+              "value": "reml"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_methodlabel",
+              "value": "REML"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_model",
+              "value": "random"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_modellabel",
+              "value": "Random effects"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_setcmdline",
+              "value": "meta set es se , studylabel(study)"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_sevar",
+              "value": "se"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_studylabel",
+              "value": "study"
+            }
+          ],
+          "sort_keys": [],
+          "unordered_tie_keys": null
+        },
+        "stdout": "\n  Effect-size label: Effect size\n        Effect size: es\n          Std. err.: se\n\nRandom-effects meta-regression                      Number of obs  =        12\nMethod: Sidik–Jonkman                               Residual heterogeneity:\n                                                                tau2 =  .00464\n                                                              I2 (%) =   17.21\n                                                                  H2 =    1.21\n                                                       R-squared (%) =   93.33\n                                                    Wald chi2(3)   =     31.35\n                                                    Prob > chi2    =    0.0000\n------------------------------------------------------------------------------\n    _meta_es | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .2300186   .0438467     5.25   0.000     .1440806    .3159566\n             |\n         grp |\n          2  |  -.0341997   .1162461    -0.29   0.769    -.2620379    .1936386\n          3  |  -.0629166   .1250916    -0.50   0.615    -.3080916    .1822584\n             |\n       _cons |  -.0465909   .1094717    -0.43   0.670    -.2611514    .1679697\n------------------------------------------------------------------------------\nTest of residual homogeneity: Q_res = chi2(8) =  1.86    Prob > Q_res = 0.9851\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(H2_res)": {
+            "kind": "float",
+            "value": 1.0000000000050604
+          },
+          "e(I2_res)": {
+            "kind": "float",
+            "value": 5.060422104520832e-10
+          },
+          "e(N)": {
+            "kind": "float",
+            "value": 12.0
+          },
+          "e(Q_res)": {
+            "kind": "float",
+            "value": 2.411476235774677
+          },
+          "e(R2)": {
+            "kind": "float",
+            "value": 99.99999999979737
+          },
+          "e(_meta_ll)": {
+            "kind": "float",
+            "value": 10.40421028146524
+          },
+          "e(_meta_ll_r)": {
+            "kind": "float",
+            "value": -1.9785135441063764
+          },
+          "e(chi2)": {
+            "kind": "float",
+            "value": 175.27616423453236
+          },
+          "e(cmd)": {
+            "kind": "string",
+            "value": "meta regress"
+          },
+          "e(depvar)": {
+            "kind": "string",
+            "value": "_meta_es"
+          },
+          "e(df_Q_res)": {
+            "kind": "float",
+            "value": 11.0
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(method)": {
+            "kind": "string",
+            "value": "mle"
+          },
+          "e(model)": {
+            "kind": "string",
+            "value": "random"
+          },
+          "e(p)": {
+            "kind": "float",
+            "value": 5.21074445874749e-40
+          },
+          "e(p_Q_res)": {
+            "kind": "float",
+            "value": 0.9964482543880402
+          },
+          "e(tau2)": {
+            "kind": "float",
+            "value": 1.0753967012068232e-13
+          }
+        },
+        "matrices": {
+          "e(V)": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "x1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.00023452003832335333
+              }
+            ]
+          },
+          "e(b)": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.20274558627366687
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": {
+          "dataset_label": null,
+          "n_obs": 12,
+          "variables": [
+            {
+              "name": "_meta_es",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Generic ES",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.25
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.48
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -0.1
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.62
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.35
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.8
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.15
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.52
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.05
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.71
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.4
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.9
+                  }
+                }
+              ]
+            }
+          ],
+          "value_labels": {},
+          "characteristics": [
+            {
+              "target": "_dta",
+              "name": "_meta_K",
+              "value": "12"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datatype",
+              "value": "Generic"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datavars",
+              "value": "es se"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabel",
+              "value": "Effect size"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabeldb",
+              "value": "Effect size"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_estype",
+              "value": "Generic"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esvar",
+              "value": "es"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esvardb",
+              "value": "es"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_level",
+              "value": "95"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_marker",
+              "value": "_meta_ds_1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_method",
+              "value": "reml"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_methodlabel",
+              "value": "REML"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_model",
+              "value": "random"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_modellabel",
+              "value": "Random effects"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_setcmdline",
+              "value": "meta set es se , studylabel(study)"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_sevar",
+              "value": "se"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_studylabel",
+              "value": "study"
+            }
+          ],
+          "sort_keys": [],
+          "unordered_tie_keys": null
+        },
+        "stdout": "\n  Effect-size label: Effect size\n        Effect size: es\n          Std. err.: se\n\nRandom-effects meta-regression                      Number of obs  =        12\nMethod: ML                                          Residual heterogeneity:\n                                                                tau2 = 1.1e-13\n                                                              I2 (%) =    0.00\n                                                                  H2 =    1.00\n                                                       R-squared (%) =  100.00\n                                                    Wald chi2(1)   =    175.28\n                                                    Prob > chi2    =    0.0000\n------------------------------------------------------------------------------\n    _meta_es | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .2027456    .015314    13.24   0.000     .1727306    .2327606\n------------------------------------------------------------------------------\nTest of residual homogeneity: Q_res = chi2(11) =  2.41   Prob > Q_res = 0.9964\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

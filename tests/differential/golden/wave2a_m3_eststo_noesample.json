@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2a_m3_eststo_noesample",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(active_after_es)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(active_after_noes)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(name_noes_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rc_arg_bad)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_beta_after_collapse)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(rc_beta_after_drop5)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_beta_after_keep)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_beta_after_keep_tex)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_beta_after_setobs)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_beta_noes)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(rc_beta_noes_tex)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(rc_cells_beta_collapse)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_cells_beta_noes)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_cells_beta_noes_tex)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_conflict_bad)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_dup_bad)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_e_ok)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_estadd_noes)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(rc_no_bad)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_noe_ok)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_upper_bad)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(restored_es_n)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(restored_noes_n)": {
+        "kind": "float",
+        "value": 0.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 30.\n  20\n  30\n(results m_noes are active now)\n  0\n(results m_es are active now)\n  30\n. * `esttab, beta` on a `noesample` model -> r(498).\n. quietly reg y x if keep_sub\n. * follows live `_est_<name>` across row-count changes (`keep`/`drop`/`set obs`/`collapse`).\n. capture esttab m_noes using \"cells_beta_noes.txt\", cells(beta) replace\n(10 observations deleted)\n(5 observations deleted)\nNumber of observations (_N) was 15, now 40.\n",
+    "output_files": {},
+    "completed": true
+  }
+}

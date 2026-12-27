@@ -1,0 +1,427 @@
+{
+  "schema_version": 1,
+  "case_id": "postest_resampling_bootstrap_tier2_cluster",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(after)": {
+        "kind": "float",
+        "value": 0.4117942947242411
+      },
+      "scalar(m_N)": {
+        "kind": "float",
+        "value": 200.0
+      },
+      "scalar(m_kurt)": {
+        "kind": "float",
+        "value": 2.904518379341835
+      },
+      "scalar(m_mean)": {
+        "kind": "float",
+        "value": 0.48212415620684623
+      },
+      "scalar(m_p5)": {
+        "kind": "float",
+        "value": 0.43620285391807556
+      },
+      "scalar(m_p95)": {
+        "kind": "float",
+        "value": 0.5307661890983582
+      },
+      "scalar(m_sd)": {
+        "kind": "float",
+        "value": 0.029884505747122155
+      },
+      "scalar(m_skew)": {
+        "kind": "float",
+        "value": 0.07436357260197395
+      },
+      "scalar(sN)": {
+        "kind": "float",
+        "value": 400.0
+      },
+      "scalar(sNclust)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "scalar(sNreps)": {
+        "kind": "float",
+        "value": 200.0
+      },
+      "scalar(sclust)": {
+        "kind": "string",
+        "value": "c"
+      }
+    },
+    "matrices": {
+      "V": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0008930836837497773
+          },
+          {
+            "kind": "finite",
+            "value": -0.0018223685816257265
+          },
+          {
+            "kind": "finite",
+            "value": -0.0018223685816257265
+          },
+          {
+            "kind": "finite",
+            "value": 0.012474069883251842
+          }
+        ]
+      },
+      "b": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.48489822116266296
+          },
+          {
+            "kind": "finite",
+            "value": 3.2808322540344754
+          }
+        ]
+      },
+      "bias": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.0027740649558167796
+          },
+          {
+            "kind": "finite",
+            "value": 0.010049094813867843
+          }
+        ]
+      },
+      "cibc": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "ll"
+          ],
+          [
+            "",
+            "ul"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.4308432936668396
+          },
+          {
+            "kind": "finite",
+            "value": 3.0808048248291016
+          },
+          {
+            "kind": "finite",
+            "value": 0.5484208464622498
+          },
+          {
+            "kind": "finite",
+            "value": 3.51693058013916
+          }
+        ]
+      },
+      "cin": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "ll"
+          ],
+          [
+            "",
+            "ul"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.4263256662025233
+          },
+          {
+            "kind": "finite",
+            "value": 3.0619290202004983
+          },
+          {
+            "kind": "finite",
+            "value": 0.5434707761228027
+          },
+          {
+            "kind": "finite",
+            "value": 3.4997354878684517
+          }
+        ]
+      },
+      "cip": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "ll"
+          ],
+          [
+            "",
+            "ul"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.4274677336215973
+          },
+          {
+            "kind": "finite",
+            "value": 3.0829412937164307
+          },
+          {
+            "kind": "finite",
+            "value": 0.5442443192005157
+          },
+          {
+            "kind": "finite",
+            "value": 3.5239092111587524
+          }
+        ]
+      },
+      "rV": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "ratio"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "ratio"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0003438823903505988
+          }
+        ]
+      },
+      "rb": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "ratio"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.1985950575193578
+          }
+        ]
+      },
+      "rcibc": {
+        "rows": 2,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "ll"
+          ],
+          [
+            "",
+            "ul"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "ratio"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.1702853888273239
+          },
+          {
+            "kind": "finite",
+            "value": 0.2437695562839508
+          }
+        ]
+      },
+      "rcip": {
+        "rows": 2,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "ll"
+          ],
+          [
+            "",
+            "ul"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "ratio"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.15757067501544952
+          },
+          {
+            "kind": "finite",
+            "value": 0.2394648939371109
+          }
+        ]
+      },
+      "se": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.029884505747122155
+          },
+          {
+            "kind": "finite",
+            "value": 0.11168737566641919
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 400.\n(file bst2.dta not found)\n\nLinear regression, absorbing indicators             Number of obs     =    400\nAbsorbed variable: nc                               No. of categories =     40\n                                                    Replications      =    200\n                                                    Wald chi2(1)      = 263.27\n                                                    Prob > chi2       = 0.0000\n                                                    R-squared         = 0.5983\n                                                    Adj R-squared     = 0.5536\n                                                    Root MSE          = 0.8297\n\n                                      (Replications based on 40 clusters in c)\n------------------------------------------------------------------------------\n             |   Observed   Bootstrap                         Normal-based\n           y | coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .4848982   .0298845    16.23   0.000     .4263257    .5434708\n       _cons |   3.280832   .1116874    29.38   0.000     3.061929    3.499735\n------------------------------------------------------------------------------\n\nLinear regression                                          Number of obs = 400\n                                                           Replications  = 150\n\n      Command: regress y x\n        ratio: _b[x]/_b[_cons]\n\n                                      (Replications based on 40 clusters in c)\n------------------------------------------------------------------------------\n             |   Observed   Bootstrap                         Normal-based\n             | coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       ratio |   .1985951   .0185441    10.71   0.000     .1622494    .2349408\n------------------------------------------------------------------------------\n(bootstrap: areg)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "case_id": "fuzz_s5_p1_3_n_grid",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(kd12_n0)": {
+            "kind": "float",
+            "value": 12.0
+          },
+          "scalar(kd12_n1)": {
+            "kind": "float",
+            "value": 12.0
+          },
+          "scalar(kd12_n2)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "scalar(kd12_nneg)": {
+            "kind": "float",
+            "value": 12.0
+          },
+          "scalar(kd12_rc0)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(kd12_rc1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(kd12_rcfrac)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(kd12_rcneg)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(kd65_n1)": {
+            "kind": "float",
+            "value": 50.0
+          },
+          "scalar(kd65_x1)": {
+            "kind": "float",
+            "value": -6.300023874948521
+          },
+          "scalar(kd65_x50)": {
+            "kind": "float",
+            "value": 72.46685384137831
+          },
+          "scalar(kdif_n1)": {
+            "kind": "float",
+            "value": 50.0
+          },
+          "scalar(lp12_cnt1)": {
+            "kind": "float",
+            "value": 12.0
+          },
+          "scalar(lp12_ng1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(lp12_ng_atn)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(lp12_rc0)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(lp12_rc1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(lp12_rc_at0)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(lp12_rc_atn)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(lp12_rcneg)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(lp65_cnt1)": {
+            "kind": "float",
+            "value": 50.0
+          },
+          "scalar(lp65_ng1)": {
+            "kind": "float",
+            "value": 50.0
+          },
+          "scalar(lp65_x1)": {
+            "kind": "float",
+            "value": 1.0841470984807897
+          },
+          "scalar(lp65_x50)": {
+            "kind": "float",
+            "value": 65.082682867949
+          },
+          "scalar(lpif_cnt1)": {
+            "kind": "float",
+            "value": 50.0
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 12.\n(6 missing values generated)\nNumber of observations (_N) was 0, now 65.\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

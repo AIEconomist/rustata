@@ -1,0 +1,9422 @@
+{
+  "schema_version": 1,
+  "case_id": "aie203_wide29_robust_unw_collinear",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "e(F)": {
+        "kind": "float",
+        "value": 1113.2787503953166
+      },
+      "e(N)": {
+        "kind": "float",
+        "value": 5000.0
+      },
+      "e(df_m)": {
+        "kind": "float",
+        "value": 28.0
+      },
+      "e(df_r)": {
+        "kind": "float",
+        "value": 4971.0
+      },
+      "e(mss)": {
+        "kind": "float",
+        "value": 3521.2926064079693
+      },
+      "e(r2)": {
+        "kind": "float",
+        "value": 0.8502943998770458
+      },
+      "e(r2_a)": {
+        "kind": "float",
+        "value": 0.8494511577117988
+      },
+      "e(rank)": {
+        "kind": "float",
+        "value": 29.0
+      },
+      "e(rmse)": {
+        "kind": "float",
+        "value": 0.353153520297218
+      },
+      "e(rss)": {
+        "kind": "float",
+        "value": 619.9702396335368
+      }
+    },
+    "matrices": {
+      "e(V)": {
+        "rows": 31,
+        "cols": 31,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "x3"
+          ],
+          [
+            "",
+            "x4"
+          ],
+          [
+            "",
+            "x5"
+          ],
+          [
+            "",
+            "o.x_coll"
+          ],
+          [
+            "",
+            "1b.f24"
+          ],
+          [
+            "",
+            "2.f24"
+          ],
+          [
+            "",
+            "3.f24"
+          ],
+          [
+            "",
+            "4.f24"
+          ],
+          [
+            "",
+            "5.f24"
+          ],
+          [
+            "",
+            "6.f24"
+          ],
+          [
+            "",
+            "7.f24"
+          ],
+          [
+            "",
+            "8.f24"
+          ],
+          [
+            "",
+            "9.f24"
+          ],
+          [
+            "",
+            "10.f24"
+          ],
+          [
+            "",
+            "11.f24"
+          ],
+          [
+            "",
+            "12.f24"
+          ],
+          [
+            "",
+            "13.f24"
+          ],
+          [
+            "",
+            "14.f24"
+          ],
+          [
+            "",
+            "15.f24"
+          ],
+          [
+            "",
+            "16.f24"
+          ],
+          [
+            "",
+            "17.f24"
+          ],
+          [
+            "",
+            "18.f24"
+          ],
+          [
+            "",
+            "19.f24"
+          ],
+          [
+            "",
+            "20.f24"
+          ],
+          [
+            "",
+            "21.f24"
+          ],
+          [
+            "",
+            "22.f24"
+          ],
+          [
+            "",
+            "23.f24"
+          ],
+          [
+            "",
+            "24.f24"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "x3"
+          ],
+          [
+            "",
+            "x4"
+          ],
+          [
+            "",
+            "x5"
+          ],
+          [
+            "",
+            "o.x_coll"
+          ],
+          [
+            "",
+            "1b.f24"
+          ],
+          [
+            "",
+            "2.f24"
+          ],
+          [
+            "",
+            "3.f24"
+          ],
+          [
+            "",
+            "4.f24"
+          ],
+          [
+            "",
+            "5.f24"
+          ],
+          [
+            "",
+            "6.f24"
+          ],
+          [
+            "",
+            "7.f24"
+          ],
+          [
+            "",
+            "8.f24"
+          ],
+          [
+            "",
+            "9.f24"
+          ],
+          [
+            "",
+            "10.f24"
+          ],
+          [
+            "",
+            "11.f24"
+          ],
+          [
+            "",
+            "12.f24"
+          ],
+          [
+            "",
+            "13.f24"
+          ],
+          [
+            "",
+            "14.f24"
+          ],
+          [
+            "",
+            "15.f24"
+          ],
+          [
+            "",
+            "16.f24"
+          ],
+          [
+            "",
+            "17.f24"
+          ],
+          [
+            "",
+            "18.f24"
+          ],
+          [
+            "",
+            "19.f24"
+          ],
+          [
+            "",
+            "20.f24"
+          ],
+          [
+            "",
+            "21.f24"
+          ],
+          [
+            "",
+            "22.f24"
+          ],
+          [
+            "",
+            "23.f24"
+          ],
+          [
+            "",
+            "24.f24"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.00004847039842725417
+          },
+          {
+            "kind": "finite",
+            "value": 3.885117047154236e-6
+          },
+          {
+            "kind": "finite",
+            "value": 3.2802300294639343e-6
+          },
+          {
+            "kind": "finite",
+            "value": 7.934961871151236e-6
+          },
+          {
+            "kind": "finite",
+            "value": -3.852440252650662e-6
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -2.7294036979402525e-9
+          },
+          {
+            "kind": "finite",
+            "value": -5.633625109139197e-9
+          },
+          {
+            "kind": "finite",
+            "value": -8.697705809463246e-9
+          },
+          {
+            "kind": "finite",
+            "value": -1.1906450090727934e-8
+          },
+          {
+            "kind": "finite",
+            "value": -1.524444813995827e-8
+          },
+          {
+            "kind": "finite",
+            "value": -1.8696099571714555e-8
+          },
+          {
+            "kind": "finite",
+            "value": -2.2245637273732944e-8
+          },
+          {
+            "kind": "finite",
+            "value": -8.023241384441126e-9
+          },
+          {
+            "kind": "finite",
+            "value": -1.1489864358690467e-8
+          },
+          {
+            "kind": "finite",
+            "value": -1.5009640044577922e-8
+          },
+          {
+            "kind": "finite",
+            "value": -1.856691306693262e-8
+          },
+          {
+            "kind": "finite",
+            "value": -2.214596630528951e-8
+          },
+          {
+            "kind": "finite",
+            "value": -2.5731044463335745e-8
+          },
+          {
+            "kind": "finite",
+            "value": -2.930637772774778e-8
+          },
+          {
+            "kind": "finite",
+            "value": -3.285620547614213e-8
+          },
+          {
+            "kind": "finite",
+            "value": -3.6364799994925046e-8
+          },
+          {
+            "kind": "finite",
+            "value": -3.9816490167023636e-8
+          },
+          {
+            "kind": "finite",
+            "value": -4.319568509100502e-8
+          },
+          {
+            "kind": "finite",
+            "value": -4.648689759062323e-8
+          },
+          {
+            "kind": "finite",
+            "value": -4.967476757588639e-8
+          },
+          {
+            "kind": "finite",
+            "value": -5.274408521703889e-8
+          },
+          {
+            "kind": "finite",
+            "value": -5.5679813893278706e-8
+          },
+          {
+            "kind": "finite",
+            "value": -5.846711287485554e-8
+          },
+          {
+            "kind": "finite",
+            "value": -7.498645327336025e-6
+          },
+          {
+            "kind": "finite",
+            "value": 3.885117047154236e-6
+          },
+          {
+            "kind": "finite",
+            "value": 0.00004784546318903429
+          },
+          {
+            "kind": "finite",
+            "value": 5.79212806761267e-6
+          },
+          {
+            "kind": "finite",
+            "value": 1.024004566485529e-6
+          },
+          {
+            "kind": "finite",
+            "value": -1.1081145311736501e-6
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -3.113449047483383e-9
+          },
+          {
+            "kind": "finite",
+            "value": -6.4552006831374286e-9
+          },
+          {
+            "kind": "finite",
+            "value": -1.0006949024557606e-8
+          },
+          {
+            "kind": "finite",
+            "value": -1.3750177854756678e-8
+          },
+          {
+            "kind": "finite",
+            "value": -1.7666187735678063e-8
+          },
+          {
+            "kind": "finite",
+            "value": -2.173612333326549e-8
+          },
+          {
+            "kind": "finite",
+            "value": -2.5941000913211483e-8
+          },
+          {
+            "kind": "finite",
+            "value": -3.112069572841046e-8
+          },
+          {
+            "kind": "finite",
+            "value": -3.541428808444443e-8
+          },
+          {
+            "kind": "finite",
+            "value": -3.9739193525825846e-8
+          },
+          {
+            "kind": "finite",
+            "value": -4.4075441670643135e-8
+          },
+          {
+            "kind": "finite",
+            "value": -4.840318165545116e-8
+          },
+          {
+            "kind": "finite",
+            "value": -5.27027119161023e-8
+          },
+          {
+            "kind": "finite",
+            "value": -5.695450960508474e-8
+          },
+          {
+            "kind": "finite",
+            "value": -6.113925959415241e-8
+          },
+          {
+            "kind": "finite",
+            "value": -6.523788301570443e-8
+          },
+          {
+            "kind": "finite",
+            "value": -6.923156529195555e-8
+          },
+          {
+            "kind": "finite",
+            "value": -7.310178360774883e-8
+          },
+          {
+            "kind": "finite",
+            "value": -7.68303337792761e-8
+          },
+          {
+            "kind": "finite",
+            "value": -8.03993564755258e-8
+          },
+          {
+            "kind": "finite",
+            "value": -8.379136274853538e-8
+          },
+          {
+            "kind": "finite",
+            "value": -8.698925883127344e-8
+          },
+          {
+            "kind": "finite",
+            "value": -8.99763701627837e-8
+          },
+          {
+            "kind": "finite",
+            "value": 3.03302206169782e-6
+          },
+          {
+            "kind": "finite",
+            "value": 3.2802300294639343e-6
+          },
+          {
+            "kind": "finite",
+            "value": 5.79212806761267e-6
+          },
+          {
+            "kind": "finite",
+            "value": 0.00004355767291978248
+          },
+          {
+            "kind": "finite",
+            "value": 4.198236290754006e-6
+          },
+          {
+            "kind": "finite",
+            "value": 2.1031332214213777e-6
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -1.614476666794167e-9
+          },
+          {
+            "kind": "finite",
+            "value": -3.278229855510754e-9
+          },
+          {
+            "kind": "finite",
+            "value": -4.979243639246076e-9
+          },
+          {
+            "kind": "finite",
+            "value": -6.705559435656405e-9
+          },
+          {
+            "kind": "finite",
+            "value": -8.445300580944525e-9
+          },
+          {
+            "kind": "finite",
+            "value": -1.0186696767985728e-8
+          },
+          {
+            "kind": "finite",
+            "value": -1.1918108297728457e-8
+          },
+          {
+            "kind": "finite",
+            "value": -1.4460385518730296e-8
+          },
+          {
+            "kind": "finite",
+            "value": -1.6755102259933473e-8
+          },
+          {
+            "kind": "finite",
+            "value": -1.9039729527731467e-8
+          },
+          {
+            "kind": "finite",
+            "value": -2.1303684925579264e-8
+          },
+          {
+            "kind": "finite",
+            "value": -2.3536555115624085e-8
+          },
+          {
+            "kind": "finite",
+            "value": -2.5728115683660042e-8
+          },
+          {
+            "kind": "finite",
+            "value": -2.7868350603917075e-8
+          },
+          {
+            "kind": "finite",
+            "value": -2.994747126488601e-8
+          },
+          {
+            "kind": "finite",
+            "value": -3.195593501871867e-8
+          },
+          {
+            "kind": "finite",
+            "value": -3.3884463216240205e-8
+          },
+          {
+            "kind": "finite",
+            "value": -3.5724058692576464e-8
+          },
+          {
+            "kind": "finite",
+            "value": -3.7466022667236334e-8
+          },
+          {
+            "kind": "finite",
+            "value": -3.9101971025504495e-8
+          },
+          {
+            "kind": "finite",
+            "value": -4.06238499477441e-8
+          },
+          {
+            "kind": "finite",
+            "value": -4.2023950855474845e-8
+          },
+          {
+            "kind": "finite",
+            "value": -4.3294924643727676e-8
+          },
+          {
+            "kind": "finite",
+            "value": 5.927167203396921e-7
+          },
+          {
+            "kind": "finite",
+            "value": 7.934961871151236e-6
+          },
+          {
+            "kind": "finite",
+            "value": 1.024004566485529e-6
+          },
+          {
+            "kind": "finite",
+            "value": 4.198236290754006e-6
+          },
+          {
+            "kind": "finite",
+            "value": 0.00004655202971355104
+          },
+          {
+            "kind": "finite",
+            "value": 3.3814086014630336e-6
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -1.9321158466701332e-9
+          },
+          {
+            "kind": "finite",
+            "value": -3.9160688292093444e-9
+          },
+          {
+            "kind": "finite",
+            "value": -5.953651486877947e-9
+          },
+          {
+            "kind": "finite",
+            "value": -8.046765000711278e-9
+          },
+          {
+            "kind": "finite",
+            "value": -1.0197421037864633e-8
+          },
+          {
+            "kind": "finite",
+            "value": -1.2407743281274822e-8
+          },
+          {
+            "kind": "finite",
+            "value": -1.4679968627599028e-8
+          },
+          {
+            "kind": "finite",
+            "value": 1.8779547995932705e-8
+          },
+          {
+            "kind": "finite",
+            "value": 1.8277609766964366e-8
+          },
+          {
+            "kind": "finite",
+            "value": 1.7745726333983037e-8
+          },
+          {
+            "kind": "finite",
+            "value": 1.7179647966075036e-8
+          },
+          {
+            "kind": "finite",
+            "value": 1.657493037117325e-8
+          },
+          {
+            "kind": "finite",
+            "value": 1.5926936505549775e-8
+          },
+          {
+            "kind": "finite",
+            "value": 1.5230838904618026e-8
+          },
+          {
+            "kind": "finite",
+            "value": 1.4481622548738429e-8
+          },
+          {
+            "kind": "finite",
+            "value": 1.3674088277253731e-8
+          },
+          {
+            "kind": "finite",
+            "value": 1.2802856761386431e-8
+          },
+          {
+            "kind": "finite",
+            "value": 1.1862373046723896e-8
+          },
+          {
+            "kind": "finite",
+            "value": 1.084691167280938e-8
+          },
+          {
+            "kind": "finite",
+            "value": 9.75058237739081e-9
+          },
+          {
+            "kind": "finite",
+            "value": 8.567336389776816e-9
+          },
+          {
+            "kind": "finite",
+            "value": 7.2909733173100335e-9
+          },
+          {
+            "kind": "finite",
+            "value": 5.915148626135732e-9
+          },
+          {
+            "kind": "finite",
+            "value": 1.0262354916454727e-6
+          },
+          {
+            "kind": "finite",
+            "value": -3.852440252650662e-6
+          },
+          {
+            "kind": "finite",
+            "value": -1.1081145311736501e-6
+          },
+          {
+            "kind": "finite",
+            "value": 2.1031332214213777e-6
+          },
+          {
+            "kind": "finite",
+            "value": 3.3814086014630336e-6
+          },
+          {
+            "kind": "finite",
+            "value": 0.00004458482329432946
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 4.363751649899539e-9
+          },
+          {
+            "kind": "finite",
+            "value": 8.963273289045943e-9
+          },
+          {
+            "kind": "finite",
+            "value": 1.3789352754477662e-8
+          },
+          {
+            "kind": "finite",
+            "value": 1.8832605441349443e-8
+          },
+          {
+            "kind": "finite",
+            "value": 2.4083483955965795e-8
+          },
+          {
+            "kind": "finite",
+            "value": 2.9532287744369624e-8
+          },
+          {
+            "kind": "finite",
+            "value": 3.516917268949894e-8
+          },
+          {
+            "kind": "finite",
+            "value": -1.5391696158003933e-8
+          },
+          {
+            "kind": "finite",
+            "value": -1.2247364975789933e-8
+          },
+          {
+            "kind": "finite",
+            "value": -8.996017589550908e-9
+          },
+          {
+            "kind": "finite",
+            "value": -5.645058875730393e-9
+          },
+          {
+            "kind": "finite",
+            "value": -2.2019060773185735e-9
+          },
+          {
+            "kind": "finite",
+            "value": 1.3260167941095498e-9
+          },
+          {
+            "kind": "finite",
+            "value": 4.931284546246266e-9
+          },
+          {
+            "kind": "finite",
+            "value": 8.606476383734278e-9
+          },
+          {
+            "kind": "finite",
+            "value": 1.2344181472603002e-8
+          },
+          {
+            "kind": "finite",
+            "value": 1.613700449032096e-8
+          },
+          {
+            "kind": "finite",
+            "value": 1.9977571159838423e-8
+          },
+          {
+            "kind": "finite",
+            "value": 2.3858533764931743e-8
+          },
+          {
+            "kind": "finite",
+            "value": 2.7772576645884444e-8
+          },
+          {
+            "kind": "finite",
+            "value": 3.1712421672797474e-8
+          },
+          {
+            "kind": "finite",
+            "value": 3.5670833694272116e-8
+          },
+          {
+            "kind": "finite",
+            "value": 3.9640625960048e-8
+          },
+          {
+            "kind": "finite",
+            "value": -6.350919536597305e-7
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -2.7294036979402525e-9
+          },
+          {
+            "kind": "finite",
+            "value": -3.113449047483383e-9
+          },
+          {
+            "kind": "finite",
+            "value": -1.614476666794167e-9
+          },
+          {
+            "kind": "finite",
+            "value": -1.9321158466701332e-9
+          },
+          {
+            "kind": "finite",
+            "value": 4.363751649899539e-9
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0011971723917295301
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986655605829292
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986655503503604
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986655400433823
+          },
+          {
+            "kind": "finite",
+            "value": 0.000598665529672177
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986655192470015
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986655087781977
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986654905785798
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986654799353821
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986654692871823
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986654586444419
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986654480176038
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986654374170923
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986654268532835
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986654163364894
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986654058769605
+          },
+          {
+            "kind": "finite",
+            "value": 0.000598665395484867
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986653851702667
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986653749430969
+          },
+          {
+            "kind": "finite",
+            "value": 0.000598665364813182
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986653547901973
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986653448836604
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986653351029205
+          },
+          {
+            "kind": "finite",
+            "value": -0.0005986654077378077
+          },
+          {
+            "kind": "finite",
+            "value": -5.633625109139197e-9
+          },
+          {
+            "kind": "finite",
+            "value": -6.4552006831374286e-9
+          },
+          {
+            "kind": "finite",
+            "value": -3.278229855510754e-9
+          },
+          {
+            "kind": "finite",
+            "value": -3.9160688292093444e-9
+          },
+          {
+            "kind": "finite",
+            "value": 8.963273289045943e-9
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986655605829292
+          },
+          {
+            "kind": "finite",
+            "value": 0.0011970071041081357
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986655196347161
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986654989282676
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986654780939708
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986654571523318
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986654361240167
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986653992584739
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986653778737415
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986653564794065
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986653350963783
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986653137455374
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986652924477165
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986652712236589
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986652500939866
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986652290791903
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986652081995924
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986651874753048
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986651669262036
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986651465719247
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986651264318121
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986651065248973
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986650868698744
+          },
+          {
+            "kind": "finite",
+            "value": -0.000598665229669255
+          },
+          {
+            "kind": "finite",
+            "value": -8.697705809463246e-9
+          },
+          {
+            "kind": "finite",
+            "value": -1.0006949024557606e-8
+          },
+          {
+            "kind": "finite",
+            "value": -4.979243639246076e-9
+          },
+          {
+            "kind": "finite",
+            "value": -5.953651486877947e-9
+          },
+          {
+            "kind": "finite",
+            "value": 1.3789352754477662e-8
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986655503503604
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986655196347161
+          },
+          {
+            "kind": "finite",
+            "value": 0.0011968355002532729
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986654574790469
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986654260996583
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986653945601339
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986653628914501
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986653069142357
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986652746995287
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986652424710003
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986652102599983
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986651780978268
+          },
+          {
+            "kind": "finite",
+            "value": 0.000598665146015717
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986651140447694
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986650822159074
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986650505598509
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986650191070675
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986649878877149
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986649569316005
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986649262681641
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986648959264138
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986648659348879
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986648363216214
+          },
+          {
+            "kind": "finite",
+            "value": -0.0005986650476955432
+          },
+          {
+            "kind": "finite",
+            "value": -1.1906450090727934e-8
+          },
+          {
+            "kind": "finite",
+            "value": -1.3750177854756678e-8
+          },
+          {
+            "kind": "finite",
+            "value": -6.705559435656405e-9
+          },
+          {
+            "kind": "finite",
+            "value": -8.046765000711278e-9
+          },
+          {
+            "kind": "finite",
+            "value": 1.8832605441349443e-8
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986655400433823
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986654989282676
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986654574790469
+          },
+          {
+            "kind": "finite",
+            "value": 0.001196657790545819
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986653737394202
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986653315305753
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986652891506318
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986652136368436
+          },
+          {
+            "kind": "finite",
+            "value": 0.000598665170513746
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986651273729697
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986650842562878
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986650412054183
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986649982619804
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986649554674206
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986649128629524
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986648704895166
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986648283877172
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986647865977485
+          },
+          {
+            "kind": "finite",
+            "value": 0.000598664745159342
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986647041117349
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986646634935909
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986646233429514
+          },
+          {
+            "kind": "finite",
+            "value": 0.000598664583697186
+          },
+          {
+            "kind": "finite",
+            "value": -0.0005986648629606833
+          },
+          {
+            "kind": "finite",
+            "value": -1.524444813995827e-8
+          },
+          {
+            "kind": "finite",
+            "value": -1.7666187735678063e-8
+          },
+          {
+            "kind": "finite",
+            "value": -8.445300580944525e-9
+          },
+          {
+            "kind": "finite",
+            "value": -1.0197421037864633e-8
+          },
+          {
+            "kind": "finite",
+            "value": 2.4083483955965795e-8
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.000598665529672177
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986654780939708
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986654260996583
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986653737394202
+          },
+          {
+            "kind": "finite",
+            "value": 0.0011964741939023622
+          },
+          {
+            "kind": "finite",
+            "value": 0.000598665268124456
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986652149724373
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986651195182722
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986650654184969
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986650112975284
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986649572075526
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986649032006878
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986648493289297
+          },
+          {
+            "kind": "finite",
+            "value": 0.00059866479564406
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986647421975731
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986646890406204
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986646362239325
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986645837977318
+          },
+          {
+            "kind": "finite",
+            "value": 0.000598664531811666
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986644803147614
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986644293553318
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986643789809145
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986643292382081
+          },
+          {
+            "kind": "finite",
+            "value": -0.0005986646766344928
+          },
+          {
+            "kind": "finite",
+            "value": -1.8696099571714555e-8
+          },
+          {
+            "kind": "finite",
+            "value": -2.173612333326549e-8
+          },
+          {
+            "kind": "finite",
+            "value": -1.0186696767985728e-8
+          },
+          {
+            "kind": "finite",
+            "value": -1.2407743281274822e-8
+          },
+          {
+            "kind": "finite",
+            "value": 2.9532287744369624e-8
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986655192470015
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986654571523318
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986653945601339
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986653315305753
+          },
+          {
+            "kind": "finite",
+            "value": 0.000598665268124456
+          },
+          {
+            "kind": "finite",
+            "value": 0.0011962849374656651
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986651404283748
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986650246513609
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986649595168463
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986648943579453
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986648292372426
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986647642172473
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986646993603185
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986646347285622
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986645703837415
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986645063872093
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986644427998126
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986643796817928
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986643170927058
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986642550913591
+          },
+          {
+            "kind": "finite",
+            "value": 0.000598664193735709
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986641330827815
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986640731885993
+          },
+          {
+            "kind": "finite",
+            "value": -0.000598664489910832
+          },
+          {
+            "kind": "finite",
+            "value": -2.2245637273732944e-8
+          },
+          {
+            "kind": "finite",
+            "value": -2.5941000913211483e-8
+          },
+          {
+            "kind": "finite",
+            "value": -1.1918108297728457e-8
+          },
+          {
+            "kind": "finite",
+            "value": -1.4679968627599028e-8
+          },
+          {
+            "kind": "finite",
+            "value": 3.516917268949894e-8
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986655087781977
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986654361240167
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986653628914501
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986652891506318
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986652149724373
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986651404283748
+          },
+          {
+            "kind": "finite",
+            "value": 0.0011960902562832521
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986649291296887
+          },
+          {
+            "kind": "finite",
+            "value": 0.000598664852912676
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986647766683849
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986647004697866
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986646243897675
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986645485010378
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986644728760157
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986643975867237
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986643227047034
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986642483009092
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986641744455926
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986641012082077
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986640286573351
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986639568605661
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986638858844094
+          },
+          {
+            "kind": "finite",
+            "value": 0.000598663815794204
+          },
+          {
+            "kind": "finite",
+            "value": -0.0005986643040057862
+          },
+          {
+            "kind": "finite",
+            "value": -8.023241384441126e-9
+          },
+          {
+            "kind": "finite",
+            "value": -3.112069572841046e-8
+          },
+          {
+            "kind": "finite",
+            "value": -1.4460385518730296e-8
+          },
+          {
+            "kind": "finite",
+            "value": 1.8779547995932705e-8
+          },
+          {
+            "kind": "finite",
+            "value": -1.5391696158003933e-8
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986654905785798
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986653992584739
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986653069142357
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986652136368436
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986651195182722
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986650246513609
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986649291296887
+          },
+          {
+            "kind": "finite",
+            "value": 0.001198458228320025
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986647756765028
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986646835069234
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986645912183674
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986644988998987
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986644066402483
+          },
+          {
+            "kind": "finite",
+            "value": 0.00059866431452768
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986642226498626
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986641310937752
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986640399455758
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986639492904718
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986638592126101
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986637697949851
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986636811193053
+          },
+          {
+            "kind": "finite",
+            "value": 0.00059866359326589
+          },
+          {
+            "kind": "finite",
+            "value": 0.000598663506313566
+          },
+          {
+            "kind": "finite",
+            "value": -0.0005986636335715081
+          },
+          {
+            "kind": "finite",
+            "value": -1.1489864358690467e-8
+          },
+          {
+            "kind": "finite",
+            "value": -3.541428808444443e-8
+          },
+          {
+            "kind": "finite",
+            "value": -1.6755102259933473e-8
+          },
+          {
+            "kind": "finite",
+            "value": 1.8277609766964366e-8
+          },
+          {
+            "kind": "finite",
+            "value": -1.2247364975789933e-8
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986654799353821
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986653778737415
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986652746995287
+          },
+          {
+            "kind": "finite",
+            "value": 0.000598665170513746
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986650654184969
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986649595168463
+          },
+          {
+            "kind": "finite",
+            "value": 0.000598664852912676
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986647756765028
+          },
+          {
+            "kind": "finite",
+            "value": 0.0011983625046647398
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986645690932981
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986644655767723
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986643620430327
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986642585912118
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986641553199328
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986640523271706
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986639497101379
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986638475651443
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986637459874486
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986636450711375
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986635449090174
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986634455924705
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986633472113344
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986632498537885
+          },
+          {
+            "kind": "finite",
+            "value": -0.0005986633326003424
+          },
+          {
+            "kind": "finite",
+            "value": -1.5009640044577922e-8
+          },
+          {
+            "kind": "finite",
+            "value": -3.9739193525825846e-8
+          },
+          {
+            "kind": "finite",
+            "value": -1.9039729527731467e-8
+          },
+          {
+            "kind": "finite",
+            "value": 1.7745726333983037e-8
+          },
+          {
+            "kind": "finite",
+            "value": -8.996017589550908e-9
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986654692871823
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986653564794065
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986652424710003
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986651273729697
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986650112975284
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986648943579453
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986647766683849
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986646835069234
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986645690932981
+          },
+          {
+            "kind": "finite",
+            "value": 0.0011982621704232292
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986643397027798
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986642249459427
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986641102942081
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986639958565468
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986638817412247
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986637680556775
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986636549063516
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986635423985486
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986634306362817
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986633197221612
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986632097572315
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986631008408402
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986629930705107
+          },
+          {
+            "kind": "finite",
+            "value": -0.0005986630292764476
+          },
+          {
+            "kind": "finite",
+            "value": -1.856691306693262e-8
+          },
+          {
+            "kind": "finite",
+            "value": -4.4075441670643135e-8
+          },
+          {
+            "kind": "finite",
+            "value": -2.1303684925579264e-8
+          },
+          {
+            "kind": "finite",
+            "value": 1.7179647966075036e-8
+          },
+          {
+            "kind": "finite",
+            "value": -5.645058875730393e-9
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986654586444419
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986653350963783
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986652102599983
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986650842562878
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986649572075526
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986648292372426
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986647004697866
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986645912183674
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986644655767723
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986643397027798
+          },
+          {
+            "kind": "finite",
+            "value": 0.0011981573346181533
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986640877395763
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986639618905618
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986638362892049
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986637110540504
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986635863027432
+          },
+          {
+            "kind": "finite",
+            "value": 0.000598663462151856
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986633387167178
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986632161112604
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986630944478844
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986629738372886
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986628543883213
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986627362078398
+          },
+          {
+            "kind": "finite",
+            "value": -0.0005986627248696976
+          },
+          {
+            "kind": "finite",
+            "value": -2.214596630528951e-8
+          },
+          {
+            "kind": "finite",
+            "value": -4.840318165545116e-8
+          },
+          {
+            "kind": "finite",
+            "value": -2.3536555115624085e-8
+          },
+          {
+            "kind": "finite",
+            "value": 1.657493037117325e-8
+          },
+          {
+            "kind": "finite",
+            "value": -2.2019060773185735e-9
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986654480176038
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986653137455374
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986651780978268
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986650412054183
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986649032006878
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986647642172473
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986646243897675
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986644988998987
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986643620430327
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986642249459427
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986640877395763
+          },
+          {
+            "kind": "finite",
+            "value": 0.0011980481127954938
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986638135213274
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986636767693123
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986635404273868
+          },
+          {
+            "kind": "finite",
+            "value": 0.000598663404623391
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986632694840109
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986631351345924
+          },
+          {
+            "kind": "finite",
+            "value": 0.000598663001698972
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986628692993324
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986627380560139
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986626080873561
+          },
+          {
+            "kind": "finite",
+            "value": 0.000598662479509543
+          },
+          {
+            "kind": "finite",
+            "value": -0.0005986624206791221
+          },
+          {
+            "kind": "finite",
+            "value": -2.5731044463335745e-8
+          },
+          {
+            "kind": "finite",
+            "value": -5.27027119161023e-8
+          },
+          {
+            "kind": "finite",
+            "value": -2.5728115683660042e-8
+          },
+          {
+            "kind": "finite",
+            "value": 1.5926936505549775e-8
+          },
+          {
+            "kind": "finite",
+            "value": 1.3260167941095498e-9
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986654374170923
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986652924477165
+          },
+          {
+            "kind": "finite",
+            "value": 0.000598665146015717
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986649982619804
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986648493289297
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986646993603185
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986645485010378
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986644066402483
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986642585912118
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986641102942081
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986639618905618
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986638135213274
+          },
+          {
+            "kind": "finite",
+            "value": 0.0011979346268657797
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986635174477824
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986633700224565
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986632231891375
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986630770846108
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986629318442257
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986627876017133
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986626444890256
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986625026361347
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986623621708606
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986622232187052
+          },
+          {
+            "kind": "finite",
+            "value": -0.000598662118031063
+          },
+          {
+            "kind": "finite",
+            "value": -2.930637772774778e-8
+          },
+          {
+            "kind": "finite",
+            "value": -5.695450960508474e-8
+          },
+          {
+            "kind": "finite",
+            "value": -2.7868350603917075e-8
+          },
+          {
+            "kind": "finite",
+            "value": 1.5230838904618026e-8
+          },
+          {
+            "kind": "finite",
+            "value": 4.931284546246266e-9
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986654268532835
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986652712236589
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986651140447694
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986649554674206
+          },
+          {
+            "kind": "finite",
+            "value": 0.00059866479564406
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986646347285622
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986644728760157
+          },
+          {
+            "kind": "finite",
+            "value": 0.00059866431452768
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986641553199328
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986639958565468
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986638362892049
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986636767693123
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986635174477824
+          },
+          {
+            "kind": "finite",
+            "value": 0.0011978170049358236
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986631999997435
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986630421707226
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986628851346355
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986627290368226
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986625740208957
+          },
+          {
+            "kind": "finite",
+            "value": 0.000598662420228565
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986622677994231
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986621168707617
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986619675773887
+          },
+          {
+            "kind": "finite",
+            "value": -0.0005986618182772645
+          },
+          {
+            "kind": "finite",
+            "value": -3.285620547614213e-8
+          },
+          {
+            "kind": "finite",
+            "value": -6.113925959415241e-8
+          },
+          {
+            "kind": "finite",
+            "value": -2.994747126488601e-8
+          },
+          {
+            "kind": "finite",
+            "value": 1.4481622548738429e-8
+          },
+          {
+            "kind": "finite",
+            "value": 8.606476383734278e-9
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986654163364894
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986652500939866
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986650822159074
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986649128629524
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986647421975731
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986645703837415
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986643975867237
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986642226498626
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986640523271706
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986638817412247
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986637110540504
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986635404273868
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986633700224565
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986631999997435
+          },
+          {
+            "kind": "finite",
+            "value": 0.0011976953811312435
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986628617378753
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986626938140036
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986625269024737
+          },
+          {
+            "kind": "finite",
+            "value": 0.000598662361156767
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986621967283379
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986620337663905
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986618724176757
+          },
+          {
+            "kind": "finite",
+            "value": 0.000598661712826299
+          },
+          {
+            "kind": "finite",
+            "value": -0.0005986615227929006
+          },
+          {
+            "kind": "finite",
+            "value": -3.6364799994925046e-8
+          },
+          {
+            "kind": "finite",
+            "value": -6.523788301570443e-8
+          },
+          {
+            "kind": "finite",
+            "value": -3.195593501871867e-8
+          },
+          {
+            "kind": "finite",
+            "value": 1.3674088277253731e-8
+          },
+          {
+            "kind": "finite",
+            "value": 1.2344181472603002e-8
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986654058769605
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986652290791903
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986650505598509
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986648704895166
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986646890406204
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986645063872093
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986643227047034
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986641310937752
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986639497101379
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986637680556775
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986635863027432
+          },
+          {
+            "kind": "finite",
+            "value": 0.000598663404623391
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986632231891375
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986630421707226
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986628617378753
+          },
+          {
+            "kind": "finite",
+            "value": 0.0011975698954100307
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986625033013162
+          },
+          {
+            "kind": "finite",
+            "value": 0.000598662325629889
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986621492081281
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986619741972233
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986618007559754
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986616290405849
+          },
+          {
+            "kind": "finite",
+            "value": 0.000598661459204444
+          },
+          {
+            "kind": "finite",
+            "value": -0.0005986612329745308
+          },
+          {
+            "kind": "finite",
+            "value": -3.9816490167023636e-8
+          },
+          {
+            "kind": "finite",
+            "value": -6.923156529195555e-8
+          },
+          {
+            "kind": "finite",
+            "value": -3.3884463216240205e-8
+          },
+          {
+            "kind": "finite",
+            "value": 1.2802856761386431e-8
+          },
+          {
+            "kind": "finite",
+            "value": 1.613700449032096e-8
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.000598665395484867
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986652081995924
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986650191070675
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986648283877172
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986646362239325
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986644427998126
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986642483009092
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986640399455758
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986638475651443
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986636549063516
+          },
+          {
+            "kind": "finite",
+            "value": 0.000598663462151856
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986632694840109
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986630770846108
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986628851346355
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986626938140036
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986625033013162
+          },
+          {
+            "kind": "finite",
+            "value": 0.0011974406933673866
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986621254061392
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986619383720653
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986617528423047
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986615689852443
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986613869665223
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986612069488075
+          },
+          {
+            "kind": "finite",
+            "value": -0.000598660950238005
+          },
+          {
+            "kind": "finite",
+            "value": -4.319568509100502e-8
+          },
+          {
+            "kind": "finite",
+            "value": -7.310178360774883e-8
+          },
+          {
+            "kind": "finite",
+            "value": -3.5724058692576464e-8
+          },
+          {
+            "kind": "finite",
+            "value": 1.1862373046723896e-8
+          },
+          {
+            "kind": "finite",
+            "value": 1.9977571159838423e-8
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986653851702667
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986651874753048
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986649878877149
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986647865977485
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986645837977318
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986643796817928
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986641744455926
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986639492904718
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986637459874486
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986635423985486
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986633387167178
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986631351345924
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986629318442257
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986627290368226
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986625269024737
+          },
+          {
+            "kind": "finite",
+            "value": 0.000598662325629889
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986621254061392
+          },
+          {
+            "kind": "finite",
+            "value": 0.0011973079260321363
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986617288436695
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986615328685797
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986613386690862
+          },
+          {
+            "kind": "finite",
+            "value": 0.000598661146420253
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986609562940151
+          },
+          {
+            "kind": "finite",
+            "value": -0.0005986606760163012
+          },
+          {
+            "kind": "finite",
+            "value": -4.648689759062323e-8
+          },
+          {
+            "kind": "finite",
+            "value": -7.68303337792761e-8
+          },
+          {
+            "kind": "finite",
+            "value": -3.7466022667236334e-8
+          },
+          {
+            "kind": "finite",
+            "value": 1.084691167280938e-8
+          },
+          {
+            "kind": "finite",
+            "value": 2.3858533764931743e-8
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986653749430969
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986651669262036
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986649569316005
+          },
+          {
+            "kind": "finite",
+            "value": 0.000598664745159342
+          },
+          {
+            "kind": "finite",
+            "value": 0.000598664531811666
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986643170927058
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986641012082077
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986638592126101
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986636450711375
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986634306362817
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986632161112604
+          },
+          {
+            "kind": "finite",
+            "value": 0.000598663001698972
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986627876017133
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986625740208957
+          },
+          {
+            "kind": "finite",
+            "value": 0.000598662361156767
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986621492081281
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986619383720653
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986617288436695
+          },
+          {
+            "kind": "finite",
+            "value": 0.0011971717496550302
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986613144786834
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986611100199228
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986609076239707
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986607074720173
+          },
+          {
+            "kind": "finite",
+            "value": -0.0005986604117573195
+          },
+          {
+            "kind": "finite",
+            "value": -4.967476757588639e-8
+          },
+          {
+            "kind": "finite",
+            "value": -8.03993564755258e-8
+          },
+          {
+            "kind": "finite",
+            "value": -3.9101971025504495e-8
+          },
+          {
+            "kind": "finite",
+            "value": 9.75058237739081e-9
+          },
+          {
+            "kind": "finite",
+            "value": 2.7772576645884444e-8
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.000598665364813182
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986651465719247
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986649262681641
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986647041117349
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986644803147614
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986642550913591
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986640286573351
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986637697949851
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986635449090174
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986633197221612
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986630944478844
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986628692993324
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986626444890256
+          },
+          {
+            "kind": "finite",
+            "value": 0.000598662420228565
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986621967283379
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986619741972233
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986617528423047
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986615328685797
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986613144786834
+          },
+          {
+            "kind": "finite",
+            "value": 0.0011970323254892458
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986608832474084
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986606707969839
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986604607117613
+          },
+          {
+            "kind": "finite",
+            "value": -0.0005986601589216127
+          },
+          {
+            "kind": "finite",
+            "value": -5.274408521703889e-8
+          },
+          {
+            "kind": "finite",
+            "value": -8.379136274853538e-8
+          },
+          {
+            "kind": "finite",
+            "value": -4.06238499477441e-8
+          },
+          {
+            "kind": "finite",
+            "value": 8.567336389776816e-9
+          },
+          {
+            "kind": "finite",
+            "value": 3.1712421672797474e-8
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986653547901973
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986651264318121
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986648959264138
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986646634935909
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986644293553318
+          },
+          {
+            "kind": "finite",
+            "value": 0.000598664193735709
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986639568605661
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986636811193053
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986634455924705
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986632097572315
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986629738372886
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986627380560139
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986625026361347
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986622677994231
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986620337663905
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986618007559754
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986615689852443
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986613386690862
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986611100199228
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986608832474084
+          },
+          {
+            "kind": "finite",
+            "value": 0.0011968898195633434
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986604361554209
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986602162388848
+          },
+          {
+            "kind": "finite",
+            "value": -0.00059865991898008
+          },
+          {
+            "kind": "finite",
+            "value": -5.5679813893278706e-8
+          },
+          {
+            "kind": "finite",
+            "value": -8.698925883127344e-8
+          },
+          {
+            "kind": "finite",
+            "value": -4.2023950855474845e-8
+          },
+          {
+            "kind": "finite",
+            "value": 7.2909733173100335e-9
+          },
+          {
+            "kind": "finite",
+            "value": 3.5670833694272116e-8
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986653448836604
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986651065248973
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986648659348879
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986646233429514
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986643789809145
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986641330827815
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986638858844094
+          },
+          {
+            "kind": "finite",
+            "value": 0.00059866359326589
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986633472113344
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986631008408402
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986628543883213
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986626080873561
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986623621708606
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986621168707617
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986618724176757
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986616290405849
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986613869665223
+          },
+          {
+            "kind": "finite",
+            "value": 0.000598661146420253
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986609076239707
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986606707969839
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986604361554209
+          },
+          {
+            "kind": "finite",
+            "value": 0.0011967444024470757
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986599742754036
+          },
+          {
+            "kind": "finite",
+            "value": -0.0005986596934116101
+          },
+          {
+            "kind": "finite",
+            "value": -5.846711287485554e-8
+          },
+          {
+            "kind": "finite",
+            "value": -8.99763701627837e-8
+          },
+          {
+            "kind": "finite",
+            "value": -4.3294924643727676e-8
+          },
+          {
+            "kind": "finite",
+            "value": 5.915148626135732e-9
+          },
+          {
+            "kind": "finite",
+            "value": 3.9640625960048e-8
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986653351029205
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986650868698744
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986648363216214
+          },
+          {
+            "kind": "finite",
+            "value": 0.000598664583697186
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986643292382081
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986640731885993
+          },
+          {
+            "kind": "finite",
+            "value": 0.000598663815794204
+          },
+          {
+            "kind": "finite",
+            "value": 0.000598663506313566
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986632498537885
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986629930705107
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986627362078398
+          },
+          {
+            "kind": "finite",
+            "value": 0.000598662479509543
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986622232187052
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986619675773887
+          },
+          {
+            "kind": "finite",
+            "value": 0.000598661712826299
+          },
+          {
+            "kind": "finite",
+            "value": 0.000598661459204444
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986612069488075
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986609562940151
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986607074720173
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986604607117613
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986602162388848
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005986599742754036
+          },
+          {
+            "kind": "finite",
+            "value": 0.0011965962490103578
+          },
+          {
+            "kind": "finite",
+            "value": -0.000598659483700684
+          },
+          {
+            "kind": "finite",
+            "value": -7.498645327336025e-6
+          },
+          {
+            "kind": "finite",
+            "value": 3.03302206169782e-6
+          },
+          {
+            "kind": "finite",
+            "value": 5.927167203396921e-7
+          },
+          {
+            "kind": "finite",
+            "value": 1.0262354916454727e-6
+          },
+          {
+            "kind": "finite",
+            "value": -6.350919536597305e-7
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.0005986654077378077
+          },
+          {
+            "kind": "finite",
+            "value": -0.000598665229669255
+          },
+          {
+            "kind": "finite",
+            "value": -0.0005986650476955432
+          },
+          {
+            "kind": "finite",
+            "value": -0.0005986648629606833
+          },
+          {
+            "kind": "finite",
+            "value": -0.0005986646766344928
+          },
+          {
+            "kind": "finite",
+            "value": -0.000598664489910832
+          },
+          {
+            "kind": "finite",
+            "value": -0.0005986643040057862
+          },
+          {
+            "kind": "finite",
+            "value": -0.0005986636335715081
+          },
+          {
+            "kind": "finite",
+            "value": -0.0005986633326003424
+          },
+          {
+            "kind": "finite",
+            "value": -0.0005986630292764476
+          },
+          {
+            "kind": "finite",
+            "value": -0.0005986627248696976
+          },
+          {
+            "kind": "finite",
+            "value": -0.0005986624206791221
+          },
+          {
+            "kind": "finite",
+            "value": -0.000598662118031063
+          },
+          {
+            "kind": "finite",
+            "value": -0.0005986618182772645
+          },
+          {
+            "kind": "finite",
+            "value": -0.0005986615227929006
+          },
+          {
+            "kind": "finite",
+            "value": -0.0005986612329745308
+          },
+          {
+            "kind": "finite",
+            "value": -0.000598660950238005
+          },
+          {
+            "kind": "finite",
+            "value": -0.0005986606760163012
+          },
+          {
+            "kind": "finite",
+            "value": -0.0005986604117573195
+          },
+          {
+            "kind": "finite",
+            "value": -0.0005986601589216127
+          },
+          {
+            "kind": "finite",
+            "value": -0.00059865991898008
+          },
+          {
+            "kind": "finite",
+            "value": -0.0005986596934116101
+          },
+          {
+            "kind": "finite",
+            "value": -0.000598659483700684
+          },
+          {
+            "kind": "finite",
+            "value": 0.0006002503664111515
+          }
+        ]
+      },
+      "e(b)": {
+        "rows": 1,
+        "cols": 31,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "x3"
+          ],
+          [
+            "",
+            "x4"
+          ],
+          [
+            "",
+            "x5"
+          ],
+          [
+            "",
+            "o.x_coll"
+          ],
+          [
+            "",
+            "1b.f24"
+          ],
+          [
+            "",
+            "2.f24"
+          ],
+          [
+            "",
+            "3.f24"
+          ],
+          [
+            "",
+            "4.f24"
+          ],
+          [
+            "",
+            "5.f24"
+          ],
+          [
+            "",
+            "6.f24"
+          ],
+          [
+            "",
+            "7.f24"
+          ],
+          [
+            "",
+            "8.f24"
+          ],
+          [
+            "",
+            "9.f24"
+          ],
+          [
+            "",
+            "10.f24"
+          ],
+          [
+            "",
+            "11.f24"
+          ],
+          [
+            "",
+            "12.f24"
+          ],
+          [
+            "",
+            "13.f24"
+          ],
+          [
+            "",
+            "14.f24"
+          ],
+          [
+            "",
+            "15.f24"
+          ],
+          [
+            "",
+            "16.f24"
+          ],
+          [
+            "",
+            "17.f24"
+          ],
+          [
+            "",
+            "18.f24"
+          ],
+          [
+            "",
+            "19.f24"
+          ],
+          [
+            "",
+            "20.f24"
+          ],
+          [
+            "",
+            "21.f24"
+          ],
+          [
+            "",
+            "22.f24"
+          ],
+          [
+            "",
+            "23.f24"
+          ],
+          [
+            "",
+            "24.f24"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.7986886460273378
+          },
+          {
+            "kind": "finite",
+            "value": -0.5000699816997133
+          },
+          {
+            "kind": "finite",
+            "value": 0.40581541878269767
+          },
+          {
+            "kind": "finite",
+            "value": -0.19464029697027593
+          },
+          {
+            "kind": "finite",
+            "value": 0.3553454689959704
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.010136598742886195
+          },
+          {
+            "kind": "finite",
+            "value": -0.10512914850656821
+          },
+          {
+            "kind": "finite",
+            "value": -0.23985841314933465
+          },
+          {
+            "kind": "finite",
+            "value": -0.2702193110623249
+          },
+          {
+            "kind": "finite",
+            "value": -0.16833735398901278
+          },
+          {
+            "kind": "finite",
+            "value": -0.027923113098945955
+          },
+          {
+            "kind": "finite",
+            "value": 0.02188486096806793
+          },
+          {
+            "kind": "finite",
+            "value": -0.06652674285889264
+          },
+          {
+            "kind": "finite",
+            "value": -0.20996760079358337
+          },
+          {
+            "kind": "finite",
+            "value": -0.2783839346888909
+          },
+          {
+            "kind": "finite",
+            "value": -0.2088933567389058
+          },
+          {
+            "kind": "finite",
+            "value": -0.0654054189831174
+          },
+          {
+            "kind": "finite",
+            "value": 0.02013653929804081
+          },
+          {
+            "kind": "finite",
+            "value": -0.030936505205453907
+          },
+          {
+            "kind": "finite",
+            "value": -0.17169131666839113
+          },
+          {
+            "kind": "finite",
+            "value": -0.2727425944023915
+          },
+          {
+            "kind": "finite",
+            "value": -0.24120921495060202
+          },
+          {
+            "kind": "finite",
+            "value": -0.10610870162026213
+          },
+          {
+            "kind": "finite",
+            "value": 0.008321360015898761
+          },
+          {
+            "kind": "finite",
+            "value": -0.0031532069065399993
+          },
+          {
+            "kind": "finite",
+            "value": -0.13001134554216914
+          },
+          {
+            "kind": "finite",
+            "value": -0.25564976802181866
+          },
+          {
+            "kind": "finite",
+            "value": -0.2645874717689333
+          },
+          {
+            "kind": "finite",
+            "value": 1.3304610048413437
+          }
+        ]
+      }
+    },
+    "sample": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 5,000.\n(1 real change made)\n(1 real change made)\nnote: x_coll omitted because of collinearity.\n\nLinear regression                               Number of obs     =      5,000\n                                                F(28, 4971)       =    1113.28\n                                                Prob > F          =     0.0000\n                                                R-squared         =     0.8503\n                                                Root MSE          =     .35315\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .7986886   .0069621   114.72   0.000     .7850399    .8123374\n          x2 |    -.50007    .006917   -72.30   0.000    -.5136304   -.4865095\n          x3 |   .4058154   .0065998    61.49   0.000     .3928769     .418754\n          x4 |  -.1946403   .0068229   -28.53   0.000    -.2080162   -.1812644\n          x5 |   .3553455   .0066772    53.22   0.000     .3422552    .3684357\n      x_coll |          0  (omitted)\n             |\n         f24 |\n          2  |   .0101366   .0346002     0.29   0.770     -.057695    .0779682\n          3  |  -.1051291   .0345978    -3.04   0.002    -.1729561   -.0373022\n          4  |  -.2398584   .0345953    -6.93   0.000    -.3076805   -.1720363\n          5  |  -.2702193   .0345927    -7.81   0.000    -.3380364   -.2024023\n          6  |  -.1683374   .0345901    -4.87   0.000    -.2361492   -.1005255\n          7  |  -.0279231   .0345874    -0.81   0.420    -.0957296    .0398834\n          8  |   .0218849   .0345845     0.63   0.527    -.0459161    .0896858\n          9  |  -.0665267   .0346188    -1.92   0.055    -.1343948    .0013413\n         10  |  -.2099676   .0346174    -6.07   0.000    -.2778329   -.1421023\n         11  |  -.2783839   .0346159    -8.04   0.000    -.3462464   -.2105214\n         12  |  -.2088934   .0346144    -6.03   0.000    -.2767529   -.1410338\n         13  |  -.0654054   .0346128    -1.89   0.059    -.1332618     .002451\n         14  |   .0201365   .0346112     0.58   0.561    -.0477167    .0879898\n         15  |  -.0309365   .0346095    -0.89   0.371    -.0987864    .0369134\n         16  |  -.1716913   .0346077    -4.96   0.000    -.2395378   -.1038449\n         17  |  -.2727426   .0346059    -7.88   0.000    -.3405855   -.2048997\n         18  |  -.2412092   .0346041    -6.97   0.000    -.3090484     -.17337\n         19  |  -.1061087   .0346021    -3.07   0.002    -.1739442   -.0382732\n         20  |   .0083214   .0346002     0.24   0.810    -.0595102     .076153\n         21  |  -.0031532   .0345982    -0.09   0.927    -.0709809    .0646744\n         22  |  -.1300113   .0345961    -3.76   0.000     -.197835   -.0621877\n         23  |  -.2556498    .034594    -7.39   0.000    -.3234693   -.1878303\n         24  |  -.2645875   .0345919    -7.65   0.000    -.3324028   -.1967722\n             |\n       _cons |   1.330461      .0245    54.30   0.000      1.28243    1.378492\n------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

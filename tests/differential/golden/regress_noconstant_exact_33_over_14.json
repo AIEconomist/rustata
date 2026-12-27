@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "case_id": "regress_noconstant_exact_33_over_14",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "e(F)": {
+        "kind": "float",
+        "value": 48.40000000000002
+      },
+      "e(N)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "e(df_m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "e(df_r)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "e(mss)": {
+        "kind": "float",
+        "value": 77.78571428571429
+      },
+      "e(r2)": {
+        "kind": "float",
+        "value": 0.9603174603174603
+      },
+      "e(r2_a)": {
+        "kind": "float",
+        "value": 0.9404761904761904
+      },
+      "e(rank)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "e(rmse)": {
+        "kind": "float",
+        "value": 1.2677313820927747
+      },
+      "e(rss)": {
+        "kind": "float",
+        "value": 3.214285714285713
+      }
+    },
+    "matrices": {
+      "e(V)": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "x"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.11479591836734689
+          }
+        ]
+      },
+      "e(b)": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 2.357142857142857
+          }
+        ]
+      }
+    },
+    "sample": [
+      true,
+      true,
+      true
+    ],
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 3.\n\n      Source |       SS           df       MS      Number of obs   =         3\n-------------+----------------------------------   F(1, 2)         =     48.40\n       Model |  77.7857143         1  77.7857143   Prob > F        =    0.0200\n    Residual |  3.21428571         2  1.60714286   R-squared       =    0.9603\n-------------+----------------------------------   Adj R-squared   =    0.9405\n       Total |          81         3          27   Root MSE        =    1.2677\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   2.357143   .3388155     6.96   0.020     .8993376    3.814948\n------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "case_id": "mata_m1_round10_var_ctor_stritrim_self_vec",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(r10_itrim_all)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r10_itrim_empty)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r10_itrim_pad)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r10_itrim_sum)": {
+        "kind": "float",
+        "value": 120.0
+      },
+      "scalar(r10_kc_c)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r10_kc_r)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r10_kr_c)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r10_kr_r)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r10_v1)": {
+        "kind": "float",
+        "value": 5000.0
+      },
+      "scalar(r10_v100)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r10_vcols)": {
+        "kind": "float",
+        "value": 100.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: class R10GVary {\n> public:\n>     real rowvector big\n>     real scalar id\n>     void new()\n> }\n\n: void R10GVary::new() {\n>     external real scalar r10g_k\n>     r10g_k = r10g_k + 1\n>     id = r10g_k\n>     if (r10g_k == 1) big = J(1, 5000, 1)\n> }\n\n: struct R10GNode {\n>     struct R10GNode rowvector kids_r\n>     struct R10GNode colvector kids_c\n> }\n\n: void r10g_run() {\n>     external real scalar r10g_k\n>     class R10GVary rowvector v\n>     struct R10GNode scalar nd\n>     string scalar s\n>     string rowvector out\n>     r10g_k = 0\n>     v = R10GVary(1, 100)\n>     st_numscalar(\"r10_vcols\", cols(v))\n>     st_numscalar(\"r10_v1\", cols(v[1].big))\n>     st_numscalar(\"r10_v100\", cols(v[100].big))\n> \n>     s = \"a\" + \" \" * 10000 + \"b\"\n>     out = stritrim(J(1, 40, s))\n>     st_numscalar(\"r10_itrim_sum\", sum(strlen(out)))\n>     st_numscalar(\"r10_itrim_pad\", stritrim(\"  a    b   \") == \"  a b   \")\n>     st_numscalar(\"r10_itrim_all\", stritrim(\"    \") == \"    \")\n>     st_numscalar(\"r10_itrim_empty\", stritrim(\"\") == \"\")\n> \n>     nd = R10GNode()\n>     st_numscalar(\"r10_kr_r\", rows(nd.kids_r))\n>     st_numscalar(\"r10_kr_c\", cols(nd.kids_r))\n>     st_numscalar(\"r10_kc_r\", rows(nd.kids_c))\n>     st_numscalar(\"r10_kc_c\", cols(nd.kids_c))\n> }\n\n: r10g_run()\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -1,0 +1,661 @@
+{
+  "schema_version": 1,
+  "case_id": "community_helpers_xtivreg2",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(xa_F)": {
+        "kind": "float",
+        "value": 107.52469965230411
+      },
+      "scalar(xa_N)": {
+        "kind": "float",
+        "value": 48.0
+      },
+      "scalar(xa_N_g)": {
+        "kind": "float",
+        "value": 8.0
+      },
+      "scalar(xa_cdf)": {
+        "kind": "float",
+        "value": 89.45192765370861
+      },
+      "scalar(xa_df_m)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(xa_idstat)": {
+        "kind": "float",
+        "value": 33.1450969326477
+      },
+      "scalar(xa_j)": {
+        "kind": "float",
+        "value": 0.5631040144146106
+      },
+      "scalar(xa_r2)": {
+        "kind": "float",
+        "value": 0.8785558260073899
+      },
+      "scalar(xa_r2_a)": {
+        "kind": "float",
+        "value": 0.8465968328514399
+      },
+      "scalar(xa_rmse)": {
+        "kind": "float",
+        "value": 0.8210055744597555
+      },
+      "scalar(xa_rss)": {
+        "kind": "float",
+        "value": 26.96200613175973
+      },
+      "scalar(xa_widstat)": {
+        "kind": "float",
+        "value": 89.45192765370861
+      },
+      "scalar(xb_F)": {
+        "kind": "float",
+        "value": 107.52469965230412
+      },
+      "scalar(xb_N)": {
+        "kind": "float",
+        "value": 48.0
+      },
+      "scalar(xb_df_r)": {
+        "kind": "float",
+        "value": 38.0
+      },
+      "scalar(xb_rmse)": {
+        "kind": "float",
+        "value": 0.8423339463369452
+      },
+      "scalar(xb_widstat)": {
+        "kind": "float",
+        "value": 89.45192765370861
+      },
+      "scalar(xc_idstat)": {
+        "kind": "float",
+        "value": 16.43534930424
+      },
+      "scalar(xc_j)": {
+        "kind": "float",
+        "value": 0.570094258518293
+      },
+      "scalar(xc_rkf)": {
+        "kind": "float",
+        "value": 114.38928626440132
+      },
+      "scalar(xc_widstat)": {
+        "kind": "float",
+        "value": 114.38928626440132
+      },
+      "scalar(xd_F)": {
+        "kind": "float",
+        "value": 72.37138836647668
+      },
+      "scalar(xd_N_clust)": {
+        "kind": "float",
+        "value": 8.0
+      },
+      "scalar(xd_idstat)": {
+        "kind": "float",
+        "value": 6.335741275178308
+      },
+      "scalar(xd_j)": {
+        "kind": "float",
+        "value": 0.30493723446466575
+      },
+      "scalar(xd_widstat)": {
+        "kind": "float",
+        "value": 676.5593167609106
+      },
+      "scalar(xe_N)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "scalar(xe_idstat)": {
+        "kind": "float",
+        "value": 24.747775195058118
+      },
+      "scalar(xe_j)": {
+        "kind": "float",
+        "value": 0.2631076820459155
+      },
+      "scalar(xe_r2)": {
+        "kind": "float",
+        "value": 0.9219488681427187
+      },
+      "scalar(xe_rss)": {
+        "kind": "float",
+        "value": 24.299188547089983
+      },
+      "scalar(xf_F)": {
+        "kind": "float",
+        "value": 122.89849387440177
+      },
+      "scalar(xf_N)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "scalar(xf_df_r)": {
+        "kind": "float",
+        "value": 37.0
+      },
+      "scalar(xf_rmse)": {
+        "kind": "float",
+        "value": 0.810391772908034
+      }
+    },
+    "matrices": {
+      "xa_V": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "w"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "w"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.023181669806454003
+          },
+          {
+            "kind": "finite",
+            "value": 0.0036074915774500084
+          },
+          {
+            "kind": "finite",
+            "value": 0.0036074915774500084
+          },
+          {
+            "kind": "finite",
+            "value": 0.0661446497918979
+          }
+        ]
+      },
+      "xa_b": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "w"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 2.026486611497524
+          },
+          {
+            "kind": "finite",
+            "value": -1.4812551200289175
+          }
+        ]
+      },
+      "xb_V": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "w"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "w"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.024401757691004212
+          },
+          {
+            "kind": "finite",
+            "value": 0.003797359555210535
+          },
+          {
+            "kind": "finite",
+            "value": 0.003797359555210535
+          },
+          {
+            "kind": "finite",
+            "value": 0.06962594714936621
+          }
+        ]
+      },
+      "xb_b": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "w"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 2.026486611497524
+          },
+          {
+            "kind": "finite",
+            "value": -1.4812551200289175
+          }
+        ]
+      },
+      "xc_V": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "w"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "w"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.024999924017722688
+          },
+          {
+            "kind": "finite",
+            "value": 0.003568918410478455
+          },
+          {
+            "kind": "finite",
+            "value": 0.003568918410478455
+          },
+          {
+            "kind": "finite",
+            "value": 0.062018134936561053
+          }
+        ]
+      },
+      "xc_b": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "w"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 2.026486611497524
+          },
+          {
+            "kind": "finite",
+            "value": -1.4812551200289175
+          }
+        ]
+      },
+      "xd_V": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "w"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "w"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.04492930066820033
+          },
+          {
+            "kind": "finite",
+            "value": 0.016328176278629928
+          },
+          {
+            "kind": "finite",
+            "value": 0.016328176278629928
+          },
+          {
+            "kind": "finite",
+            "value": 0.06930246729874674
+          }
+        ]
+      },
+      "xd_b": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "w"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 2.026486611497524
+          },
+          {
+            "kind": "finite",
+            "value": -1.4812551200289175
+          }
+        ]
+      },
+      "xe_V": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "D.x"
+          ],
+          [
+            "",
+            "D.w"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "D.x"
+          ],
+          [
+            "",
+            "D.w"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.02201246162837337
+          },
+          {
+            "kind": "finite",
+            "value": -0.0008564536933862335
+          },
+          {
+            "kind": "finite",
+            "value": 0.0003429996682087805
+          },
+          {
+            "kind": "finite",
+            "value": -0.0008564536933862335
+          },
+          {
+            "kind": "finite",
+            "value": 0.022813811884478147
+          },
+          {
+            "kind": "finite",
+            "value": -0.000013345319466179605
+          },
+          {
+            "kind": "finite",
+            "value": 0.0003429996682087805
+          },
+          {
+            "kind": "finite",
+            "value": -0.000013345319466179605
+          },
+          {
+            "kind": "finite",
+            "value": 0.015192337485995936
+          }
+        ]
+      },
+      "xe_b": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "D.x"
+          ],
+          [
+            "",
+            "D.w"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 2.0646163561530697
+          },
+          {
+            "kind": "finite",
+            "value": -1.5134523752272162
+          },
+          {
+            "kind": "finite",
+            "value": -0.15771630647080695
+          }
+        ]
+      },
+      "xf_V": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "D.x"
+          ],
+          [
+            "",
+            "D.w"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "D.x"
+          ],
+          [
+            "",
+            "D.w"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.026330288854037612
+          },
+          {
+            "kind": "finite",
+            "value": -0.001298146523727395
+          },
+          {
+            "kind": "finite",
+            "value": -0.0012682714924666294
+          },
+          {
+            "kind": "finite",
+            "value": -0.001298146523727395
+          },
+          {
+            "kind": "finite",
+            "value": 0.02381430477889373
+          },
+          {
+            "kind": "finite",
+            "value": 0.0017938965949294335
+          },
+          {
+            "kind": "finite",
+            "value": -0.0012682714924666294
+          },
+          {
+            "kind": "finite",
+            "value": 0.0017938965949294335
+          },
+          {
+            "kind": "finite",
+            "value": 0.01637245303918938
+          }
+        ]
+      },
+      "xf_b": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "D.x"
+          ],
+          [
+            "",
+            "D.w"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 2.0646163561530697
+          },
+          {
+            "kind": "finite",
+            "value": -1.5134523752272162
+          },
+          {
+            "kind": "finite",
+            "value": -0.15771630647080695
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 48.\n\nPanel variable: id (strongly balanced)\n Time variable: t, 1 to 6\n         Delta: 1 unit\n\nFIXED EFFECTS ESTIMATION\n------------------------\nNumber of groups =         8                    Obs per group: min =         6\n                                                               avg =       6.0\n                                                               max =         6\n\nIV (2SLS) estimation\n--------------------\n\nEstimates efficient for homoskedasticity only\nStatistics consistent for homoskedasticity only\n\n                                                      Number of obs =       48\n                                                      F(  2,    38) =   107.52\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  222.0115239                Centered R2   =   0.8786\nTotal (uncentered) SS   =  222.0115239                Uncentered R2 =   0.8786\nResidual SS             =  26.96200613                Root MSE      =     .821\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   2.026487   .1522553    13.31   0.000     1.728072    2.324901\n           w |  -1.481255    .257186    -5.76   0.000     -1.98533   -.9771798\n------------------------------------------------------------------------------\nUnderidentification test (Anderson canon. corr. LM statistic):          33.145\n                                                   Chi-sq(2) P-val =    0.0000\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               89.452\nStock-Yogo weak ID test critical values: 10% maximal IV size             19.93\n                                         15% maximal IV size             11.59\n                                         20% maximal IV size              8.75\n                                         25% maximal IV size              7.25\nSource: Stock-Yogo (2005).  Reproduced by permission.\n------------------------------------------------------------------------------\nSargan statistic (overidentification test of all instruments):           0.563\n                                                   Chi-sq(1) P-val =    0.4530\n------------------------------------------------------------------------------\nInstrumented:         x\nIncluded instruments: w\nExcluded instruments: z1 z2\n------------------------------------------------------------------------------\n.     exit `aie82_rc'\n. }\n.     global AIE82_FALLBACK 1\n. }\n. scalar xa_N = e(N)\n. scalar xa_N_g = e(N_g)\n. scalar xa_df_m = e(df_m)\n. scalar xa_rss = e(rss)\n. scalar xa_rmse = e(rmse)\n. scalar xa_r2 = e(r2)\n. scalar xa_r2_a = e(r2_a)\n. scalar xa_idstat = e(idstat)\n. scalar xa_cdf = e(cdf)\n. scalar xa_widstat = e(widstat)\n. scalar xa_j = e(j)\n. scalar xa_F = e(F)\n. matrix xa_b = e(b)\n. matrix xa_V = e(V)\n. xtivreg2 y w (x = z1 z2), fe small\n\nFIXED EFFECTS ESTIMATION\n------------------------\nNumber of groups =         8                    Obs per group: min =         6\n                                                               avg =       6.0\n                                                               max =         6\n\nIV (2SLS) estimation\n--------------------\n\nEstimates efficient for homoskedasticity only\nStatistics consistent for homoskedasticity only\n\n                                                      Number of obs =       48\n                                                      F(  2,    38) =   107.52\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  222.0115239                Centered R2   =   0.8786\nTotal (uncentered) SS   =  222.0115239                Uncentered R2 =   0.8786\nResidual SS             =  26.96200613                Root MSE      =    .8423\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   2.026487   .1562106    12.97   0.000     1.710255    2.342718\n           w |  -1.481255   .2638673    -5.61   0.000    -2.015427   -.9470837\n------------------------------------------------------------------------------\nUnderidentification test (Anderson canon. corr. LM statistic):          33.145\n                                                   Chi-sq(2) P-val =    0.0000\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               89.452\nStock-Yogo weak ID test critical values: 10% maximal IV size             19.93\n                                         15% maximal IV size             11.59\n                                         20% maximal IV size              8.75\n                                         25% maximal IV size              7.25\nSource: Stock-Yogo (2005).  Reproduced by permission.\n------------------------------------------------------------------------------\nSargan statistic (overidentification test of all instruments):           0.563\n                                                   Chi-sq(1) P-val =    0.4530\n------------------------------------------------------------------------------\nInstrumented:         x\nIncluded instruments: w\nExcluded instruments: z1 z2\n------------------------------------------------------------------------------\n. scalar xb_N = e(N)\n. scalar xb_df_r = e(df_r)\n. scalar xb_rmse = e(rmse)\n. scalar xb_F = e(F)\n. scalar xb_widstat = e(widstat)\n. matrix xb_b = e(b)\n. matrix xb_V = e(V)\n. xtivreg2 y w (x = z1 z2), fe robust\n\nFIXED EFFECTS ESTIMATION\n------------------------\nNumber of groups =         8                    Obs per group: min =         6\n                                                               avg =       6.0\n                                                               max =         6\n\nIV (2SLS) estimation\n--------------------\n\nEstimates efficient for homoskedasticity only\nStatistics robust to heteroskedasticity\n\n                                                      Number of obs =       48\n                                                      F(  2,    38) =   102.24\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  222.0115239                Centered R2   =   0.8786\nTotal (uncentered) SS   =  222.0115239                Uncentered R2 =   0.8786\nResidual SS             =  26.96200613                Root MSE      =     .821\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   2.026487   .1581136    12.82   0.000      1.71659    2.336384\n           w |  -1.481255   .2490344    -5.95   0.000    -1.969354   -.9931567\n------------------------------------------------------------------------------\nUnderidentification test (Kleibergen-Paap rk LM statistic):             16.435\n                                                   Chi-sq(2) P-val =    0.0003\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               89.452\n                         (Kleibergen-Paap rk Wald F statistic):        114.389\nStock-Yogo weak ID test critical values: 10% maximal IV size             19.93\n                                         15% maximal IV size             11.59\n                                         20% maximal IV size              8.75\n                                         25% maximal IV size              7.25\nSource: Stock-Yogo (2005).  Reproduced by permission.\nNB: Critical values are for Cragg-Donald F statistic and i.i.d. errors.\n------------------------------------------------------------------------------\nHansen J statistic (overidentification test of all instruments):         0.570\n                                                   Chi-sq(1) P-val =    0.4502\n------------------------------------------------------------------------------\nInstrumented:         x\nIncluded instruments: w\nExcluded instruments: z1 z2\n------------------------------------------------------------------------------\n. scalar xc_idstat = e(idstat)\n. scalar xc_widstat = e(widstat)\n. scalar xc_rkf = e(rkf)\n. scalar xc_j = e(j)\n. matrix xc_b = e(b)\n. matrix xc_V = e(V)\n. xtivreg2 y w (x = z1 z2), fe cluster(id)\n\nFIXED EFFECTS ESTIMATION\n------------------------\nNumber of groups =         8                    Obs per group: min =         6\n                                                               avg =       6.0\n                                                               max =         6\n\nIV (2SLS) estimation\n--------------------\n\nEstimates efficient for homoskedasticity only\nStatistics robust to heteroskedasticity and clustering on id\n\nNumber of clusters (id) =            8                Number of obs =       48\n                                                      F(  2,     7) =    72.37\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  222.0115239                Centered R2   =   0.8786\nTotal (uncentered) SS   =  222.0115239                Uncentered R2 =   0.8786\nResidual SS             =  26.96200613                Root MSE      =     .821\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   2.026487   .2119653     9.56   0.000     1.611042    2.441931\n           w |  -1.481255   .2632536    -5.63   0.000    -1.997223   -.9652875\n------------------------------------------------------------------------------\nUnderidentification test (Kleibergen-Paap rk LM statistic):              6.336\n                                                   Chi-sq(2) P-val =    0.0421\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               89.452\n                         (Kleibergen-Paap rk Wald F statistic):        676.559\nStock-Yogo weak ID test critical values: 10% maximal IV size             19.93\n                                         15% maximal IV size             11.59\n                                         20% maximal IV size              8.75\n                                         25% maximal IV size              7.25\nSource: Stock-Yogo (2005).  Reproduced by permission.\nNB: Critical values are for Cragg-Donald F statistic and i.i.d. errors.\n------------------------------------------------------------------------------\nHansen J statistic (overidentification test of all instruments):         0.305\n                                                   Chi-sq(1) P-val =    0.5808\n------------------------------------------------------------------------------\nInstrumented:         x\nIncluded instruments: w\nExcluded instruments: z1 z2\n------------------------------------------------------------------------------\n. scalar xd_N_clust = e(N_clust)\n. scalar xd_idstat = e(idstat)\n. scalar xd_widstat = e(widstat)\n. scalar xd_j = e(j)\n. scalar xd_F = e(F)\n. matrix xd_b = e(b)\n. matrix xd_V = e(V)\n. xtivreg2 y w (x = z1 z2), fd\n\nFIRST DIFFERENCES ESTIMATION\n----------------------------\nNumber of groups =         8                    Obs per group: min =         5\n                                                               avg =       5.0\n                                                               max =         5\n\nIV (2SLS) estimation\n--------------------\n\nEstimates efficient for homoskedasticity only\nStatistics consistent for homoskedasticity only\n\n                                                      Number of obs =       40\n                                                      F(  2,    37) =   131.26\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =   311.323974                Centered R2   =   0.9219\nTotal (uncentered) SS   =  312.7662615                Uncentered R2 =   0.9223\nResidual SS             =  24.29918855                Root MSE      =    .7794\n\n------------------------------------------------------------------------------\n         D.y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |\n         D1. |   2.064616    .148366    13.92   0.000     1.773824    2.355408\n             |\n           w |\n         D1. |  -1.513452   .1510424   -10.02   0.000     -1.80949   -1.217415\n             |\n       _cons |  -.1577163   .1232572    -1.28   0.201     -.399296    .0838634\n------------------------------------------------------------------------------\nUnderidentification test (Anderson canon. corr. LM statistic):          24.748\n                                                   Chi-sq(2) P-val =    0.0000\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               29.206\nStock-Yogo weak ID test critical values: 10% maximal IV size             19.93\n                                         15% maximal IV size             11.59\n                                         20% maximal IV size              8.75\n                                         25% maximal IV size              7.25\nSource: Stock-Yogo (2005).  Reproduced by permission.\n------------------------------------------------------------------------------\nSargan statistic (overidentification test of all instruments):           0.263\n                                                   Chi-sq(1) P-val =    0.6080\n------------------------------------------------------------------------------\nInstrumented:         D.x\nIncluded instruments: D.w\nExcluded instruments: D.z1 D.z2\n------------------------------------------------------------------------------\n. scalar xe_N = e(N)\n. scalar xe_rss = e(rss)\n. scalar xe_r2 = e(r2)\n. scalar xe_idstat = e(idstat)\n. scalar xe_j = e(j)\n. matrix xe_b = e(b)\n. matrix xe_V = e(V)\n. xtivreg2 y w (x = z1 z2), fd small robust\n\nFIRST DIFFERENCES ESTIMATION\n----------------------------\nNumber of groups =         8                    Obs per group: min =         5\n                                                               avg =       5.0\n                                                               max =         5\n\nIV (2SLS) estimation\n--------------------\n\nEstimates efficient for homoskedasticity only\nStatistics robust to heteroskedasticity\n\n                                                      Number of obs =       40\n                                                      F(  2,    37) =   122.90\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =   311.323974                Centered R2   =   0.9219\nTotal (uncentered) SS   =  312.7662615                Uncentered R2 =   0.9223\nResidual SS             =  24.29918855                Root MSE      =    .8104\n\n------------------------------------------------------------------------------\n             |               Robust\n         D.y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |\n         D1. |   2.064616   .1622661    12.72   0.000     1.735834    2.393399\n             |\n           w |\n         D1. |  -1.513452   .1543188    -9.81   0.000    -1.826132   -1.200773\n             |\n       _cons |  -.1577163   .1279549    -1.23   0.226    -.4169775    .1015449\n------------------------------------------------------------------------------\nUnderidentification test (Kleibergen-Paap rk LM statistic):             12.194\n                                                   Chi-sq(2) P-val =    0.0022\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               29.206\n                         (Kleibergen-Paap rk Wald F statistic):         25.196\nStock-Yogo weak ID test critical values: 10% maximal IV size             19.93\n                                         15% maximal IV size             11.59\n                                         20% maximal IV size              8.75\n                                         25% maximal IV size              7.25\nSource: Stock-Yogo (2005).  Reproduced by permission.\nNB: Critical values are for Cragg-Donald F statistic and i.i.d. errors.\n------------------------------------------------------------------------------\nHansen J statistic (overidentification test of all instruments):         0.304\n                                                   Chi-sq(1) P-val =    0.5816\n------------------------------------------------------------------------------\nInstrumented:         D.x\nIncluded instruments: D.w\nExcluded instruments: D.z1 D.z2\n------------------------------------------------------------------------------\n. scalar xf_N = e(N)\n. scalar xf_df_r = e(df_r)\n. scalar xf_F = e(F)\n. scalar xf_rmse = e(rmse)\n. matrix xf_b = e(b)\n. matrix xf_V = e(V)\n. }\n. scalar xa_N =                       48\n. scalar xa_N_g =                        8\n. scalar xa_df_m =                       10\n. scalar xa_rss =       26.962006131759729\n. scalar xa_rmse =       .82100557445975553\n. scalar xa_r2 =       .87855582600738991\n. scalar xa_r2_a =       .84659683285143994\n. scalar xa_idstat =       33.145096932647697\n. scalar xa_cdf =       89.451927653708609\n. scalar xa_widstat =       89.451927653708609\n. scalar xa_j =       .56310401441461055\n. scalar xa_F =       107.52469965230411\n. scalar xb_N =                       48\n. scalar xb_df_r =                       38\n. scalar xb_rmse =       .84233394633694525\n. scalar xb_F =       107.52469965230412\n. scalar xb_widstat =       89.451927653708609\n. scalar xc_idstat =       16.435349304239999\n. scalar xc_widstat =       114.38928626440132\n. scalar xc_rkf =       114.38928626440132\n. scalar xc_j =       .57009425851829298\n. scalar xd_N_clust =                        8\n. scalar xd_idstat =       6.3357412751783082\n. scalar xd_widstat =       676.55931676091063\n. scalar xd_j =       .30493723446466575\n. scalar xd_F =        72.37138836647668\n. scalar xe_N =                       40\n. scalar xe_rss =       24.299188547089983\n. scalar xe_r2 =        .9219488681427187\n. scalar xe_idstat =       24.747775195058118\n. scalar xe_j =        .2631076820459155\n. scalar xf_N =                       40\n. scalar xf_df_r =                       37\n. scalar xf_F =       122.89849387440177\n. scalar xf_rmse =       .81039177290803399\n. matrix xa_b = (       2.026486611497524,      -1.4812551200289175)\n. matrix rownames xa_b = y1\n. matrix colnames xa_b = x w\n. matrix xa_V = (     .023181669806454003,     .0036074915774500084 \\     .0036074915774500084,      .066144649791897894)\n. matrix rownames xa_V = x w\n. matrix colnames xa_V = x w\n. matrix xb_b = (       2.026486611497524,      -1.4812551200289175)\n. matrix rownames xb_b = y1\n. matrix colnames xb_b = x w\n. matrix xb_V = (     .024401757691004212,     .0037973595552105348 \\     .0037973595552105348,      .069625947149366207)\n. matrix rownames xb_V = x w\n. matrix colnames xb_V = x w\n. matrix xc_b = (       2.026486611497524,      -1.4812551200289175)\n. matrix rownames xc_b = y1\n. matrix colnames xc_b = x w\n. matrix xc_V = (     .024999924017722688,      .003568918410478455 \\      .003568918410478455,      .062018134936561053)\n. matrix rownames xc_V = x w\n. matrix colnames xc_V = x w\n. matrix xd_b = (       2.026486611497524,      -1.4812551200289175)\n. matrix rownames xd_b = y1\n. matrix colnames xd_b = x w\n. matrix xd_V = (     .044929300668200327,      .016328176278629928 \\      .016328176278629928,      .069302467298746742)\n. matrix rownames xd_V = x w\n. matrix colnames xd_V = x w\n. matrix xe_b = (      2.0646163561530697,      -1.5134523752272162,      -.15771630647080695)\n. matrix rownames xe_b = y1\n. matrix colnames xe_b = D.x D.w _cons\n. matrix xe_V = (     .022012461628373371,   -.00085645369338623349,    .00034299966820878049 \\   -.00085645369338623349,      .022813811884478147,  -.000013345319466179605 \\    .00034299966820878049,  -.000013345319466179605,      .015192337485995936)\n. matrix rownames xe_V = D.x D.w _cons\n. matrix colnames xe_V = D.x D.w _cons\n. matrix xf_b = (      2.0646163561530697,      -1.5134523752272162,      -.15771630647080695)\n. matrix rownames xf_b = y1\n. matrix colnames xf_b = D.x D.w _cons\n. matrix xf_V = (     .026330288854037612,     -.001298146523727395,    -.0012682714924666294 \\     -.001298146523727395,      .023814304778893729,     .0017938965949294335 \\    -.0012682714924666294,     .0017938965949294335,       .01637245303918938)\n. matrix rownames xf_V = D.x D.w _cons\n. matrix colnames xf_V = D.x D.w _cons\n. }\n",
+    "output_files": {},
+    "completed": true
+  }
+}

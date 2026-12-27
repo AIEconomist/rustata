@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "case_id": "aie279_m18_clogit_halving",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(m18_a_b)": {
+        "kind": "float",
+        "value": -4.210356273894828
+      },
+      "scalar(m18_a_c)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_a_i)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(m18_a_ll)": {
+        "kind": "float",
+        "value": -1.3862943611198906
+      },
+      "scalar(m18_a_s)": {
+        "kind": "float",
+        "value": 1.4142135623730951
+      },
+      "scalar(m18_b1_b)": {
+        "kind": "float",
+        "value": 1.1102230246211176e-16
+      },
+      "scalar(m18_b1_c)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_b1_ll)": {
+        "kind": "float",
+        "value": -45.330785907844266
+      },
+      "scalar(m18_b1_s)": {
+        "kind": "float",
+        "value": 1.4142135623730951
+      },
+      "scalar(m18_b2_b)": {
+        "kind": "float",
+        "value": 2.403725954175026e-13
+      },
+      "scalar(m18_b2_c)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_b2_i)": {
+        "kind": "float",
+        "value": 8.0
+      },
+      "scalar(m18_b2_ll)": {
+        "kind": "float",
+        "value": -45.330785907844266
+      },
+      "scalar(m18_b2_s)": {
+        "kind": "float",
+        "value": 1.4142135623730951
+      },
+      "scalar(m18_b3_b)": {
+        "kind": "float",
+        "value": -8.153719144771187e-17
+      },
+      "scalar(m18_b3_c)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_b3_i)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(m18_b3_ll)": {
+        "kind": "float",
+        "value": -45.330785907844266
+      },
+      "scalar(m18_b3_s)": {
+        "kind": "float",
+        "value": 1.4142135623730951
+      },
+      "scalar(m18_c_b)": {
+        "kind": "float",
+        "value": -8.153719144771187e-17
+      },
+      "scalar(m18_c_i)": {
+        "kind": "float",
+        "value": 7.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "\n            g         y         x\n  1. 1 1 1\n  2. 1 0 0\n  3. 2 0 1\n  4. 2 1 0\n  5. end\n.     if `k' > 1 scalar m18_b`k'_i = e(ic)\n 16. }\n\nPanel variable: g (unbalanced)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

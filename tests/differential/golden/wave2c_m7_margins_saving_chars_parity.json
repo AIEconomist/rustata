@@ -1,0 +1,548 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2c_m7_margins_saving_chars_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(c10a_dta)": {
+        "kind": "string",
+        "value": "DL=Created by command margins; also see char list;marg_save_version=2;cmd=margins;atopt1=x1=(0 1);atstats1=values asobserved;atstats2=values asobserved;k_at=1;at_vars=x1 x2;u_at_vars=x1;_u_at_vars=_at1;title=Predictive margins;predict_label=Fitted values;expression=predict()"
+      },
+      "scalar(c10a_lbl)": {
+        "kind": "string",
+        "value": ";_margin=Fitted values, predict();_se_margin=Standard error;_statistic=z-statistic;_pvalue=P>|z|;_ci_lb=95% Confidence interval, LB;_ci_ub=95% Confidence interval, UB"
+      },
+      "scalar(c10a_n)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(c10a_vars)": {
+        "kind": "string",
+        "value": ";_deriv:Derivatives w.r.t.||||;_predict:predict() option index||||;_atopt:at() option index|_atopt|||;_at1:Covariate One||x1|values asobserved|;_at2:x2||x2|values asobserved|"
+      },
+      "scalar(c10b_dta)": {
+        "kind": "string",
+        "value": "DL=Created by command margins; also see char list;marg_save_version=2;cmd=margins;k_at=0;title=Predictive margins;predict_label=Pr(yb=1,yb2=1);expression=predict(p11)"
+      },
+      "scalar(c10b_lbl)": {
+        "kind": "string",
+        "value": ";_margin=Pr(yb=1,yb2=1), predict(p11);_se_margin=Standard error;_statistic=z-statistic;_pvalue=P>|z|;_ci_lb=95% Confidence interval, LB;_ci_ub=95% Confidence interval, UB"
+      },
+      "scalar(c10b_n)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(c10b_vars)": {
+        "kind": "string",
+        "value": ";_deriv:Derivatives w.r.t.||||;_predict:predict() option index||||;_atopt:at() option index||||"
+      },
+      "scalar(c10c_dta)": {
+        "kind": "string",
+        "value": "DL=Created by command margins; also see char list;marg_save_version=2;cmd=margins;k_at=0;title=Predictive margins;predict_label=E(yh|Zg>0);expression=predict(ycond)"
+      },
+      "scalar(c10c_lbl)": {
+        "kind": "string",
+        "value": ";_margin=E(yh|Zg>0), predict(ycond);_se_margin=Standard error;_statistic=z-statistic;_pvalue=P>|z|;_ci_lb=95% Confidence interval, LB;_ci_ub=95% Confidence interval, UB"
+      },
+      "scalar(c10c_n)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(c10c_vars)": {
+        "kind": "string",
+        "value": ";_deriv:Derivatives w.r.t.||||;_predict:predict() option index||||;_atopt:at() option index||||"
+      },
+      "scalar(c1_dta)": {
+        "kind": "string",
+        "value": "DL=Created by command margins; also see char list;marg_save_version=2;cmd=margins;k_at=0;title=Predictive margins;predict_label=Linear prediction;expression=predict()"
+      },
+      "scalar(c1_lbl)": {
+        "kind": "string",
+        "value": ";_margin=Linear prediction, predict();_se_margin=Standard error;_statistic=t-statistic;_pvalue=P>|t|;_ci_lb=95% Confidence interval, LB;_ci_ub=95% Confidence interval, UB"
+      },
+      "scalar(c1_n)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(c1_vars)": {
+        "kind": "string",
+        "value": ";_deriv:Derivatives w.r.t.||||;_predict:predict() option index||||;_atopt:at() option index||||"
+      },
+      "scalar(c2_dta)": {
+        "kind": "string",
+        "value": "DL=Created by command margins; also see char list;marg_save_version=2;margin_vars=g;cmd=margins;k_at=0;title=Predictive margins;predict_label=Linear prediction;expression=predict()"
+      },
+      "scalar(c2_gl)": {
+        "kind": "string",
+        "value": "Low|Mid|High"
+      },
+      "scalar(c2_lbl)": {
+        "kind": "string",
+        "value": ";_margin=Linear prediction, predict();_se_margin=Standard error;_statistic=t-statistic;_pvalue=P>|t|;_ci_lb=95% Confidence interval, LB;_ci_ub=95% Confidence interval, UB"
+      },
+      "scalar(c2_n)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(c2_vars)": {
+        "kind": "string",
+        "value": ";_deriv:Derivatives w.r.t.||||;_predict:predict() option index||||;_atopt:at() option index||||;_m1:Group var|gl|g||"
+      },
+      "scalar(c3_dta)": {
+        "kind": "string",
+        "value": "DL=Created by command margins; also see char list;marg_save_version=2;margin_vars=g h;cmd=margins;atopt1=x1=(0 1);atopt2=x1=2 x2=(0 1);atstats1=asobserved asobserved values asobserved;atstats2=asobserved asobserved values asobserved;atstats3=asobserved asobserved value values;atstats4=asobserved asobserved value values;k_at=2;at_vars=g h x1 x2;u_at_vars=x1 x2;_u_at_vars=_at3 _at4;title=Predictive margins;predict_label=Linear prediction;expression=predict()"
+      },
+      "scalar(c3_lbl)": {
+        "kind": "string",
+        "value": ";_margin=Linear prediction, predict();_se_margin=Standard error;_statistic=t-statistic;_pvalue=P>|t|;_ci_lb=95% Confidence interval, LB;_ci_ub=95% Confidence interval, UB"
+      },
+      "scalar(c3_loop)": {
+        "kind": "string",
+        "value": "[1:x1=(0 1)=x1=(0 1)][2:x1=2 x2=(0 1)=x1=2 x2=(0 1)]"
+      },
+      "scalar(c3_n)": {
+        "kind": "float",
+        "value": 24.0
+      },
+      "scalar(c3_vars)": {
+        "kind": "string",
+        "value": ";_deriv:Derivatives w.r.t.||||;_predict:predict() option index||||;_atopt:at() option index|_atopt|||;_m1:Group var|gl|g||;_m2:Arm var|hl|h||;_at1:Group var|gl|g|asobserved asobserved values asobserved|;_at2:Arm var|hl|h|asobserved asobserved values asobserved|;_at3:Covariate One||x1|asobserved asobserved value values|"
+      },
+      "scalar(c4a_dta)": {
+        "kind": "string",
+        "value": "DL=Created by command margins; also see char list;marg_save_version=2;cmd=margins;atopt1=(mean) _factor (mean) _continuous;atstats1=mean mean mean mean;k_at=1;at_vars=g h x1 x2;title=Adjusted predictions;predict_label=Linear prediction;expression=predict()"
+      },
+      "scalar(c4a_lbl)": {
+        "kind": "string",
+        "value": ";_margin=Linear prediction, predict();_se_margin=Standard error;_statistic=t-statistic;_pvalue=P>|t|;_ci_lb=95% Confidence interval, LB;_ci_ub=95% Confidence interval, UB"
+      },
+      "scalar(c4a_n)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(c4a_vars)": {
+        "kind": "string",
+        "value": ";_deriv:Derivatives w.r.t.||||;_predict:predict() option index||||;_atopt:at() option index|_atopt|||;_at1:Group var|gl|g|mean mean mean mean|;_at2:Arm var|hl|h||;_at3:Covariate One||x1||"
+      },
+      "scalar(c4b_dta)": {
+        "kind": "string",
+        "value": "DL=Created by command margins; also see char list;marg_save_version=2;cmd=margins;atopt1=(asbalanced) _factor (mean);atstats1=asbalanced asbalanced asobserved asobserved;k_at=1;at_vars=g h x1 x2;title=Predictive margins;predict_label=Linear prediction;expression=predict()"
+      },
+      "scalar(c4b_lbl)": {
+        "kind": "string",
+        "value": ";_margin=Linear prediction, predict();_se_margin=Standard error;_statistic=t-statistic;_pvalue=P>|t|;_ci_lb=95% Confidence interval, LB;_ci_ub=95% Confidence interval, UB"
+      },
+      "scalar(c4b_n)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(c4b_vars)": {
+        "kind": "string",
+        "value": ";_deriv:Derivatives w.r.t.||||;_predict:predict() option index||||;_atopt:at() option index|_atopt|||;_at1:Group var|gl|g|asbalanced asbalanced asobserved asobserved|;_at2:Arm var|hl|h||;_at3:Covariate One||x1||"
+      },
+      "scalar(c4c_at1_b)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(c4c_dta)": {
+        "kind": "string",
+        "value": "DL=Created by command margins; also see char list;marg_save_version=2;margin_vars=g;cmd=margins;atopt1=(asbalanced) _factor (mean);atstats1=asbalanced asbalanced asobserved asobserved;k_at=1;at_vars=g h x1 x2;title=Predictive margins;predict_label=Linear prediction;expression=predict()"
+      },
+      "scalar(c4c_lbl)": {
+        "kind": "string",
+        "value": ";_margin=Linear prediction, predict();_se_margin=Standard error;_statistic=t-statistic;_pvalue=P>|t|;_ci_lb=95% Confidence interval, LB;_ci_ub=95% Confidence interval, UB"
+      },
+      "scalar(c4c_n)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(c4c_vars)": {
+        "kind": "string",
+        "value": ";_deriv:Derivatives w.r.t.||||;_predict:predict() option index||||;_atopt:at() option index|_atopt|||;_m1:Group var|gl|g||;_at1:Group var|gl|g|asbalanced asbalanced asobserved asobserved|;_at2:Arm var|hl|h||;_at3:Covariate One||x1||"
+      },
+      "scalar(c4d_dta)": {
+        "kind": "string",
+        "value": "DL=Created by command margins; also see char list;marg_save_version=2;cmd=margins;atopt1=(asbalanced) _factor (mean) _continuous;atstats1=asbalanced asbalanced mean mean;k_at=1;at_vars=g h x1 x2;title=Adjusted predictions;predict_label=Linear prediction;expression=predict()"
+      },
+      "scalar(c4d_lbl)": {
+        "kind": "string",
+        "value": ";_margin=Linear prediction, predict();_se_margin=Standard error;_statistic=t-statistic;_pvalue=P>|t|;_ci_lb=95% Confidence interval, LB;_ci_ub=95% Confidence interval, UB"
+      },
+      "scalar(c4d_n)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(c4d_vars)": {
+        "kind": "string",
+        "value": ";_deriv:Derivatives w.r.t.||||;_predict:predict() option index||||;_atopt:at() option index|_atopt|||;_at1:Group var|gl|g|asbalanced asbalanced mean mean|;_at2:Arm var|hl|h||;_at3:Covariate One||x1||"
+      },
+      "scalar(c4e_dta)": {
+        "kind": "string",
+        "value": "DL=Created by command margins; also see char list;marg_save_version=2;cmd=margins;atopt1=(asbalanced) _factor (mean) x1=(0 1);atstats1=asbalanced asbalanced values asobserved;atstats2=asbalanced asbalanced values asobserved;k_at=1;at_vars=g h x1 x2;u_at_vars=x1;_u_at_vars=_at3;title=Predictive margins;predict_label=Linear prediction;expression=predict()"
+      },
+      "scalar(c4e_lbl)": {
+        "kind": "string",
+        "value": ";_margin=Linear prediction, predict();_se_margin=Standard error;_statistic=t-statistic;_pvalue=P>|t|;_ci_lb=95% Confidence interval, LB;_ci_ub=95% Confidence interval, UB"
+      },
+      "scalar(c4e_n)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(c4e_vars)": {
+        "kind": "string",
+        "value": ";_deriv:Derivatives w.r.t.||||;_predict:predict() option index||||;_atopt:at() option index|_atopt|||;_at1:Group var|gl|g|asbalanced asbalanced values asobserved|;_at2:Arm var|hl|h|asbalanced asbalanced values asobserved|;_at3:Covariate One||x1||"
+      },
+      "scalar(c4f_dta)": {
+        "kind": "string",
+        "value": "DL=Created by command margins; also see char list;marg_save_version=2;cmd=margins;atopt1=(asobserved) _all x1=1;atstats1=asobserved asobserved value asobserved;k_at=1;at_vars=g h x1 x2;u_at_vars=x1;_u_at_vars=_at3;title=Predictive margins;predict_label=Linear prediction;expression=predict()"
+      },
+      "scalar(c4f_lbl)": {
+        "kind": "string",
+        "value": ";_margin=Linear prediction, predict();_se_margin=Standard error;_statistic=t-statistic;_pvalue=P>|t|;_ci_lb=95% Confidence interval, LB;_ci_ub=95% Confidence interval, UB"
+      },
+      "scalar(c4f_n)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(c4f_vars)": {
+        "kind": "string",
+        "value": ";_deriv:Derivatives w.r.t.||||;_predict:predict() option index||||;_atopt:at() option index|_atopt|||;_at1:Group var|gl|g|asobserved asobserved value asobserved|;_at2:Arm var|hl|h||;_at3:Covariate One||x1||"
+      },
+      "scalar(c4g_dta)": {
+        "kind": "string",
+        "value": "DL=Created by command margins; also see char list;marg_save_version=2;cmd=margins;atopt1=x1=0 x1=1;atstats1=asobserved asobserved values asobserved;atstats2=asobserved asobserved values asobserved;k_at=1;at_vars=g h x1 x2;u_at_vars=x1;_u_at_vars=_at3;title=Predictive margins;predict_label=Linear prediction;expression=predict()"
+      },
+      "scalar(c4g_lbl)": {
+        "kind": "string",
+        "value": ";_margin=Linear prediction, predict();_se_margin=Standard error;_statistic=t-statistic;_pvalue=P>|t|;_ci_lb=95% Confidence interval, LB;_ci_ub=95% Confidence interval, UB"
+      },
+      "scalar(c4g_n)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(c4g_vars)": {
+        "kind": "string",
+        "value": ";_deriv:Derivatives w.r.t.||||;_predict:predict() option index||||;_atopt:at() option index|_atopt|||;_at1:Group var|gl|g|asobserved asobserved values asobserved|;_at2:Arm var|hl|h|asobserved asobserved values asobserved|;_at3:Covariate One||x1||"
+      },
+      "scalar(c4h_dta)": {
+        "kind": "string",
+        "value": "DL=Created by command margins; also see char list;marg_save_version=2;cmd=margins;atopt1=(p50) x1 (mean) _all;atstats1=mean mean mean mean;k_at=1;at_vars=g h x1 x2;u_at_vars=x1;_u_at_vars=_at3;title=Adjusted predictions;predict_label=Linear prediction;expression=predict()"
+      },
+      "scalar(c4h_lbl)": {
+        "kind": "string",
+        "value": ";_margin=Linear prediction, predict();_se_margin=Standard error;_statistic=t-statistic;_pvalue=P>|t|;_ci_lb=95% Confidence interval, LB;_ci_ub=95% Confidence interval, UB"
+      },
+      "scalar(c4h_n)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(c4h_vars)": {
+        "kind": "string",
+        "value": ";_deriv:Derivatives w.r.t.||||;_predict:predict() option index||||;_atopt:at() option index|_atopt|||;_at1:Group var|gl|g|mean mean mean mean|;_at2:Arm var|hl|h||;_at3:Covariate One||x1||"
+      },
+      "scalar(c5a_dl)": {
+        "kind": "string",
+        "value": "2.g|3.g|x1==Mid|High|Covariate One"
+      },
+      "scalar(c5a_dta)": {
+        "kind": "string",
+        "value": "DL=Created by command margins; also see char list;marg_save_version=2;cmd=margins;k_at=0;title=Average marginal effects;predict_label=Linear prediction;expression=predict();_lang_list=default derivlabels;_lang_c=default"
+      },
+      "scalar(c5a_lbl)": {
+        "kind": "string",
+        "value": ";_margin=Linear prediction, predict();_se_margin=Standard error;_statistic=t-statistic;_pvalue=P>|t|;_ci_lb=95% Confidence interval, LB;_ci_ub=95% Confidence interval, UB"
+      },
+      "scalar(c5a_n)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(c5a_vars)": {
+        "kind": "string",
+        "value": ";_deriv:Derivatives w.r.t.|_deriv|||_derivl;_predict:predict() option index||||;_atopt:at() option index||||"
+      },
+      "scalar(c5b_dta)": {
+        "kind": "string",
+        "value": "DL=Created by command margins; also see char list;marg_save_version=2;cmd=margins;atopt1=(mean) _factor (mean) _continuous;atstats1=mean mean mean mean;k_at=1;at_vars=g h x1 x2;title=Conditional marginal effects;predict_label=Linear prediction;expression=predict();_lang_list=default derivlabels;_lang_c=default"
+      },
+      "scalar(c5b_lbl)": {
+        "kind": "string",
+        "value": ";_margin=Linear prediction, predict();_se_margin=Standard error;_statistic=t-statistic;_pvalue=P>|t|;_ci_lb=95% Confidence interval, LB;_ci_ub=95% Confidence interval, UB"
+      },
+      "scalar(c5b_n)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(c5b_vars)": {
+        "kind": "string",
+        "value": ";_deriv:Derivatives w.r.t.|_deriv|||_derivl;_predict:predict() option index||||;_atopt:at() option index|_atopt|||;_at1:Group var|gl|g|mean mean mean mean|;_at2:Arm var|hl|h||;_at3:Covariate One||x1||"
+      },
+      "scalar(c5c_dta)": {
+        "kind": "string",
+        "value": "DL=Created by command margins; also see char list;marg_save_version=2;cmd=margins;k_at=0;title=Average marginal effects;predict_label=Linear prediction;expression=predict()"
+      },
+      "scalar(c5c_lbl)": {
+        "kind": "string",
+        "value": ";_margin=Linear prediction, predict();_se_margin=Standard error;_statistic=t-statistic;_pvalue=P>|t|;_ci_lb=95% Confidence interval, LB;_ci_ub=95% Confidence interval, UB"
+      },
+      "scalar(c5c_n)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(c5c_vars)": {
+        "kind": "string",
+        "value": ";_deriv:Derivatives w.r.t.||||;_predict:predict() option index||||;_atopt:at() option index||||"
+      },
+      "scalar(c6a_dta)": {
+        "kind": "string",
+        "value": "DL=Created by command margins; also see char list;marg_save_version=2;cmd=margins;k_at=0;over=h;by_vars=h;title=Predictive margins;predict_label=Linear prediction;expression=predict()"
+      },
+      "scalar(c6a_lbl)": {
+        "kind": "string",
+        "value": ";_margin=Linear prediction, predict();_se_margin=Standard error;_statistic=t-statistic;_pvalue=P>|t|;_ci_lb=90% Confidence interval, LB;_ci_ub=90% Confidence interval, UB"
+      },
+      "scalar(c6a_n)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(c6a_vars)": {
+        "kind": "string",
+        "value": ";_deriv:Derivatives w.r.t.||||;_predict:predict() option index||||;_atopt:at() option index||||;_by1:Arm var|hl|h||"
+      },
+      "scalar(c6b_dta)": {
+        "kind": "string",
+        "value": "DL=Created by command margins; also see char list;marg_save_version=2;margin_vars=g;cmd=contrast;k_at=0;title=Contrasts of predictive margins;predict_label=Linear prediction;expression=predict()"
+      },
+      "scalar(c6b_lbl)": {
+        "kind": "string",
+        "value": ";_margin=Linear prediction, predict();_se_margin=Standard error;_statistic=t-statistic;_pvalue=P>|t|;_ci_lb=95% Confidence interval, LB;_ci_ub=95% Confidence interval, UB"
+      },
+      "scalar(c6b_m1)": {
+        "kind": "string",
+        "value": "Mid vs Low|High vs Low"
+      },
+      "scalar(c6b_n)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(c6b_vars)": {
+        "kind": "string",
+        "value": ";_deriv:Derivatives w.r.t.||||;_predict:predict() option index||||;_atopt:at() option index||||;_m1:Group var|_m1|g||"
+      },
+      "scalar(c6c_by1)": {
+        "kind": "string",
+        "value": "Mid vs Low|High vs Low"
+      },
+      "scalar(c6c_dta)": {
+        "kind": "string",
+        "value": "DL=Created by command margins; also see char list;marg_save_version=2;cmd=contrast;k_at=0;over=g;by_vars=g;title=Contrasts of predictive margins;predict_label=Linear prediction;expression=predict()"
+      },
+      "scalar(c6c_lbl)": {
+        "kind": "string",
+        "value": ";_margin=Linear prediction, predict();_se_margin=Standard error;_statistic=t-statistic;_pvalue=P>|t|;_ci_lb=95% Confidence interval, LB;_ci_ub=95% Confidence interval, UB"
+      },
+      "scalar(c6c_n)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(c6c_vars)": {
+        "kind": "string",
+        "value": ";_deriv:Derivatives w.r.t.||||;_predict:predict() option index||||;_atopt:at() option index||||;_by1:Group var|_by1|g||"
+      },
+      "scalar(c6d_dta)": {
+        "kind": "string",
+        "value": "DL=Created by command margins; also see char list;marg_save_version=2;margin_vars=g;cmd=contrast;atopt1=(mean) _factor (mean) _continuous;atstats1=mean mean mean mean;k_at=1;at_vars=g h x1 x2;title=Contrasts of conditional marginal effects;predict_label=Linear prediction;expression=predict();_lang_list=default derivlabels;_lang_c=default"
+      },
+      "scalar(c6d_lbl)": {
+        "kind": "string",
+        "value": ";_margin=Linear prediction, predict();_se_margin=Standard error;_statistic=t-statistic;_pvalue=P>|t|;_ci_lb=95% Confidence interval, LB;_ci_ub=95% Confidence interval, UB"
+      },
+      "scalar(c6d_n)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(c6d_vars)": {
+        "kind": "string",
+        "value": ";_deriv:Derivatives w.r.t.|_deriv|||_derivl;_predict:predict() option index||||;_atopt:at() option index|_atopt|||;_m1:Group var|_m1|g||;_at1:Group var|_at1|g|mean mean mean mean|;_at2:Arm var|hl|h||;_at3:Covariate One||x1||"
+      },
+      "scalar(c6e_dta)": {
+        "kind": "string",
+        "value": "DL=Created by command margins; also see char list;marg_save_version=2;margin_vars=g;cmd=contrast;atopt1=(mean) _factor (mean) _continuous;atstats1=mean mean mean mean;k_at=1;at_vars=g h x1 x2;title=Contrasts of adjusted predictions;predict_label=Linear prediction;expression=predict()"
+      },
+      "scalar(c6e_lbl)": {
+        "kind": "string",
+        "value": ";_margin=Linear prediction, predict();_se_margin=Standard error;_statistic=t-statistic;_pvalue=P>|t|;_ci_lb=95% Confidence interval, LB;_ci_ub=95% Confidence interval, UB"
+      },
+      "scalar(c6e_n)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(c6e_vars)": {
+        "kind": "string",
+        "value": ";_deriv:Derivatives w.r.t.||||;_predict:predict() option index||||;_atopt:at() option index|_atopt|||;_m1:Group var|_m1|g||;_at1:Group var|_at1|g|mean mean mean mean|;_at2:Arm var|hl|h||;_at3:Covariate One||x1||"
+      },
+      "scalar(c7a_dta)": {
+        "kind": "string",
+        "value": "DL=Created by command margins; also see char list;marg_save_version=2;cmd=margins;k_at=0;title=Predictive margins;predict_label=Pr(yb);expression=predict()"
+      },
+      "scalar(c7a_lbl)": {
+        "kind": "string",
+        "value": ";_margin=Pr(yb), predict();_se_margin=Standard error;_statistic=z-statistic;_pvalue=P>|z|;_ci_lb=95% Confidence interval, LB;_ci_ub=95% Confidence interval, UB"
+      },
+      "scalar(c7a_n)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(c7a_vars)": {
+        "kind": "string",
+        "value": ";_deriv:Derivatives w.r.t.||||;_predict:predict() option index||||;_atopt:at() option index||||"
+      },
+      "scalar(c7b_dta)": {
+        "kind": "string",
+        "value": "DL=Created by command margins; also see char list;marg_save_version=2;cmd=margins;k_at=0;title=Predictive margins;predict_label=Linear prediction (log odds);expression=predict(xb)"
+      },
+      "scalar(c7b_lbl)": {
+        "kind": "string",
+        "value": ";_margin=Linear prediction (log odds), predict(xb);_se_margin=Standard error;_statistic=z-statistic;_pvalue=P>|z|;_ci_lb=95% Confidence interval, LB;_ci_ub=95% Confidence interval, UB"
+      },
+      "scalar(c7b_n)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(c7b_vars)": {
+        "kind": "string",
+        "value": ";_deriv:Derivatives w.r.t.||||;_predict:predict() option index||||;_atopt:at() option index||||"
+      },
+      "scalar(c7c_dta)": {
+        "kind": "string",
+        "value": "DL=Created by command margins; also see char list;marg_save_version=2;cmd=margins;k_at=0;title=Predictive margins;expression=predict();k_predict=2"
+      },
+      "scalar(c7c_lbl)": {
+        "kind": "string",
+        "value": ";_margin=predict();_se_margin=Standard error;_statistic=z-statistic;_pvalue=P>|z|;_ci_lb=95% Confidence interval, LB;_ci_ub=95% Confidence interval, UB"
+      },
+      "scalar(c7c_n)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(c7c_pl)": {
+        "kind": "string",
+        "value": "predict(pr)|predict(xb)"
+      },
+      "scalar(c7c_vars)": {
+        "kind": "string",
+        "value": ";_deriv:Derivatives w.r.t.||||;_predict:predict() option index|_predict|||;_atopt:at() option index||||"
+      },
+      "scalar(c8a_dta)": {
+        "kind": "string",
+        "value": "DL=Created by command margins; also see char list;marg_save_version=2;cmd=margins;k_at=0;title=Predictive margins;expression=predict();k_predict=3"
+      },
+      "scalar(c8a_lbl)": {
+        "kind": "string",
+        "value": ";_margin=predict();_se_margin=Standard error;_statistic=z-statistic;_pvalue=P>|z|;_ci_lb=95% Confidence interval, LB;_ci_ub=95% Confidence interval, UB"
+      },
+      "scalar(c8a_n)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(c8a_pl)": {
+        "kind": "string",
+        "value": "predict(pr outcome(1))|predict(pr outcome(2))|predict(pr outcome(3))"
+      },
+      "scalar(c8a_vars)": {
+        "kind": "string",
+        "value": ";_deriv:Derivatives w.r.t.||||;_predict:predict() option index|_predict|||;_atopt:at() option index||||"
+      },
+      "scalar(c8b_dta)": {
+        "kind": "string",
+        "value": "DL=Created by command margins; also see char list;marg_save_version=2;cmd=margins;k_at=0;title=Predictive margins;predict_label=Pr(y3==2);expression=predict(outcome(2))"
+      },
+      "scalar(c8b_lbl)": {
+        "kind": "string",
+        "value": ";_margin=Pr(y3==2), predict(outcome(2));_se_margin=Standard error;_statistic=z-statistic;_pvalue=P>|z|;_ci_lb=95% Confidence interval, LB;_ci_ub=95% Confidence interval, UB"
+      },
+      "scalar(c8b_n)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(c8b_vars)": {
+        "kind": "string",
+        "value": ";_deriv:Derivatives w.r.t.||||;_predict:predict() option index||||;_atopt:at() option index||||"
+      },
+      "scalar(c8c_dta)": {
+        "kind": "string",
+        "value": "DL=Created by command margins; also see char list;marg_save_version=2;cmd=margins;k_at=0;title=Predictive margins;predict_label=Linear prediction (cutpoints excluded);expression=predict(xb)"
+      },
+      "scalar(c8c_lbl)": {
+        "kind": "string",
+        "value": ";_margin=Linear prediction (cutpoints excluded), predict(xb);_se_margin=Standard error;_statistic=z-statistic;_pvalue=P>|z|;_ci_lb=95% Confidence interval, LB;_ci_ub=95% Confidence interval, UB"
+      },
+      "scalar(c8c_n)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(c8c_vars)": {
+        "kind": "string",
+        "value": ";_deriv:Derivatives w.r.t.||||;_predict:predict() option index||||;_atopt:at() option index||||"
+      },
+      "scalar(c9a_dta)": {
+        "kind": "string",
+        "value": "DL=Created by command margins; also see char list;marg_save_version=2;cmd=margins;k_at=0;title=Predictive margins;expression=predict();k_predict=3"
+      },
+      "scalar(c9a_lbl)": {
+        "kind": "string",
+        "value": ";_margin=predict();_se_margin=Standard error;_statistic=z-statistic;_pvalue=P>|z|;_ci_lb=95% Confidence interval, LB;_ci_ub=95% Confidence interval, UB"
+      },
+      "scalar(c9a_n)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(c9a_pl)": {
+        "kind": "string",
+        "value": "predict(pr outcome(1))|predict(pr outcome(2))|predict(pr outcome(3))"
+      },
+      "scalar(c9a_vars)": {
+        "kind": "string",
+        "value": ";_deriv:Derivatives w.r.t.||||;_predict:predict() option index|_predict|||;_atopt:at() option index||||"
+      },
+      "scalar(c9b_dta)": {
+        "kind": "string",
+        "value": "DL=Created by command margins; also see char list;marg_save_version=2;cmd=margins;k_at=0;title=Predictive margins;predict_label=Pr(y3==2);expression=predict(outcome(2))"
+      },
+      "scalar(c9b_lbl)": {
+        "kind": "string",
+        "value": ";_margin=Pr(y3==2), predict(outcome(2));_se_margin=Standard error;_statistic=z-statistic;_pvalue=P>|z|;_ci_lb=95% Confidence interval, LB;_ci_ub=95% Confidence interval, UB"
+      },
+      "scalar(c9b_n)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(c9b_vars)": {
+        "kind": "string",
+        "value": ";_deriv:Derivatives w.r.t.||||;_predict:predict() option index||||;_atopt:at() option index||||"
+      },
+      "scalar(c9c_dta)": {
+        "kind": "string",
+        "value": "DL=Created by command margins; also see char list;marg_save_version=2;cmd=margins;k_at=0;title=Predictive margins;predict_label=Linear prediction, y3==2;expression=predict(xb outcome(2))"
+      },
+      "scalar(c9c_lbl)": {
+        "kind": "string",
+        "value": ";_margin=Linear prediction, y3==2, predict(xb outcome(2));_se_margin=Standard error;_statistic=z-statistic;_pvalue=P>|z|;_ci_lb=95% Confidence interval, LB;_ci_ub=95% Confidence interval, UB"
+      },
+      "scalar(c9c_n)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(c9c_vars)": {
+        "kind": "string",
+        "value": ";_deriv:Derivatives w.r.t.||||;_predict:predict() option index||||;_atopt:at() option index||||"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 240.\n\nPanel variable: id (strongly balanced)\n Time variable: t, 1 to 12\n         Delta: 1 unit\n(112 missing values generated)\n. quietly regress yc i.g i.h x1 x2\n(Created by command margins; also see char list)\n. quietly margins g, saving(\"m7_c2.dta\", replace)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n. quietly margins g#h, at(x1=(0 1)) at(x1=2 x2=(0 1)) saving(\"m7_c3.dta\", replace)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n. quietly margins, atmeans saving(\"m7_c4a.dta\", replace)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n. quietly margins, dydx(i.g x1) saving(\"m7_c5a.dta\", replace)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n. quietly margins, over(h) level(90) saving(\"m7_c6a.dta\", replace)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n. quietly logit yb i.g x1 x2\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n. quietly ologit y3 i.g x1 x2\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n. quietly mlogit y3 i.g x1 x2\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n. quietly xtgls yc x1 x2, panels(hetero)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -1,0 +1,185 @@
+{
+  "schema_version": 1,
+  "case_id": "fuzz_s1_p1_6_hc2_singleton",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(F_s)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(dfm_s)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(dfr_s)": {
+        "kind": "float",
+        "value": 16.0
+      },
+      "scalar(rk_s)": {
+        "kind": "float",
+        "value": 3.0
+      }
+    },
+    "matrices": {
+      "V_s": {
+        "rows": 4,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d1"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d1"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.09629914848888954
+          },
+          {
+            "kind": "finite",
+            "value": 0.029618234919755744
+          },
+          {
+            "kind": "finite",
+            "value": 0.3921515096592086
+          },
+          {
+            "kind": "finite",
+            "value": -0.4536372666174795
+          },
+          {
+            "kind": "finite",
+            "value": 0.029618234919755744
+          },
+          {
+            "kind": "finite",
+            "value": 0.16206820458226454
+          },
+          {
+            "kind": "finite",
+            "value": 0.2648443147538264
+          },
+          {
+            "kind": "finite",
+            "value": -0.25316343828120225
+          },
+          {
+            "kind": "finite",
+            "value": 0.3921515096592086
+          },
+          {
+            "kind": "finite",
+            "value": 0.2648443147538264
+          },
+          {
+            "kind": "finite",
+            "value": 2.111473098895135
+          },
+          {
+            "kind": "finite",
+            "value": -2.3330102927058123
+          },
+          {
+            "kind": "finite",
+            "value": -0.4536372666174795
+          },
+          {
+            "kind": "finite",
+            "value": -0.25316343828120225
+          },
+          {
+            "kind": "finite",
+            "value": -2.3330102927058123
+          },
+          {
+            "kind": "finite",
+            "value": 2.599923691681805
+          }
+        ]
+      },
+      "b_s": {
+        "rows": 1,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d1"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.2010002381519416
+          },
+          {
+            "kind": "finite",
+            "value": -0.46108597285067854
+          },
+          {
+            "kind": "finite",
+            "value": 4.212217194570144
+          },
+          {
+            "kind": "finite",
+            "value": 5.434865444153369
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 20.\n\nLinear regression                               Number of obs     =         20\n                                                F(2, 16)          =          .\n                                                Prob > F          =          .\n                                                R-squared         =     0.5530\n                                                Root MSE          =       2.72\n\n------------------------------------------------------------------------------\n             |             Robust HC2\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |      1.201    .310321     3.87   0.001      .543149    1.858851\n          x2 |   -.461086    .402577    -1.15   0.269    -1.314511     .392339\n          d1 |   4.212217   1.453091     2.90   0.010     1.131802    7.292632\n       _cons |   5.434865   1.612428     3.37   0.004     2.016671     8.85306\n------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "case_id": "aie314_infile_dictionary_expands_tabs",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(bytes_a)": {
+        "kind": "float",
+        "value": 123.0
+      },
+      "scalar(bytes_s)": {
+        "kind": "float",
+        "value": 323.0
+      },
+      "scalar(column_1)": {
+        "kind": "string",
+        "value": "[p      q]"
+      },
+      "scalar(column_a)": {
+        "kind": "float",
+        "value": 56.0
+      },
+      "scalar(free_len)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(lines_1)": {
+        "kind": "float",
+        "value": 1234.0
+      },
+      "scalar(lines_2)": {
+        "kind": "float",
+        "value": 5678.0
+      },
+      "scalar(newline_1)": {
+        "kind": "float",
+        "value": 1234.0
+      },
+      "scalar(newline_2)": {
+        "kind": "float",
+        "value": 5678.0
+      },
+      "scalar(none_1)": {
+        "kind": "string",
+        "value": "[a|p      q]"
+      },
+      "scalar(skip_1)": {
+        "kind": "string",
+        "value": "[|x y]"
+      },
+      "scalar(skip_2)": {
+        "kind": "string",
+        "value": "[1|z       w]"
+      },
+      "scalar(skip_4)": {
+        "kind": "string",
+        "value": "[12345678|q]"
+      },
+      "scalar(skip_a)": {
+        "kind": "float",
+        "value": 12569.0
+      },
+      "scalar(skip_b)": {
+        "kind": "float",
+        "value": 3478.0
+      },
+      "scalar(width_1)": {
+        "kind": "string",
+        "value": "[|12]"
+      },
+      "scalar(width_3)": {
+        "kind": "string",
+        "value": "[1234|567 9]"
+      },
+      "scalar(width_a)": {
+        "kind": "float",
+        "value": 378.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "(file a.txt not found)\n(file skip.dct not found)\n\ninfile dictionary using a.txt {\n_column(1) str8 s %8s\n_column(9) int a %4f\n_skip(4) int b %3f\n_column(25) str10 t %10s\n}\n\n(4 observations read)\n(file width.dct not found)\n\ninfile dictionary using a.txt {\nstr4 s %4s\nstr8 t %8s\nint a %5f\n}\n\n(4 observations read)\n(file c.txt not found)\n(file column.dct not found)\n\ninfile dictionary using c.txt {\n_column(9) str16 s\nint a\n}\n\n(2 observations read)\n(file none.dct not found)\n\ninfile dictionary using c.txt {\nstr4 k\nstr16 s\nint a\n}\n\n(2 observations read)\n(2 observations read)\n(file n.txt not found)\n(file newline.dct not found)\n\ninfile dictionary using n.txt {\n_firstlineoffile(2)\n_column(1) int a %1f\n_column(9) int b %1f\n_newline\n_column(9) int c %1f\n_column(17) int d %1f\n}\n\n(2 observations read)\n(file lines.dct not found)\n\ninfile dictionary using n.txt {\n_firstlineoffile(2)\n_lines(2)\n_line(2) _column(9) int c %1f\n_skip(7) int d %1f\n_line(1) int a %8f\nint b %1f\n}\n\n(2 observations read)\n(file u.txt not found)\n(file bytes.dct not found)\n\ninfile dictionary using u.txt {\n_column(1) str8 s %8s\n_column(9) int a %1f\n}\n\n(3 observations read)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

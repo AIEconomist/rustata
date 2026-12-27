@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "case_id": "crater_m3b_r13_data_gr_edit_after_close_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(rc_g13_drop_ge)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_g13_fb_close_disp)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_g13_fb_close_ge)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_g13_named_close_ge)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_g13_un_close_disp)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_g13_un_close_ge)": {
+        "kind": "float",
+        "value": 0.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 40.\n. graph drop _all\n. graph drop _all\n. graph drop _all\n. graph drop _all\n",
+    "output_files": {},
+    "completed": true
+  }
+}

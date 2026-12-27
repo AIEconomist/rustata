@@ -1,0 +1,785 @@
+{
+  "schema_version": 1,
+  "case_id": "matrix_estimates_callee_reghdfe_options",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(d_N)": {
+        "kind": "float",
+        "value": 31.0
+      },
+      "scalar(d_dfa)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(d_ds)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(d_ns)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(k_F)": {
+        "kind": "float",
+        "value": 29.24648482141305
+      },
+      "scalar(k_N)": {
+        "kind": "float",
+        "value": 36.0
+      },
+      "scalar(k_Nfull)": {
+        "kind": "float",
+        "value": 36.0
+      },
+      "scalar(k_dfa)": {
+        "kind": "float",
+        "value": 15.0
+      },
+      "scalar(k_dfm)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(k_dfr)": {
+        "kind": "float",
+        "value": 19.0
+      },
+      "scalar(k_ds)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(k_mss)": {
+        "kind": "float",
+        "value": 90.47748544902912
+      },
+      "scalar(k_ns)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(k_r2)": {
+        "kind": "float",
+        "value": 0.8271537158525437
+      },
+      "scalar(k_r2a)": {
+        "kind": "float",
+        "value": 0.6815989502546858
+      },
+      "scalar(k_r2w)": {
+        "kind": "float",
+        "value": 0.7548164680283495
+      },
+      "scalar(k_rmse)": {
+        "kind": "float",
+        "value": 0.9975401205747878
+      },
+      "scalar(k_rss)": {
+        "kind": "float",
+        "value": 18.90663955097088
+      },
+      "scalar(k_samp)": {
+        "kind": "float",
+        "value": 36.0
+      },
+      "scalar(k_tss)": {
+        "kind": "float",
+        "value": 109.384125
+      },
+      "scalar(kc_F)": {
+        "kind": "float",
+        "value": 36.992790801162414
+      },
+      "scalar(kc_N)": {
+        "kind": "float",
+        "value": 36.0
+      },
+      "scalar(kc_Nc)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(kc_dfa)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(kc_dfr)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(l_rlevel)": {
+        "kind": "float",
+        "value": 90.0
+      },
+      "scalar(rc_o0)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_o1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_o10)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_o11)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_o12)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_o13)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_o14)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_o15)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_o16)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_o17)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_o18)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_o19)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(rc_o2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_o20)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(rc_o21)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(rc_o22)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_o23)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_o24)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_o25)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_o26)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_o27)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_o28)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_o29)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_o3)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_o30)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_o31)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_o32)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_o33)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_o34)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_o35)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_o36)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_o37)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_o38)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_o39)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(rc_o4)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_o40)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_o41)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_o42)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_o43)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_o44)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_o45)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_o46)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_o47)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_o48)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_o49)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_o5)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_o50)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_o51)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_o52)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_o53)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_o54)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_o55)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_o56)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_o57)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_o58)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_o6)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_o7)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_o8)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_o9)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_reload)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(v_ic)": {
+        "kind": "float",
+        "value": 4.0
+      }
+    },
+    "matrices": {
+      "db": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.0086709965733458
+          },
+          {
+            "kind": "finite",
+            "value": -0.41240314887699636
+          },
+          {
+            "kind": "finite",
+            "value": 3.242976747820036
+          }
+        ]
+      },
+      "kV": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.017410682872844214
+          },
+          {
+            "kind": "finite",
+            "value": -0.005723612090321361
+          },
+          {
+            "kind": "finite",
+            "value": -0.020542619181738577
+          },
+          {
+            "kind": "finite",
+            "value": -0.005723612090321361
+          },
+          {
+            "kind": "finite",
+            "value": 0.11726996595844323
+          },
+          {
+            "kind": "finite",
+            "value": -0.12998201846344534
+          },
+          {
+            "kind": "finite",
+            "value": -0.020542619181738577
+          },
+          {
+            "kind": "finite",
+            "value": -0.12998201846344534
+          },
+          {
+            "kind": "finite",
+            "value": 0.2139104773215325
+          }
+        ]
+      },
+      "kb": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.008670996573346
+          },
+          {
+            "kind": "finite",
+            "value": -0.41240314887699553
+          },
+          {
+            "kind": "finite",
+            "value": 3.263144639574961
+          }
+        ]
+      },
+      "kcV": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.014015492757278588
+          },
+          {
+            "kind": "finite",
+            "value": -0.003894020759940966
+          },
+          {
+            "kind": "finite",
+            "value": -0.01738212264353218
+          },
+          {
+            "kind": "finite",
+            "value": -0.003894020759940966
+          },
+          {
+            "kind": "finite",
+            "value": 0.013617632487420313
+          },
+          {
+            "kind": "finite",
+            "value": -0.010025445249352399
+          },
+          {
+            "kind": "finite",
+            "value": -0.01738212264353218
+          },
+          {
+            "kind": "finite",
+            "value": -0.010025445249352399
+          },
+          {
+            "kind": "finite",
+            "value": 0.03916042843602615
+          }
+        ]
+      },
+      "l_tab": {
+        "rows": 9,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "b"
+          ],
+          [
+            "",
+            "se"
+          ],
+          [
+            "",
+            "t"
+          ],
+          [
+            "",
+            "pvalue"
+          ],
+          [
+            "",
+            "ll"
+          ],
+          [
+            "",
+            "ul"
+          ],
+          [
+            "",
+            "df"
+          ],
+          [
+            "",
+            "crit"
+          ],
+          [
+            "",
+            "eform"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.0086709965733458
+          },
+          {
+            "kind": "finite",
+            "value": -0.41240314887699636
+          },
+          {
+            "kind": "finite",
+            "value": 3.242976747820036
+          },
+          {
+            "kind": "finite",
+            "value": 0.13194954669434908
+          },
+          {
+            "kind": "finite",
+            "value": 0.3424470264996372
+          },
+          {
+            "kind": "finite",
+            "value": 0.4610816075524419
+          },
+          {
+            "kind": "finite",
+            "value": 7.644368789760636
+          },
+          {
+            "kind": "finite",
+            "value": -1.2042830480743953
+          },
+          {
+            "kind": "finite",
+            "value": 7.033411644924898
+          },
+          {
+            "kind": "finite",
+            "value": 3.270841038096198e-7
+          },
+          {
+            "kind": "finite",
+            "value": 0.2432685499269244
+          },
+          {
+            "kind": "finite",
+            "value": 1.0734107147362055e-6
+          },
+          {
+            "kind": "finite",
+            "value": 0.7805127059187759
+          },
+          {
+            "kind": "finite",
+            "value": -1.0045395386054468
+          },
+          {
+            "kind": "finite",
+            "value": 2.44570541141209
+          },
+          {
+            "kind": "finite",
+            "value": 1.2368292872279159
+          },
+          {
+            "kind": "finite",
+            "value": 0.17973324085145392
+          },
+          {
+            "kind": "finite",
+            "value": 4.040248084227982
+          },
+          {
+            "kind": "finite",
+            "value": 19.0
+          },
+          {
+            "kind": "finite",
+            "value": 19.0
+          },
+          {
+            "kind": "finite",
+            "value": 19.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.7291328115213687
+          },
+          {
+            "kind": "finite",
+            "value": 1.7291328115213687
+          },
+          {
+            "kind": "finite",
+            "value": 1.7291328115213687
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      },
+      "v_b": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.0086709965733458
+          },
+          {
+            "kind": "finite",
+            "value": -0.41240314887699636
+          },
+          {
+            "kind": "finite",
+            "value": 3.242976747820036
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 36.\n(4 real changes made)\n(1 real change made)\nWARNING: Singleton observations not dropped; statistical significance is biased (link)\n(MWFE estimator converged in 5 iterations)\n\nHDFE Linear regression                            Number of obs   =         36\nAbsorbing 2 HDFE groups                           F(   2,     19) =      29.25\n                                                  Prob > F        =     0.0000\n                                                  R-squared       =     0.8272\n                                                  Adj R-squared   =     0.6816\n                                                  Within R-sq.    =     0.7548\n                                                  Root MSE        =     0.9975\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.008671   .1319495     7.64   0.000     .7324974    1.284845\n          x2 |  -.4124031    .342447    -1.20   0.243    -1.129153    .3043467\n       _cons |   3.263145   .4625046     7.06   0.000     2.295111    4.231178\n------------------------------------------------------------------------------\n\nAbsorbed degrees of freedom:\n-----------------------------------------------------+\n Absorbed FE | Categories  - Redundant  = Num. Coefs |\n-------------+---------------------------------------|\n        firm |        11           0          11     |\n        year |         5           1           4     |\n-----------------------------------------------------+\n  36\n(dropped 5 singleton observations)\n(MWFE estimator converged in 4 iterations)\n\nHDFE Linear regression                            Number of obs   =         31\nAbsorbing 2 HDFE groups                           F(   2,     19) =      29.25\n                                                  Prob > F        =     0.0000\n                                                  R-squared       =     0.8076\n                                                  Adj R-squared   =     0.6963\n                                                  Within R-sq.    =     0.7548\n                                                  Root MSE        =     0.9975\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.008671   .1319495     7.64   0.000     .7324974    1.284845\n          x2 |  -.4124031    .342447    -1.20   0.243    -1.129153    .3043467\n       _cons |   3.242977   .4610816     7.03   0.000     2.277922    4.208032\n------------------------------------------------------------------------------\n\nAbsorbed degrees of freedom:\n-----------------------------------------------------+\n Absorbed FE | Categories  - Redundant  = Num. Coefs |\n-------------+---------------------------------------|\n        firm |         7           0           7     |\n        year |         4           1           3     |\n-----------------------------------------------------+\nWARNING: Singleton observations not dropped; statistical significance is biased (link)\n(MWFE estimator converged in 5 iterations)\n\nHDFE Linear regression                            Number of obs   =         36\nAbsorbing 2 HDFE groups                           F(   2,     10) =      36.99\nStatistics robust to heteroskedasticity           Prob > F        =     0.0000\n                                                  R-squared       =     0.8272\n                                                  Adj R-squared   =     0.6816\n                                                  Within R-sq.    =     0.7548\nNumber of clusters (firm)    =         11         Root MSE        =     0.9975\n\n                                  (Std. err. adjusted for 11 clusters in firm)\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.008671    .118387     8.52   0.000     .7448882    1.272454\n          x2 |  -.4124031   .1166946    -3.53   0.005    -.6724149   -.1523913\n       _cons |   3.263145   .1978899    16.49   0.000     2.822218    3.704071\n------------------------------------------------------------------------------\n\nAbsorbed degrees of freedom:\n-----------------------------------------------------+\n Absorbed FE | Categories  - Redundant  = Num. Coefs |\n-------------+---------------------------------------|\n        firm |        11          11           0    *|\n        year |         5           1           4     |\n-----------------------------------------------------+\n* = FE nested within cluster; treated as redundant for DoF computation\n(dropped 5 singleton observations)\n(MWFE estimator converged in 4 iterations)\n\nHDFE Linear regression                            Number of obs   =         31\nAbsorbing 2 HDFE groups                           F(   2,     19) =      29.25\n                                                  Prob > F        =     0.0000\n                                                  R-squared       =     0.8076\n                                                  Adj R-squared   =     0.6963\n                                                  Within R-sq.    =     0.7548\n                                                  Root MSE        =     0.9975\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [90% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.008671   .1319495     7.64   0.000     .7805127    1.236829\n          x2 |  -.4124031    .342447    -1.20   0.243     -1.00454    .1797332\n       _cons |   3.242977   .4610816     7.03   0.000     2.445705    4.040248\n------------------------------------------------------------------------------\n\nAbsorbed degrees of freedom:\n-----------------------------------------------------+\n Absorbed FE | Categories  - Redundant  = Num. Coefs |\n-------------+---------------------------------------|\n        firm |         7           0           7     |\n        year |         4           1           3     |\n-----------------------------------------------------+\nParsing and validating options:\n-------------------------------\n\n# Parsing varlist: y x1 x2\nmacros:\n           r(basevars) : \"y x1 x2\"\n          r(indepvars) : \"x1 x2\"\n          r(fe_format) : \"%10.0g\"\n             r(depvar) : \"y\"\n\n# Parsing vce()\nmacros:\n       s(num_clusters) : \"0\"\n            s(vcetype) : \"unadjusted\"\n\n# Parsing dof()\nmacros:\n     s(dofadjustments) : \"pairwise clusters continuous\"\n       s(num_clusters) : \"0\"\n            s(vcetype) : \"unadjusted\"\n\n# Passing main options to Mata\n\n    - HDFE.absvars = `\"firm year\"' \n    - HDFE.tousevar = `\"__000000\"' \n    - HDFE.weight_type = `\"\"' \n    - HDFE.weight_var = `\"\"' \n    - HDFE.technique = `\"map\"' \n    - HDFE.transform = `\"symmetric_kaczmarz\"' \n    - HDFE.acceleration = `\"conjugate_gradient\"' \n    - HDFE.preconditioner = `\"block_diagonal\"' \n    - HDFE.parallel_dir = `\"\"' \n    - HDFE.parallel_opts = `\"\"' \n    - HDFE.drop_singletons = 1\n    - HDFE.tolerance = 1.00000000000e-08\n    - HDFE.maxiter = 16000\n    - HDFE.compact = 0\n    - HDFE.poolsize = 10\n    - HDFE.verbose = 1\n    - HDFE.parallel_maxproc = 0\n    - HDFE.parallel_force = 0\n    - HDFE.timeit = 0\n\n# Parsing absorb(firm year) and initializing FixedEffects() object\n\nmacros:\n                  s(G) : \"2\"\n      s(has_intercept) : \"1\"\n        s(save_any_fe) : \"0\"\n        s(save_all_fe) : \"0\"\n            s(absvars) : \" \"firm\" \"year\"\"\n           s(basevars) : \"firm year\"\n              s(ivars) : \" \"firm\" \"year\"\"\n              s(cvars) : \" \"\" \"\"\"\n            s(targets) : \" \"\" \"\"\"\n         s(intercepts) : \" 1 1\"\n         s(num_slopes) : \" 0 0\"\n   s(extended_absvars) : \"1.firm 1.year\"\n\nLoading fixed effects information:\n----------------------------------\n\n# Initializing Mata object for 2 fixed effects\n\n   +--------------------------------------------------------------------------------------------+\n   |  i | g |  Name | Int? | #Slopes |    Obs.   |   Levels   | Sorted? | Indiv? | #Drop Singl. |\n   |----+---+-------+------+---------+-----------+------------+---------+--------+--------------|\n   |  1 | 1 |  firm | Yes  |    0    |        36 |         11 |      No |     No |          4   |\n   |  2 | 2 |  year | Yes  |    0    |        32 |          5 |      No |     No |          1   | .\n   |  3 | 1 |  firm | Yes  |    0    |        31 |          7 |      No |     No |          0   |\n   +--------------------------------------------------------------------------------------------+\n\n# Updating e(sample)\n(dropped 5 singleton observations)\n\n# Initializing panelsetup() and loading slope variables for each FE\n\n   - Fixed effects: firm\n     panelsetup()\n   - Fixed effects: year\n     panelsetup()\n\n# Estimating degrees-of-freedom absorbed by the fixed effects\n\n   - there is at least one redundant coef. for every set of FE intercepts after the first one\n   - mobility groups between FE intercepts #1 and #2: 1\n\nWorking on varlist: partialling out and regression\n--------------------------------------------------\n\n# Parsing and expanding indepvars: x1 x2\nmacros:\n        r(not_omitted) : \"1 1\"\n            r(varlist) : \"x1 x2\"\n     r(fullvarlist_bn) : \"x1 x2\"\n        r(fullvarlist) : \"x1 x2\"\n\n# Loading and partialling out 3 variables in a single block\n\n   - Loading data into Mata: y x1 x2\n   - Computing total sum of squares\n   - Standardizing variables\n   - Running solver (acceleration=conjugate_gradient, transform=symmetric_kaczmarz tol=1.0e-08)\n   - Iterating:... note: eps. is very close to zero (2.7454e-46), so hestenes assumed convergence to avoid numerical precision errors\n   converged in 4 iterations (last error = 0.0e+00)\n\n# Solving least-squares regression of partialled-out variables\n\n   - Small-sample-adjustment: q = N / (N-df_m-df_a) = 31 / (31 - 2 - 10) = 1.63157895\n\nPosting results to e() and displaying them\n------------------------------------------\n\n# Adding _cons to varlist\n\nHDFE Linear regression                            Number of obs   =         31\nAbsorbing 2 HDFE groups                           F(   2,     19) =      29.25\n                                                  Prob > F        =     0.0000\n                                                  R-squared       =     0.8076\n                                                  Adj R-squared   =     0.6963\n                                                  Within R-sq.    =     0.7548\n                                                  Root MSE        =     0.9975\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.008671   .1319495     7.64   0.000     .7324974    1.284845\n          x2 |  -.4124031    .342447    -1.20   0.243    -1.129153    .3043467\n       _cons |   3.242977   .4610816     7.03   0.000     2.277922    4.208032\n------------------------------------------------------------------------------\n\nAbsorbed degrees of freedom:\n-----------------------------------------------------+\n Absorbed FE | Categories  - Redundant  = Num. Coefs |\n-------------+---------------------------------------|\n        firm |         7           0           7     |\n        year |         4           1           3     |\n-----------------------------------------------------+\n",
+    "output_files": {},
+    "completed": true
+  }
+}

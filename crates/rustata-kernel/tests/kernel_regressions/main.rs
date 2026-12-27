@@ -1,0 +1,37 @@
+//! Domain-consolidated integration test suite: `kernel_regressions`.
+
+mod absorbed_cells;
+mod assert_rows;
+mod checkpoint_parts;
+mod codebook_distinct;
+mod column_summaries;
+mod community_11_engine;
+mod dta_subset;
+mod dummies;
+mod estat_vif;
+mod foreach_lists;
+mod graph_categories;
+mod group_keys;
+mod import_delimited;
+mod ivregress_stages;
+mod local_ado;
+mod log_file;
+mod many_groups;
+mod matrix_looks;
+mod mixed_many_groups;
+mod mp_scaling;
+mod oi_support;
+mod pair_sums;
+mod panel_cells;
+mod panel_checks;
+mod positional_macros;
+mod program_calls;
+mod random_effects;
+mod stcox_sweep;
+mod stepner_support;
+mod sts_sweep;
+mod svy_endless_steps;
+mod ts_expressions;
+mod two_way_tables;
+mod w2b_review_regressions;
+mod wave3;

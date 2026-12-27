@@ -1,0 +1,180 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2c_m8_sem_scale_and_missing_predict_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(p1_N)": {
+        "kind": "float",
+        "value": 250.0
+      },
+      "scalar(p1_mean)": {
+        "kind": "float",
+        "value": 2.5524520910773427
+      },
+      "scalar(p1_r15_m)": {
+        "kind": "float",
+        "value": 1.8376781422194859
+      },
+      "scalar(p1_r15_y)": {
+        "kind": "float",
+        "value": 3.2034504413604736
+      },
+      "scalar(p1_r1_m)": {
+        "kind": "float",
+        "value": 1.2148356724963434
+      },
+      "scalar(p1_r1_y)": {
+        "kind": "float",
+        "value": 2.417397975921631
+      },
+      "scalar(p1_r2_y)": {
+        "kind": "float",
+        "value": 3.5960400104522705
+      },
+      "scalar(p2_N)": {
+        "kind": "float",
+        "value": 250.0
+      },
+      "scalar(p2_mean)": {
+        "kind": "float",
+        "value": 1.525720101721585
+      },
+      "scalar(p2_r1_m)": {
+        "kind": "float",
+        "value": -0.1397871149298548
+      },
+      "scalar(p2_r1_y)": {
+        "kind": "float",
+        "value": -0.07503744959831238
+      },
+      "scalar(p2_r2_y)": {
+        "kind": "float",
+        "value": 2.536482572555542
+      },
+      "scalar(s1_b1)": {
+        "kind": "float",
+        "value": 0.00001866420949243411
+      },
+      "scalar(s1_b2)": {
+        "kind": "float",
+        "value": 8118.215716539997
+      },
+      "scalar(s1_ll)": {
+        "kind": "float",
+        "value": -422.2514012027053
+      },
+      "scalar(s1_se1)": {
+        "kind": "float",
+        "value": 9.17447457400225e-6
+      },
+      "scalar(s1_se2)": {
+        "kind": "float",
+        "value": 7058.311585268451
+      },
+      "scalar(s2_b1)": {
+        "kind": "float",
+        "value": 50863.97713242559
+      },
+      "scalar(s2_b2)": {
+        "kind": "float",
+        "value": 1.9630657005371426
+      },
+      "scalar(s2_ll)": {
+        "kind": "float",
+        "value": -5589.16285698518
+      },
+      "scalar(s2_se1)": {
+        "kind": "float",
+        "value": 606.7779519567857
+      },
+      "scalar(s2_se2)": {
+        "kind": "float",
+        "value": 0.08259201988490562
+      },
+      "scalar(s3_b1)": {
+        "kind": "float",
+        "value": 0.12756754978558743
+      },
+      "scalar(s3_b2)": {
+        "kind": "float",
+        "value": 0.07212263346016487
+      },
+      "scalar(s3_se1)": {
+        "kind": "float",
+        "value": 0.06314089749585379
+      },
+      "scalar(s3_se2)": {
+        "kind": "float",
+        "value": 0.06378126082605935
+      },
+      "scalar(u1_dfms)": {
+        "kind": "float",
+        "value": -1.0
+      },
+      "scalar(u1_ll)": {
+        "kind": "float",
+        "value": -1117.7372943285848
+      },
+      "scalar(u2_c)": {
+        "kind": "float",
+        "value": -0.15438747651345572
+      },
+      "scalar(u2_dfm)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(u2_ll)": {
+        "kind": "float",
+        "value": -1752.3481969163015
+      },
+      "scalar(u2_sc)": {
+        "kind": "float",
+        "value": 0.07964139398147922
+      },
+      "scalar(u2_sv)": {
+        "kind": "float",
+        "value": 0.05178828534165623
+      },
+      "scalar(u2_v)": {
+        "kind": "float",
+        "value": 0.8180584106246264
+      },
+      "scalar(u3_ncl)": {
+        "kind": "float",
+        "value": 17.0
+      },
+      "scalar(u3_se)": {
+        "kind": "float",
+        "value": 0.08507089146825732
+      },
+      "scalar(u4_N)": {
+        "kind": "float",
+        "value": 240.0
+      },
+      "scalar(u4_b1)": {
+        "kind": "float",
+        "value": 0.8624232014995603
+      },
+      "scalar(u4_fw_rc)": {
+        "kind": "float",
+        "value": 401.0
+      },
+      "scalar(u4_neg_rc)": {
+        "kind": "float",
+        "value": 402.0
+      },
+      "scalar(u4_se1)": {
+        "kind": "float",
+        "value": 0.08603280137887571
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 250.\n. sem (y_scale <- x_big x_tiny)\n\nEndogenous variables\n  Observed: y_scale\n\nExogenous variables\n  Observed: x_big x_tiny\n\nFitting target model:\nIteration 0:  Log likelihood =  -422.2514  \nIteration 1:  Log likelihood =  -422.2514  \n\nStructural equation model                                  Number of obs = 250\nEstimation method: ml\n\nLog likelihood = -422.2514\n\n-------------------------------------------------------------------------------\n              |                 OIM\n              | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n--------------+----------------------------------------------------------------\nStructural    |\n  y_scale     |\n        x_big |   .0000187   9.17e-06     2.03   0.042     6.83e-07    .0000366\n       x_tiny |   8118.216   7058.312     1.15   0.250    -5715.821    21952.25\n        _cons |    1.52153   .5623515     2.71   0.007     .4193413    2.623719\n--------------+----------------------------------------------------------------\nvar(e.y_scale)|   1.153951   .1032125                      .9683972    1.375058\n-------------------------------------------------------------------------------\nWarning: The LR test of model vs. saturated is not reported because the\n         fitted model is not full rank. There appears to be 1 more fitted\n         parameter than the data can support.\n\nEndogenous variables\n  Observed: y_big\n\nExogenous variables\n  Observed: x1 x_big\n\nFitting target model:\nIteration 0:  Log likelihood = -5589.1629  \nIteration 1:  Log likelihood = -5589.1629  \n\nStructural equation model                                  Number of obs = 250\nEstimation method: ml\n\nLog likelihood = -5589.1629\n\n------------------------------------------------------------------------------\n             |                 OIM\n             | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nStructural   |\n  y_big      |\n          x1 |   50863.98    606.778    83.83   0.000     49674.71    52053.24\n       x_big |   1.963066    .082592    23.77   0.000     1.801188    2.124943\n       _cons |    1000778   5049.066   198.21   0.000     990881.9     1010674\n-------------+----------------------------------------------------------------\n var(e.y_big)|   9.38e+07    8392779                      7.87e+07    1.12e+08\n------------------------------------------------------------------------------\nWarning: The LR test of model vs. saturated is not reported because the\n         fitted model is not full rank. There appears to be 1 more fitted\n         parameter than the data can support.\n\nEndogenous variables\n  Observed: y_scale\n\nExogenous variables\n  Observed: x_big x_tiny\n\nFitting target model:\nIteration 0:  Log pseudolikelihood =  -422.2514  \nIteration 1:  Log pseudolikelihood =  -422.2514  \n\nStructural equation model                                  Number of obs = 250\nEstimation method: ml\n\nLog pseudolikelihood = -422.2514\n\n-------------------------------------------------------------------------------\n              |               Robust\n Standardized | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n--------------+----------------------------------------------------------------\nStructural    |\n  y_scale     |\n        x_big |   .1275675   .0631409     2.02   0.043     .0038137    .2513214\n       x_tiny |   .0721226   .0637813     1.13   0.258    -.0528863    .1971316\n        _cons |   1.401888    .527036     2.66   0.008     .3689165    2.434859\n--------------+----------------------------------------------------------------\nvar(e.y_scale)|   .9796092   .0172238                      .9464262    1.013956\n-------------------------------------------------------------------------------\n. sem (m1 <- x1) (y <- m1 x1), cov(e.m1*e.y)\n\nEndogenous variables\n  Observed: m1 y\n\nExogenous variables\n  Observed: x1\n\nFitting target model:\nIteration 0:  Log likelihood = -1117.7373  (not concave)\nIteration 1:  Log likelihood = -1117.7373  (not concave)\nIteration 2:  Log likelihood = -1117.7373  (not concave)\nIteration 3:  Log likelihood = -1117.7373  (not concave)\nIteration 4:  Log likelihood = -1117.7373  (backed up)\n\nStructural equation model                                  Number of obs = 250\nEstimation method: ml\n\nLog likelihood = -1117.7373\n\n------------------------------------------------------------------------------\n             |                 OIM\n             | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nStructural   |\n  m1         |\n          x1 |   .5897207   .0633002     9.32   0.000     .4656545    .7137868\n       _cons |   .6171597   .1121533     5.50   0.000     .3973433    .8369761\n  -----------+----------------------------------------------------------------\n  y          |\n          m1 |   .6901119   933.9496     0.00   0.999    -1829.817    1831.198\n          x1 |   .3828363   550.7694     0.00   0.999    -1079.105    1079.871\n       _cons |   .9588133   576.3961     0.00   0.999    -1128.757    1130.674\n-------------+----------------------------------------------------------------\n    var(e.m1)|   1.021321   .0913498                      .8570943    1.217016\n     var(e.y)|   1.473735   .1318149                       1.23676    1.756116\n-------------+----------------------------------------------------------------\ncov(e.m1,e.y)|   1.43e-08   953.8627     0.00   1.000    -1869.536    1869.536\n------------------------------------------------------------------------------\nWarning: The test of model vs. saturated is not reported because the fitted\n         model is not full rank. There appears to be 1 more fitted parameter\n         than the data can support.\n\nEndogenous variables\n  Observed: m1 m2 y\n\nExogenous variables\n  Observed: x1 x2\n\nFitting target model:\nIteration 0:  Log likelihood =  -1757.527  \nIteration 1:  Log likelihood = -1753.5867  \nIteration 2:  Log likelihood =  -1752.369  \nIteration 3:  Log likelihood = -1752.3482  \nIteration 4:  Log likelihood = -1752.3482  \n\nStructural equation model                                  Number of obs = 250\nEstimation method: ml\n\nLog likelihood = -1752.3482\n\n ( 1)  [/]var(e.m1) - [/]var(e.m2) = 0\n ( 2)  [/]cov(e.m1,e.y) - [/]cov(e.m2,e.y) = 0\n------------------------------------------------------------------------------\n             |                 OIM\n             | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nStructural   |\n  m1         |\n          x1 |   .6292822   .0563992    11.16   0.000     .5187418    .7398225\n          x2 |  -.3830435   .0573805    -6.68   0.000    -.4955072   -.2705798\n       _cons |   .3894546   .1043251     3.73   0.000     .1849812    .5939279\n  -----------+----------------------------------------------------------------\n  m2         |\n          m1 |   .5152239   .0592159     8.70   0.000     .3991629    .6312849\n          x1 |   .3045451   .0655477     4.65   0.000     .1760741    .4330162\n       _cons |  -.0194884    .107127    -0.18   0.856    -.2294535    .1904766\n  -----------+----------------------------------------------------------------\n  y          |\n          m2 |   1.086698   .1024389    10.61   0.000     .8859209    1.287474\n          x2 |   -.283837   .0736306    -3.85   0.000    -.4281504   -.1395235\n       _cons |   1.121651   .1383935     8.10   0.000     .8504051    1.392898\n-------------+----------------------------------------------------------------\n    var(e.m1)|   .8180584   .0517883                      .7225998    .9261275\n    var(e.m2)|   .8180584   .0517883                      .7225998    .9261275\n     var(e.y)|   1.301718   .1255199                      1.077553    1.572517\n-------------+----------------------------------------------------------------\ncov(e.m1,e.y)|  -.1543875   .0796414    -1.94   0.053    -.3104817    .0017068\ncov(e.m2,e.y)|  -.1543875   .0796414    -1.94   0.053    -.3104817    .0017068\n------------------------------------------------------------------------------\nLR test of model vs. saturated: chi2(3) = 29.33           Prob > chi2 = 0.0000\n\nEndogenous variables\n  Observed: m1 y\n\nExogenous variables\n  Observed: x1 x2\n\nFitting target model:\nIteration 0:  Log pseudolikelihood = -1452.5528  \nIteration 1:  Log pseudolikelihood = -1452.5528  \n\nStructural equation model                                  Number of obs = 250\nEstimation method: ml\n\nLog pseudolikelihood = -1452.5528\n\n                                (Std. err. adjusted for 17 clusters in cl_str)\n------------------------------------------------------------------------------\n             |               Robust\n             | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nStructural   |\n  m1         |\n          x1 |   .6096874   .0570951    10.68   0.000     .4977831    .7215916\n          x2 |  -.3819957   .0651004    -5.87   0.000    -.5095902   -.2544012\n       _cons |   .4184477   .1005279     4.16   0.000     .2214166    .6154787\n  -----------+----------------------------------------------------------------\n  y          |\n          m1 |   .6901119   .0850709     8.11   0.000      .523376    .8568478\n          x1 |   .3828363    .084688     4.52   0.000     .2168508    .5488218\n       _cons |   .9588133   .1340939     7.15   0.000      .695994    1.221633\n-------------+----------------------------------------------------------------\n    var(e.m1)|   .8763046   .0627856                      .7614968    1.008421\n     var(e.y)|   1.473735   .0885834                      1.309952    1.657996\n------------------------------------------------------------------------------\n\nEndogenous variables\n  Observed: y\n\nExogenous variables\n  Observed: x1 x2\n\nFitting target model:\nIteration 0:  Log pseudolikelihood = -2769.1071  \nIteration 1:  Log pseudolikelihood = -2769.1071  \n\nStructural equation model                                  Number of obs = 240\nEstimation method: ml\n\nLog pseudolikelihood = -2769.1071\n\n------------------------------------------------------------------------------\n             |               Robust\n             | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nStructural   |\n  y          |\n          x1 |   .8624232   .0860328    10.02   0.000      .693802    1.031044\n          x2 |  -.4584296   .0807603    -5.68   0.000    -.6167169   -.3001424\n       _cons |   1.100146   .1675893     6.56   0.000     .7716772    1.428615\n-------------+----------------------------------------------------------------\n     var(e.y)|   1.648941   .1508216                      1.378318    1.972699\n------------------------------------------------------------------------------\n. gen double m_m = m1\n(12 real changes made, 12 to missing)\n(1 real change made, 1 to missing)\n(1 real change made, 1 to missing)\n(4 real changes made, 4 to missing)\n(16 observations with missing values excluded)\n\nEndogenous variables\n  Observed: m_m y_m\n\nExogenous variables\n  Observed: x1_m x2\n\nFitting target model:\nIteration 0:  Log likelihood = -1351.5704  \nIteration 1:  Log likelihood = -1351.5704  \n\nStructural equation model                                  Number of obs = 234\nEstimation method: ml\n\nLog likelihood = -1351.5704\n\n------------------------------------------------------------------------------\n             |                 OIM\n             | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nStructural   |\n  m_m        |\n        x1_m |   .5836997   .0605449     9.64   0.000     .4650339    .7023656\n          x2 |  -.3526596   .0608343    -5.80   0.000    -.4718926   -.2334266\n       _cons |   .4732606   .1130802     4.19   0.000     .2516275    .6948937\n  -----------+----------------------------------------------------------------\n  y_m        |\n         m_m |   .6524781   .0798655     8.17   0.000     .4959446    .8090115\n        x1_m |    .393085    .090318     4.35   0.000      .216065     .570105\n       _cons |   1.015032   .1502674     6.75   0.000     .7205134    1.309551\n-------------+----------------------------------------------------------------\n   var(e.m_m)|   .8522676   .0787922                      .7110209    1.021573\n   var(e.y_m)|   1.454755   .1344921                      1.213658    1.743747\n------------------------------------------------------------------------------\nLR test of model vs. saturated: chi2(1) = 8.84            Prob > chi2 = 0.0030\n(xb(m_m y_m) assumed)\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n      py_def |        250    2.552452    1.015328   -.544268   5.447371\n(16 observations with missing values excluded)\n\nEndogenous variables\n  Observed: m_m y_m\n\nExogenous variables\n  Observed: x1_m x2\n\nFitting target model:\nIteration 0:  Log likelihood = -1351.5704  \nIteration 1:  Log likelihood = -1351.5704  \n\nStructural equation model                                  Number of obs = 234\nEstimation method: ml\n\nLog likelihood = -1351.5704\n\n------------------------------------------------------------------------------\n             |                 OIM\n             | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nStructural   |\n  m_m        |\n        x1_m |   .5836997   .0605449     9.64   0.000     .4650339    .7023656\n          x2 |  -.3526596   .0608343    -5.80   0.000    -.4718926   -.2334266\n  -----------+----------------------------------------------------------------\n  y_m        |\n         m_m |   .6524781   .0798655     8.17   0.000     .4959446    .8090115\n        x1_m |    .393085    .090318     4.35   0.000      .216065     .570105\n-------------+----------------------------------------------------------------\n   var(e.m_m)|   .8522676   .0787922                      .7110209    1.021573\n   var(e.y_m)|   1.454755   .1344921                      1.213658    1.743747\n------------------------------------------------------------------------------\nLR test of model vs. saturated: chi2(1) = 8.84            Prob > chi2 = 0.0030\n(xb(m_m y_m) assumed)\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n       py_nm |        250     1.52572    1.020894  -1.798751   4.432339\n",
+    "output_files": {},
+    "completed": true
+  }
+}

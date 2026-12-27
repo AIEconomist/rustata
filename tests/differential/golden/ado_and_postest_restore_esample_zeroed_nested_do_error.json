@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "case_id": "ado_and_postest_restore_esample_zeroed_nested_do_error",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "e(N)": {
+        "kind": "float",
+        "value": 17.0
+      },
+      "scalar(in_sample)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(n_obs)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(nested_rc)": {
+        "kind": "float",
+        "value": 459.0
+      }
+    },
+    "matrices": {
+      "e(V)": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.005676903114186848
+          },
+          {
+            "kind": "finite",
+            "value": -0.06812283737024218
+          },
+          {
+            "kind": "finite",
+            "value": -0.06812283737024218
+          },
+          {
+            "kind": "finite",
+            "value": 0.9537197231833905
+          }
+        ]
+      },
+      "e(b)": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.47794117647058826
+          },
+          {
+            "kind": "finite",
+            "value": 2.2058823529411766
+          }
+        ]
+      }
+    },
+    "sample": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 20.\n",
+    "output_files": {},
+    "completed": true
+  }
+}

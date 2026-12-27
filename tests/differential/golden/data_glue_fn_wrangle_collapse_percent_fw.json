@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "case_id": "data_glue_fn_wrangle_collapse_percent_fw",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 2,
+      "variables": [
+        {
+          "name": "g",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "x",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": "(percent) x",
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 15.384615384615385
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 84.61538461538461
+              }
+            }
+          ]
+        },
+        {
+          "name": "px",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": "(percent) y",
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 21.428571428571427
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 78.57142857142857
+              }
+            }
+          ]
+        },
+        {
+          "name": "cx",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": "(count) x",
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 22.0
+              }
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [
+        "g"
+      ],
+      "unordered_tie_keys": null
+    },
+    "stdout": "Number of observations (_N) was 0, now 7.\n(1 real change made, 1 to missing)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

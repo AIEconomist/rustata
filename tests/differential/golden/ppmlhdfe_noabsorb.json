@@ -1,0 +1,226 @@
+{
+  "schema_version": 1,
+  "case_id": "ppmlhdfe_noabsorb",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "e(N)": {
+        "kind": "float",
+        "value": 48.0
+      },
+      "e(N_full)": {
+        "kind": "float",
+        "value": 48.0
+      },
+      "e(chi2)": {
+        "kind": "float",
+        "value": 10.487836040348228
+      },
+      "e(converged)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "e(deviance)": {
+        "kind": "float",
+        "value": 50.85688687656078
+      },
+      "e(df_a)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "e(df_m)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "e(ll)": {
+        "kind": "float",
+        "value": -69.36397296118035
+      },
+      "e(ll_0)": {
+        "kind": "float",
+        "value": -75.37541612532512
+      },
+      "e(num_separated)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "e(num_singletons)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "e(r2_p)": {
+        "kind": "float",
+        "value": 0.07975336619236262
+      },
+      "e(rank)": {
+        "kind": "float",
+        "value": 2.0
+      }
+    },
+    "matrices": {
+      "e(V)": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.036588238390021885
+          },
+          {
+            "kind": "finite",
+            "value": -0.008331273017792707
+          },
+          {
+            "kind": "finite",
+            "value": -0.0002626766391470866
+          },
+          {
+            "kind": "finite",
+            "value": -0.008331273017792707
+          },
+          {
+            "kind": "finite",
+            "value": 0.03162458590422459
+          },
+          {
+            "kind": "finite",
+            "value": 0.0010838119825159558
+          },
+          {
+            "kind": "finite",
+            "value": -0.0002626766391470866
+          },
+          {
+            "kind": "finite",
+            "value": 0.0010838119825159558
+          },
+          {
+            "kind": "finite",
+            "value": 0.01151694560491826
+          }
+        ]
+      },
+      "e(b)": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.5698140343327984
+          },
+          {
+            "kind": "finite",
+            "value": -0.34877403088334463
+          },
+          {
+            "kind": "finite",
+            "value": 0.26074356729111203
+          }
+        ]
+      }
+    },
+    "sample": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 48.\n. replace y_pois = 0 if firm == 6\n(8 real changes made)\nIteration 1:   deviance = 5.1786e+01  eps = .         iters = 1    tol = 1.0e-04  min(eta) =  -0.73  P   \nIteration 2:   deviance = 5.0861e+01  eps = 1.82e-02  iters = 1    tol = 1.0e-04  min(eta) =  -0.75      \nIteration 3:   deviance = 5.0857e+01  eps = 7.27e-05  iters = 1    tol = 1.0e-04  min(eta) =  -0.75      \nIteration 4:   deviance = 5.0857e+01  eps = 1.70e-09  iters = 1    tol = 1.0e-05  min(eta) =  -0.75      \nIteration 5:   deviance = 5.0857e+01  eps = 0.00e+00  iters = 1    tol = 1.0e-06  min(eta) =  -0.75   S O\n------------------------------------------------------------------------------------------------------------\n(legend: p: exact partial-out   s: exact solver   h: step-halving   o: epsilon below tolerance)\nConverged in 5 iterations and 5 HDFE sub-iterations (tol = 1.0e-08)\n\nPPML regression                                   No. of obs      =         48\n                                                  Residual df     =         45\n                                                  Wald chi2(2)    =      10.49\nDeviance             =  50.85688688               Prob > chi2     =     0.0053\nLog pseudolikelihood = -69.36397296               Pseudo R2       =     0.0798\n------------------------------------------------------------------------------\n             |               Robust\n      y_pois | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    .569814   .1912805     2.98   0.003     .1949111     .944717\n          x2 |   -.348774    .177833    -1.96   0.050    -.6973204   -.0002277\n       _cons |   .2607436    .107317     2.43   0.015      .050406    .4710811\n------------------------------------------------------------------------------\n\n. local __rustata_obs_rc = 0\n\n. qui noi di \"__RSE_df406474__\"\n",
+    "output_files": {},
+    "completed": true
+  }
+}

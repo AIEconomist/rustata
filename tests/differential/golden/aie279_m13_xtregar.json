@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "case_id": "aie279_m13_xtregar",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(m13_a10_b)": {
+        "kind": "float",
+        "value": 5.760266609237406
+      },
+      "scalar(m13_a10_s)": {
+        "kind": "float",
+        "value": 1.0476100055160273
+      },
+      "scalar(m13_a1_b)": {
+        "kind": "float",
+        "value": 15.073623754616117
+      },
+      "scalar(m13_a1_l)": {
+        "kind": "float",
+        "value": 1.179688154702339
+      },
+      "scalar(m13_a1_r)": {
+        "kind": "float",
+        "value": 0.5823285737101305
+      },
+      "scalar(m13_a1_s)": {
+        "kind": "float",
+        "value": 3.7737829827574885
+      },
+      "scalar(m13_a1_u)": {
+        "kind": "float",
+        "value": 1.1904453888421633
+      },
+      "scalar(m13_a2_b)": {
+        "kind": "float",
+        "value": 23.846083039965695
+      },
+      "scalar(m13_a2_r)": {
+        "kind": "float",
+        "value": 0.5825789611431395
+      },
+      "scalar(m13_a2_s)": {
+        "kind": "float",
+        "value": 19.585434246331264
+      },
+      "scalar(m13_a2_se)": {
+        "kind": "float",
+        "value": 0.9916411161314821
+      },
+      "scalar(m13_a2_su)": {
+        "kind": "float",
+        "value": 0.8356864586282069
+      },
+      "scalar(m13_a3_b)": {
+        "kind": "float",
+        "value": 7.324004979532525
+      },
+      "scalar(m13_a3_s)": {
+        "kind": "float",
+        "value": 0.5497513767733523
+      },
+      "scalar(m13_a4_b)": {
+        "kind": "float",
+        "value": 178.58229413407477
+      },
+      "scalar(m13_a4_s)": {
+        "kind": "float",
+        "value": 104.59391026793008
+      },
+      "scalar(m13_a5_b)": {
+        "kind": "float",
+        "value": 3.265537733043825
+      },
+      "scalar(m13_a5_s)": {
+        "kind": "float",
+        "value": 0.3078436586066302
+      },
+      "scalar(m13_a6_b)": {
+        "kind": "float",
+        "value": 4.845864052080573
+      },
+      "scalar(m13_a6_s)": {
+        "kind": "float",
+        "value": 0.8829804097941474
+      },
+      "scalar(m13_a7_b)": {
+        "kind": "float",
+        "value": 1.0554856926158023
+      },
+      "scalar(m13_a7_s)": {
+        "kind": "float",
+        "value": 0.12267192191620233
+      },
+      "scalar(m13_a8_b)": {
+        "kind": "float",
+        "value": 5.907590753644452
+      },
+      "scalar(m13_a8_s)": {
+        "kind": "float",
+        "value": 0.6709583091925442
+      },
+      "scalar(m13_a9_b)": {
+        "kind": "float",
+        "value": 5.684348667754923
+      },
+      "scalar(m13_a9_s)": {
+        "kind": "float",
+        "value": 0.6555307750812673
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 900.\n. gen int id = 1 + floor((_n - 1) / 12)\n(90 real changes made)\n(80 observations deleted)\n(745 missing values generated)\n(745 real changes made)\n\nPanel variable: id (unbalanced)\n Time variable: t, 1 to 15, but with gaps\n         Delta: 1 unit\n(146 missing values generated)\n(146 missing values generated) \n(820 real changes made)\n\nPanel variable: id (unbalanced)\n Time variable: t, 2 to 30, but with gaps\n         Delta: 2 units\n(820 real changes made)\n\nPanel variable: id (unbalanced)\n Time variable: t, 1 to 12\n         Delta: 1 unit\n",
+    "output_files": {},
+    "completed": true
+  }
+}

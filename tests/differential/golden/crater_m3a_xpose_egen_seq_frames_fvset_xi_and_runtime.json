@@ -1,0 +1,231 @@
+{
+  "schema_version": 1,
+  "case_id": "crater_m3a_xpose_egen_seq_frames_fvset_xi_and_runtime",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(bt_N1)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(bt_N2)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(bt_t)": {
+        "kind": "float",
+        "value": 0.6123724356957945
+      },
+      "scalar(fn_comb)": {
+        "kind": "float",
+        "value": 120.0
+      },
+      "scalar(fn_invchi)": {
+        "kind": "float",
+        "value": 11.070497693516355
+      },
+      "scalar(fr_mean)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(imp_v_sum)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(inf_N)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(inf_sum)": {
+        "kind": "float",
+        "value": 61.5
+      },
+      "scalar(rc_xi_5char)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(seq1_sum)": {
+        "kind": "float",
+        "value": 78.0
+      },
+      "scalar(seq2_sum)": {
+        "kind": "float",
+        "value": 36.0
+      },
+      "scalar(seq3_sum)": {
+        "kind": "float",
+        "value": 24.0
+      },
+      "scalar(seq4_N)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(seq4_sum)": {
+        "kind": "float",
+        "value": 14.0
+      },
+      "scalar(sum_ig_N)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(xp1_N)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(xp1_k)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(xp1_v2_1)": {
+        "kind": "float",
+        "value": 2.25
+      },
+      "scalar(xp1_v3_2)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(xp2_N)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(xp2_a2)": {
+        "kind": "float",
+        "value": 2.25
+      },
+      "scalar(xp2_b3)": {
+        "kind": "float",
+        "value": 30.0
+      }
+    },
+    "matrices": {
+      "M": {
+        "rows": 2,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 3.75
+          },
+          {
+            "kind": "finite",
+            "value": 9.75
+          }
+        ]
+      },
+      "fv_b": {
+        "rows": 1,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "1.g"
+          ],
+          [
+            "",
+            "2b.g"
+          ],
+          [
+            "",
+            "a"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -2.0000000000000013
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.49999999999999983
+          },
+          {
+            "kind": "finite",
+            "value": 3.0000000000000018
+          }
+        ]
+      },
+      "xi_b": {
+        "rows": 1,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "_It2_1"
+          ],
+          [
+            "",
+            "inter"
+          ],
+          [
+            "",
+            "_It2Xinter_1"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.2571428571428568
+          },
+          {
+            "kind": "finite",
+            "value": 1.5142857142857142
+          },
+          {
+            "kind": "finite",
+            "value": 8.464127217604056e-17
+          },
+          {
+            "kind": "finite",
+            "value": 0.32500000000000107
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 12.\n. egen s1 = seq()\n(2 missing values generated)\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n          s1 |         12         6.5    3.605551          1         12\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n          s2 |         12           3    .8528029          2          4\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n          s3 |         12           2    .8528029          1          3\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n          s4 |         10         1.4    .5163978          1          2\n. scalar fn_comb = comb(10, 3)\n. tabstat a, by(g) save\n\nSummary for variables: a\nGroup variable: g \n\n       g |      Mean\n---------+----------\n       1 |      3.75\n       2 |      9.75\n---------+----------\n   Total |      6.75\n--------------------\n. gen double y = 1.0 + 2.0 * (g == 2) + 0.5 * a\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           g |\n          1  |         12          .5     .522233          0          1\n          2  |         12          .5     .522233          0          1\n. gen int t2 = mod(_n, 2)\ni.t2              _It2_0-1            (naturally coded; _It2_0 omitted)\ni.t2*inter        _It2Xinter_#        (coded as above)\n. gen int tech = cond(_n <= 6, 1, 2)\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> tech = 1\nno observations\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> tech = 2\n\nTwo-sample t test with equal variances\n------------------------------------------------------------------------------\n   Group |     Obs        Mean    Std. err.   Std. dev.   [95% conf. interval]\n---------+--------------------------------------------------------------------\n       0 |       3       8.125    .5773503           1    5.640862    10.60914\n       1 |       3       7.625    .5773503           1    5.140862    10.10914\n---------+--------------------------------------------------------------------\nCombined |       6       7.875    .3818813    .9354143    6.893343    8.856657\n---------+--------------------------------------------------------------------\n    diff |                  .5    .8164966               -1.766958    2.766958\n------------------------------------------------------------------------------\n    diff = mean(0) - mean(1)                                      t =   0.6124\nH0: diff = 0                                     Degrees of freedom =        4\n\n    Ha: diff < 0                 Ha: diff != 0                 Ha: diff > 0\n Pr(T < t) = 0.7133         Pr(|T| > |t|) = 0.5734          Pr(T > t) = 0.2867\n. label var a \"Source Label\"\n(11 missing values generated)\n1 2\n(11 missing values generated)\n(file m3a_io.txt not found)\n(11 missing values generated)\n. frame create lookup\nNumber of observations (_N) was 0, now 2.\n(all observations in frame default matched)\n(1 variable copied from linked frame)\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n        rate |         12           2     .522233        1.5        2.5\n(11 missing values generated)\n. preserve\n(9 observations deleted)\n. file open dh using \"m3a_in.dct\", write replace\n(file m3a_in.dct not found)\n(file m3a_in.raw not found)\n\ndictionary using m3a_in.raw {\n    int id\n    double val\n}\n\n(3 observations read)\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n         val |          3        20.5    10.12731       10.5      30.75\n. file open ch using \"m3a_ov.csv\", write replace\n(file m3a_ov.csv not found)\n(encoding automatically selected: ISO-8859-1)\n(3 vars, 2 obs)\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           v |          2          15    7.071068         10         20\n",
+    "output_files": {},
+    "completed": true
+  }
+}

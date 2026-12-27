@@ -1,0 +1,42 @@
+[package]
+name = "rustata-stata-test"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "rustata-doc-fuzz"
+path = "src/bin/rustata_doc_fuzz.rs"
+
+[[bin]]
+name = "rustata-mata-fuzz"
+path = "src/bin/rustata_mata_fuzz.rs"
+
+[[bin]]
+name = "rustata-crater"
+path = "src/bin/rustata_crater.rs"
+
+[dependencies]
+calamine = "0.40"
+dta = "0.6"
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls"] }
+rustata-kernel = { path = "../rustata-kernel" }
+rustata-mata = { path = "../rustata-mata" }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = { version = "1.0", features = ["float_roundtrip"] }
+sha2 = "0.10"
+tempfile = "3.23"
+thiserror = "2.0"
+zip = { version = "9.9", default-features = false, features = ["deflate"] }
+
+[dev-dependencies]
+flate2 = { version = "1.1", default-features = false, features = ["zlib-rs"] }
+rustata-test-features = { path = "../rustata-test-features" }
+rust_xlsxwriter = "0.105"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"

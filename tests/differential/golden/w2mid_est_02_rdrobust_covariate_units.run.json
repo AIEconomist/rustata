@@ -1,0 +1,485 @@
+{
+  "schema_version": 1,
+  "case_id": "w2mid_est_02_rdrobust_covariate_units",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(cc1_a)": {
+            "kind": "float",
+            "value": 1.963450694033253
+          },
+          "scalar(cc1_b)": {
+            "kind": "float",
+            "value": 196345069403.32523
+          },
+          "scalar(cc1_c)": {
+            "kind": "float",
+            "value": 1.9634506940332527e-11
+          },
+          "scalar(cc1_d)": {
+            "kind": "float",
+            "value": -14316144359.511995
+          },
+          "scalar(cc1_e)": {
+            "kind": "float",
+            "value": 1.963450694033253
+          },
+          "scalar(cc1_f)": {
+            "kind": "float",
+            "value": 196345069403.32523
+          },
+          "scalar(cc1_g)": {
+            "kind": "float",
+            "value": 1.963450694033253
+          },
+          "scalar(cc1_h)": {
+            "kind": "float",
+            "value": 1.963450694033253
+          },
+          "scalar(cc1_i)": {
+            "kind": "float",
+            "value": -0.027017729060941922
+          },
+          "scalar(cc1_j)": {
+            "kind": "float",
+            "value": -2.701772906094206e-13
+          },
+          "scalar(cc1_k)": {
+            "kind": "float",
+            "value": -2701.772906094193
+          },
+          "scalar(cc1_l)": {
+            "kind": "float",
+            "value": 0.9817253470166265
+          },
+          "scalar(cc1_m)": {
+            "kind": "float",
+            "value": 1.963450694033253
+          },
+          "scalar(cc1_n)": {
+            "kind": "float",
+            "value": 1.963450694033253
+          },
+          "scalar(cc1_o)": {
+            "kind": "float",
+            "value": 1.9634506938725058
+          },
+          "scalar(cc1_p)": {
+            "kind": "float",
+            "value": -0.027017729060941922
+          },
+          "scalar(cc2_a)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(cc2_b)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(cc2_c)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(cc2_d)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(cc2_e)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(cc2_f)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(cc2_g)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(cc2_h)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(cc2_i)": {
+            "kind": "float",
+            "value": 1.9617161903746818
+          },
+          "scalar(cc2_j)": {
+            "kind": "float",
+            "value": 1.9617161903746804e-11
+          },
+          "scalar(cc2_k)": {
+            "kind": "float",
+            "value": 196171.61903746828
+          },
+          "scalar(cc2_l)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(cc2_m)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(cc2_n)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(cc2_o)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(cc2_p)": {
+            "kind": "float",
+            "value": 1.9617161903746818
+          },
+          "scalar(cv_a)": {
+            "kind": "string",
+            "value": "z"
+          },
+          "scalar(cv_b)": {
+            "kind": "string",
+            "value": "smallz"
+          },
+          "scalar(cv_c)": {
+            "kind": "string",
+            "value": "bigz"
+          },
+          "scalar(cv_d)": {
+            "kind": "string",
+            "value": "smallw"
+          },
+          "scalar(cv_e)": {
+            "kind": "string",
+            "value": "z"
+          },
+          "scalar(cv_f)": {
+            "kind": "string",
+            "value": "smallz"
+          },
+          "scalar(cv_g)": {
+            "kind": "string",
+            "value": "z"
+          },
+          "scalar(cv_h)": {
+            "kind": "string",
+            "value": "z"
+          },
+          "scalar(cv_i)": {
+            "kind": "string",
+            "value": "w z"
+          },
+          "scalar(cv_j)": {
+            "kind": "string",
+            "value": "bigw bigz"
+          },
+          "scalar(cv_k)": {
+            "kind": "string",
+            "value": "sw5 sz5"
+          },
+          "scalar(cv_l)": {
+            "kind": "string",
+            "value": "az"
+          },
+          "scalar(cv_m)": {
+            "kind": "string",
+            "value": "z"
+          },
+          "scalar(cv_n)": {
+            "kind": "string",
+            "value": "z"
+          },
+          "scalar(cv_o)": {
+            "kind": "string",
+            "value": "zs3"
+          },
+          "scalar(cv_p)": {
+            "kind": "string",
+            "value": "Zup z"
+          },
+          "scalar(rc_a)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_b)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_c)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_d)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_e)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_f)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_g)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_h)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_i)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_j)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_k)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_l)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_m)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_n)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_o)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_p)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_q)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(se_a)": {
+            "kind": "float",
+            "value": 0.1715673095852903
+          },
+          "scalar(se_b)": {
+            "kind": "float",
+            "value": 0.17156730958529032
+          },
+          "scalar(se_c)": {
+            "kind": "float",
+            "value": 0.1715673095852903
+          },
+          "scalar(se_d)": {
+            "kind": "float",
+            "value": 0.41547963251239844
+          },
+          "scalar(se_e)": {
+            "kind": "float",
+            "value": 0.1715673095852903
+          },
+          "scalar(se_f)": {
+            "kind": "float",
+            "value": 0.17156730958529032
+          },
+          "scalar(se_g)": {
+            "kind": "float",
+            "value": 0.1715673095852903
+          },
+          "scalar(se_h)": {
+            "kind": "float",
+            "value": 0.1715673095852903
+          },
+          "scalar(se_i)": {
+            "kind": "float",
+            "value": 0.17219195862943767
+          },
+          "scalar(se_j)": {
+            "kind": "float",
+            "value": 0.1721919586294377
+          },
+          "scalar(se_k)": {
+            "kind": "float",
+            "value": 0.17219195862943756
+          },
+          "scalar(se_l)": {
+            "kind": "float",
+            "value": 0.1715673095852903
+          },
+          "scalar(se_m)": {
+            "kind": "float",
+            "value": 0.1715673095852903
+          },
+          "scalar(se_n)": {
+            "kind": "float",
+            "value": 0.1715673095852903
+          },
+          "scalar(se_o)": {
+            "kind": "float",
+            "value": 0.17156730958896121
+          },
+          "scalar(se_p)": {
+            "kind": "float",
+            "value": 0.17219195862943767
+          },
+          "scalar(se_q)": {
+            "kind": "float",
+            "value": 0.17156730958529032
+          },
+          "scalar(t_a)": {
+            "kind": "float",
+            "value": 1.0167654415255027
+          },
+          "scalar(t_b)": {
+            "kind": "float",
+            "value": 1.0167654415255036
+          },
+          "scalar(t_c)": {
+            "kind": "float",
+            "value": 1.016765441525501
+          },
+          "scalar(t_d)": {
+            "kind": "float",
+            "value": 5.397105159247808
+          },
+          "scalar(t_e)": {
+            "kind": "float",
+            "value": 1.0167654415255027
+          },
+          "scalar(t_f)": {
+            "kind": "float",
+            "value": 1.0167654415255036
+          },
+          "scalar(t_g)": {
+            "kind": "float",
+            "value": 1.0167654415255027
+          },
+          "scalar(t_h)": {
+            "kind": "float",
+            "value": 1.0167654415255027
+          },
+          "scalar(t_i)": {
+            "kind": "float",
+            "value": 1.0175214950318834
+          },
+          "scalar(t_j)": {
+            "kind": "float",
+            "value": 1.0175214950318843
+          },
+          "scalar(t_k)": {
+            "kind": "float",
+            "value": 1.017521495031878
+          },
+          "scalar(t_l)": {
+            "kind": "float",
+            "value": 1.0167654415255027
+          },
+          "scalar(t_m)": {
+            "kind": "float",
+            "value": 1.0167654415255027
+          },
+          "scalar(t_n)": {
+            "kind": "float",
+            "value": 1.0167654415255027
+          },
+          "scalar(t_o)": {
+            "kind": "float",
+            "value": 1.0167654418886416
+          },
+          "scalar(t_p)": {
+            "kind": "float",
+            "value": 1.0175214950318834
+          },
+          "scalar(t_q)": {
+            "kind": "float",
+            "value": 1.0167654415255036
+          },
+          "scalar(tb_a)": {
+            "kind": "float",
+            "value": 0.9355142969740413
+          },
+          "scalar(tb_b)": {
+            "kind": "float",
+            "value": 0.9355142969740404
+          },
+          "scalar(tb_c)": {
+            "kind": "float",
+            "value": 0.9355142969740431
+          },
+          "scalar(tb_d)": {
+            "kind": "float",
+            "value": 5.499457829635097
+          },
+          "scalar(tb_e)": {
+            "kind": "float",
+            "value": 0.9355142969740413
+          },
+          "scalar(tb_f)": {
+            "kind": "float",
+            "value": 0.9355142969740404
+          },
+          "scalar(tb_g)": {
+            "kind": "float",
+            "value": 0.9355142969740413
+          },
+          "scalar(tb_h)": {
+            "kind": "float",
+            "value": 0.9355142969740413
+          },
+          "scalar(tb_i)": {
+            "kind": "float",
+            "value": 0.9377586388504318
+          },
+          "scalar(tb_j)": {
+            "kind": "float",
+            "value": 0.9377586388504371
+          },
+          "scalar(tb_k)": {
+            "kind": "float",
+            "value": 0.9377586388504273
+          },
+          "scalar(tb_l)": {
+            "kind": "float",
+            "value": 0.9355142969740413
+          },
+          "scalar(tb_m)": {
+            "kind": "float",
+            "value": 0.9355142969740413
+          },
+          "scalar(tb_n)": {
+            "kind": "float",
+            "value": 0.9355142969740413
+          },
+          "scalar(tb_o)": {
+            "kind": "float",
+            "value": 0.9355142973494681
+          },
+          "scalar(tb_p)": {
+            "kind": "float",
+            "value": 0.9377586388504318
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 800.\n\nCovariate-adjusted Sharp RD estimates using local polynomial regression.\n\n      Cutoff c = 0 | Left of c  Right of c            Number of obs =        800\n-------------------+----------------------            BW type       =     Manual\n     Number of obs |       385         415            Kernel        = Triangular\nEff. Number of obs |       241         246            VCE method    =         NN\n    Order est. (p) |         1           1\n    Order bias (q) |         2           2\n       BW est. (h) |     0.300       0.300\n       BW bias (b) |     0.400       0.400\n         rho (h/b) |     0.750       0.750\n\nOutcome: y. Running variable: x.\n--------------------------------------------------------------------------------\n                   | Point         | Robust Inference\n                   | Estimate      | z-stat        P>|z|    [95% Conf. Interval]\n-------------------+------------------------------------------------------------\n         RD Effect |  1.0168       | 4.3167        0.000     .510749     1.36028\n--------------------------------------------------------------------------------\nCovariate-adjusted estimates. Additional covariates included: 1\n\nCovariate-adjusted Sharp RD estimates using local polynomial regression.\n\n      Cutoff c = 0 | Left of c  Right of c            Number of obs =        800\n-------------------+----------------------            BW type       =     Manual\n     Number of obs |       385         415            Kernel        = Triangular\nEff. Number of obs |       241         246            VCE method    =         NN\n    Order est. (p) |         1           1\n    Order bias (q) |         2           2\n       BW est. (h) |     0.300       0.300\n       BW bias (b) |     0.400       0.400\n         rho (h/b) |     0.750       0.750\n\nOutcome: y. Running variable: x.\n--------------------------------------------------------------------------------\n                   | Point         | Robust Inference\n                   | Estimate      | z-stat        P>|z|    [95% Conf. Interval]\n-------------------+------------------------------------------------------------\n         RD Effect |  1.0168       | 4.3167        0.000     .510749     1.36028\n--------------------------------------------------------------------------------\nCovariate-adjusted estimates. Additional covariates included: 1\n\nCovariate-adjusted Sharp RD estimates using local polynomial regression.\n\n      Cutoff c = 0 | Left of c  Right of c            Number of obs =        800\n-------------------+----------------------            BW type       =     Manual\n     Number of obs |       385         415            Kernel        = Triangular\nEff. Number of obs |       241         246            VCE method    =         NN\n    Order est. (p) |         1           1\n    Order bias (q) |         2           2\n       BW est. (h) |     0.300       0.300\n       BW bias (b) |     0.400       0.400\n         rho (h/b) |     0.750       0.750\n\nOutcome: y. Running variable: x.\n--------------------------------------------------------------------------------\n                   | Point         | Robust Inference\n                   | Estimate      | z-stat        P>|z|    [95% Conf. Interval]\n-------------------+------------------------------------------------------------\n         RD Effect |  1.0168       | 4.3167        0.000     .510749     1.36028\n--------------------------------------------------------------------------------\nCovariate-adjusted estimates. Additional covariates included: 1\n\nCovariate-adjusted Sharp RD estimates using local polynomial regression.\n\n      Cutoff c = 0 | Left of c  Right of c            Number of obs =        800\n-------------------+----------------------            BW type       =     Manual\n     Number of obs |       385         415            Kernel        = Triangular\nEff. Number of obs |       241         246            VCE method    =         NN\n    Order est. (p) |         1           1\n    Order bias (q) |         2           2\n       BW est. (h) |     0.300       0.300\n       BW bias (b) |     0.400       0.400\n         rho (h/b) |     0.750       0.750\n\nOutcome: y. Running variable: x.\n--------------------------------------------------------------------------------\n                   | Point         | Robust Inference\n                   | Estimate      | z-stat        P>|z|    [95% Conf. Interval]\n-------------------+------------------------------------------------------------\n         RD Effect |  5.3971       | 10.5091       0.000      4.4738     6.52511\n--------------------------------------------------------------------------------\nCovariate-adjusted estimates. Additional covariates included: 1\nMulticollinearity issue detected in covs. Redundant covariates were removed.\n\nCovariate-adjusted Sharp RD estimates using local polynomial regression.\n\n      Cutoff c = 0 | Left of c  Right of c            Number of obs =        800\n-------------------+----------------------            BW type       =     Manual\n     Number of obs |       385         415            Kernel        = Triangular\nEff. Number of obs |       241         246            VCE method    =         NN\n    Order est. (p) |         1           1\n    Order bias (q) |         2           2\n       BW est. (h) |     0.300       0.300\n       BW bias (b) |     0.400       0.400\n         rho (h/b) |     0.750       0.750\n\nOutcome: y. Running variable: x.\n--------------------------------------------------------------------------------\n                   | Point         | Robust Inference\n                   | Estimate      | z-stat        P>|z|    [95% Conf. Interval]\n-------------------+------------------------------------------------------------\n         RD Effect |  1.0168       | 4.3167        0.000     .510749     1.36028\n--------------------------------------------------------------------------------\nCovariate-adjusted estimates. Additional covariates included: 1\nMulticollinearity issue detected in covs. Redundant covariates were removed.\n\nCovariate-adjusted Sharp RD estimates using local polynomial regression.\n\n      Cutoff c = 0 | Left of c  Right of c            Number of obs =        800\n-------------------+----------------------            BW type       =     Manual\n     Number of obs |       385         415            Kernel        = Triangular\nEff. Number of obs |       241         246            VCE method    =         NN\n    Order est. (p) |         1           1\n    Order bias (q) |         2           2\n       BW est. (h) |     0.300       0.300\n       BW bias (b) |     0.400       0.400\n         rho (h/b) |     0.750       0.750\n\nOutcome: y. Running variable: x.\n--------------------------------------------------------------------------------\n                   | Point         | Robust Inference\n                   | Estimate      | z-stat        P>|z|    [95% Conf. Interval]\n-------------------+------------------------------------------------------------\n         RD Effect |  1.0168       | 4.3167        0.000     .510749     1.36028\n--------------------------------------------------------------------------------\nCovariate-adjusted estimates. Additional covariates included: 1\nMulticollinearity issue detected in covs. Redundant covariates were removed.\n\nCovariate-adjusted Sharp RD estimates using local polynomial regression.\n\n      Cutoff c = 0 | Left of c  Right of c            Number of obs =        800\n-------------------+----------------------            BW type       =     Manual\n     Number of obs |       385         415            Kernel        = Triangular\nEff. Number of obs |       241         246            VCE method    =         NN\n    Order est. (p) |         1           1\n    Order bias (q) |         2           2\n       BW est. (h) |     0.300       0.300\n       BW bias (b) |     0.400       0.400\n         rho (h/b) |     0.750       0.750\n\nOutcome: y. Running variable: x.\n--------------------------------------------------------------------------------\n                   | Point         | Robust Inference\n                   | Estimate      | z-stat        P>|z|    [95% Conf. Interval]\n-------------------+------------------------------------------------------------\n         RD Effect |  1.0168       | 4.3167        0.000     .510749     1.36028\n--------------------------------------------------------------------------------\nCovariate-adjusted estimates. Additional covariates included: 1\nMulticollinearity issue detected in covs. Redundant covariates were removed.\n\nCovariate-adjusted Sharp RD estimates using local polynomial regression.\n\n      Cutoff c = 0 | Left of c  Right of c            Number of obs =        800\n-------------------+----------------------            BW type       =     Manual\n     Number of obs |       385         415            Kernel        = Triangular\nEff. Number of obs |       241         246            VCE method    =         NN\n    Order est. (p) |         1           1\n    Order bias (q) |         2           2\n       BW est. (h) |     0.300       0.300\n       BW bias (b) |     0.400       0.400\n         rho (h/b) |     0.750       0.750\n\nOutcome: y. Running variable: x.\n--------------------------------------------------------------------------------\n                   | Point         | Robust Inference\n                   | Estimate      | z-stat        P>|z|    [95% Conf. Interval]\n-------------------+------------------------------------------------------------\n         RD Effect |  1.0168       | 4.3167        0.000     .510749     1.36028\n--------------------------------------------------------------------------------\nCovariate-adjusted estimates. Additional covariates included: 1\n\nCovariate-adjusted Sharp RD estimates using local polynomial regression.\n\n      Cutoff c = 0 | Left of c  Right of c            Number of obs =        800\n-------------------+----------------------            BW type       =     Manual\n     Number of obs |       385         415            Kernel        = Triangular\nEff. Number of obs |       241         246            VCE method    =         NN\n    Order est. (p) |         1           1\n    Order bias (q) |         2           2\n       BW est. (h) |     0.300       0.300\n       BW bias (b) |     0.400       0.400\n         rho (h/b) |     0.750       0.750\n\nOutcome: y. Running variable: x.\n--------------------------------------------------------------------------------\n                   | Point         | Robust Inference\n                   | Estimate      | z-stat        P>|z|    [95% Conf. Interval]\n-------------------+------------------------------------------------------------\n         RD Effect |  1.0175       | 4.3055        0.000     .510866     1.36465\n--------------------------------------------------------------------------------\nCovariate-adjusted estimates. Additional covariates included: 2\n\nCovariate-adjusted Sharp RD estimates using local polynomial regression.\n\n      Cutoff c = 0 | Left of c  Right of c            Number of obs =        800\n-------------------+----------------------            BW type       =     Manual\n     Number of obs |       385         415            Kernel        = Triangular\nEff. Number of obs |       241         246            VCE method    =         NN\n    Order est. (p) |         1           1\n    Order bias (q) |         2           2\n       BW est. (h) |     0.300       0.300\n       BW bias (b) |     0.400       0.400\n         rho (h/b) |     0.750       0.750\n\nOutcome: y. Running variable: x.\n--------------------------------------------------------------------------------\n                   | Point         | Robust Inference\n                   | Estimate      | z-stat        P>|z|    [95% Conf. Interval]\n-------------------+------------------------------------------------------------\n         RD Effect |  1.0175       | 4.3055        0.000     .510866     1.36465\n--------------------------------------------------------------------------------\nCovariate-adjusted estimates. Additional covariates included: 2\n\nCovariate-adjusted Sharp RD estimates using local polynomial regression.\n\n      Cutoff c = 0 | Left of c  Right of c            Number of obs =        800\n-------------------+----------------------            BW type       =     Manual\n     Number of obs |       385         415            Kernel        = Triangular\nEff. Number of obs |       241         246            VCE method    =         NN\n    Order est. (p) |         1           1\n    Order bias (q) |         2           2\n       BW est. (h) |     0.300       0.300\n       BW bias (b) |     0.400       0.400\n         rho (h/b) |     0.750       0.750\n\nOutcome: y. Running variable: x.\n--------------------------------------------------------------------------------\n                   | Point         | Robust Inference\n                   | Estimate      | z-stat        P>|z|    [95% Conf. Interval]\n-------------------+------------------------------------------------------------\n         RD Effect |  1.0175       | 4.3055        0.000     .510866     1.36465\n--------------------------------------------------------------------------------\nCovariate-adjusted estimates. Additional covariates included: 2\nMulticollinearity issue detected in covs. Redundant covariates were removed.\n\nCovariate-adjusted Sharp RD estimates using local polynomial regression.\n\n      Cutoff c = 0 | Left of c  Right of c            Number of obs =        800\n-------------------+----------------------            BW type       =     Manual\n     Number of obs |       385         415            Kernel        = Triangular\nEff. Number of obs |       241         246            VCE method    =         NN\n    Order est. (p) |         1           1\n    Order bias (q) |         2           2\n       BW est. (h) |     0.300       0.300\n       BW bias (b) |     0.400       0.400\n         rho (h/b) |     0.750       0.750\n\nOutcome: y. Running variable: x.\n--------------------------------------------------------------------------------\n                   | Point         | Robust Inference\n                   | Estimate      | z-stat        P>|z|    [95% Conf. Interval]\n-------------------+------------------------------------------------------------\n         RD Effect |  1.0168       | 4.3167        0.000     .510749     1.36028\n--------------------------------------------------------------------------------\nCovariate-adjusted estimates. Additional covariates included: 1\nMulticollinearity issue detected in covs. Redundant covariates were removed.\n\nCovariate-adjusted Sharp RD estimates using local polynomial regression.\n\n      Cutoff c = 0 | Left of c  Right of c            Number of obs =        800\n-------------------+----------------------            BW type       =     Manual\n     Number of obs |       385         415            Kernel        = Triangular\nEff. Number of obs |       241         246            VCE method    =         NN\n    Order est. (p) |         1           1\n    Order bias (q) |         2           2\n       BW est. (h) |     0.300       0.300\n       BW bias (b) |     0.400       0.400\n         rho (h/b) |     0.750       0.750\n\nOutcome: y. Running variable: x.\n--------------------------------------------------------------------------------\n                   | Point         | Robust Inference\n                   | Estimate      | z-stat        P>|z|    [95% Conf. Interval]\n-------------------+------------------------------------------------------------\n         RD Effect |  1.0168       | 4.3167        0.000     .510749     1.36028\n--------------------------------------------------------------------------------\nCovariate-adjusted estimates. Additional covariates included: 1\nMulticollinearity issue detected in covs. Redundant covariates were removed.\n\nCovariate-adjusted Sharp RD estimates using local polynomial regression.\n\n      Cutoff c = 0 | Left of c  Right of c            Number of obs =        800\n-------------------+----------------------            BW type       =     Manual\n     Number of obs |       385         415            Kernel        = Triangular\nEff. Number of obs |       241         246            VCE method    =         NN\n    Order est. (p) |         1           1\n    Order bias (q) |         2           2\n       BW est. (h) |     0.300       0.300\n       BW bias (b) |     0.400       0.400\n         rho (h/b) |     0.750       0.750\n\nOutcome: y. Running variable: x.\n--------------------------------------------------------------------------------\n                   | Point         | Robust Inference\n                   | Estimate      | z-stat        P>|z|    [95% Conf. Interval]\n-------------------+------------------------------------------------------------\n         RD Effect |  1.0168       | 4.3167        0.000     .510749     1.36028\n--------------------------------------------------------------------------------\nCovariate-adjusted estimates. Additional covariates included: 1\nMulticollinearity issue detected in covs. Redundant covariates were removed.\n\nCovariate-adjusted Sharp RD estimates using local polynomial regression.\n\n      Cutoff c = 0 | Left of c  Right of c            Number of obs =        800\n-------------------+----------------------            BW type       =     Manual\n     Number of obs |       385         415            Kernel        = Triangular\nEff. Number of obs |       241         246            VCE method    =         NN\n    Order est. (p) |         1           1\n    Order bias (q) |         2           2\n       BW est. (h) |     0.300       0.300\n       BW bias (b) |     0.400       0.400\n         rho (h/b) |     0.750       0.750\n\nOutcome: y. Running variable: x.\n--------------------------------------------------------------------------------\n                   | Point         | Robust Inference\n                   | Estimate      | z-stat        P>|z|    [95% Conf. Interval]\n-------------------+------------------------------------------------------------\n         RD Effect |  1.0168       | 4.3167        0.000     .510749     1.36028\n--------------------------------------------------------------------------------\nCovariate-adjusted estimates. Additional covariates included: 1\n\nCovariate-adjusted Sharp RD estimates using local polynomial regression.\n\n      Cutoff c = 0 | Left of c  Right of c            Number of obs =        800\n-------------------+----------------------            BW type       =     Manual\n     Number of obs |       385         415            Kernel        = Triangular\nEff. Number of obs |       241         246            VCE method    =         NN\n    Order est. (p) |         1           1\n    Order bias (q) |         2           2\n       BW est. (h) |     0.300       0.300\n       BW bias (b) |     0.400       0.400\n         rho (h/b) |     0.750       0.750\n\nOutcome: y. Running variable: x.\n--------------------------------------------------------------------------------\n                   | Point         | Robust Inference\n                   | Estimate      | z-stat        P>|z|    [95% Conf. Interval]\n-------------------+------------------------------------------------------------\n         RD Effect |  1.0175       | 4.3055        0.000     .510866     1.36465\n--------------------------------------------------------------------------------\nCovariate-adjusted estimates. Additional covariates included: 2\nMulticollinearity issue detected in covs. Redundant covariates were removed.\n\nCovariate-adjusted Sharp RD estimates using local polynomial regression.\n\n      Cutoff c = 0 | Left of c  Right of c            Number of obs =        800\n-------------------+----------------------            BW type       =     Manual\n     Number of obs |       385         415            Kernel        = Triangular\nEff. Number of obs |       241         246            VCE method    =         NN\n    Order est. (p) |         1           1\n    Order bias (q) |         2           2\n       BW est. (h) |     0.300       0.300\n       BW bias (b) |     0.400       0.400\n         rho (h/b) |     0.750       0.750\n\nOutcome: y. Running variable: x.\n--------------------------------------------------------------------------------\n                   | Point         | Robust Inference\n                   | Estimate      | z-stat        P>|z|    [95% Conf. Interval]\n-------------------+------------------------------------------------------------\n         RD Effect |  1.0168       | 4.3167        0.000     .510749     1.36028\n--------------------------------------------------------------------------------\nCovariate-adjusted estimates. Additional covariates included: 1\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

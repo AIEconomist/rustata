@@ -1,0 +1,592 @@
+{
+  "schema_version": 1,
+  "case_id": "crater_m2_putexcel_concat_input_for_and_utils",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(by_pw_rho)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(for_a4)": {
+        "kind": "float",
+        "value": 64.0
+      },
+      "scalar(for_b4)": {
+        "kind": "float",
+        "value": 144.0
+      },
+      "scalar(for_p1)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(for_q4)": {
+        "kind": "float",
+        "value": 24.0
+      },
+      "scalar(inp_N)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(inp_v4)": {
+        "kind": "float",
+        "value": 40.5
+      },
+      "scalar(ks_D)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ks_p)": {
+        "kind": "float",
+        "value": 0.0006709252557796953
+      },
+      "scalar(tr_ok)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(xl_N)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(xl_b1)": {
+        "kind": "float",
+        "value": 5.5
+      },
+      "scalar(xl_m22)": {
+        "kind": "float",
+        "value": 4.5
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 4,
+      "variables": [
+        {
+          "name": "id",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": "idlbl",
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "tag",
+          "storage_type": {
+            "kind": "str",
+            "width": 6
+          },
+          "label": null,
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "alpha"
+            },
+            {
+              "kind": "str",
+              "value": "beta"
+            },
+            {
+              "kind": "str",
+              "value": "gamma"
+            },
+            {
+              "kind": "str",
+              "value": "delta"
+            }
+          ]
+        },
+        {
+          "name": "val",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 10.5
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 20.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 40.5
+              }
+            }
+          ]
+        },
+        {
+          "name": "tag_copy",
+          "storage_type": {
+            "kind": "str",
+            "width": 6
+          },
+          "label": null,
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "alpha"
+            },
+            {
+              "kind": "str",
+              "value": "beta"
+            },
+            {
+              "kind": "str",
+              "value": "gamma"
+            },
+            {
+              "kind": "str",
+              "value": "delta"
+            }
+          ]
+        },
+        {
+          "name": "c_plain",
+          "storage_type": {
+            "kind": "str",
+            "width": 6
+          },
+          "label": null,
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "1alpha"
+            },
+            {
+              "kind": "str",
+              "value": "2beta"
+            },
+            {
+              "kind": "str",
+              "value": "3gamma"
+            },
+            {
+              "kind": "str",
+              "value": "4delta"
+            }
+          ]
+        },
+        {
+          "name": "c_punct",
+          "storage_type": {
+            "kind": "str",
+            "width": 8
+          },
+          "label": null,
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "1_alpha"
+            },
+            {
+              "kind": "str",
+              "value": "2_beta"
+            },
+            {
+              "kind": "str",
+              "value": "3_gamma"
+            },
+            {
+              "kind": "str",
+              "value": "4_delta"
+            }
+          ]
+        },
+        {
+          "name": "c_decode",
+          "storage_type": {
+            "kind": "str",
+            "width": 12
+          },
+          "label": null,
+          "display_format": "%12s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "one-alpha"
+            },
+            {
+              "kind": "str",
+              "value": "two-beta"
+            },
+            {
+              "kind": "str",
+              "value": "three-gamma"
+            },
+            {
+              "kind": "str",
+              "value": "four-delta"
+            }
+          ]
+        },
+        {
+          "name": "c_fmt",
+          "storage_type": {
+            "kind": "str",
+            "width": 4
+          },
+          "label": null,
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "10.5"
+            },
+            {
+              "kind": "str",
+              "value": "20.0"
+            },
+            {
+              "kind": "str",
+              "value": "."
+            },
+            {
+              "kind": "str",
+              "value": "40.5"
+            }
+          ]
+        },
+        {
+          "name": "lv_str",
+          "storage_type": {
+            "kind": "str",
+            "width": 32
+          },
+          "label": null,
+          "display_format": "%32s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "1 2 3 4"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            }
+          ]
+        },
+        {
+          "name": "a",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 6.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 8.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "b",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 6.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 9.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 12.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "a_sq",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 16.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 36.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 64.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "b_sq",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 9.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 36.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 81.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 144.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "p",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 11.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 12.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 13.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 14.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "q",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 21.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 22.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 23.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 24.0
+              }
+            }
+          ]
+        }
+      ],
+      "value_labels": {
+        "idlbl": {
+          "1": "one",
+          "2": "two",
+          "3": "three",
+          "4": "four"
+        }
+      },
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": ". set obs 3\nNumber of observations (_N) was 0, now 3.\n. input double id str6 tag double val\n\n             id        tag         val\n  1. 1 \"alpha\" 10.5\n  2. 2 \"beta\"  20.0\n  3. 3 \"gamma\" .\n  4. 4 \"delta\" 40.5\n  5. end\n. label define idlbl 1 \"one\" 2 \"two\" 3 \"three\" 4 \"four\"\n. levels id, local(lv)\n1 2 3 4\n(3 missing values generated)\n. gen double a = id * 2\n\n->  gen double a_sq = a * a\n\n->  gen double b_sq = b * b\n\n->  gen double p = 10 + id\n\n->  gen double q = 20 + id\n. preserve\nNumber of observations (_N) was 0, now 24.\n\nTwo-sample Kolmogorov–Smirnov test for equality of distribution functions\n\nSmaller group             D     p-value  \n---------------------------------------\n1                    1.0000       0.000\n2                    0.0000       1.000\nCombined K-S         1.0000       0.001\n. gen double w = mod(_n, 3) + 1\n\n            |                  Summary of x\n          g |        Mean   Std. dev.       Freq.         Obs\n------------+------------------------------------------------\n          1 |   2.0588654   .56853984          16           8\n          2 |   4.0044595   1.0127864          24           8\n          3 |   5.9459535   .65892692           8           8\n------------+------------------------------------------------\n      Total |   3.6795105   1.5794691          48          24\n\n            |                  Summary of x\n          g |        Mean   Std. dev.       Freq.         Obs\n------------+------------------------------------------------\n          1 |   2.0588654   .54926167          16          16\n          2 |   4.0044595   .96775096          24          24\n          3 |   5.9459535   .65892692           8           8\n------------+------------------------------------------------\n      Total |   3.6795105   1.5625759          48          48\n. by g, sort: pwcorr x w\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> g = 1\n\n             |        x        w\n-------------+------------------\n           x |   1.0000 \n           w |        .        . \n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> g = 2\n\n             |        x        w\n-------------+------------------\n           x |   1.0000 \n           w |        .        . \n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> g = 3\n\n             |        x        w\n-------------+------------------\n           x |   1.0000 \n           w |        .        . \n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> g = 1\n\n-> tabulation of g  \n\n          g |      Freq.     Percent        Cum.\n------------+-----------------------------------\n          1 |          8      100.00      100.00\n------------+-----------------------------------\n      Total |          8      100.00\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> g = 2\n\n-> tabulation of g  \n\n          g |      Freq.     Percent        Cum.\n------------+-----------------------------------\n          2 |          8      100.00      100.00\n------------+-----------------------------------\n      Total |          8      100.00\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> g = 3\n\n-> tabulation of g  \n\n          g |      Freq.     Percent        Cum.\n------------+-----------------------------------\n          3 |          8      100.00      100.00\n------------+-----------------------------------\n      Total |          8      100.00\n. matrix M = (1.5, 2.5 \\ 3.5, 4.5)\nnote: file will be replaced when the first putexcel command is issued.\nfile m2_out.xlsx saved\nfile m2_out.xlsx saved\n(3 vars, 4 obs)\n(3 missing values generated)\n. file open sm using \"m2_in.smcl\", write replace\n(file m2_in.smcl not found)\n(file m2_out.txt not found)\nfile m2_out.txt saved as .txt format\n",
+    "output_files": {},
+    "completed": true
+  }
+}

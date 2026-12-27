@@ -1,0 +1,151 @@
+//! The data of one variable, which may still have to be copied out of another column.
+
+use std::fmt;
+use std::ops::{Deref, DerefMut};
+use std::sync::{Arc, OnceLock};
+
+use super::{ColumnData, StataStorageType};
+
+/// The shared data of a variable. It reads as an `Arc<ColumnData>`.
+#[derive(Clone)]
+pub(super) enum ColumnCell {
+    Held(Arc<ColumnData>),
+    Selected(Arc<RowsOf>),
+}
+
+/// `rows` of `column`, copied the first time a cell is read; the clones of a cell share the copy.
+pub(super) struct RowsOf {
+    column: Arc<ColumnData>,
+    rows: Arc<[usize]>,
+    copy: OnceLock<Arc<ColumnData>>,
+}
+
+impl RowsOf {
+    #[cold]
+    fn copy(&self) -> &Arc<ColumnData> {
+        let copy = || Arc::new(self.column.gather_rows(&self.rows));
+        self.copy.get_or_init(copy)
+    }
+}
+
+impl ColumnCell {
+    /// `rows` of `column` (in the given order, duplicates allowed), all of them within it.
+    /// `column` stays in memory until the last cell that needs it is changed or dropped.
+    pub(super) fn rows_of(column: &Self, rows: &Arc<[usize]>) -> Self {
+        Self::Selected(Arc::new(RowsOf {
+            column: Arc::clone(column),
+            rows: Arc::clone(rows),
+            copy: OnceLock::new(),
+        }))
+    }
+
+    pub(super) fn into_arc(self) -> Arc<ColumnData> {
+        match self {
+            Self::Held(data) => data,
+            Self::Selected(source) => Arc::clone(source.copy()),
+        }
+    }
+
+    pub(super) fn storage_type(&self) -> StataStorageType {
+        match self {
+            Self::Held(data) => data.storage_type(),
+            Self::Selected(source) => source.column.storage_type(),
+        }
+    }
+
+    pub(super) fn len(&self) -> usize {
+        match self {
+            Self::Held(data) => data.len(),
+            Self::Selected(source) => source.rows.len(),
+        }
+    }
+
+    #[cfg(test)]
+    pub(super) fn is_copied(&self) -> bool {
+        match self {
+            Self::Held(_) => true,
+            Self::Selected(source) => source.copy.get().is_some(),
+        }
+    }
+}
+
+impl From<Arc<ColumnData>> for ColumnCell {
+    fn from(data: Arc<ColumnData>) -> Self {
+        Self::Held(data)
+    }
+}
+
+impl Deref for ColumnCell {
+    type Target = Arc<ColumnData>;
+
+    #[inline]
+    fn deref(&self) -> &Arc<ColumnData> {
+        match self {
+            Self::Held(data) => data,
+            Self::Selected(source) => source.copy(),
+        }
+    }
+}
+
+impl DerefMut for ColumnCell {
+    #[inline]
+    fn deref_mut(&mut self) -> &mut Arc<ColumnData> {
+        if let Self::Selected(source) = self {
+            // `Arc::get_mut` must see one owner, so the cell lets go of the rows it came from.
+            *self = Self::Held(Arc::clone(source.copy()));
+        }
+        match self {
+            Self::Held(data) => data,
+            Self::Selected(_) => unreachable!("replaced above"),
+        }
+    }
+}
+
+impl PartialEq for ColumnCell {
+    fn eq(&self, other: &Self) -> bool {
+        **self == **other
+    }
+}
+
+impl fmt::Debug for ColumnCell {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt::Debug::fmt(&**self, f)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::dataset::{PackedCol, PackedInt, StataNum, StataValue};
+
+    fn ints(values: &[i16]) -> ColumnCell {
+        let col: PackedCol<PackedInt> = values.iter().map(|&v| PackedInt::finite(v)).collect();
+        Arc::new(ColumnData::Int(col)).into()
+    }
+
+    #[test]
+    fn rows_are_copied_once_and_only_when_read() {
+        let base = ints(&[10, 11, 12, 13]);
+        let mut cell = ColumnCell::rows_of(&base, &Arc::from([3, 0, 3]));
+        let mut clone = cell.clone();
+        assert_eq!(cell.len(), 3);
+        assert_eq!(cell.storage_type(), StataStorageType::Int);
+        assert!(!cell.is_copied(), "asking for the type copies nothing");
+
+        assert_eq!(cell, ints(&[13, 10, 13]));
+        assert!(Arc::ptr_eq(&cell, &clone), "clones share the copy");
+
+        Arc::make_mut(&mut clone)
+            .set_value(0, StataValue::Numeric(StataNum::Finite(1.0)))
+            .unwrap();
+        assert_eq!(clone, ints(&[1, 10, 13]));
+        assert_eq!(cell, ints(&[13, 10, 13]));
+        assert!(Arc::get_mut(&mut cell).is_some(), "one owner is left");
+        assert_eq!(base, ints(&[10, 11, 12, 13]));
+
+        let cell = ColumnCell::rows_of(&base, &Arc::from([1]));
+        let data = cell.into_arc();
+        assert_eq!(Arc::strong_count(&data), 1);
+        assert_eq!(*data, **ints(&[11]));
+    }
+}

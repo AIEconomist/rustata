@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "case_id": "logit_continuous_separation_rc2000",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(rc_pred)": {
+        "kind": "float",
+        "value": 301.0
+      },
+      "scalar(rc_sep)": {
+        "kind": "float",
+        "value": 2000.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 40.\n\n      Source |       SS           df       MS      Number of obs   =        40\n-------------+----------------------------------   F(1, 38)        =    346.70\n       Model |  1423.72807         1  1423.72807   Prob > F        =    0.0000\n    Residual |  156.046934        38  4.10649827   R-squared       =    0.9012\n-------------+----------------------------------   Adj R-squared   =    0.8986\n       Total |    1579.775        39  40.5070513   Root MSE        =    2.0264\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.916124   .1029072    18.62   0.000     1.707799    2.124449\n       _cons |   5.009058   .6215035     8.06   0.000      3.75089    6.267226\n------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

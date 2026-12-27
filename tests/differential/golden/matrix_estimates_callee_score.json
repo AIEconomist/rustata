@@ -1,0 +1,132 @@
+{
+  "schema_version": 1,
+  "case_id": "matrix_estimates_callee_score",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(rc_2row)": {
+        "kind": "float",
+        "value": 503.0
+      },
+      "scalar(rc_eq3)": {
+        "kind": "float",
+        "value": 303.0
+      },
+      "scalar(rc_eqx)": {
+        "kind": "float",
+        "value": 303.0
+      },
+      "scalar(rc_exists)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(rc_nomat)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_nonexist)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(s10_sum)": {
+        "kind": "float",
+        "value": 66.0
+      },
+      "scalar(s13_N)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(s13_sum)": {
+        "kind": "float",
+        "value": 19.09945058822632
+      },
+      "scalar(s13_t)": {
+        "kind": "string",
+        "value": "float"
+      },
+      "scalar(s1_N)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(s1_sum)": {
+        "kind": "float",
+        "value": 32.375
+      },
+      "scalar(s1_t)": {
+        "kind": "string",
+        "value": "double"
+      },
+      "scalar(s1r_sum)": {
+        "kind": "float",
+        "value": 37.29807692307692
+      },
+      "scalar(s1r_t)": {
+        "kind": "string",
+        "value": "double"
+      },
+      "scalar(s2_N)": {
+        "kind": "float",
+        "value": 8.0
+      },
+      "scalar(s2_sum)": {
+        "kind": "float",
+        "value": 28.203845977783203
+      },
+      "scalar(s2_t)": {
+        "kind": "string",
+        "value": "float"
+      },
+      "scalar(s4_N)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(s4_sum)": {
+        "kind": "float",
+        "value": 57.5
+      },
+      "scalar(s5_N)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(s5_sum)": {
+        "kind": "float",
+        "value": 33.81318688392639
+      },
+      "scalar(s6_N)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(s6_sum)": {
+        "kind": "float",
+        "value": 37.417582511901855
+      },
+      "scalar(s6b_N)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(s6b_sum)": {
+        "kind": "float",
+        "value": 33.81318688392639
+      },
+      "scalar(s7_sum)": {
+        "kind": "float",
+        "value": 32.375
+      },
+      "scalar(s8_sum)": {
+        "kind": "float",
+        "value": 47.5
+      },
+      "scalar(s9_sum)": {
+        "kind": "float",
+        "value": 66.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 10.\n\n      Source |       SS           df       MS      Number of obs   =        10\n-------------+----------------------------------   F(2, 7)         =     34.78\n       Model |  6.48631525         2  3.24315762   Prob > F        =    0.0002\n    Residual |  .652747253         7  .093249608   R-squared       =    0.9086\n-------------+----------------------------------   Adj R-squared   =    0.8824\n       Total |   7.1390625         9  .793229167   Root MSE        =    .30537\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .4923077   .0679899     7.24   0.000     .3315371    .6530783\n          x2 |   -.478022   .1582679    -3.02   0.019    -.8522661   -.1037778\n       _cons |   2.865934   .2356207    12.16   0.000      2.30878    3.423088\n------------------------------------------------------------------------------\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n          s1 |         10      3.2375    .8489415   2.029396   4.342857\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n          s2 |          8    3.525481    .6721698   2.648352   4.342857\n(10 real changes made)\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n          s1 |         10    3.729808    .8489415   2.521703   4.835165\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n          s4 |         10        5.75    1.513825        3.5          8\n(1 real change made, 1 to missing)\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n          s5 |          9    3.757021    .8958004   2.521703   4.835165\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n          s6 |         10    3.741758    .8459466   2.521703   4.835165\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n         s6b |          9    3.757021    .8958004   2.521703   4.835165\n\n      Source |       SS           df       MS      Number of obs   =        10\n-------------+----------------------------------   F(3, 6)         =     14.92\n       Model |   6.2953125         3   2.0984375   Prob > F        =    0.0034\n    Residual |      .84375         6     .140625   R-squared       =    0.8818\n-------------+----------------------------------   Adj R-squared   =    0.8227\n       Total |   7.1390625         9  .793229167   Root MSE        =      .375\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |          1        .25     4.00   0.007      .388272    1.611728\n             |\n           g |\n          2  |        .75   .5229125     1.43   0.201    -.5295208    2.029521\n          3  |      1.875   .9270248     2.02   0.090     -.393348    4.143348\n             |\n       _cons |      -.375   1.145644    -0.33   0.755     -3.17829     2.42829\n------------------------------------------------------------------------------\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n          s7 |         10      3.2375    .8363487          2      4.625\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n          s8 |         10        4.75    1.513825        2.5          7\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n          s9 |          9    7.333333    1.879162          4         10\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n         s10 |          9    7.333333    1.879162          4         10\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n         s13 |          5     3.81989    .9575351   2.521703   4.722802\n",
+    "output_files": {},
+    "completed": true
+  }
+}

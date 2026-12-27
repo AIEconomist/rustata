@@ -1,0 +1,914 @@
+{
+  "schema_version": 1,
+  "case_id": "aie314_summarize_detail_weighted_percentiles",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(none)": {
+        "kind": "float",
+        "value": 0.0
+      }
+    },
+    "matrices": {
+      "P": {
+        "rows": 1,
+        "cols": 81,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ],
+          [
+            "",
+            "c4"
+          ],
+          [
+            "",
+            "c5"
+          ],
+          [
+            "",
+            "c6"
+          ],
+          [
+            "",
+            "c7"
+          ],
+          [
+            "",
+            "c8"
+          ],
+          [
+            "",
+            "c9"
+          ],
+          [
+            "",
+            "c10"
+          ],
+          [
+            "",
+            "c11"
+          ],
+          [
+            "",
+            "c12"
+          ],
+          [
+            "",
+            "c13"
+          ],
+          [
+            "",
+            "c14"
+          ],
+          [
+            "",
+            "c15"
+          ],
+          [
+            "",
+            "c16"
+          ],
+          [
+            "",
+            "c17"
+          ],
+          [
+            "",
+            "c18"
+          ],
+          [
+            "",
+            "c19"
+          ],
+          [
+            "",
+            "c20"
+          ],
+          [
+            "",
+            "c21"
+          ],
+          [
+            "",
+            "c22"
+          ],
+          [
+            "",
+            "c23"
+          ],
+          [
+            "",
+            "c24"
+          ],
+          [
+            "",
+            "c25"
+          ],
+          [
+            "",
+            "c26"
+          ],
+          [
+            "",
+            "c27"
+          ],
+          [
+            "",
+            "c28"
+          ],
+          [
+            "",
+            "c29"
+          ],
+          [
+            "",
+            "c30"
+          ],
+          [
+            "",
+            "c31"
+          ],
+          [
+            "",
+            "c32"
+          ],
+          [
+            "",
+            "c33"
+          ],
+          [
+            "",
+            "c34"
+          ],
+          [
+            "",
+            "c35"
+          ],
+          [
+            "",
+            "c36"
+          ],
+          [
+            "",
+            "c37"
+          ],
+          [
+            "",
+            "c38"
+          ],
+          [
+            "",
+            "c39"
+          ],
+          [
+            "",
+            "c40"
+          ],
+          [
+            "",
+            "c41"
+          ],
+          [
+            "",
+            "c42"
+          ],
+          [
+            "",
+            "c43"
+          ],
+          [
+            "",
+            "c44"
+          ],
+          [
+            "",
+            "c45"
+          ],
+          [
+            "",
+            "c46"
+          ],
+          [
+            "",
+            "c47"
+          ],
+          [
+            "",
+            "c48"
+          ],
+          [
+            "",
+            "c49"
+          ],
+          [
+            "",
+            "c50"
+          ],
+          [
+            "",
+            "c51"
+          ],
+          [
+            "",
+            "c52"
+          ],
+          [
+            "",
+            "c53"
+          ],
+          [
+            "",
+            "c54"
+          ],
+          [
+            "",
+            "c55"
+          ],
+          [
+            "",
+            "c56"
+          ],
+          [
+            "",
+            "c57"
+          ],
+          [
+            "",
+            "c58"
+          ],
+          [
+            "",
+            "c59"
+          ],
+          [
+            "",
+            "c60"
+          ],
+          [
+            "",
+            "c61"
+          ],
+          [
+            "",
+            "c62"
+          ],
+          [
+            "",
+            "c63"
+          ],
+          [
+            "",
+            "c64"
+          ],
+          [
+            "",
+            "c65"
+          ],
+          [
+            "",
+            "c66"
+          ],
+          [
+            "",
+            "c67"
+          ],
+          [
+            "",
+            "c68"
+          ],
+          [
+            "",
+            "c69"
+          ],
+          [
+            "",
+            "c70"
+          ],
+          [
+            "",
+            "c71"
+          ],
+          [
+            "",
+            "c72"
+          ],
+          [
+            "",
+            "c73"
+          ],
+          [
+            "",
+            "c74"
+          ],
+          [
+            "",
+            "c75"
+          ],
+          [
+            "",
+            "c76"
+          ],
+          [
+            "",
+            "c77"
+          ],
+          [
+            "",
+            "c78"
+          ],
+          [
+            "",
+            "c79"
+          ],
+          [
+            "",
+            "c80"
+          ],
+          [
+            "",
+            "c81"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.5
+          },
+          {
+            "kind": "finite",
+            "value": 2.5
+          },
+          {
+            "kind": "finite",
+            "value": 5.5
+          },
+          {
+            "kind": "finite",
+            "value": 10.5
+          },
+          {
+            "kind": "finite",
+            "value": 15.5
+          },
+          {
+            "kind": "finite",
+            "value": 18.5
+          },
+          {
+            "kind": "finite",
+            "value": 19.5
+          },
+          {
+            "kind": "finite",
+            "value": 20.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.5
+          },
+          {
+            "kind": "finite",
+            "value": 2.5
+          },
+          {
+            "kind": "finite",
+            "value": 5.5
+          },
+          {
+            "kind": "finite",
+            "value": 10.5
+          },
+          {
+            "kind": "finite",
+            "value": 15.5
+          },
+          {
+            "kind": "finite",
+            "value": 18.5
+          },
+          {
+            "kind": "finite",
+            "value": 19.5
+          },
+          {
+            "kind": "finite",
+            "value": 20.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 2.0
+          },
+          {
+            "kind": "finite",
+            "value": 2.0
+          },
+          {
+            "kind": "finite",
+            "value": 5.0
+          },
+          {
+            "kind": "finite",
+            "value": 11.0
+          },
+          {
+            "kind": "finite",
+            "value": 16.0
+          },
+          {
+            "kind": "finite",
+            "value": 19.0
+          },
+          {
+            "kind": "finite",
+            "value": 20.0
+          },
+          {
+            "kind": "finite",
+            "value": 20.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.5
+          },
+          {
+            "kind": "finite",
+            "value": 2.5
+          },
+          {
+            "kind": "finite",
+            "value": 5.5
+          },
+          {
+            "kind": "finite",
+            "value": 10.5
+          },
+          {
+            "kind": "finite",
+            "value": 15.5
+          },
+          {
+            "kind": "finite",
+            "value": 18.5
+          },
+          {
+            "kind": "finite",
+            "value": 19.5
+          },
+          {
+            "kind": "finite",
+            "value": 20.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 2.0
+          },
+          {
+            "kind": "finite",
+            "value": 6.0
+          },
+          {
+            "kind": "finite",
+            "value": 11.0
+          },
+          {
+            "kind": "finite",
+            "value": 16.0
+          },
+          {
+            "kind": "finite",
+            "value": 19.0
+          },
+          {
+            "kind": "finite",
+            "value": 20.0
+          },
+          {
+            "kind": "finite",
+            "value": 20.0
+          },
+          {
+            "kind": "finite",
+            "value": 5.0
+          },
+          {
+            "kind": "finite",
+            "value": 5.0
+          },
+          {
+            "kind": "finite",
+            "value": 6.0
+          },
+          {
+            "kind": "finite",
+            "value": 8.0
+          },
+          {
+            "kind": "finite",
+            "value": 11.5
+          },
+          {
+            "kind": "finite",
+            "value": 15.0
+          },
+          {
+            "kind": "finite",
+            "value": 17.0
+          },
+          {
+            "kind": "finite",
+            "value": 18.0
+          },
+          {
+            "kind": "finite",
+            "value": 18.0
+          },
+          {
+            "kind": "finite",
+            "value": 2.0
+          },
+          {
+            "kind": "finite",
+            "value": 5.0
+          },
+          {
+            "kind": "finite",
+            "value": 6.5
+          },
+          {
+            "kind": "finite",
+            "value": 10.0
+          },
+          {
+            "kind": "finite",
+            "value": 14.5
+          },
+          {
+            "kind": "finite",
+            "value": 18.0
+          },
+          {
+            "kind": "finite",
+            "value": 19.0
+          },
+          {
+            "kind": "finite",
+            "value": 20.0
+          },
+          {
+            "kind": "finite",
+            "value": 20.0
+          },
+          {
+            "kind": "finite",
+            "value": 1001.0
+          },
+          {
+            "kind": "finite",
+            "value": 5001.0
+          },
+          {
+            "kind": "finite",
+            "value": 10001.0
+          },
+          {
+            "kind": "finite",
+            "value": 25001.0
+          },
+          {
+            "kind": "finite",
+            "value": 50001.0
+          },
+          {
+            "kind": "finite",
+            "value": 75001.0
+          },
+          {
+            "kind": "finite",
+            "value": 90001.0
+          },
+          {
+            "kind": "finite",
+            "value": 95001.0
+          },
+          {
+            "kind": "finite",
+            "value": 99001.0
+          },
+          {
+            "kind": "finite",
+            "value": 1000.5
+          },
+          {
+            "kind": "finite",
+            "value": 5001.0
+          },
+          {
+            "kind": "finite",
+            "value": 10001.0
+          },
+          {
+            "kind": "finite",
+            "value": 25001.0
+          },
+          {
+            "kind": "finite",
+            "value": 50001.0
+          },
+          {
+            "kind": "finite",
+            "value": 75001.0
+          },
+          {
+            "kind": "finite",
+            "value": 90001.0
+          },
+          {
+            "kind": "finite",
+            "value": 95001.0
+          },
+          {
+            "kind": "finite",
+            "value": 99001.5
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 9,
+      "variables": [
+        {
+          "name": "x",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 5.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 6.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 7.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 8.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 9.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "a",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.5
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.5
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.5
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.5
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.5
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.5
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.5
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.5
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.5
+              }
+            }
+          ]
+        },
+        {
+          "name": "b",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "Number of observations (_N) was 0, now 20.\n(1 missing value generated)\n\n                              x\n-------------------------------------------------------------\n      Percentiles      Smallest\n 1%            1              1\n 5%          1.5              2\n10%          2.5              3       Obs                  20\n25%          5.5              4       Sum of wgt.           2\n\n50%         10.5                      Mean               10.5\n                        Largest       Std. dev.       5.91608\n75%         15.5             17\n90%         18.5             18       Variance             35\n95%         19.5             19       Skewness      -3.71e-17\n99%           20             20       Kurtosis       1.793985\n\n                              x\n-------------------------------------------------------------\n      Percentiles      Smallest\n 1%            1              1\n 5%          1.5              2\n10%          2.5              3       Obs                  20\n25%          5.5              4       Sum of wgt.  4.66666667\n\n50%         10.5                      Mean               10.5\n                        Largest       Std. dev.       5.91608\n75%         15.5             17\n90%         18.5             18       Variance             35\n95%         19.5             19       Skewness      -6.35e-17\n99%           20             20       Kurtosis       1.793985\n\n                              x\n-------------------------------------------------------------\n      Percentiles      Smallest\n 1%            1              1\n 5%            2              2\n10%            2              3       Obs                  20\n25%            5              4       Sum of wgt.        22.1\n\n50%           11                      Mean           10.51584\n                        Largest       Std. dev.      5.941364\n75%           16             17\n90%           19             18       Variance       35.29981\n95%           20             19       Skewness       .0006235\n99%           20             20       Kurtosis       1.792208\n\n                              x\n-------------------------------------------------------------\n      Percentiles      Smallest\n 1%            1              1\n 5%          1.5              2\n10%          2.5              3       Obs                  20\n25%          5.5              4       Sum of wgt.   20.000001\n\n50%         10.5                      Mean               10.5\n                        Largest       Std. dev.       5.91608\n75%         15.5             17\n90%         18.5             18       Variance             35\n95%         19.5             19       Skewness       2.35e-08\n99%           20             20       Kurtosis       1.793985\n\n                              x\n-------------------------------------------------------------\n      Percentiles      Smallest\n 1%            1              1\n 5%            1              2\n10%            2              4       Obs                  19\n25%            6              5       Sum of wgt.         1.9\n\n50%           11                      Mean           10.89474\n                        Largest       Std. dev.       5.80129\n75%           16             17\n90%           19             18       Variance       33.65497\n95%           20             19       Skewness      -.0867314\n99%           20             20       Kurtosis       1.884816\n\n                              x\n-------------------------------------------------------------\n      Percentiles      Smallest\n 1%            5              5\n 5%            5              6\n10%            6              7       Obs                  14\n25%            8              8       Sum of wgt.         1.4\n\n50%         11.5                      Mean               11.5\n                        Largest       Std. dev.        4.1833\n75%           15             15\n90%           17             16       Variance           17.5\n95%           18             17       Skewness      -3.87e-17\n99%           18             18       Kurtosis       1.787692\n\n                              x\n-------------------------------------------------------------\n      Percentiles      Smallest\n 1%            2              1\n 5%            5              2\n10%          6.5              3       Obs                 210\n25%           10              4       Sum of wgt.         210\n\n50%         14.5                      Mean           13.66667\n                        Largest       Std. dev.      4.830459\n75%           18             17\n90%           19             18       Variance       23.33333\n95%           20             19       Skewness      -.5672059\n99%           20             20       Kurtosis       2.391388\n\n                              x\n-------------------------------------------------------------\nno observations\n. clear\nNumber of observations (_N) was 0, now 100,001.\n\n                              x\n-------------------------------------------------------------\n      Percentiles      Smallest\n 1%         1001              1\n 5%         5001              2\n10%        10001              3       Obs             100,001\n25%        25001              4       Sum of wgt.     100,001\n\n50%        50001                      Mean              50001\n                        Largest       Std. dev.      28867.95\n75%        75001          99998\n90%        90001          99999       Variance       8.33e+08\n95%        95001         100000       Skewness      -1.41e-14\n99%        99001         100001       Kurtosis            1.8\n\n                              x\n-------------------------------------------------------------\n      Percentiles      Smallest\n 1%       1000.5              1\n 5%         5001              2\n10%        10001              3       Obs             100,001\n25%        25001              4       Sum of wgt.     100,001\n\n50%        50001                      Mean              50001\n                        Largest       Std. dev.      28867.95\n75%        75001          99998\n90%        90001          99999       Variance       8.33e+08\n95%        95001         100000       Skewness      -1.41e-14\n99%      99001.5         100001       Kurtosis            1.8\nNumber of observations (_N) was 0, now 9.\n",
+    "output_files": {},
+    "completed": true
+  }
+}

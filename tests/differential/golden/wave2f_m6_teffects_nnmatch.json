@@ -1,0 +1,1421 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2f_m6_teffects_nnmatch",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(nn1_N)": {
+        "kind": "float",
+        "value": 80.0
+      },
+      "scalar(nn1_Nobs)": {
+        "kind": "float",
+        "value": 80.0
+      },
+      "scalar(nn1_V)": {
+        "kind": "float",
+        "value": 0.13739232686690672
+      },
+      "scalar(nn1_b)": {
+        "kind": "float",
+        "value": 1.9701846075720888
+      },
+      "scalar(nn1_chg)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(nn1_krob)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(nn1_ll)": {
+        "kind": "float",
+        "value": 1.2436951266168796
+      },
+      "scalar(nn1_n0)": {
+        "kind": "float",
+        "value": 31.0
+      },
+      "scalar(nn1_n1)": {
+        "kind": "float",
+        "value": 49.0
+      },
+      "scalar(nn1_nnmax)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(nn1_nnmin)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(nn1_p)": {
+        "kind": "float",
+        "value": 1.0649677258213917e-7
+      },
+      "scalar(nn1_ul)": {
+        "kind": "float",
+        "value": 2.696674088527298
+      },
+      "scalar(nn_atet3_V)": {
+        "kind": "float",
+        "value": 0.10983967375845614
+      },
+      "scalar(nn_atet3_b)": {
+        "kind": "float",
+        "value": 2.3010780244761078
+      },
+      "scalar(nn_ba_V)": {
+        "kind": "float",
+        "value": 0.13335827891374122
+      },
+      "scalar(nn_ba_b)": {
+        "kind": "float",
+        "value": 1.659501037300193
+      },
+      "scalar(nn_baatet_V)": {
+        "kind": "float",
+        "value": 0.15664902016648585
+      },
+      "scalar(nn_baatet_b)": {
+        "kind": "float",
+        "value": 1.5807825412678842
+      },
+      "scalar(nn_bafw_N)": {
+        "kind": "float",
+        "value": 161.0
+      },
+      "scalar(nn_bafw_V)": {
+        "kind": "float",
+        "value": 0.012616191155403607
+      },
+      "scalar(nn_bafw_b)": {
+        "kind": "float",
+        "value": 1.696613615627319
+      },
+      "scalar(nn_col_V)": {
+        "kind": "float",
+        "value": 0.13739232686690672
+      },
+      "scalar(nn_col_b)": {
+        "kind": "float",
+        "value": 1.9701846075720888
+      },
+      "scalar(nn_em_V)": {
+        "kind": "float",
+        "value": 0.03741853520744578
+      },
+      "scalar(nn_em_b)": {
+        "kind": "float",
+        "value": 2.0874635851734253
+      },
+      "scalar(nn_ematet_V)": {
+        "kind": "float",
+        "value": 0.04834286981287464
+      },
+      "scalar(nn_ematet_b)": {
+        "kind": "float",
+        "value": 2.527776113921457
+      },
+      "scalar(nn_euc_V)": {
+        "kind": "float",
+        "value": 0.13013557728046168
+      },
+      "scalar(nn_euc_b)": {
+        "kind": "float",
+        "value": 1.981871895587631
+      },
+      "scalar(nn_fv_V)": {
+        "kind": "float",
+        "value": 0.12402652084163604
+      },
+      "scalar(nn_fv_b)": {
+        "kind": "float",
+        "value": 2.425936502034333
+      },
+      "scalar(nn_fwv3_V)": {
+        "kind": "float",
+        "value": 0.06006405558234302
+      },
+      "scalar(nn_fwv3_b)": {
+        "kind": "float",
+        "value": 2.0843771627055045
+      },
+      "scalar(nn_fwv3_nnmax)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(nn_fwv3_nnmin)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(nn_iid_V)": {
+        "kind": "float",
+        "value": 0.09662690576045352
+      },
+      "scalar(nn_iid_b)": {
+        "kind": "float",
+        "value": 1.9701846075720888
+      },
+      "scalar(nn_iid_krob)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(nn_iida_V)": {
+        "kind": "float",
+        "value": 0.06998619808265556
+      },
+      "scalar(nn_iida_b)": {
+        "kind": "float",
+        "value": 2.1413793839425113
+      },
+      "scalar(nn_ivar_V)": {
+        "kind": "float",
+        "value": 0.13609638320626627
+      },
+      "scalar(nn_ivar_b)": {
+        "kind": "float",
+        "value": 2.0060391352627054
+      },
+      "scalar(nn_lbl_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(nn_lvl80_fit)": {
+        "kind": "float",
+        "value": 80.0
+      },
+      "scalar(nn_lvl80_rep)": {
+        "kind": "float",
+        "value": 80.0
+      },
+      "scalar(nn_lvl90_ll)": {
+        "kind": "float",
+        "value": 1.3604954157721219
+      },
+      "scalar(nn_lvl90_rep)": {
+        "kind": "float",
+        "value": 90.0
+      },
+      "scalar(nn_mat_V)": {
+        "kind": "float",
+        "value": 0.1255686782112072
+      },
+      "scalar(nn_mat_b)": {
+        "kind": "float",
+        "value": 1.9685385842857077
+      },
+      "scalar(nn_pd1_m)": {
+        "kind": "float",
+        "value": 0.49376168621901245
+      },
+      "scalar(nn_pd2_m)": {
+        "kind": "float",
+        "value": 0.6510225970866469
+      },
+      "scalar(nn_ppo0_m)": {
+        "kind": "float",
+        "value": 2.0556390940532543
+      },
+      "scalar(nn_ppo1_m)": {
+        "kind": "float",
+        "value": 3.9206093345418407
+      },
+      "scalar(nn_pte_m)": {
+        "kind": "float",
+        "value": 1.864970240488586
+      },
+      "scalar(nn_pte_n)": {
+        "kind": "float",
+        "value": 60.0
+      },
+      "scalar(nn_rest_m)": {
+        "kind": "float",
+        "value": 1.864970240488586
+      },
+      "scalar(nn_t12_V)": {
+        "kind": "float",
+        "value": 0.2990526831024088
+      },
+      "scalar(nn_t12_b)": {
+        "kind": "float",
+        "value": -1.9171649809902005
+      },
+      "scalar(nn_t12_ctrl)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(nn_t12_trt)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(nn_z_b)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(nn_z_p_m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(nn_z_se_m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(os_bad_sum)": {
+        "kind": "float",
+        "value": 80.0
+      },
+      "scalar(os_lbl_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(os_ok_sum)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r2_atom_no_os)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_atom_rc)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(r2_ba_11)": {
+        "kind": "float",
+        "value": 0.34808802927031196
+      },
+      "scalar(r2_ba_21)": {
+        "kind": "float",
+        "value": 0.9343853288168327
+      },
+      "scalar(r2_ba_rows)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(r2_baa_p0n)": {
+        "kind": "float",
+        "value": 80.0
+      },
+      "scalar(r2_baa_p1n)": {
+        "kind": "float",
+        "value": 49.0
+      },
+      "scalar(r2_baa_tem)": {
+        "kind": "float",
+        "value": 1.5807825412678842
+      },
+      "scalar(r2_baa_ten)": {
+        "kind": "float",
+        "value": 49.0
+      },
+      "scalar(r2_bafv_b)": {
+        "kind": "float",
+        "value": 2.466499466540152
+      },
+      "scalar(r2_bafv_p0_1)": {
+        "kind": "float",
+        "value": 3.053948979086414
+      },
+      "scalar(r2_bafv_p1_1)": {
+        "kind": "float",
+        "value": 4.9593177419378325
+      },
+      "scalar(r2_bafv_te1)": {
+        "kind": "float",
+        "value": 1.9053687628514187
+      },
+      "scalar(r2_bafv_tem)": {
+        "kind": "float",
+        "value": 2.466499466540152
+      },
+      "scalar(r2_by_b)": {
+        "kind": "float",
+        "value": 1.817516848622806
+      },
+      "scalar(r2_cell_iid_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r2_cell_rob_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(r2_col_euc_b)": {
+        "kind": "float",
+        "value": 1.981871895587631
+      },
+      "scalar(r2_col_ivar_b)": {
+        "kind": "float",
+        "value": 2.0695247468522955
+      },
+      "scalar(r2_col_mat_b)": {
+        "kind": "float",
+        "value": 1.981871895587631
+      },
+      "scalar(r2_const_euc_b)": {
+        "kind": "float",
+        "value": 1.981871895587631
+      },
+      "scalar(r2_dsig_extra_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r2_dsig_pred_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(r2_dsig_tb_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(r2_em_fail_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(r2_em_pass_b)": {
+        "kind": "float",
+        "value": 11.666666666666666
+      },
+      "scalar(r2_es_eq_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_es_x1)": {
+        "kind": "float",
+        "value": 0.0007018304195793269
+      },
+      "scalar(r2_ifin_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r2_iid3_V)": {
+        "kind": "float",
+        "value": 0.09375942454796636
+      },
+      "scalar(r2_iid3_b)": {
+        "kind": "float",
+        "value": 2.148060853706454
+      },
+      "scalar(r2_iid3a_V)": {
+        "kind": "float",
+        "value": 0.1264379935601059
+      },
+      "scalar(r2_iid3fwba_V)": {
+        "kind": "float",
+        "value": 0.030180875312112592
+      },
+      "scalar(r2_iid_nn_rc)": {
+        "kind": "float",
+        "value": 184.0
+      },
+      "scalar(r2_mat_dist_m)": {
+        "kind": "float",
+        "value": 0.3611978834424241
+      },
+      "scalar(r2_mat_noname_rc)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(r2_mscale_22)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r2_mscale_33)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_mstats_iv21)": {
+        "kind": "float",
+        "value": 0.7335761912530946
+      },
+      "scalar(r2_mstats_iv22)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r2_nn_no_cal)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_rep_sub_lvl)": {
+        "kind": "float",
+        "value": 90.0
+      },
+      "scalar(r2_rep_wrong_rc)": {
+        "kind": "float",
+        "value": 301.0
+      },
+      "scalar(r2_tb_base_cols)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_tb_base_rows)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_tie1_b)": {
+        "kind": "float",
+        "value": 11.666666666666666
+      },
+      "scalar(r2_tie2_b)": {
+        "kind": "float",
+        "value": 11.5
+      },
+      "scalar(r2_vlab_b)": {
+        "kind": "float",
+        "value": 2.003727636634099
+      },
+      "scalar(r3_1t_ate_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(r3_1t_atet_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(r3_1t_expv_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r3_atet_gs_sz0)": {
+        "kind": "float",
+        "value": 47.0
+      },
+      "scalar(r3_atet_gs_tb_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r3_atet_gs_tb_v)": {
+        "kind": "float",
+        "value": 1.509444724622302
+      },
+      "scalar(r3_atet_knnmax)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_bn1_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_bn2_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_by_nnrep_rc)": {
+        "kind": "float",
+        "value": 190.0
+      },
+      "scalar(r3_by_rep_rc)": {
+        "kind": "float",
+        "value": 190.0
+      },
+      "scalar(r3_const_m_rc)": {
+        "kind": "float",
+        "value": 122.0
+      },
+      "scalar(r3_ctrl_70_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(r3_ctrl_q7_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r3_dist_dbl_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_dropx2_pr_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(r3_dropx2_tb_rc)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(r3_dropx_tb_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(r3_dt06_b)": {
+        "kind": "float",
+        "value": 1.9959931760629257
+      },
+      "scalar(r3_dt06_nnmax)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(r3_es_fw_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_fv_ovar_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r3_fv_tvar_rc)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(r3_fw22_ate_V)": {
+        "kind": "float",
+        "value": 2.625
+      },
+      "scalar(r3_fw22_ate_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r3_fw22_atet_V)": {
+        "kind": "float",
+        "value": 0.9375
+      },
+      "scalar(r3_fw22_atet_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r3_fw31_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(r3_fwmut_pr_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(r3_fwmut_tb_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(r3_gensort_pr_m)": {
+        "kind": "float",
+        "value": 2.0290991243174608
+      },
+      "scalar(r3_gensort_pr_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r3_gensort_tb_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r3_gensort_tb_v)": {
+        "kind": "float",
+        "value": 1.1111771832009443
+      },
+      "scalar(r3_gsort_tb_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r3_gsort_tb_v)": {
+        "kind": "float",
+        "value": 0.25543982018592815
+      },
+      "scalar(r3_keep_tb_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r3_keep_tb_v)": {
+        "kind": "float",
+        "value": 0.25543982018592815
+      },
+      "scalar(r3_lvl_9090_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r3_lvl_9095_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r3_lvl_9590_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r3_ot_same_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(r3_po_dbl_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_po_lng_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_recast_pr_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(r3_recast_tb_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(r3_setobs_tb_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r3_setobs_tb_v)": {
+        "kind": "float",
+        "value": 0.25543982018592815
+      },
+      "scalar(r4_bacol_b1)": {
+        "kind": "float",
+        "value": 0.4664545071578366
+      },
+      "scalar(r4_bacol_b2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r4_bacol_cn)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r4_badz_ate_b)": {
+        "kind": "float",
+        "value": 1.8823861681655327
+      },
+      "scalar(r4_badz_ate_cn)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r4_badz_ate_pr)": {
+        "kind": "float",
+        "value": 1.8823861681655327
+      },
+      "scalar(r4_badz_atet_b)": {
+        "kind": "float",
+        "value": 1.921311001097082
+      },
+      "scalar(r4_batiny_b)": {
+        "kind": "float",
+        "value": 9.875
+      },
+      "scalar(r4_batiny_ba1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r4_batiny_ba2)": {
+        "kind": "float",
+        "value": 2.5000000000000004
+      },
+      "scalar(r4_batiny_pr)": {
+        "kind": "float",
+        "value": 9.875
+      },
+      "scalar(r4_cal1_iid_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r4_cal1_rob_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(r4_cal1_rob_sum)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(r4_cal5_atet_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(r4_cal5_atet_sum)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(r4_cal5_rob_id4)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r4_cal5_rob_id7)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r4_cal5_rob_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(r4_cal5_rob_sum)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(r4_fwadd_V)": {
+        "kind": "float",
+        "value": 0.006893930813444302
+      },
+      "scalar(r4_fwadd_b)": {
+        "kind": "float",
+        "value": 1.9955300875839637
+      },
+      "scalar(r4_fwadd_pr)": {
+        "kind": "float",
+        "value": 1.9701846075720884
+      },
+      "scalar(r4_fwadd_tb)": {
+        "kind": "float",
+        "value": 0.19684403962944652
+      },
+      "scalar(r4_fwc2_b)": {
+        "kind": "float",
+        "value": 1.9701846075720888
+      },
+      "scalar(r4_fwc2_tb_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r4_fwint_b)": {
+        "kind": "float",
+        "value": 2.1413793839425113
+      },
+      "scalar(r4_fwmut_pr_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(r4_fwmut_tb_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(r4_fwpar_tb_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r4_lvl3_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r4_tt_nn_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_asymM)": {
+        "kind": "float",
+        "value": 505.0
+      },
+      "scalar(rc_atet_em_c)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(rc_atetl)": {
+        "kind": "float",
+        "value": 184.0
+      },
+      "scalar(rc_aw)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(rc_badM)": {
+        "kind": "float",
+        "value": 506.0
+      },
+      "scalar(rc_cal_bad)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(rc_ctrlbad)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(rc_dimM)": {
+        "kind": "float",
+        "value": 503.0
+      },
+      "scalar(rc_dtol0)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_dup_nn)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_eqct)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_n0)": {
+        "kind": "float",
+        "value": 2000.0
+      },
+      "scalar(rc_n1)": {
+        "kind": "float",
+        "value": 2001.0
+      },
+      "scalar(rc_nn0)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_nnbig)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_os_ok)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_pomeans)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_pred_if)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(rc_pred_nogen)": {
+        "kind": "float",
+        "value": 322.0
+      },
+      "scalar(rc_pred_ps)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_pw)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(rc_rep_clr)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_rep_reg)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_t3)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(rc_tb_reg)": {
+        "kind": "float",
+        "value": 322.0
+      },
+      "scalar(rc_ts_nn)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(rc_vnn1)": {
+        "kind": "float",
+        "value": 198.0
+      }
+    },
+    "matrices": {
+      "ES_NN": {
+        "rows": 2,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "y"
+          ],
+          [
+            "",
+            "1.t"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "mean"
+          ],
+          [
+            "",
+            "sd"
+          ],
+          [
+            "",
+            "min"
+          ],
+          [
+            "",
+            "max"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 3.2542468356900955
+          },
+          {
+            "kind": "finite",
+            "value": 2.1412599789562745
+          },
+          {
+            "kind": "finite",
+            "value": -0.8058129120574707
+          },
+          {
+            "kind": "finite",
+            "value": 7.740543119040943
+          },
+          {
+            "kind": "finite",
+            "value": 0.6
+          },
+          {
+            "kind": "finite",
+            "value": 0.49403218175557095
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          }
+        ]
+      },
+      "EV_NN": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "ATE",
+            "r1vs0.t"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "ATE",
+            "r1vs0.t"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.11192406781368283
+          }
+        ]
+      },
+      "R5_NN": {
+        "rows": 1,
+        "cols": 26,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ],
+          [
+            "",
+            "c4"
+          ],
+          [
+            "",
+            "c5"
+          ],
+          [
+            "",
+            "c6"
+          ],
+          [
+            "",
+            "c7"
+          ],
+          [
+            "",
+            "c8"
+          ],
+          [
+            "",
+            "c9"
+          ],
+          [
+            "",
+            "c10"
+          ],
+          [
+            "",
+            "c11"
+          ],
+          [
+            "",
+            "c12"
+          ],
+          [
+            "",
+            "c13"
+          ],
+          [
+            "",
+            "c14"
+          ],
+          [
+            "",
+            "c15"
+          ],
+          [
+            "",
+            "c16"
+          ],
+          [
+            "",
+            "c17"
+          ],
+          [
+            "",
+            "c18"
+          ],
+          [
+            "",
+            "c19"
+          ],
+          [
+            "",
+            "c20"
+          ],
+          [
+            "",
+            "c21"
+          ],
+          [
+            "",
+            "c22"
+          ],
+          [
+            "",
+            "c23"
+          ],
+          [
+            "",
+            "c24"
+          ],
+          [
+            "",
+            "c25"
+          ],
+          [
+            "",
+            "c26"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 459.0
+          },
+          {
+            "kind": "finite",
+            "value": 27.0
+          },
+          {
+            "kind": "finite",
+            "value": 459.0
+          },
+          {
+            "kind": "finite",
+            "value": 27.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 459.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.35909090909090974
+          },
+          {
+            "kind": "finite",
+            "value": 0.3985875281743049
+          },
+          {
+            "kind": "finite",
+            "value": 0.399579263711495
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.8431999999999998
+          },
+          {
+            "kind": "finite",
+            "value": 459.0
+          },
+          {
+            "kind": "finite",
+            "value": 9.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 459.0
+          },
+          {
+            "kind": "finite",
+            "value": 2.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 459.0
+          },
+          {
+            "kind": "finite",
+            "value": 459.0
+          },
+          {
+            "kind": "finite",
+            "value": 184.0
+          },
+          {
+            "kind": "finite",
+            "value": 2001.0
+          },
+          {
+            "kind": "finite",
+            "value": 2001.0
+          }
+        ]
+      },
+      "SZ_NN": {
+        "rows": 3,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "Number of obs"
+          ],
+          [
+            "",
+            "Treated obs"
+          ],
+          [
+            "",
+            "Control obs"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "Raw"
+          ],
+          [
+            "",
+            "Matched"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 60.0
+          },
+          {
+            "kind": "finite",
+            "value": 120.0
+          },
+          {
+            "kind": "finite",
+            "value": 36.0
+          },
+          {
+            "kind": "finite",
+            "value": 60.0
+          },
+          {
+            "kind": "finite",
+            "value": 24.0
+          },
+          {
+            "kind": "finite",
+            "value": 60.0
+          }
+        ]
+      },
+      "TB_BASE": {
+        "rows": 3,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "1bn.g"
+          ],
+          [
+            "",
+            "2.g"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "means",
+            "Control"
+          ],
+          [
+            "means",
+            "Treated"
+          ],
+          [
+            "variance",
+            "Control"
+          ],
+          [
+            "variance",
+            "Treated"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.47700993327140906
+          },
+          {
+            "kind": "finite",
+            "value": 0.3029276401016332
+          },
+          {
+            "kind": "finite",
+            "value": 0.3377668376637794
+          },
+          {
+            "kind": "finite",
+            "value": 0.4339466071977686
+          },
+          {
+            "kind": "finite",
+            "value": 0.41935483870967744
+          },
+          {
+            "kind": "finite",
+            "value": 0.2857142857142857
+          },
+          {
+            "kind": "finite",
+            "value": 0.25161290322580643
+          },
+          {
+            "kind": "finite",
+            "value": 0.20833333333333334
+          },
+          {
+            "kind": "finite",
+            "value": 0.3548387096774194
+          },
+          {
+            "kind": "finite",
+            "value": 0.32653061224489793
+          },
+          {
+            "kind": "finite",
+            "value": 0.23655913978494628
+          },
+          {
+            "kind": "finite",
+            "value": 0.22448979591836737
+          }
+        ]
+      },
+      "TB_NN": {
+        "rows": 2,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "std_diff",
+            "Raw"
+          ],
+          [
+            "std_diff",
+            "Matched"
+          ],
+          [
+            "ratio",
+            "Raw"
+          ],
+          [
+            "ratio",
+            "Matched"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.1522794956366524
+          },
+          {
+            "kind": "finite",
+            "value": 0.29434509612518345
+          },
+          {
+            "kind": "finite",
+            "value": 1.2244787978506906
+          },
+          {
+            "kind": "finite",
+            "value": 1.062920639662399
+          },
+          {
+            "kind": "finite",
+            "value": -0.589295275379508
+          },
+          {
+            "kind": "finite",
+            "value": -0.15386011850663983
+          },
+          {
+            "kind": "finite",
+            "value": 1.0165233590665455
+          },
+          {
+            "kind": "finite",
+            "value": 1.1256998165501482
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 80.\n\nTime variable: tid, 1 to 80\n        Delta: 1 unit\n(file nn_base.dta not found)\nfile nn_base.dta saved\n. use nn_base, clear\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: Mahalanobis                                  max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   1.970185   .3706647     5.32   0.000     1.243695    2.696674\n------------------------------------------------------------------------------\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : nearest-neighbor matching     Matches: requested =          3\nOutcome model  : matching                                     min =          3\nDistance metric: Mahalanobis                                  max =          3\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATET         |\n           t |\n   (1 vs 0)  |   2.301078   .3314207     6.94   0.000     1.651505    2.950651\n------------------------------------------------------------------------------\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: ivariance                                    max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   2.006039   .3689124     5.44   0.000     1.282984    2.729094\n------------------------------------------------------------------------------\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: Euclidean                                    max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   1.981872   .3607431     5.49   0.000     1.274828    2.688915\n------------------------------------------------------------------------------\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: matrix M                                     max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   1.968539   .3543567     5.56   0.000     1.274012    2.663065\n------------------------------------------------------------------------------\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: Mahalanobis                                  max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   2.087464   .1934387    10.79   0.000     1.708331    2.466596\n------------------------------------------------------------------------------\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : nearest-neighbor matching     Matches: requested =          2\nOutcome model  : matching                                     min =          2\nDistance metric: Mahalanobis                                  max =          2\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATET         |\n           t |\n   (1 vs 0)  |   2.527776   .2198701    11.50   0.000     2.096839    2.958714\n------------------------------------------------------------------------------\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: Mahalanobis                                  max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   1.659501   .3651825     4.54   0.000     .9437564    2.375246\n------------------------------------------------------------------------------\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: Mahalanobis                                  max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATET         |\n           t |\n   (1 vs 0)  |   1.580783   .3957891     3.99   0.000     .8050501    2.356515\n------------------------------------------------------------------------------\n\nTreatment-effects estimation                   Number of obs      =        161\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: Mahalanobis                                  max =          3\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   1.696614   .1123218    15.10   0.000     1.476467     1.91676\n------------------------------------------------------------------------------\n\nTreatment-effects estimation                   Number of obs      =        161\nEstimator      : nearest-neighbor matching     Matches: requested =          2\nOutcome model  : matching                                     min =          2\nDistance metric: Mahalanobis                                  max =          4\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATET         |\n           t |\n   (1 vs 0)  |   2.084377   .2450797     8.50   0.000      1.60403    2.564725\n------------------------------------------------------------------------------\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: Mahalanobis                                  max =          1\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   1.970185   .3108487     6.34   0.000     1.360932    2.579437\n------------------------------------------------------------------------------\n\nTreatment-effects estimation                   Number of obs      =        161\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: Mahalanobis                                  max =          3\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATET         |\n           t |\n   (1 vs 0)  |   2.141379    .264549     8.09   0.000     1.622873    2.659886\n------------------------------------------------------------------------------\n. teffects nnmatch (y x1 x2) (t12), atet control(2) tlevel(1)\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: Mahalanobis                                  max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATET         |\n         t12 |\n   (1 vs 2)  |  -1.917165   .5468571    -3.51   0.000    -2.988985   -.8453448\n------------------------------------------------------------------------------\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: Mahalanobis                                  max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   2.425937    .352174     6.89   0.000     1.735688    3.116185\n------------------------------------------------------------------------------\nnote: cvar omitted because of collinearity.\nnote: x1dup omitted because of collinearity.\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: Mahalanobis                                  max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   1.970185   .3706647     5.32   0.000     1.243695    2.696674\n------------------------------------------------------------------------------\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: Mahalanobis                                  max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n      yconst | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |          5          .        .       .            .           .\n------------------------------------------------------------------------------\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: Mahalanobis                                  max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [80% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   1.970185   .3706647     5.32   0.000     1.495159    2.445211\n------------------------------------------------------------------------------\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: Mahalanobis                                  max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [80% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   1.970185   .3706647     5.32   0.000     1.495159    2.445211\n------------------------------------------------------------------------------\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: Mahalanobis                                  max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [90% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   1.970185   .3706647     5.32   0.000     1.360495    2.579874\n------------------------------------------------------------------------------\n. use nn_base, clear\n\nTreatment-effects estimation                   Number of obs      =         60\nEstimator      : nearest-neighbor matching     Matches: requested =          2\nOutcome model  : matching                                     min =          2\nDistance metric: Mahalanobis                                  max =          2\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |    1.86497   .3345505     5.57   0.000     1.209263    2.520677\n------------------------------------------------------------------------------\n\nCovariate balance summary\n\n                         Raw      Matched\n-----------------------------------------\nNumber of obs =           60          120\nTreated obs   =           36           60\nControl obs   =           24           60\n-----------------------------------------\n\n-----------------------------------------------------------------\n                |Standardized differences          Variance ratio\n                |        Raw     Matched           Raw    Matched\n----------------+------------------------------------------------\n             x1 |   1.152279    .2943451      1.224479   1.062921\n             x2 |  -.5892953   -.1538601      1.016523     1.1257\n-----------------------------------------------------------------\n\n  Estimation sample teffects               Number of obs =         60\n\n  -------------------------------------------------------------------\n      Variable |         Mean      Std. dev.         Min          Max\n  -------------+-----------------------------------------------------\n             y |     3.254247       2.14126    -.8058129     7.740543\n           1.t |           .6      .4940322            0            1\n  -------------------------------------------------------------------\n\nCovariance matrix of coefficients of teffects model\n\n             | ATE        \n             |      r1vs0.\n        e(V) |          t \n-------------+-----------\nATE          |           \n     r1vs0.t |  .11192407 \n\n      Source |       SS           df       MS      Number of obs   =        80\n-------------+----------------------------------   F(1, 78)        =    125.85\n       Model |  229.559043         1  229.559043   Prob > F        =    0.0000\n    Residual |  142.272594        78  1.82400761   R-squared       =    0.6174\n-------------+----------------------------------   Adj R-squared   =    0.6125\n       Total |  371.831636        79  4.70672957   Root MSE        =    1.3506\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   2.323745   .2071355    11.22   0.000      1.91137     2.73612\n       _cons |   3.304491   .1509971    21.88   0.000     3.003879    3.605103\n------------------------------------------------------------------------------\n(results nn_saved are active now)\n. use nn_base, clear\n. use nn_base, clear\n. teffects nnmatch (y x1 x2) (t), vce(iid) nn(3)\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : nearest-neighbor matching     Matches: requested =          3\nOutcome model  : matching                                     min =          3\nDistance metric: Mahalanobis                                  max =          3\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   2.148061   .3062016     7.02   0.000     1.547917    2.748205\n------------------------------------------------------------------------------\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : nearest-neighbor matching     Matches: requested =          3\nOutcome model  : matching                                     min =          3\nDistance metric: Mahalanobis                                  max =          3\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATET         |\n           t |\n   (1 vs 0)  |   2.301078   .3555812     6.47   0.000     1.604152    2.998004\n------------------------------------------------------------------------------\n\nTreatment-effects estimation                   Number of obs      =        161\nEstimator      : nearest-neighbor matching     Matches: requested =          3\nOutcome model  : matching                                     min =          3\nDistance metric: Mahalanobis                                  max =          5\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   1.683023   .1737264     9.69   0.000     1.342525     2.02352\n------------------------------------------------------------------------------\n. teffects nnmatch (y x1 x1dup x2) (t), metric(euclidean)\nnote: x1dup omitted because of collinearity.\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: Euclidean                                    max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   1.981872   .3607431     5.49   0.000     1.274828    2.688915\n------------------------------------------------------------------------------\nnote: x1dup omitted because of collinearity.\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: ivariance                                    max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATET         |\n           t |\n   (1 vs 0)  |   2.069525   .4013303     5.16   0.000     1.282932    2.856118\n------------------------------------------------------------------------------\nnote: cvar omitted because of collinearity.\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: Euclidean                                    max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   1.981872   .3607431     5.49   0.000     1.274828    2.688915\n------------------------------------------------------------------------------\nnote: x1dup omitted because of collinearity.\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: matrix M3w                                   max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   1.981872   .3607431     5.49   0.000     1.274828    2.688915\n------------------------------------------------------------------------------\n. teffects nnmatch (y x1 x2) (t), biasadj(x1 i.g c.x1#c.x2) gen(rba)\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: Mahalanobis                                  max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   2.466499   .3893884     6.33   0.000     1.703312    3.229687\n------------------------------------------------------------------------------\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: Mahalanobis                                  max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATET         |\n           t |\n   (1 vs 0)  |   1.580783   .3957891     3.99   0.000     .8050501    2.356515\n------------------------------------------------------------------------------\n. teffects nnmatch (y x1 i.g) (t)\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: Mahalanobis                                  max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   2.425937    .352174     6.89   0.000     1.735688    3.116185\n------------------------------------------------------------------------------\n(refitting the model using the generate() option)\n\nCovariate balance summary\n\n                         Raw      Matched\n-----------------------------------------\nNumber of obs =           80          160\nTreated obs   =           49           80\nControl obs   =           31           80\n-----------------------------------------\n\n-----------------------------------------------------------------\n                |           Means                  Variances     \n                |    Control     Treated       Control    Treated\n----------------+------------------------------------------------\n             x1 |  -.4770099    .3029276      .3377668   .4339466\n                |\n              g |\n             1  |   .4193548    .2857143      .2516129   .2083333\n             2  |   .3548387    .3265306      .2365591   .2244898\n-----------------------------------------------------------------\n. preserve\n\n            t           x           y\n  1. 1 0 10\n  2. 0 1 1\n  3. 0 -1.000001 3\n  4. 1 1000000 20\n  5. 0 1000001 4\n  6. 0 999999 6\n  7. end\n\nTreatment-effects estimation                   Number of obs      =          6\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: Mahalanobis                                  max =          2\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   11.66667   2.158818     5.40   0.000     7.435462    15.89787\n------------------------------------------------------------------------------\n(0 real changes made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n\nTreatment-effects estimation                   Number of obs      =          6\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: Euclidean                                    max =          2\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |       11.5   2.257703     5.09   0.000     7.074984    15.92502\n------------------------------------------------------------------------------\n. preserve\n\n            t           x           e           y\n  1. 1 0 1000 10\n  2. 0 1 1000.0001 1\n  3. 0 2 1000 3\n  4. 1 5 2000 20\n  5. 0 4 2000 4\n  6. 0 6 2000.0001 6\n  7. end\n\nTreatment-effects estimation                   Number of obs      =          6\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: Euclidean                                    max =          2\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   11.66667   2.158818     5.40   0.000     7.435462    15.89787\n------------------------------------------------------------------------------\n. preserve\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: Mahalanobis                                  max =          1\n---------------------------------------------------------------------------------------------------\n                                  |              AI robust\n                                y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n----------------------------------+----------------------------------------------------------------\nATET                              |\n                                t |\n(Treated Group vs Control Group)  |   2.003728   .4065023     4.93   0.000     1.206998    2.800458\n---------------------------------------------------------------------------------------------------\n. preserve\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: Mahalanobis                                  max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   1.970185   .3706647     5.32   0.000     1.243695    2.696674\n------------------------------------------------------------------------------\n(80 real changes made)\n(1 real change made)\n. preserve\n\n            t           x           y      cell\n  1. 1 1 10 1\n  2. 0 1.1 1 1\n  3. 0 1.2 2 1\n  4. 1 2 12 2\n  5. 1 2.1 13 2\n  6. 0 2.2 3 2\n  7. 0 2.3 4 2\n  8. end\n. preserve\n. teffects nnmatch (y x1 x2) (t), atet\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: Mahalanobis                                  max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATET         |\n           t |\n   (1 vs 0)  |   2.003728   .4065023     4.93   0.000     1.206998    2.800458\n------------------------------------------------------------------------------\n\n  Estimation sample teffects               Number of obs =         80\n\n  -------------------------------------------------------------------\n      Variable |         Mean      Std. dev.         Min          Max\n  -------------+-----------------------------------------------------\n            x1 |     .0007018      .7335762    -1.282898     1.296248\n  -------------------------------------------------------------------\n\n  Estimation sample teffects               Number of obs =         80\n\n  -------------------------------------------------------------------\n      Variable |         Mean      Std. dev.         Min          Max\n  -------------+-----------------------------------------------------\n  depvar       |\n             y |     3.306122        2.1695    -1.197443     7.740543\n  -------------+-----------------------------------------------------\n  ATET         |\n           1.t |        .6125      .4902531            0            1\n  -------------------------------------------------------------------\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: Mahalanobis                                  max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [90% conf. interval]\n-------------+----------------------------------------------------------------\nATET         |\n           t |\n   (1 vs 0)  |   2.003728   .4065023     4.93   0.000     1.335091    2.672364\n------------------------------------------------------------------------------\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> bgrp = 0\n\nTreatment-effects estimation                   Number of obs      =         40\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: Mahalanobis                                  max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   2.480113   .3354003     7.39   0.000     1.822741    3.137486\n------------------------------------------------------------------------------\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> bgrp = 1\n\nTreatment-effects estimation                   Number of obs      =         40\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: Mahalanobis                                  max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   1.817517   .5505469     3.30   0.001     .7384648    2.896569\n------------------------------------------------------------------------------\n. * P1-A: order-independent e(sample)-only datasignature (sort/gsort/keep/set obs/fw mutate/recast/drop)\n. preserve\n\nTreatment-effects estimation                   Number of obs      =         65\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: Mahalanobis                                  max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   2.096831   .3636318     5.77   0.000     1.384126    2.809537\n------------------------------------------------------------------------------\n(15 observations deleted)\nNumber of observations (_N) was 65, now 72.\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: Mahalanobis                                  max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   1.970185   .3706647     5.32   0.000     1.243695    2.696674\n------------------------------------------------------------------------------\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: Mahalanobis                                  max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATET         |\n           t |\n   (1 vs 0)  |   2.003728   .4065023     4.93   0.000     1.206998    2.800458\n------------------------------------------------------------------------------\n\nTreatment-effects estimation                   Number of obs      =        161\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: Mahalanobis                                  max =          3\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   2.008124   .1202615    16.70   0.000     1.772416    2.243832\n------------------------------------------------------------------------------\n(1 real change made)\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: Mahalanobis                                  max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   1.970185   .3706647     5.32   0.000     1.243695    2.696674\n------------------------------------------------------------------------------\nx1:  80 values changed\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: Mahalanobis                                  max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   1.970185   .3706647     5.32   0.000     1.243695    2.696674\n------------------------------------------------------------------------------\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: Mahalanobis                                  max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   1.970185   .3706647     5.32   0.000     1.243695    2.696674\n------------------------------------------------------------------------------\n. preserve\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : nearest-neighbor matching     Matches: requested =          2\nOutcome model  : matching                                     min =          2\nDistance metric: Mahalanobis                                  max =          2\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |    2.07748   .3180331     6.53   0.000     1.454146    2.700813\n------------------------------------------------------------------------------\n. preserve\nNumber of observations (_N) was 0, now 40.\n(5 real changes made)\n(5 real changes made)\n(5 real changes made)\n(5 real changes made)\n\nTreatment-effects estimation                   Number of obs      =         40\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: Euclidean                                    max =          3\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   1.995993   .4603653     4.34   0.000     1.093694    2.898293\n------------------------------------------------------------------------------\n. preserve\nNumber of observations (_N) was 0, now 10.\n\n            t          x1           y         w\n  1. 0 1.0 10.0 2\n  2. 0 2.0 13.0 2\n  3. 1 1.2 15.0 2\n  4. 1 2.5 21.0 2\n  5. end\n(1 real change made)\n(1 real change made)\n. preserve\n\nTreatment-effects estimation                   Number of obs      =        161\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: Mahalanobis                                  max =          3\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   2.008124   .1202615    16.70   0.000     1.772416    2.243832\n------------------------------------------------------------------------------\n\n  Estimation sample teffects               Number of obs =        161\n\n  -------------------------------------------------------------------\n      Variable |         Mean      Std. dev.         Min          Max\n  -------------+-----------------------------------------------------\n  depvar       |\n             y |     3.381591      2.176621    -1.197443     7.740543\n  -------------+-----------------------------------------------------\n  ATE          |\n           1.t |     .5900621      .4933565            0            1\n  -------------+-----------------------------------------------------\n       _weight |       2.0125      .8189798            1            3\n  -------------------------------------------------------------------\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: Mahalanobis                                  max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   2.503355   .2843703     8.80   0.000     1.945999     3.06071\n------------------------------------------------------------------------------\n(refitting the model using the generate() option)\n\nCovariate balance summary\n\n                         Raw      Matched\n-----------------------------------------\nNumber of obs =           80          160\nTreated obs   =           49           80\nControl obs   =           31           80\n-----------------------------------------\n\n-----------------------------------------------------------------\n                |Standardized differences          Variance ratio\n                |        Raw     Matched           Raw    Matched\n----------------+------------------------------------------------\n             x1 |   1.255587    .4128099      1.284752   1.486568\n                |\n             g1 |\n             1  |  -.1023176           0       .916628          1\n             3  |   .2764396           0      1.224906          1\n                |\n             g2 |\n             2  |   .0519862           0      .9885204          1\n-----------------------------------------------------------------\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: Mahalanobis                                  max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   2.503355   .2843703     8.80   0.000     1.945999     3.06071\n------------------------------------------------------------------------------\n(refitting the model using the generate() option)\n\nCovariate balance summary\n\n                         Raw      Matched\n-----------------------------------------\nNumber of obs =           80          160\nTreated obs   =           49           80\nControl obs   =           31           80\n-----------------------------------------\n\n-----------------------------------------------------------------\n                |Standardized differences          Variance ratio\n                |        Raw     Matched           Raw    Matched\n----------------+------------------------------------------------\n             x1 |   1.255587    .4128099      1.284752   1.486568\n                |\n             g1 |\n             2  |  -.1684776           0      .8844656          1\n             3  |   .2764396           0      1.224906          1\n                |\n             g2 |\n             2  |   .0519862           0      .9885204          1\n                |\n             g1#|\n             g2 |\n           2#2  |  -.1339814           0          .775          1\n           3#2  |   .1998847           0      1.427863          1\n-----------------------------------------------------------------\n\n            t           x           y\n  1. 1 0.0 10\n  2. 1 2.0 12\n  3. 0 0.1 1\n  4. 0 1.9 2\n  5. 0 1.0 3\n  6. end\n\nTreatment-effects estimation                   Number of obs      =          5\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: Euclidean                                    max =          1\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATET         |\n           t |\n   (1 vs 0)  |        9.5   .3535534    26.87   0.000     8.807048    10.19295\n------------------------------------------------------------------------------\n. * P1: expression fweights ([fw=fw+1], [fw=2], [fw=int(fw)], [fw=(fw)]) + predict/tebalance + datasig mutation\n. preserve\n\nTreatment-effects estimation                   Number of obs      =        241\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          2\nDistance metric: Mahalanobis                                  max =          4\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |    1.99553   .0830297    24.03   0.000     1.832795    2.158265\n------------------------------------------------------------------------------\n\nCovariate balance summary\n\n                         Raw      Matched\n-----------------------------------------\nNumber of obs =          241          482\nTreated obs   =          144          241\nControl obs   =           97          241\n-----------------------------------------\n\n-----------------------------------------------------------------\n                |Standardized differences          Variance ratio\n                |        Raw     Matched           Raw    Matched\n----------------+------------------------------------------------\n             x1 |   1.123946     .196844      1.394878   1.196367\n             x2 |  -.6776552   -.1240411      .9558853   1.116833\n-----------------------------------------------------------------\n(1 real change made)\n\nTreatment-effects estimation                   Number of obs      =        160\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          2\nDistance metric: Mahalanobis                                  max =          2\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   1.970185   .2227816     8.84   0.000     1.533541    2.406828\n------------------------------------------------------------------------------\n\nTreatment-effects estimation                   Number of obs      =        161\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: Mahalanobis                                  max =          3\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATET         |\n           t |\n   (1 vs 0)  |   2.141379   .1460882    14.66   0.000     1.855052    2.427707\n------------------------------------------------------------------------------\n\nTreatment-effects estimation                   Number of obs      =        161\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: Mahalanobis                                  max =          3\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   2.008124   .1202615    16.70   0.000     1.772416    2.243832\n------------------------------------------------------------------------------\n. preserve\n\n            id          t          x          y\n  1. 1 1 0    3.1\n  2. 2 1 0.1  2.9\n  3. 3 1 5    7.4\n  4. 4 0 0.05 1.2\n  5. 5 0 0.15 1.0\n  6. 6 0 5.1  5.3\n  7. 7 0 5.2  5.6\n  8. end\n. preserve\nnote: biasadj() variable dz has been dropped due to collinearity with other variables at treatment level 1\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: Mahalanobis                                  max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   1.882386   .3681443     5.11   0.000     1.160837    2.603936\n------------------------------------------------------------------------------\nnote: biasadj() variable dz has been dropped due to collinearity with other variables at treatment level 1\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: Mahalanobis                                  max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATET         |\n           t |\n   (1 vs 0)  |   1.921311   .4025254     4.77   0.000     1.132376    2.710246\n------------------------------------------------------------------------------\nnote: biasadj() variable x1dup has been dropped due to collinearity with other variables at treatment level 0\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: Mahalanobis                                  max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   1.882386   .3681443     5.11   0.000     1.160837    2.603936\n------------------------------------------------------------------------------\n\n            t          xm          x1          x2           y\n  1. 1 0.0  1.0  2.0 10.0\n  2. 1 0.1  1.2  2.5 11.0\n  3. 1 0.2  1.4  1.8 12.0\n  4. 1 0.3  1.6  3.1 13.0\n  5. 0 0.05 1.1  2.1  1.0\n  6. 0 0.25 1.5  2.9  3.0\n  7. 0 50.0 9.0  1.0  8.0\n  8. 0 60.0 2.0 11.0  9.0\n  9. end\n\nTreatment-effects estimation                   Number of obs      =          8\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: Euclidean                                    max =          1\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATET         |\n           t |\n   (1 vs 0)  |      9.875   .6716933    14.70   0.000     8.558505    11.19149\n------------------------------------------------------------------------------\n. capture teffects nnmatch (t x1) (t)\n. *    ematch/small-arm osample, [fw=<expr>] evaluated-weight datasignature, and error order\n. * P1-1: Mixed Stage-1 + Stage-2 violations -> osample() flags ONLY Stage-1 violators\n. use nn_base, clear\n. preserve\n\n            t           x           y        w1        w2        w3\n  1. 1 0.0  3.1 1 2 3\n  2. 1 3.0  2.9 1 1 1\n  3. 1 3.1  3.4 1 1 1\n  4. 1 3.2  3.0 1 1 1\n  5. 0 0.05 1.2 1 1 1\n  6. 0 0.10 1.0 1 1 1\n  7. 0 0.15 1.4 1 1 1\n  8. 0 3.05 5.3 1 1 1\n  9. 0 3.15 5.6 1 1 1\n 10. 0 3.25 5.1 1 1 1\n 11. end\n\nTreatment-effects estimation                   Number of obs      =         11\nEstimator      : nearest-neighbor matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nDistance metric: Euclidean                                    max =          2\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |  -.3590909   .6321228    -0.57   0.570    -1.598029    .8798471\n------------------------------------------------------------------------------\n. preserve\n\n            t           x           y         g\n  1. 1 0.0 3.0 1\n  2. 1 0.1 3.1 1\n  3. 1 0.2 3.2 2\n  4. 1 0.3 3.3 2\n  5. 1 0.4 3.4 2\n  6. 0 0.0 1.0 1\n  7. 0 0.1 1.1 1\n  8. 0 0.2 1.2 1\n  9. 0 0.3 1.3 2\n 10. 0 0.4 1.4 2\n 11. 0 0.5 1.5 2\n 12. end\n. use nn_base, clear\n(27 real changes made)\n. capture teffects nnmatch (t3 x1) (t3), control(0) tlevel(1)\n. preserve\n\n            t           x           y         w\n  1. 1 0.2 3.1 4\n  2. 1 0.7 2.9 4\n  3. 0 0.4 1.2 4\n  4. end\n",
+    "output_files": {},
+    "completed": true
+  }
+}

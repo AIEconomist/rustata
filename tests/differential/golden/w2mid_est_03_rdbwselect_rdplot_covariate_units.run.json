@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "case_id": "w2mid_est_03_rdbwselect_rdplot_covariate_units",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(cl1)": {
+            "kind": "float",
+            "value": 0.08193456959700568
+          },
+          "scalar(cp1)": {
+            "kind": "float",
+            "value": 1.9677720835248782
+          },
+          "scalar(cp2)": {
+            "kind": "float",
+            "value": 0.0012023893463730074
+          },
+          "scalar(cq1)": {
+            "kind": "float",
+            "value": 196776707908.54218
+          },
+          "scalar(cv_e)": {
+            "kind": "string",
+            "value": "z w"
+          },
+          "scalar(cv_f)": {
+            "kind": "string",
+            "value": "z z2 w"
+          },
+          "scalar(h_a)": {
+            "kind": "float",
+            "value": 0.15759920601058502
+          },
+          "scalar(h_b)": {
+            "kind": "float",
+            "value": 0.15759920601057142
+          },
+          "scalar(h_c)": {
+            "kind": "float",
+            "value": 0.15759920601058502
+          },
+          "scalar(h_d)": {
+            "kind": "float",
+            "value": 0.15759920601058763
+          },
+          "scalar(h_e)": {
+            "kind": "float",
+            "value": 0.15234222177201484
+          },
+          "scalar(h_f)": {
+            "kind": "float",
+            "value": 0.15234222177201484
+          },
+          "scalar(rc_a)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_c)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_g)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_h)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(t_a)": {
+            "kind": "float",
+            "value": 0.7933091653826985
+          },
+          "scalar(t_b)": {
+            "kind": "float",
+            "value": 0.7933091653827011
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 800.\n\nCovariate-adjusted Sharp RD estimates using local polynomial regression.\n\n      Cutoff c = 0 | Left of c  Right of c            Number of obs =        800\n-------------------+----------------------            BW type       =      mserd\n     Number of obs |       385         415            Kernel        = Triangular\nEff. Number of obs |       138         130            VCE method    =         NN\n    Order est. (p) |         1           1\n    Order bias (q) |         2           2\n       BW est. (h) |     0.158       0.158\n       BW bias (b) |     0.256       0.256\n         rho (h/b) |     0.615       0.615\n\nOutcome: y. Running variable: x.\n--------------------------------------------------------------------------------\n                   | Point         | Robust Inference\n                   | Estimate      | z-stat        P>|z|    [95% Conf. Interval]\n-------------------+------------------------------------------------------------\n         RD Effect |  .79331       | 3.0375        0.002     .286256     1.32757\n--------------------------------------------------------------------------------\nCovariate-adjusted estimates. Additional covariates included: 1\n\nCovariate-adjusted Sharp RD estimates using local polynomial regression.\n\n      Cutoff c = 0 | Left of c  Right of c            Number of obs =        800\n-------------------+----------------------            BW type       =      mserd\n     Number of obs |       385         415            Kernel        = Triangular\nEff. Number of obs |       138         130            VCE method    =         NN\n    Order est. (p) |         1           1\n    Order bias (q) |         2           2\n       BW est. (h) |     0.158       0.158\n       BW bias (b) |     0.256       0.256\n         rho (h/b) |     0.615       0.615\n\nOutcome: y. Running variable: x.\n--------------------------------------------------------------------------------\n                   | Point         | Robust Inference\n                   | Estimate      | z-stat        P>|z|    [95% Conf. Interval]\n-------------------+------------------------------------------------------------\n         RD Effect |  .79331       | 3.0375        0.002     .286256     1.32757\n--------------------------------------------------------------------------------\nCovariate-adjusted estimates. Additional covariates included: 1\n\nBandwidth estimators for covariate-adjusted sharp RD local polynomial regression.\n\n      Cutoff c = 0 | Left of c  Right of c            Number of obs =        800\n-------------------+----------------------            Kernel        = Triangular\n     Number of obs |       385         415            VCE method    =         NN\n          Min of x |    -0.499       0.005\n          Max of x |    -0.001       0.499\n    Order est. (p) |         1           1\n    Order bias (q) |         2           2\n\nOutcome: y. Running variable: x.\n--------------------------------------------------------------------------------\n                   |         BW est. (h)          |        BW bias (b)\n            Method | Left of c         Right of c | Left of c        Right of c\n-------------------+------------------------------+-----------------------------\n             mserd |     0.158              0.158 |     0.256             0.256\n--------------------------------------------------------------------------------\nCovariate-adjusted estimates. Additional covariates included: 1\n\nBandwidth estimators for covariate-adjusted sharp RD local polynomial regression.\n\n      Cutoff c = 0 | Left of c  Right of c            Number of obs =        800\n-------------------+----------------------            Kernel        = Triangular\n     Number of obs |       385         415            VCE method    =         NN\n          Min of x |    -0.499       0.005\n          Max of x |    -0.001       0.499\n    Order est. (p) |         1           1\n    Order bias (q) |         2           2\n\nOutcome: y. Running variable: x.\n--------------------------------------------------------------------------------\n                   |         BW est. (h)          |        BW bias (b)\n            Method | Left of c         Right of c | Left of c        Right of c\n-------------------+------------------------------+-----------------------------\n             mserd |     0.158              0.158 |     0.256             0.256\n--------------------------------------------------------------------------------\nCovariate-adjusted estimates. Additional covariates included: 1\n\nBandwidth estimators for covariate-adjusted sharp RD local polynomial regression.\n\n      Cutoff c = 0 | Left of c  Right of c            Number of obs =        800\n-------------------+----------------------            Kernel        = Triangular\n     Number of obs |       385         415            VCE method    =         NN\n          Min of x |    -0.499       0.005\n          Max of x |    -0.001       0.499\n    Order est. (p) |         1           1\n    Order bias (q) |         2           2\n\nOutcome: y. Running variable: x.\n--------------------------------------------------------------------------------\n                   |         BW est. (h)          |        BW bias (b)\n            Method | Left of c         Right of c | Left of c        Right of c\n-------------------+------------------------------+-----------------------------\n             mserd |     0.152              0.152 |     0.248             0.248\n--------------------------------------------------------------------------------\nCovariate-adjusted estimates. Additional covariates included: 2\nMulticollinearity issue detected in covs. Redundant covariates were removed.\n\nBandwidth estimators for covariate-adjusted sharp RD local polynomial regression.\n\n      Cutoff c = 0 | Left of c  Right of c            Number of obs =        800\n-------------------+----------------------            Kernel        = Triangular\n     Number of obs |       385         415            VCE method    =         NN\n          Min of x |    -0.499       0.005\n          Max of x |    -0.001       0.499\n    Order est. (p) |         1           1\n    Order bias (q) |         2           2\n\nOutcome: y. Running variable: x.\n--------------------------------------------------------------------------------\n                   |         BW est. (h)          |        BW bias (b)\n            Method | Left of c         Right of c | Left of c        Right of c\n-------------------+------------------------------+-----------------------------\n             mserd |     0.152              0.152 |     0.248             0.248\n--------------------------------------------------------------------------------\nCovariate-adjusted estimates. Additional covariates included: 2\nNote: covs() is meant for plotting rdrobust estimates (local linear). With p>1, results may not be visually compatible with the binned means depicted due to the underlying assumptions used.\n\nRD Plot with evenly spaced mimicking variance number of bins using spacings estimators.\n\n         Cutoff c = 0 | Left of c  Right of c        Number of obs  =        800\n----------------------+----------------------        Kernel         =    Uniform\n        Number of obs |       385         415\n   Eff. Number of obs |       384         415\n  Order poly. fit (p) |         4           4\n     BW poly. fit (h) |     0.499       0.499\n Number of bins scale |     1.000       1.000\n\nOutcome: y. Running variable: x.\n---------------------------------------------\n                      | Left of c  Right of c\n----------------------+----------------------\n        Bins selected |        20          18\n   Average bin length |     0.025       0.028\n    Median bin length |     0.025       0.028\n----------------------+----------------------\n    IMSE-optimal bins |         4           4\n  Mimicking Var. bins |        20          18\n----------------------+----------------------\nRel. to IMSE-optimal: | \n        Implied scale |     5.000       4.500\n    WIMSE var. weight |     0.008       0.011\n    WIMSE bias weight |     0.992       0.989\n---------------------------------------------\n\nCovariate-adjusted estimates. Additional covariates included: 1\nNote: covs() is meant for plotting rdrobust estimates (local linear). With p>1, results may not be visually compatible with the binned means depicted due to the underlying assumptions used.\n\nRD Plot with evenly spaced mimicking variance number of bins using spacings estimators.\n\n         Cutoff c = 0 | Left of c  Right of c        Number of obs  =        800\n----------------------+----------------------        Kernel         =    Uniform\n        Number of obs |       385         415\n   Eff. Number of obs |       384         415\n  Order poly. fit (p) |         4           4\n     BW poly. fit (h) |     0.499       0.499\n Number of bins scale |     1.000       1.000\n\nOutcome: y. Running variable: x.\n---------------------------------------------\n                      | Left of c  Right of c\n----------------------+----------------------\n        Bins selected |        20          18\n   Average bin length |     0.025       0.028\n    Median bin length |     0.025       0.028\n----------------------+----------------------\n    IMSE-optimal bins |         4           4\n  Mimicking Var. bins |        20          18\n----------------------+----------------------\nRel. to IMSE-optimal: | \n        Implied scale |     5.000       4.500\n    WIMSE var. weight |     0.008       0.011\n    WIMSE bias weight |     0.992       0.989\n---------------------------------------------\n\nCovariate-adjusted estimates. Additional covariates included: 2\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

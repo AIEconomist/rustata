@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "case_id": "aie279_m13_cross_products",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(m13_c1_b)": {
+        "kind": "float",
+        "value": 0.8826704110298369
+      },
+      "scalar(m13_c1_s)": {
+        "kind": "float",
+        "value": 3.446829124816855
+      },
+      "scalar(m13_c2_b)": {
+        "kind": "float",
+        "value": 35.35524465615735
+      },
+      "scalar(m13_c2_s)": {
+        "kind": "float",
+        "value": 45.18795573909539
+      },
+      "scalar(m13_c3_b)": {
+        "kind": "float",
+        "value": 2.23343868709478
+      },
+      "scalar(m13_c3_s)": {
+        "kind": "float",
+        "value": 2.3496513750857604
+      },
+      "scalar(m13_c4_b)": {
+        "kind": "float",
+        "value": -30.611431675354602
+      },
+      "scalar(m13_c4_s)": {
+        "kind": "float",
+        "value": 240.22302648606157
+      },
+      "scalar(m13_c5_b)": {
+        "kind": "float",
+        "value": 76.97969340792152
+      },
+      "scalar(m13_c5_s)": {
+        "kind": "float",
+        "value": 141.0714500394462
+      },
+      "scalar(m13_c6_b)": {
+        "kind": "float",
+        "value": 16.048100580602746
+      },
+      "scalar(m13_c6_s)": {
+        "kind": "float",
+        "value": 3.8970854514508266
+      },
+      "scalar(m13_c7_b)": {
+        "kind": "float",
+        "value": 17.961056139374758
+      },
+      "scalar(m13_c7_s)": {
+        "kind": "float",
+        "value": 9.185628208207595
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 900.\n. gen double z1 = 0.8 * x1 + u2\n\nTime variable: n, 1 to 900\n        Delta: 1 unit\n\nPanel variable: id (strongly balanced)\n Time variable: t, 1 to 30\n         Delta: 1 unit\n",
+    "output_files": {},
+    "completed": true
+  }
+}

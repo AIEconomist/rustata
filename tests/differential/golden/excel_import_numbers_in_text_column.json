@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "case_id": "excel_import_numbers_in_text_column",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 15,
+      "variables": [
+        {
+          "name": "A",
+          "storage_type": {
+            "kind": "str",
+            "width": 17
+          },
+          "label": null,
+          "display_format": "%17s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "s"
+            },
+            {
+              "kind": "str",
+              "value": ".3333333333333333"
+            },
+            {
+              "kind": "str",
+              "value": "123456789.123"
+            },
+            {
+              "kind": "str",
+              "value": "1.00000000000e+20"
+            },
+            {
+              "kind": "str",
+              "value": ".00001"
+            },
+            {
+              "kind": "str",
+              "value": "-.5"
+            },
+            {
+              "kind": "str",
+              "value": "1.23456789012e+18"
+            },
+            {
+              "kind": "str",
+              "value": "0"
+            },
+            {
+              "kind": "str",
+              "value": "2.50000000000e-10"
+            },
+            {
+              "kind": "str",
+              "value": "100000"
+            },
+            {
+              "kind": "str",
+              "value": "123456.7"
+            },
+            {
+              "kind": "str",
+              "value": ".6666666666666666"
+            },
+            {
+              "kind": "str",
+              "value": "1000000000000000"
+            },
+            {
+              "kind": "str",
+              "value": "1.00000000000e+16"
+            },
+            {
+              "kind": "str",
+              "value": "12345678901.5"
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "(1 var, 15 obs)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

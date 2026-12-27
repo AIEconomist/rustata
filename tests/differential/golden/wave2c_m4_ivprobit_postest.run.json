@@ -1,0 +1,152 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2c_m4_ivprobit_postest",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(chi2)": {
+            "kind": "float",
+            "value": 32.583211782123776
+          },
+          "r(df)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "r(p)": {
+            "kind": "float",
+            "value": 1.1419691742544994e-8
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 360.\n(25 real changes made)\n\nFitting exogenous probit model:\nIteration 0:  Log likelihood = -248.59328  \nIteration 1:  Log likelihood = -111.96314  \nIteration 2:  Log likelihood = -109.74165  \nIteration 3:  Log likelihood = -109.65986  \nIteration 4:  Log likelihood = -109.65973  \nIteration 5:  Log likelihood = -109.65973  \n\nFitting full model:\nIteration 0:  Log likelihood =  -690.2669  \nIteration 1:  Log likelihood = -690.14755  \nIteration 2:  Log likelihood = -690.14748  \n\nProbit model with endogenous regressors                 Number of obs =    360\n                                                        Wald chi2(2)  =  47.91\nLog likelihood = -690.14748                             Prob > chi2   = 0.0000\n\n---------------------------------------------------------------------------------\n                | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n----------------+----------------------------------------------------------------\n             y2 |   .7206412   .1262473     5.71   0.000      .473201    .9680814\n             x1 |   .4757571   .0960752     4.95   0.000     .2874531     .664061\n          _cons |  -.1487532   .0920569    -1.62   0.106    -.3291814     .031675\n----------------+----------------------------------------------------------------\n corr(e.y2,e.y1)|   .5642926   .0875818                      .3689913    .7118691\n        sd(e.y2)|   1.214212   .0452725                      1.128644    1.306267\n---------------------------------------------------------------------------------\nWald test of exogeneity (corr = 0): chi2(1) = 24.74       Prob > chi2 = 0.0000\nEndogenous: y2\nExogenous:  x1 z1 z2\n\n ( 1)  [y1]y2 = 0\n\n           chi2(  1) =   32.58\n         Prob > chi2 =    0.0000\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(chi2)": {
+            "kind": "float",
+            "value": 32.583211782123776
+          },
+          "r(df)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "r(p)": {
+            "kind": "float",
+            "value": 1.1419691742544994e-8
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nFitting exogenous probit model:\nIteration 0:  Log likelihood = -248.59328  \nIteration 1:  Log likelihood = -111.96314  \nIteration 2:  Log likelihood = -109.74165  \nIteration 3:  Log likelihood = -109.65986  \nIteration 4:  Log likelihood = -109.65973  \nIteration 5:  Log likelihood = -109.65973  \n\nFitting full model:\nIteration 0:  Log likelihood =  -690.2669  \nIteration 1:  Log likelihood = -690.14755  \nIteration 2:  Log likelihood = -690.14748  \n\nProbit model with endogenous regressors                 Number of obs =    360\n                                                        Wald chi2(2)  =  47.91\nLog likelihood = -690.14748                             Prob > chi2   = 0.0000\n\n---------------------------------------------------------------------------------\n                | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n----------------+----------------------------------------------------------------\n             y2 |   .7206412   .1262473     5.71   0.000      .473201    .9680814\n             x1 |   .4757571   .0960752     4.95   0.000     .2874531     .664061\n          _cons |  -.1487532   .0920569    -1.62   0.106    -.3291814     .031675\n----------------+----------------------------------------------------------------\n corr(e.y2,e.y1)|   .5642926   .0875818                      .3689913    .7118691\n        sd(e.y2)|   1.214212   .0452725                      1.128644    1.306267\n---------------------------------------------------------------------------------\nWald test of exogeneity (corr = 0): chi2(1) = 24.74       Prob > chi2 = 0.0000\nEndogenous: y2\nExogenous:  x1 z1 z2\n\n ( 1)  [y1]y2 = 0\n\n           chi2(  1) =   32.58\n         Prob > chi2 =    0.0000\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(chi2)": {
+            "kind": "float",
+            "value": 39.54253398079645
+          },
+          "r(df)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "r(p)": {
+            "kind": "float",
+            "value": 2.59088326504241e-9
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nFitting exogenous probit model:\nIteration 0:  Log likelihood = -248.59328  \nIteration 1:  Log likelihood = -111.96314  \nIteration 2:  Log likelihood = -109.74165  \nIteration 3:  Log likelihood = -109.65986  \nIteration 4:  Log likelihood = -109.65973  \nIteration 5:  Log likelihood = -109.65973  \n\nFitting full model:\nIteration 0:  Log likelihood =  -690.2669  \nIteration 1:  Log likelihood = -690.14755  \nIteration 2:  Log likelihood = -690.14748  \n\nProbit model with endogenous regressors                 Number of obs =    360\n                                                        Wald chi2(2)  =  47.91\nLog likelihood = -690.14748                             Prob > chi2   = 0.0000\n\n---------------------------------------------------------------------------------\n                | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n----------------+----------------------------------------------------------------\n             y2 |   .7206412   .1262473     5.71   0.000      .473201    .9680814\n             x1 |   .4757571   .0960752     4.95   0.000     .2874531     .664061\n          _cons |  -.1487532   .0920569    -1.62   0.106    -.3291814     .031675\n----------------+----------------------------------------------------------------\n corr(e.y2,e.y1)|   .5642926   .0875818                      .3689913    .7118691\n        sd(e.y2)|   1.214212   .0452725                      1.128644    1.306267\n---------------------------------------------------------------------------------\nWald test of exogeneity (corr = 0): chi2(1) = 24.74       Prob > chi2 = 0.0000\nEndogenous: y2\nExogenous:  x1 z1 z2\n\n ( 1)  [y1]x1 = 0\n ( 2)  [y2]x1 = 0\n\n           chi2(  2) =   39.54\n         Prob > chi2 =    0.0000\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(chi2)": {
+            "kind": "float",
+            "value": 39.54253398079645
+          },
+          "r(df)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "r(p)": {
+            "kind": "float",
+            "value": 2.59088326504241e-9
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nFitting exogenous probit model:\nIteration 0:  Log likelihood = -248.59328  \nIteration 1:  Log likelihood = -111.96314  \nIteration 2:  Log likelihood = -109.74165  \nIteration 3:  Log likelihood = -109.65986  \nIteration 4:  Log likelihood = -109.65973  \nIteration 5:  Log likelihood = -109.65973  \n\nFitting full model:\nIteration 0:  Log likelihood =  -690.2669  \nIteration 1:  Log likelihood = -690.14755  \nIteration 2:  Log likelihood = -690.14748  \n\nProbit model with endogenous regressors                 Number of obs =    360\n                                                        Wald chi2(2)  =  47.91\nLog likelihood = -690.14748                             Prob > chi2   = 0.0000\n\n---------------------------------------------------------------------------------\n                | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n----------------+----------------------------------------------------------------\n             y2 |   .7206412   .1262473     5.71   0.000      .473201    .9680814\n             x1 |   .4757571   .0960752     4.95   0.000     .2874531     .664061\n          _cons |  -.1487532   .0920569    -1.62   0.106    -.3291814     .031675\n----------------+----------------------------------------------------------------\n corr(e.y2,e.y1)|   .5642926   .0875818                      .3689913    .7118691\n        sd(e.y2)|   1.214212   .0452725                      1.128644    1.306267\n---------------------------------------------------------------------------------\nWald test of exogeneity (corr = 0): chi2(1) = 24.74       Prob > chi2 = 0.0000\nEndogenous: y2\nExogenous:  x1 z1 z2\n\n ( 1)  [y1]x1 = 0\n ( 2)  [y2]x1 = 0\n\n           chi2(  2) =   39.54\n         Prob > chi2 =    0.0000\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(chi2)": {
+            "kind": "float",
+            "value": 2.932984434658322
+          },
+          "r(df)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "r(p)": {
+            "kind": "float",
+            "value": 0.08678692326349056
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nFitting exogenous probit model:\nIteration 0:  Log likelihood = -248.59328  \nIteration 1:  Log likelihood = -111.96314  \nIteration 2:  Log likelihood = -109.74165  \nIteration 3:  Log likelihood = -109.65986  \nIteration 4:  Log likelihood = -109.65973  \nIteration 5:  Log likelihood = -109.65973  \n\nFitting full model:\nIteration 0:  Log likelihood =  -690.2669  \nIteration 1:  Log likelihood = -690.14755  \nIteration 2:  Log likelihood = -690.14748  \n\nProbit model with endogenous regressors                 Number of obs =    360\n                                                        Wald chi2(2)  =  47.91\nLog likelihood = -690.14748                             Prob > chi2   = 0.0000\n\n---------------------------------------------------------------------------------\n                | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n----------------+----------------------------------------------------------------\n             y2 |   .7206412   .1262473     5.71   0.000      .473201    .9680814\n             x1 |   .4757571   .0960752     4.95   0.000     .2874531     .664061\n          _cons |  -.1487532   .0920569    -1.62   0.106    -.3291814     .031675\n----------------+----------------------------------------------------------------\n corr(e.y2,e.y1)|   .5642926   .0875818                      .3689913    .7118691\n        sd(e.y2)|   1.214212   .0452725                      1.128644    1.306267\n---------------------------------------------------------------------------------\nWald test of exogeneity (corr = 0): chi2(1) = 24.74       Prob > chi2 = 0.0000\nEndogenous: y2\nExogenous:  x1 z1 z2\n\n ( 1)  [y1]y2 - [y1]x1 = 0\n\n           chi2(  1) =    2.93\n         Prob > chi2 =    0.0868\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(chi2)": {
+            "kind": "float",
+            "value": 49.68687131075645
+          },
+          "r(df)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "r(p)": {
+            "kind": "float",
+            "value": 1.8034870974117246e-12
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "Checking reduced-form model...\n\nTwo-step probit with endogenous regressors        Number of obs   =        360\n                                                  Wald chi2(2)    =      62.78\n                                                  Prob > chi2     =     0.0000\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          y2 |    .870289   .1234647     7.05   0.000     .6283027    1.112275\n          x1 |   .5712245   .1241772     4.60   0.000     .3278417    .8146073\n       _cons |  -.1791251   .1099614    -1.63   0.103    -.3946455    .0363953\n------------------------------------------------------------------------------\nWald test of exogeneity: chi2(1) = 21.11                  Prob > chi2 = 0.0000\nEndogenous: y2\nExogenous:  x1 z1 z2\n\n ( 1)  y2 = 0\n\n           chi2(  1) =   49.69\n         Prob > chi2 =    0.0000\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

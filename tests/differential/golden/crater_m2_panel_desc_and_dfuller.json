@@ -1,0 +1,200 @@
+{
+  "schema_version": 1,
+  "case_id": "crater_m2_panel_desc_and_dfuller",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(df0_N)": {
+        "kind": "float",
+        "value": 79.0
+      },
+      "scalar(df0_Zt)": {
+        "kind": "float",
+        "value": -3.240036085716453
+      },
+      "scalar(df0_cv1)": {
+        "kind": "float",
+        "value": -3.5394
+      },
+      "scalar(df0_cv10)": {
+        "kind": "float",
+        "value": -2.5884
+      },
+      "scalar(df0_cv5)": {
+        "kind": "float",
+        "value": -2.9068
+      },
+      "scalar(df0_p)": {
+        "kind": "float",
+        "value": 0.0177810882131063
+      },
+      "scalar(df1_N)": {
+        "kind": "float",
+        "value": 77.0
+      },
+      "scalar(df1_Zt)": {
+        "kind": "float",
+        "value": -9.531951777190207
+      },
+      "scalar(df1_cv5)": {
+        "kind": "float",
+        "value": -3.473
+      },
+      "scalar(df1_p)": {
+        "kind": "float",
+        "value": 2.36338621844e-14
+      },
+      "scalar(df2_N)": {
+        "kind": "float",
+        "value": 78.0
+      },
+      "scalar(df2_Zt)": {
+        "kind": "float",
+        "value": -13.18040872610666
+      },
+      "scalar(df2_cv5)": {
+        "kind": "float",
+        "value": -1.95
+      },
+      "scalar(df2_p)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(df3_N)": {
+        "kind": "float",
+        "value": 78.0
+      },
+      "scalar(df3_Zt)": {
+        "kind": "float",
+        "value": -13.08762742182455
+      },
+      "scalar(df3_cv5)": {
+        "kind": "float",
+        "value": -1.665425373322564
+      },
+      "scalar(df3_p)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(pp0_N)": {
+        "kind": "float",
+        "value": 79.0
+      },
+      "scalar(pp0_Zrho)": {
+        "kind": "float",
+        "value": -35.3248815258321
+      },
+      "scalar(pp0_Zt)": {
+        "kind": "float",
+        "value": -4.27894641186117
+      },
+      "scalar(pp0_lags)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(pp0_p)": {
+        "kind": "float",
+        "value": 0.0004830180947368
+      },
+      "scalar(pp1_N)": {
+        "kind": "float",
+        "value": 79.0
+      },
+      "scalar(pp1_Zrho)": {
+        "kind": "float",
+        "value": -35.48968494298401
+      },
+      "scalar(pp1_Zt)": {
+        "kind": "float",
+        "value": -4.28165834634041
+      },
+      "scalar(pp1_p)": {
+        "kind": "float",
+        "value": 0.0033590897021342
+      },
+      "scalar(xd_N)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(xd_max)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(xd_mean)": {
+        "kind": "float",
+        "value": 5.8
+      },
+      "scalar(xd_min)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(xd_p50)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(xd_sd)": {
+        "kind": "float",
+        "value": 0.4216370213557839
+      },
+      "scalar(xs_N)": {
+        "kind": "float",
+        "value": 58.0
+      },
+      "scalar(xs_Tbar)": {
+        "kind": "float",
+        "value": 5.8
+      },
+      "scalar(xs_max)": {
+        "kind": "float",
+        "value": 9.173831783355366
+      },
+      "scalar(xs_maxb)": {
+        "kind": "float",
+        "value": 8.765260366526615
+      },
+      "scalar(xs_maxw)": {
+        "kind": "float",
+        "value": 7.431985639626807
+      },
+      "scalar(xs_mean)": {
+        "kind": "float",
+        "value": 6.524971824665607
+      },
+      "scalar(xs_min)": {
+        "kind": "float",
+        "value": 4.013330763850993
+      },
+      "scalar(xs_minb)": {
+        "kind": "float",
+        "value": 4.161160308782366
+      },
+      "scalar(xs_minw)": {
+        "kind": "float",
+        "value": 5.655818374222318
+      },
+      "scalar(xs_n)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(xs_sd)": {
+        "kind": "float",
+        "value": 1.4881660624687192
+      },
+      "scalar(xs_sdb)": {
+        "kind": "float",
+        "value": 1.5105374960819988
+      },
+      "scalar(xs_sdw)": {
+        "kind": "float",
+        "value": 0.39363301753757796
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n. drop if _n == 6 | _n == 19\n(2 observations deleted)\n\nPanel variable: id (unbalanced)\n Time variable: t, 1 to 6\n         Delta: 1 unit\n\nVariable         |      Mean   Std. dev.       Min        Max |    Observations\n-----------------+--------------------------------------------+----------------\ny        overall |  6.524972   1.488166   4.013331   9.173832 |     N =      58\n         between |             1.510537    4.16116    8.76526 |     n =      10\n         within  |              .393633   5.655818   7.431986 | T-bar =     5.8\n\n      id:  1, 2, ..., 10                                     n =         10\n       t:  1, 2, ..., 6                                      T =          6\n           Delta(t) = 1 unit\n           Span(t)  = 6 periods\n           (id*t uniquely identifies each observation)\n\nDistribution of T_i:   min      5%     25%       50%       75%     95%     max\n                         5       5       6         6         6       6       6\n\n     Freq.  Percent    Cum. |  Pattern\n ---------------------------+---------\n        8     80.00   80.00 |  111111\n        1     10.00   90.00 |  .11111\n        1     10.00  100.00 |  11111.\n ---------------------------+---------\n       10    100.00         |  XXXXXX\n. clear\nNumber of observations (_N) was 0, now 80.\n\nTime variable: time, 1 to 80\n        Delta: 1 unit\n(79 real changes made)\n\nDickey–Fuller test for unit root           Number of obs  = 79\nVariable: z                                Number of lags =  0\n\nH0: Random walk without drift, d = 0\n\n                                       Dickey–Fuller\n                   Test      -------- critical value ---------\n              statistic           1%           5%          10%\n--------------------------------------------------------------\n Z(t)            -3.240       -3.539       -2.907       -2.588\n--------------------------------------------------------------\nMacKinnon approximate p-value for Z(t) = 0.0178.\n\nAugmented Dickey–Fuller test for unit root\n\nVariable: z                                Number of obs  = 77\n                                           Number of lags =  2\n\nH0: Random walk with or without drift\n\n                                       Dickey–Fuller\n                   Test      -------- critical value ---------\n              statistic           1%           5%          10%\n--------------------------------------------------------------\n Z(t)            -9.532       -4.091       -3.473       -3.164\n--------------------------------------------------------------\nMacKinnon approximate p-value for Z(t) = 0.0000.\n\nAugmented Dickey–Fuller test for unit root\n\nVariable: z                                Number of obs  = 78\n                                           Number of lags =  1\n\nH0: Random walk without drift, a = 0, d = 0\n\n                                       Dickey–Fuller\n                   Test      -------- critical value ---------\n              statistic           1%           5%          10%\n--------------------------------------------------------------\n Z(t)           -13.180       -2.609       -1.950       -1.610\n--------------------------------------------------------------\n\nAugmented Dickey–Fuller test for unit root\n\nVariable: z                                Number of obs  = 78\n                                           Number of lags =  1\n\nH0: Random walk with drift, d = 0\n\n                                      t-distribution\n                   Test      -------- critical value ---------\n              statistic           1%           5%          10%\n--------------------------------------------------------------\n Z(t)           -13.088       -2.377       -1.665       -1.293\n--------------------------------------------------------------\np-value for Z(t) = 0.0000\n. pperron z\n\nPhillips–Perron test for unit root        Number of obs   = 79\nVariable: z                               Newey–West lags =  3\n\nH0: Random walk without drift, d = 0\n\n                                       Dickey–Fuller\n                   Test      -------- critical value ---------\n              statistic           1%           5%          10%\n--------------------------------------------------------------\n Z(rho)         -35.325      -19.422      -13.532      -10.874\n Z(t)            -4.279       -3.539       -2.907       -2.588\n--------------------------------------------------------------\nMacKinnon approximate p-value for Z(t) = 0.0005.\n\nPhillips–Perron test for unit root        Number of obs   = 79\nVariable: z                               Newey–West lags =  3\n\nH0: Random walk with or without drift\n\n                                       Dickey–Fuller\n                   Test      -------- critical value ---------\n              statistic           1%           5%          10%\n--------------------------------------------------------------\n Z(rho)         -35.490      -26.686      -20.322      -17.206\n Z(t)            -4.282       -4.086       -3.471       -3.163\n--------------------------------------------------------------\nMacKinnon approximate p-value for Z(t) = 0.0034.\n",
+    "output_files": {},
+    "completed": true
+  }
+}

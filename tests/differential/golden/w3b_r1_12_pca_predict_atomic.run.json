@@ -1,0 +1,128 @@
+{
+  "schema_version": 1,
+  "case_id": "w3b_r1_12_pca_predict_atomic",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(rc_badname)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_collide)": {
+            "kind": "float",
+            "value": 110.0
+          },
+          "scalar(rc_dup)": {
+            "kind": "float",
+            "value": 110.0
+          },
+          "scalar(rc_s1_exists)": {
+            "kind": "float",
+            "value": 111.0
+          },
+          "scalar(rc_s_exists)": {
+            "kind": "float",
+            "value": 111.0
+          },
+          "scalar(rc_t1_exists)": {
+            "kind": "float",
+            "value": 111.0
+          },
+          "scalar(rc_toomany)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_u1_exists)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_u4_exists)": {
+            "kind": "float",
+            "value": 111.0
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 20.\n\nPrincipal components/correlation                 Number of obs    =         20\n                                                 Number of comp.  =          3\n                                                 Trace            =          3\n    Rotation: (unrotated = principal)            Rho              =     1.0000\n\n    --------------------------------------------------------------------------\n       Component |   Eigenvalue   Difference         Proportion   Cumulative\n    -------------+------------------------------------------------------------\n           Comp1 |      1.12966      .142953             0.3766       0.3766\n           Comp2 |      .986704      .103064             0.3289       0.7055\n           Comp3 |      .883639            .             0.2945       1.0000\n    --------------------------------------------------------------------------\n\nPrincipal components (eigenvectors) \n\n    ----------------------------------------------------------\n        Variable |    Comp1     Comp2     Comp3 | Unexplained \n    -------------+------------------------------+-------------\n               x |  -0.6858    0.0800    0.7234 |           0 \n               z |   0.3751    0.8906    0.2571 |           0 \n               q |   0.6237   -0.4477    0.6408 |           0 \n    ----------------------------------------------------------\n(score assumed)\nvariable s already defined\n(score assumed)\nvariable s2 already defined\n(score assumed)\n1bad invalid name\n(score assumed)\n(extra variables dropped)\n\nScoring coefficients \n    sum of squares(column-loading) = 1\n\n    --------------------------------------------\n        Variable |    Comp1     Comp2     Comp3 \n    -------------+------------------------------\n               x |  -0.6858    0.0800    0.7234 \n               z |   0.3751    0.8906    0.2571 \n               q |   0.6237   -0.4477    0.6408 \n    --------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(a2n)": {
+            "kind": "float",
+            "value": 20.0
+          },
+          "scalar(m1v)": {
+            "kind": "float",
+            "value": 1.9247787467588942
+          },
+          "scalar(rc_a3)": {
+            "kind": "float",
+            "value": 111.0
+          },
+          "scalar(rc_badname)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_collide)": {
+            "kind": "float",
+            "value": 110.0
+          },
+          "scalar(rc_dup)": {
+            "kind": "float",
+            "value": 110.0
+          },
+          "scalar(rc_s1_exists)": {
+            "kind": "float",
+            "value": 111.0
+          },
+          "scalar(rc_s_exists)": {
+            "kind": "float",
+            "value": 111.0
+          },
+          "scalar(rc_t1_exists)": {
+            "kind": "float",
+            "value": 111.0
+          },
+          "scalar(rc_toomany)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_u1_exists)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_u4_exists)": {
+            "kind": "float",
+            "value": 111.0
+          },
+          "scalar(rc_w3)": {
+            "kind": "float",
+            "value": 111.0
+          },
+          "scalar(rc_w4)": {
+            "kind": "float",
+            "value": 111.0
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nPrincipal components/correlation                 Number of obs    =         20\n                                                 Number of comp.  =          2\n                                                 Trace            =          3\n    Rotation: (unrotated = principal)            Rho              =     1.0000\n\n    --------------------------------------------------------------------------\n       Component |   Eigenvalue   Difference         Proportion   Cumulative\n    -------------+------------------------------------------------------------\n           Comp1 |      2.00622      1.01244             0.6687       0.6687\n           Comp2 |       .99378       .99378             0.3313       1.0000\n           Comp3 |            0            .             0.0000       1.0000\n    --------------------------------------------------------------------------\n\nPrincipal components (eigenvectors) \n\n    ------------------------------------------------\n        Variable |    Comp1     Comp2 | Unexplained \n    -------------+--------------------+-------------\n               x |   0.7049    0.0554 |           0 \n               y |   0.7049    0.0554 |           0 \n               z |  -0.0784    0.9969 |           0 \n    ------------------------------------------------\n(score assumed)\n(extra variables dropped)\n\nScoring coefficients \n    sum of squares(column-loading) = 1\n\n    ----------------------------------\n        Variable |    Comp1     Comp2 \n    -------------+--------------------\n               x |   0.7049    0.0554 \n               y |   0.7049    0.0554 \n               z |  -0.0784    0.9969 \n    ----------------------------------\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n          a2 |         20   -5.59e-09    .9968849  -1.651892   1.538774\n\nPrincipal components/correlation                 Number of obs    =         20\n                                                 Number of comp.  =          2\n                                                 Trace            =          3\n    Rotation: (unrotated = principal)            Rho              =     0.7055\n\n    --------------------------------------------------------------------------\n       Component |   Eigenvalue   Difference         Proportion   Cumulative\n    -------------+------------------------------------------------------------\n           Comp1 |      1.12966      .142953             0.3766       0.3766\n           Comp2 |      .986704      .103064             0.3289       0.7055\n           Comp3 |      .883639            .             0.2945       1.0000\n    --------------------------------------------------------------------------\n\nPrincipal components (eigenvectors) \n\n    ------------------------------------------------\n        Variable |    Comp1     Comp2 | Unexplained \n    -------------+--------------------+-------------\n               x |  -0.6858    0.0800 |       .4624 \n               z |   0.3751    0.8906 |      .05843 \n               q |   0.6237   -0.4477 |       .3628 \n    ------------------------------------------------\n(score assumed)\n(extra variables dropped)\n\nScoring coefficients \n    sum of squares(column-loading) = 1\n\n    ----------------------------------\n        Variable |    Comp1     Comp2 \n    -------------+--------------------\n               x |  -0.6858    0.0800 \n               z |   0.3751    0.8906 \n               q |   0.6237   -0.4477 \n    ----------------------------------\n(k dropped because of zero variance)\n\nPrincipal components/correlation                 Number of obs    =         20\n                                                 Number of comp.  =          3\n                                                 Trace            =          3\n    Rotation: (unrotated = principal)            Rho              =     1.0000\n\n    --------------------------------------------------------------------------\n       Component |   Eigenvalue   Difference         Proportion   Cumulative\n    -------------+------------------------------------------------------------\n           Comp1 |      1.12966      .142953             0.3766       0.3766\n           Comp2 |      .986704      .103064             0.3289       0.7055\n           Comp3 |      .883639            .             0.2945       1.0000\n    --------------------------------------------------------------------------\n\nPrincipal components (eigenvectors) \n\n    ----------------------------------------------------------\n        Variable |    Comp1     Comp2     Comp3 | Unexplained \n    -------------+------------------------------+-------------\n               x |  -0.6858    0.0800    0.7234 |           0 \n               z |   0.3751    0.8906    0.2571 |           0 \n               q |   0.6237   -0.4477    0.6408 |           0 \n    ----------------------------------------------------------\n(score assumed)\n(2 components skipped)\n\nScoring coefficients \n    sum of squares(column-loading) = 1\n\n    --------------------------------------------\n        Variable |    Comp1     Comp2     Comp3 \n    -------------+------------------------------\n               x |  -0.6858    0.0800    0.7234 \n               z |   0.3751    0.8906    0.2571 \n               q |   0.6237   -0.4477    0.6408 \n    --------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

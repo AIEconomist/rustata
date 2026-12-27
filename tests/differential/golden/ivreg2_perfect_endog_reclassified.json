@@ -1,0 +1,161 @@
+{
+  "schema_version": 1,
+  "case_id": "ivreg2_perfect_endog_reclassified",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "e(N)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "e(endog_ct)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "e(exexog_ct)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "e(inexog_ct)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "e(sargan)": {
+        "kind": "float",
+        "value": 0.9014170402282127
+      },
+      "e(sarganp)": {
+        "kind": "float",
+        "value": 0.34240203457331053
+      },
+      "scalar(has_cdf)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(has_id)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(has_wid)": {
+        "kind": "float",
+        "value": 0.0
+      }
+    },
+    "matrices": {
+      "e(V)": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "xe"
+          ],
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "xe"
+          ],
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.001228566874247658
+          },
+          {
+            "kind": "finite",
+            "value": 0.000055365111540139866
+          },
+          {
+            "kind": "finite",
+            "value": -0.007565773182137597
+          },
+          {
+            "kind": "finite",
+            "value": 0.000055365111540139866
+          },
+          {
+            "kind": "finite",
+            "value": 0.0017576640775211
+          },
+          {
+            "kind": "finite",
+            "value": -0.009423949887047018
+          },
+          {
+            "kind": "finite",
+            "value": -0.007565773182137597
+          },
+          {
+            "kind": "finite",
+            "value": -0.009423949887047018
+          },
+          {
+            "kind": "finite",
+            "value": 0.11061141382804808
+          }
+        ]
+      },
+      "e(b)": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "xe"
+          ],
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 2.0002334369072168
+          },
+          {
+            "kind": "finite",
+            "value": -0.8180540795307754
+          },
+          {
+            "kind": "finite",
+            "value": 3.707046747896501
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 40.\nWarning - endogenous variable(s) collinear with instruments\nVars now exogenous: xe\nWarning - collinearities detected\nVars dropped:       z\n\nOLS estimation\n--------------\n\nEstimates efficient for homoskedasticity only\nStatistics consistent for homoskedasticity only\n\n                                                      Number of obs =       40\n                                                      F(  2,    37) =  1723.52\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =     2563.535                Centered R2   =   0.9894\nTotal (uncentered) SS   =      7693.76                Uncentered R2 =   0.9965\nResidual SS             =  27.22442729                Root MSE      =     .825\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          xe |   2.000233   .0350509    57.07   0.000     1.931535    2.068932\n           x |  -.8180541   .0419245   -19.51   0.000    -.9002246   -.7358836\n       _cons |   3.707047   .3325829    11.15   0.000     3.055196    4.358897\n------------------------------------------------------------------------------\nSargan statistic (overidentification test of all instruments):           0.901\n                                                   Chi-sq(1) P-val =    0.3424\n------------------------------------------------------------------------------\nIncluded instruments: xe x\nExcluded instruments: z2\nDropped collinear:    z\nReclassified as exog: xe\n------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

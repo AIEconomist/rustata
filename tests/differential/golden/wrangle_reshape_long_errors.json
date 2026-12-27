@@ -1,0 +1,201 @@
+{
+  "schema_version": 1,
+  "case_id": "wrangle_reshape_long_errors",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(rc_jexists)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(rc_longexists)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(rc_mixed)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_noi)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_noivar)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_nonunique)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(rc_nostub)": {
+        "kind": "float",
+        "value": 111.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 3,
+      "variables": [
+        {
+          "name": "id",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "x1",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "y1",
+          "storage_type": {
+            "kind": "str",
+            "width": 1
+          },
+          "label": null,
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "a"
+            },
+            {
+              "kind": "str",
+              "value": "a"
+            },
+            {
+              "kind": "str",
+              "value": "a"
+            }
+          ]
+        },
+        {
+          "name": "y2",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [
+        {
+          "target": "_dta",
+          "name": "ReS_Xij",
+          "value": "x"
+        },
+        {
+          "target": "_dta",
+          "name": "ReS_i",
+          "value": "id"
+        },
+        {
+          "target": "_dta",
+          "name": "ReS_j",
+          "value": "z"
+        },
+        {
+          "target": "_dta",
+          "name": "ReS_str",
+          "value": "0"
+        },
+        {
+          "target": "_dta",
+          "name": "ReS_ver",
+          "value": "v.2"
+        }
+      ],
+      "sort_keys": [
+        "id"
+      ],
+      "unordered_tie_keys": null
+    },
+    "stdout": "Number of observations (_N) was 0, now 3.\n(2 real changes made)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

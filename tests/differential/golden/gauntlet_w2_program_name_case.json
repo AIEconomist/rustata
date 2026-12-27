@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "case_id": "gauntlet_w2_program_name_case",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(probe_text)": {
+        "kind": "string",
+        "value": "A o=__000000 __0000011=111 __0000021=111 __000003=111 __0000031=111 __0000091=0 sc=111 mx=111 left [__0000091]|B __0000001=111 __0000011=111 __000002=111 __0000021=111 __0000091=0 sc=111 mx=111 left [__0000091]|C o=__000000 __0000011=111 __0000021=111 __000003=111 __0000031=111 sc=111 left []|D __0000001=111 __0000011=111 __000002=111 __0000021=111 __0000071=0|"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 3.\nNumber of observations (_N) was 0, now 3.\nNumber of observations (_N) was 0, now 3.\nNumber of observations (_N) was 0, now 3.\n(file __probe.txt not found)\n.     tempname zzin\n.     file open `zzin' using \"__probe.txt\", read text\n.     file read `zzin' zzline\n.     while r(eof) == 0 {\n  2.         local zzall `\"`macval(zzall)'`macval(zzline)'|\"'\n  3.         file read `zzin' zzline\n  4.     }\n.     file close `zzin'\n. }\n",
+    "output_files": {},
+    "completed": true
+  }
+}

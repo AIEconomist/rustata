@@ -1,0 +1,4723 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2f_m5_streg_estimation",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(bhhh_se_close)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(bhhh_vce_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(chg_streg_clean)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(cl33_chi2_m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cl33_dfm)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(cl33_p_m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cl33_rank)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(cl43_chi2_m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cl43_dfm)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cl43_rank)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(cl_meta)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cl_nclust)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(co_ln_chi2_m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(co_ln_ll0_m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(co_ln_type_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(exp_aft_ll)": {
+        "kind": "float",
+        "value": -100.49110186452386
+      },
+      "scalar(exp_aft_meta)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(exp_ph_chi2)": {
+        "kind": "float",
+        "value": 5.707392169285299
+      },
+      "scalar(exp_ph_dfm)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(exp_ph_ll)": {
+        "kind": "float",
+        "value": -100.49110186452386
+      },
+      "scalar(exp_ph_ll0)": {
+        "kind": "float",
+        "value": -103.3447979491665
+      },
+      "scalar(exp_ph_meta)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(exp_ph_p)": {
+        "kind": "float",
+        "value": 0.057630917989294546
+      },
+      "scalar(exp_ph_rank)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(exp_tr_frm2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(gomp_gamma)": {
+        "kind": "float",
+        "value": 0.5713966576586725
+      },
+      "scalar(gomp_ll)": {
+        "kind": "float",
+        "value": -55.66244332426113
+      },
+      "scalar(gomp_ll0)": {
+        "kind": "float",
+        "value": -79.75463370937358
+      },
+      "scalar(gomp_meta)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ll_gamma)": {
+        "kind": "float",
+        "value": 0.21444049555578568
+      },
+      "scalar(ll_ll)": {
+        "kind": "float",
+        "value": -46.02088413699066
+      },
+      "scalar(ll_ll0)": {
+        "kind": "float",
+        "value": -66.43116645290193
+      },
+      "scalar(ll_meta)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ln_ll)": {
+        "kind": "float",
+        "value": -42.37376470181759
+      },
+      "scalar(ln_ll0)": {
+        "kind": "float",
+        "value": -63.87942685844833
+      },
+      "scalar(ln_meta)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ln_sigma)": {
+        "kind": "float",
+        "value": 0.3464590042000186
+      },
+      "scalar(mr_exp_ll)": {
+        "kind": "float",
+        "value": -30.64215482022268
+      },
+      "scalar(mr_fw_N)": {
+        "kind": "float",
+        "value": 112.0
+      },
+      "scalar(mr_fw_Nfail)": {
+        "kind": "float",
+        "value": 51.0
+      },
+      "scalar(mr_fw_Nsub)": {
+        "kind": "float",
+        "value": 60.0
+      },
+      "scalar(mr_fw_ll)": {
+        "kind": "float",
+        "value": -35.83106218027466
+      },
+      "scalar(mr_g_ll)": {
+        "kind": "float",
+        "value": -18.824891466491685
+      },
+      "scalar(mr_iw_ll)": {
+        "kind": "float",
+        "value": -32.19200436628273
+      },
+      "scalar(mr_ll_ll)": {
+        "kind": "float",
+        "value": -20.680428015351417
+      },
+      "scalar(mr_ln_ll)": {
+        "kind": "float",
+        "value": -20.95727425817008
+      },
+      "scalar(mr_pw_ll)": {
+        "kind": "float",
+        "value": -25.810585781437087
+      },
+      "scalar(mr_pw_ncl)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(mr_pwoim_se1)": {
+        "kind": "float",
+        "value": 0.3712939633260148
+      },
+      "scalar(mr_pwoim_vce_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(mr_rob_meta)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(mr_rob_ncl)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(mr_w_ll)": {
+        "kind": "float",
+        "value": -19.07032624727033
+      },
+      "scalar(opg_iw_se)": {
+        "kind": "float",
+        "value": 0.2287490473282897
+      },
+      "scalar(opg_se_x)": {
+        "kind": "float",
+        "value": 0.35549806587158156
+      },
+      "scalar(opg_vce_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pw_mr_g_ll)": {
+        "kind": "float",
+        "value": -49.00047689406809
+      },
+      "scalar(pw_mr_g_ll0)": {
+        "kind": "float",
+        "value": -49.00549495823096
+      },
+      "scalar(pw_mr_ll_ll)": {
+        "kind": "float",
+        "value": -50.6144211347037
+      },
+      "scalar(pw_mr_ll_ll0)": {
+        "kind": "float",
+        "value": -50.62602453835343
+      },
+      "scalar(pw_mr_ln_ll)": {
+        "kind": "float",
+        "value": -50.98504669860582
+      },
+      "scalar(pw_mr_ln_ll0)": {
+        "kind": "float",
+        "value": -50.98886682809974
+      },
+      "scalar(pw_sr_g_ll)": {
+        "kind": "float",
+        "value": -48.95260046203544
+      },
+      "scalar(pw_sr_ll_ll)": {
+        "kind": "float",
+        "value": -50.556120005293444
+      },
+      "scalar(pw_sr_ln_ll)": {
+        "kind": "float",
+        "value": -50.917368414024686
+      },
+      "scalar(pw_sr_ln_ll0)": {
+        "kind": "float",
+        "value": -50.98886682809974
+      },
+      "scalar(rc_all_cens)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(rc_ambig_g)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_ambig_go)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_bad_dist)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_cap_dist)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_explicit_w)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(rc_gomp_time)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_gomp_tr)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_hr_nohr)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_iw_rob)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ll_nohr)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_ln_nohr)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_noc3)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_nocons_empty)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(rc_nodist)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_nostset)": {
+        "kind": "float",
+        "value": 119.0
+      },
+      "scalar(rc_pw_id_oim)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_pw_opg)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_rep_aft_nohr)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_rep_iter)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_rep_nolog)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_rep_noshow)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_rep_ph_tr)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_rep_time)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rep_aft_tr_b1)": {
+        "kind": "float",
+        "value": 1.3184263257004845
+      },
+      "scalar(rep_aft_tr_eform)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rep_nohr_b1)": {
+        "kind": "float",
+        "value": -0.9689293033976276
+      },
+      "scalar(rep_nohr_eform)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rep_nohr_lvl)": {
+        "kind": "float",
+        "value": 90.0
+      },
+      "scalar(reuse_gomp_ll)": {
+        "kind": "float",
+        "value": -72.21920841888262
+      },
+      "scalar(reuse_gomp_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rob_chi2)": {
+        "kind": "float",
+        "value": 54.47642472339271
+      },
+      "scalar(rob_meta)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(weib_aft_ll)": {
+        "kind": "float",
+        "value": -44.70554313090853
+      },
+      "scalar(weib_fv_dfm)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(weib_fv_ll)": {
+        "kind": "float",
+        "value": -61.4243411633043
+      },
+      "scalar(weib_int_dfm)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(weib_int_ll)": {
+        "kind": "float",
+        "value": -69.2147187594417
+      },
+      "scalar(weib_int_ll0)": {
+        "kind": "float",
+        "value": -69.2147187594417
+      },
+      "scalar(weib_nc_chi2)": {
+        "kind": "float",
+        "value": 63.02843284209556
+      },
+      "scalar(weib_nc_dfm)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(weib_nc_ll)": {
+        "kind": "float",
+        "value": -168.99880534924895
+      },
+      "scalar(weib_nc_ll0_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(weib_off_ll)": {
+        "kind": "float",
+        "value": -38.28039061266694
+      },
+      "scalar(weib_off_ll0)": {
+        "kind": "float",
+        "value": -63.29181372445759
+      },
+      "scalar(weib_ph_N)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(weib_ph_Nfail)": {
+        "kind": "float",
+        "value": 75.0
+      },
+      "scalar(weib_ph_Nsub)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(weib_ph_auxp)": {
+        "kind": "float",
+        "value": 3.5050403038291664
+      },
+      "scalar(weib_ph_chi2)": {
+        "kind": "float",
+        "value": 49.01835125706633
+      },
+      "scalar(weib_ph_kaux)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(weib_ph_keq)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(weib_ph_ll)": {
+        "kind": "float",
+        "value": -44.70554313090853
+      },
+      "scalar(weib_ph_ll0)": {
+        "kind": "float",
+        "value": -69.2147187594417
+      },
+      "scalar(weib_ph_meta)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(weib_ph_risk)": {
+        "kind": "float",
+        "value": 454.67754275318725
+      }
+    },
+    "matrices": {
+      "B_exp_aft": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "_t",
+            "x1"
+          ],
+          [
+            "_t",
+            "x2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.2544708366099949
+          },
+          {
+            "kind": "finite",
+            "value": -0.31702675034634803
+          },
+          {
+            "kind": "finite",
+            "value": 1.5314368634553195
+          }
+        ]
+      },
+      "B_exp_ph": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "_t",
+            "x1"
+          ],
+          [
+            "_t",
+            "x2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.2544708366099949
+          },
+          {
+            "kind": "finite",
+            "value": 0.31702675034634803
+          },
+          {
+            "kind": "finite",
+            "value": -1.5314368634553195
+          }
+        ]
+      },
+      "B_gomp": {
+        "rows": 1,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "_t",
+            "x1"
+          ],
+          [
+            "_t",
+            "x2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ],
+          [
+            "/",
+            "gamma"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -1.0117026895538634
+          },
+          {
+            "kind": "finite",
+            "value": 1.1518477539123466
+          },
+          {
+            "kind": "finite",
+            "value": -2.8938982017257255
+          },
+          {
+            "kind": "finite",
+            "value": 0.5713966576586725
+          }
+        ]
+      },
+      "B_ll": {
+        "rows": 1,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "_t",
+            "x1"
+          ],
+          [
+            "_t",
+            "x2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ],
+          [
+            "/",
+            "lngamma"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.263890445701353
+          },
+          {
+            "kind": "finite",
+            "value": -0.3362003399675736
+          },
+          {
+            "kind": "finite",
+            "value": 1.2731257113315106
+          },
+          {
+            "kind": "finite",
+            "value": -1.5397229890956732
+          }
+        ]
+      },
+      "B_ln": {
+        "rows": 1,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "_t",
+            "x1"
+          ],
+          [
+            "_t",
+            "x2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ],
+          [
+            "/",
+            "lnsigma"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.25999817100550193
+          },
+          {
+            "kind": "finite",
+            "value": -0.3209538075677364
+          },
+          {
+            "kind": "finite",
+            "value": 1.2756882443498727
+          },
+          {
+            "kind": "finite",
+            "value": -1.0599907813488925
+          }
+        ]
+      },
+      "B_mr_fw": {
+        "rows": 1,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "_t",
+            "z1"
+          ],
+          [
+            "_t",
+            "z2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ],
+          [
+            "/",
+            "ln_p"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.08860190848193081
+          },
+          {
+            "kind": "finite",
+            "value": -0.06500621034258029
+          },
+          {
+            "kind": "finite",
+            "value": -7.0492185098005375
+          },
+          {
+            "kind": "finite",
+            "value": 1.0855719140307192
+          }
+        ]
+      },
+      "B_mr_g": {
+        "rows": 1,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "_t",
+            "z1"
+          ],
+          [
+            "_t",
+            "z2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ],
+          [
+            "/",
+            "gamma"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.2862412742089288
+          },
+          {
+            "kind": "finite",
+            "value": 0.0202900706659385
+          },
+          {
+            "kind": "finite",
+            "value": -4.612494224879228
+          },
+          {
+            "kind": "finite",
+            "value": 0.30555849917798233
+          }
+        ]
+      },
+      "B_mr_ll": {
+        "rows": 1,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "_t",
+            "z1"
+          ],
+          [
+            "_t",
+            "z2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ],
+          [
+            "/",
+            "lngamma"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.08733599047816952
+          },
+          {
+            "kind": "finite",
+            "value": 0.020407116861415175
+          },
+          {
+            "kind": "finite",
+            "value": 2.2524898752247253
+          },
+          {
+            "kind": "finite",
+            "value": -1.2838160208911686
+          }
+        ]
+      },
+      "B_mr_ln": {
+        "rows": 1,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "_t",
+            "z1"
+          ],
+          [
+            "_t",
+            "z2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ],
+          [
+            "/",
+            "lnsigma"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0511302756728289
+          },
+          {
+            "kind": "finite",
+            "value": -0.015474441752859247
+          },
+          {
+            "kind": "finite",
+            "value": 2.2469937417063774
+          },
+          {
+            "kind": "finite",
+            "value": -0.7032894801794128
+          }
+        ]
+      },
+      "B_mr_pw": {
+        "rows": 1,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "_t",
+            "z1"
+          ],
+          [
+            "_t",
+            "z2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ],
+          [
+            "/",
+            "ln_p"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.41616830130730953
+          },
+          {
+            "kind": "finite",
+            "value": 0.06213512488021187
+          },
+          {
+            "kind": "finite",
+            "value": -7.234877498365721
+          },
+          {
+            "kind": "finite",
+            "value": 1.106921214245194
+          }
+        ]
+      },
+      "B_mr_w": {
+        "rows": 1,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "_t",
+            "z1"
+          ],
+          [
+            "_t",
+            "z2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ],
+          [
+            "/",
+            "ln_p"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.3041340252567862
+          },
+          {
+            "kind": "finite",
+            "value": 0.04126552200530154
+          },
+          {
+            "kind": "finite",
+            "value": -7.058325639124297
+          },
+          {
+            "kind": "finite",
+            "value": 1.0843058283091136
+          }
+        ]
+      },
+      "B_weib_aft": {
+        "rows": 1,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "_t",
+            "x1"
+          ],
+          [
+            "_t",
+            "x2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ],
+          [
+            "/",
+            "ln_p"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.27643884788973677
+          },
+          {
+            "kind": "finite",
+            "value": -0.32266019766546233
+          },
+          {
+            "kind": "finite",
+            "value": 1.4210931817109094
+          },
+          {
+            "kind": "finite",
+            "value": 1.2542020193731276
+          }
+        ]
+      },
+      "B_weib_fv": {
+        "rows": 1,
+        "cols": 7,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "_t",
+            "x1"
+          ],
+          [
+            "_t",
+            "o.xdup"
+          ],
+          [
+            "_t",
+            "0b.g"
+          ],
+          [
+            "_t",
+            "1.g"
+          ],
+          [
+            "_t",
+            "2.g"
+          ],
+          [
+            "_t",
+            "_cons"
+          ],
+          [
+            "/",
+            "ln_p"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.659689363584226
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.26579595758488733
+          },
+          {
+            "kind": "finite",
+            "value": -0.1793900817861509
+          },
+          {
+            "kind": "finite",
+            "value": -4.200002947705521
+          },
+          {
+            "kind": "finite",
+            "value": 0.9990208991212035
+          }
+        ]
+      },
+      "B_weib_nc": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "_t",
+            "x1"
+          ],
+          [
+            "_t",
+            "x2"
+          ],
+          [
+            "/",
+            "ln_p"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.7511234312641519
+          },
+          {
+            "kind": "finite",
+            "value": 0.595637160789497
+          },
+          {
+            "kind": "finite",
+            "value": -0.4318965686004172
+          }
+        ]
+      },
+      "B_weib_off": {
+        "rows": 1,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "_t",
+            "x1"
+          ],
+          [
+            "_t",
+            "x2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ],
+          [
+            "/",
+            "ln_p"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.9623099119743115
+          },
+          {
+            "kind": "finite",
+            "value": 1.153834123078835
+          },
+          {
+            "kind": "finite",
+            "value": -5.322470685448529
+          },
+          {
+            "kind": "finite",
+            "value": 1.2593939142155575
+          }
+        ]
+      },
+      "B_weib_ph": {
+        "rows": 1,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "_t",
+            "x1"
+          ],
+          [
+            "_t",
+            "x2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ],
+          [
+            "/",
+            "ln_p"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.9689293033976276
+          },
+          {
+            "kind": "finite",
+            "value": 1.130936997258931
+          },
+          {
+            "kind": "finite",
+            "value": -4.980988877393562
+          },
+          {
+            "kind": "finite",
+            "value": 1.2542020193731276
+          }
+        ]
+      },
+      "IC_PW_LN": {
+        "rows": 1,
+        "cols": 6,
+        "row_stripes": [
+          [
+            "",
+            "."
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "N"
+          ],
+          [
+            "",
+            "ll0"
+          ],
+          [
+            "",
+            "ll"
+          ],
+          [
+            "",
+            "df"
+          ],
+          [
+            "",
+            "AIC"
+          ],
+          [
+            "",
+            "BIC"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 60.0
+          },
+          {
+            "kind": "finite",
+            "value": -50.98886682809974
+          },
+          {
+            "kind": "finite",
+            "value": -50.98504669860582
+          },
+          {
+            "kind": "finite",
+            "value": 3.0
+          },
+          {
+            "kind": "finite",
+            "value": 107.97009339721164
+          },
+          {
+            "kind": "finite",
+            "value": 114.25312708387794
+          }
+        ]
+      },
+      "T_exp_aft": {
+        "rows": 9,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "b"
+          ],
+          [
+            "",
+            "se"
+          ],
+          [
+            "",
+            "z"
+          ],
+          [
+            "",
+            "pvalue"
+          ],
+          [
+            "",
+            "ll"
+          ],
+          [
+            "",
+            "ul"
+          ],
+          [
+            "",
+            "df"
+          ],
+          [
+            "",
+            "crit"
+          ],
+          [
+            "",
+            "eform"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "_t",
+            "x1"
+          ],
+          [
+            "_t",
+            "x2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.2544708366099949
+          },
+          {
+            "kind": "finite",
+            "value": -0.31702675034634803
+          },
+          {
+            "kind": "finite",
+            "value": 1.5314368634553195
+          },
+          {
+            "kind": "finite",
+            "value": 0.1625457427671053
+          },
+          {
+            "kind": "finite",
+            "value": 0.1626666242366422
+          },
+          {
+            "kind": "finite",
+            "value": 0.15400506339990752
+          },
+          {
+            "kind": "finite",
+            "value": 1.5655336908737096
+          },
+          {
+            "kind": "finite",
+            "value": -1.9489354490147142
+          },
+          {
+            "kind": "finite",
+            "value": 9.94406826403241
+          },
+          {
+            "kind": "finite",
+            "value": 0.11745782408591311
+          },
+          {
+            "kind": "finite",
+            "value": 0.051303134013378236
+          },
+          {
+            "kind": "finite",
+            "value": 2.6766705777620916e-23
+          },
+          {
+            "kind": "finite",
+            "value": -0.0641129650538434
+          },
+          {
+            "kind": "finite",
+            "value": -0.635847475336877
+          },
+          {
+            "kind": "finite",
+            "value": 1.2295924857546932
+          },
+          {
+            "kind": "finite",
+            "value": 0.5730546382738333
+          },
+          {
+            "kind": "finite",
+            "value": 0.0017939746441809068
+          },
+          {
+            "kind": "finite",
+            "value": 1.8332812411559458
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      },
+      "T_exp_nohr": {
+        "rows": 9,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "b"
+          ],
+          [
+            "",
+            "se"
+          ],
+          [
+            "",
+            "z"
+          ],
+          [
+            "",
+            "pvalue"
+          ],
+          [
+            "",
+            "ll"
+          ],
+          [
+            "",
+            "ul"
+          ],
+          [
+            "",
+            "df"
+          ],
+          [
+            "",
+            "crit"
+          ],
+          [
+            "",
+            "eform"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "_t",
+            "x1"
+          ],
+          [
+            "_t",
+            "x2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.2544708366099949
+          },
+          {
+            "kind": "finite",
+            "value": 0.31702675034634803
+          },
+          {
+            "kind": "finite",
+            "value": -1.5314368634553195
+          },
+          {
+            "kind": "finite",
+            "value": 0.1625457427671053
+          },
+          {
+            "kind": "finite",
+            "value": 0.1626666242366422
+          },
+          {
+            "kind": "finite",
+            "value": 0.15400506339990752
+          },
+          {
+            "kind": "finite",
+            "value": -1.5655336908737096
+          },
+          {
+            "kind": "finite",
+            "value": 1.9489354490147142
+          },
+          {
+            "kind": "finite",
+            "value": -9.94406826403241
+          },
+          {
+            "kind": "finite",
+            "value": 0.11745782408591311
+          },
+          {
+            "kind": "finite",
+            "value": 0.051303134013378236
+          },
+          {
+            "kind": "finite",
+            "value": 2.6766705777620916e-23
+          },
+          {
+            "kind": "finite",
+            "value": -0.5730546382738333
+          },
+          {
+            "kind": "finite",
+            "value": -0.0017939746441809068
+          },
+          {
+            "kind": "finite",
+            "value": -1.8332812411559458
+          },
+          {
+            "kind": "finite",
+            "value": 0.0641129650538434
+          },
+          {
+            "kind": "finite",
+            "value": 0.635847475336877
+          },
+          {
+            "kind": "finite",
+            "value": -1.2295924857546932
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      },
+      "T_exp_ph": {
+        "rows": 9,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "b"
+          ],
+          [
+            "",
+            "se"
+          ],
+          [
+            "",
+            "z"
+          ],
+          [
+            "",
+            "pvalue"
+          ],
+          [
+            "",
+            "ll"
+          ],
+          [
+            "",
+            "ul"
+          ],
+          [
+            "",
+            "df"
+          ],
+          [
+            "",
+            "crit"
+          ],
+          [
+            "",
+            "eform"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "_t",
+            "x1"
+          ],
+          [
+            "_t",
+            "x2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.7753266639149452
+          },
+          {
+            "kind": "finite",
+            "value": 1.3730393007110462
+          },
+          {
+            "kind": "finite",
+            "value": 0.2162247585490813
+          },
+          {
+            "kind": "finite",
+            "value": 0.12602604847319657
+          },
+          {
+            "kind": "finite",
+            "value": 0.22334766799090572
+          },
+          {
+            "kind": "finite",
+            "value": 0.033299707648980964
+          },
+          {
+            "kind": "finite",
+            "value": -1.5655336908737096
+          },
+          {
+            "kind": "finite",
+            "value": 1.9489354490147142
+          },
+          {
+            "kind": "finite",
+            "value": -9.94406826403241
+          },
+          {
+            "kind": "finite",
+            "value": 0.11745782408591311
+          },
+          {
+            "kind": "finite",
+            "value": 0.051303134013378236
+          },
+          {
+            "kind": "finite",
+            "value": 2.6766705777620916e-23
+          },
+          {
+            "kind": "finite",
+            "value": 0.5638005987718687
+          },
+          {
+            "kind": "finite",
+            "value": 0.9982076335664909
+          },
+          {
+            "kind": "finite",
+            "value": 0.15988807478071557
+          },
+          {
+            "kind": "finite",
+            "value": 1.0662128367492472
+          },
+          {
+            "kind": "finite",
+            "value": 1.8886220240185156
+          },
+          {
+            "kind": "finite",
+            "value": 0.2924117153435604
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          }
+        ]
+      },
+      "T_exp_tr": {
+        "rows": 9,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "b"
+          ],
+          [
+            "",
+            "se"
+          ],
+          [
+            "",
+            "z"
+          ],
+          [
+            "",
+            "pvalue"
+          ],
+          [
+            "",
+            "ll"
+          ],
+          [
+            "",
+            "ul"
+          ],
+          [
+            "",
+            "df"
+          ],
+          [
+            "",
+            "crit"
+          ],
+          [
+            "",
+            "eform"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "_t",
+            "x1"
+          ],
+          [
+            "_t",
+            "x2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.2897789364686443
+          },
+          {
+            "kind": "finite",
+            "value": 0.7283112722863337
+          },
+          {
+            "kind": "finite",
+            "value": 4.624817281379959
+          },
+          {
+            "kind": "finite",
+            "value": 0.20964807523366288
+          },
+          {
+            "kind": "finite",
+            "value": 0.11847193605631184
+          },
+          {
+            "kind": "finite",
+            "value": 0.7122452786319085
+          },
+          {
+            "kind": "finite",
+            "value": 1.5655336908737096
+          },
+          {
+            "kind": "finite",
+            "value": -1.9489354490147142
+          },
+          {
+            "kind": "finite",
+            "value": 9.94406826403241
+          },
+          {
+            "kind": "finite",
+            "value": 0.11745782408591311
+          },
+          {
+            "kind": "finite",
+            "value": 0.051303134013378236
+          },
+          {
+            "kind": "finite",
+            "value": 2.6766705777620916e-23
+          },
+          {
+            "kind": "finite",
+            "value": 0.9378990437302162
+          },
+          {
+            "kind": "finite",
+            "value": 0.5294865713109974
+          },
+          {
+            "kind": "finite",
+            "value": 3.41983562055672
+          },
+          {
+            "kind": "finite",
+            "value": 1.7736767257401072
+          },
+          {
+            "kind": "finite",
+            "value": 1.0017955847793962
+          },
+          {
+            "kind": "finite",
+            "value": 6.254375139431049
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          }
+        ]
+      },
+      "T_gomp": {
+        "rows": 9,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "b"
+          ],
+          [
+            "",
+            "se"
+          ],
+          [
+            "",
+            "z"
+          ],
+          [
+            "",
+            "pvalue"
+          ],
+          [
+            "",
+            "ll"
+          ],
+          [
+            "",
+            "ul"
+          ],
+          [
+            "",
+            "df"
+          ],
+          [
+            "",
+            "crit"
+          ],
+          [
+            "",
+            "eform"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "_t",
+            "x1"
+          ],
+          [
+            "_t",
+            "x2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ],
+          [
+            "/",
+            "gamma"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.36359935538320315
+          },
+          {
+            "kind": "finite",
+            "value": 3.164033867659215
+          },
+          {
+            "kind": "finite",
+            "value": 0.05535998704282729
+          },
+          {
+            "kind": "finite",
+            "value": 0.5713966576586725
+          },
+          {
+            "kind": "finite",
+            "value": 0.07240831576601892
+          },
+          {
+            "kind": "finite",
+            "value": 0.6490084740739905
+          },
+          {
+            "kind": "finite",
+            "value": 0.013094605338644538
+          },
+          {
+            "kind": "finite",
+            "value": 0.06352656235754212
+          },
+          {
+            "kind": "finite",
+            "value": -5.080278996544083
+          },
+          {
+            "kind": "finite",
+            "value": 5.61546643742339
+          },
+          {
+            "kind": "finite",
+            "value": -12.234516643124792
+          },
+          {
+            "kind": "finite",
+            "value": 8.994610072597988
+          },
+          {
+            "kind": "finite",
+            "value": 3.7688095399499927e-7
+          },
+          {
+            "kind": "finite",
+            "value": 1.9603270639793648e-8
+          },
+          {
+            "kind": "finite",
+            "value": 2.0331151547058454e-34
+          },
+          {
+            "kind": "finite",
+            "value": 2.3707224835096417e-19
+          },
+          {
+            "kind": "finite",
+            "value": 0.24610030967021398
+          },
+          {
+            "kind": "finite",
+            "value": 2.116616445016001
+          },
+          {
+            "kind": "finite",
+            "value": 0.03482222755079057
+          },
+          {
+            "kind": "finite",
+            "value": 0.4468868833762521
+          },
+          {
+            "kind": "finite",
+            "value": 0.5371975818000438
+          },
+          {
+            "kind": "finite",
+            "value": 4.7297706390157295
+          },
+          {
+            "kind": "finite",
+            "value": 0.08801068687842822
+          },
+          {
+            "kind": "finite",
+            "value": 0.695906431941093
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      },
+      "T_ln": {
+        "rows": 9,
+        "cols": 5,
+        "row_stripes": [
+          [
+            "",
+            "b"
+          ],
+          [
+            "",
+            "se"
+          ],
+          [
+            "",
+            "z"
+          ],
+          [
+            "",
+            "pvalue"
+          ],
+          [
+            "",
+            "ll"
+          ],
+          [
+            "",
+            "ul"
+          ],
+          [
+            "",
+            "df"
+          ],
+          [
+            "",
+            "crit"
+          ],
+          [
+            "",
+            "eform"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "_t",
+            "x1"
+          ],
+          [
+            "_t",
+            "x2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ],
+          [
+            "/",
+            "lnsigma"
+          ],
+          [
+            "_diparm1",
+            "sigma"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.25999817100550193
+          },
+          {
+            "kind": "finite",
+            "value": -0.3209538075677364
+          },
+          {
+            "kind": "finite",
+            "value": 1.2756882443498727
+          },
+          {
+            "kind": "finite",
+            "value": -1.0599907813488925
+          },
+          {
+            "kind": "finite",
+            "value": 0.3464590042000186
+          },
+          {
+            "kind": "finite",
+            "value": 0.05183024373900694
+          },
+          {
+            "kind": "finite",
+            "value": 0.05190829613874664
+          },
+          {
+            "kind": "finite",
+            "value": 0.04902802590333713
+          },
+          {
+            "kind": "finite",
+            "value": 0.0820590132938866
+          },
+          {
+            "kind": "finite",
+            "value": 0.02843008403143604
+          },
+          {
+            "kind": "finite",
+            "value": 5.016340889977908
+          },
+          {
+            "kind": "finite",
+            "value": -6.183092712383644
+          },
+          {
+            "kind": "finite",
+            "value": 26.01957188455842
+          },
+          {
+            "kind": "finite",
+            "value": -12.917420509952219
+          },
+          {
+            "kind": "missing",
+            "value": ".b"
+          },
+          {
+            "kind": "finite",
+            "value": 5.266485183857663e-7
+          },
+          {
+            "kind": "finite",
+            "value": 6.285777198143359e-10
+          },
+          {
+            "kind": "finite",
+            "value": 2.9742928272824833e-149
+          },
+          {
+            "kind": "finite",
+            "value": 3.589752383690264e-38
+          },
+          {
+            "kind": "missing",
+            "value": ".b"
+          },
+          {
+            "kind": "finite",
+            "value": 0.15841275996711573
+          },
+          {
+            "kind": "finite",
+            "value": -0.42269219849851936
+          },
+          {
+            "kind": "finite",
+            "value": 1.179595079346235
+          },
+          {
+            "kind": "finite",
+            "value": -1.2208234920118037
+          },
+          {
+            "kind": "finite",
+            "value": 0.2949871473159952
+          },
+          {
+            "kind": "finite",
+            "value": 0.36158358204388813
+          },
+          {
+            "kind": "finite",
+            "value": -0.21921541663695343
+          },
+          {
+            "kind": "finite",
+            "value": 1.3717814093535103
+          },
+          {
+            "kind": "finite",
+            "value": -0.8991580706859812
+          },
+          {
+            "kind": "finite",
+            "value": 0.40691210679320294
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      },
+      "T_ln_tr": {
+        "rows": 9,
+        "cols": 5,
+        "row_stripes": [
+          [
+            "",
+            "b"
+          ],
+          [
+            "",
+            "se"
+          ],
+          [
+            "",
+            "z"
+          ],
+          [
+            "",
+            "pvalue"
+          ],
+          [
+            "",
+            "ll"
+          ],
+          [
+            "",
+            "ul"
+          ],
+          [
+            "",
+            "df"
+          ],
+          [
+            "",
+            "crit"
+          ],
+          [
+            "",
+            "eform"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "_t",
+            "x1"
+          ],
+          [
+            "_t",
+            "x2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ],
+          [
+            "/",
+            "lnsigma"
+          ],
+          [
+            "_diparm1",
+            "sigma"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.2969277145899483
+          },
+          {
+            "kind": "finite",
+            "value": 0.7254567608284695
+          },
+          {
+            "kind": "finite",
+            "value": 3.5811652789015964
+          },
+          {
+            "kind": "finite",
+            "value": -1.0599907813488925
+          },
+          {
+            "kind": "finite",
+            "value": 0.3464590042000186
+          },
+          {
+            "kind": "finite",
+            "value": 0.06722007955907024
+          },
+          {
+            "kind": "finite",
+            "value": 0.037657224376940086
+          },
+          {
+            "kind": "finite",
+            "value": 0.175577464058119
+          },
+          {
+            "kind": "finite",
+            "value": 0.0820590132938866
+          },
+          {
+            "kind": "finite",
+            "value": 0.02843008403143604
+          },
+          {
+            "kind": "finite",
+            "value": 5.016340889977908
+          },
+          {
+            "kind": "finite",
+            "value": -6.183092712383644
+          },
+          {
+            "kind": "finite",
+            "value": 26.01957188455842
+          },
+          {
+            "kind": "finite",
+            "value": -12.917420509952219
+          },
+          {
+            "kind": "missing",
+            "value": ".b"
+          },
+          {
+            "kind": "finite",
+            "value": 5.266485183857663e-7
+          },
+          {
+            "kind": "finite",
+            "value": 6.285777198143359e-10
+          },
+          {
+            "kind": "finite",
+            "value": 2.9742928272824833e-149
+          },
+          {
+            "kind": "finite",
+            "value": 3.589752383690264e-38
+          },
+          {
+            "kind": "missing",
+            "value": ".b"
+          },
+          {
+            "kind": "finite",
+            "value": 1.171649705007667
+          },
+          {
+            "kind": "finite",
+            "value": 0.6552802983335029
+          },
+          {
+            "kind": "finite",
+            "value": 3.253056706318629
+          },
+          {
+            "kind": "finite",
+            "value": -1.2208234920118037
+          },
+          {
+            "kind": "finite",
+            "value": 0.2949871473159952
+          },
+          {
+            "kind": "finite",
+            "value": 1.4356010074363472
+          },
+          {
+            "kind": "finite",
+            "value": 0.803148687928174
+          },
+          {
+            "kind": "finite",
+            "value": 3.9423674139771343
+          },
+          {
+            "kind": "finite",
+            "value": -0.8991580706859812
+          },
+          {
+            "kind": "finite",
+            "value": 0.40691210679320294
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      },
+      "T_weib_nohr": {
+        "rows": 9,
+        "cols": 6,
+        "row_stripes": [
+          [
+            "",
+            "b"
+          ],
+          [
+            "",
+            "se"
+          ],
+          [
+            "",
+            "z"
+          ],
+          [
+            "",
+            "pvalue"
+          ],
+          [
+            "",
+            "ll"
+          ],
+          [
+            "",
+            "ul"
+          ],
+          [
+            "",
+            "df"
+          ],
+          [
+            "",
+            "crit"
+          ],
+          [
+            "",
+            "eform"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "_t",
+            "x1"
+          ],
+          [
+            "_t",
+            "x2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ],
+          [
+            "/",
+            "ln_p"
+          ],
+          [
+            "_diparm1",
+            "p"
+          ],
+          [
+            "_diparm1",
+            "1/p"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.9689293033976276
+          },
+          {
+            "kind": "finite",
+            "value": 1.130936997258931
+          },
+          {
+            "kind": "finite",
+            "value": -4.980988877393562
+          },
+          {
+            "kind": "finite",
+            "value": 1.2542020193731276
+          },
+          {
+            "kind": "finite",
+            "value": 3.5050403038291664
+          },
+          {
+            "kind": "finite",
+            "value": 0.28530342401698655
+          },
+          {
+            "kind": "finite",
+            "value": 0.18729465878284723
+          },
+          {
+            "kind": "finite",
+            "value": 0.19298723522496608
+          },
+          {
+            "kind": "finite",
+            "value": 0.4887275265891834
+          },
+          {
+            "kind": "finite",
+            "value": 0.0912602839463527
+          },
+          {
+            "kind": "finite",
+            "value": 0.31987097337086007
+          },
+          {
+            "kind": "finite",
+            "value": 0.026036871486656857
+          },
+          {
+            "kind": "finite",
+            "value": -5.1732884946869815
+          },
+          {
+            "kind": "finite",
+            "value": 5.860164771730071
+          },
+          {
+            "kind": "finite",
+            "value": -10.191750221551368
+          },
+          {
+            "kind": "finite",
+            "value": 13.743130802775164
+          },
+          {
+            "kind": "missing",
+            "value": ".b"
+          },
+          {
+            "kind": "missing",
+            "value": ".b"
+          },
+          {
+            "kind": "finite",
+            "value": 2.3000945679209637e-7
+          },
+          {
+            "kind": "finite",
+            "value": 4.6240811658172864e-9
+          },
+          {
+            "kind": "finite",
+            "value": 2.1584279296847102e-24
+          },
+          {
+            "kind": "finite",
+            "value": 5.600075976723694e-43
+          },
+          {
+            "kind": "missing",
+            "value": ".b"
+          },
+          {
+            "kind": "missing",
+            "value": ".b"
+          },
+          {
+            "kind": "finite",
+            "value": -1.3360200891087266
+          },
+          {
+            "kind": "finite",
+            "value": 0.7526889667420378
+          },
+          {
+            "kind": "finite",
+            "value": -5.9388772277617035
+          },
+          {
+            "kind": "finite",
+            "value": 1.0753351496193775
+          },
+          {
+            "kind": "finite",
+            "value": 2.9309750511135975
+          },
+          {
+            "kind": "finite",
+            "value": 0.23857563545775082
+          },
+          {
+            "kind": "finite",
+            "value": -0.6018385176865286
+          },
+          {
+            "kind": "finite",
+            "value": 1.509185027775824
+          },
+          {
+            "kind": "finite",
+            "value": -4.023100527025421
+          },
+          {
+            "kind": "finite",
+            "value": 1.4330688891268777
+          },
+          {
+            "kind": "finite",
+            "value": 4.191542854245438
+          },
+          {
+            "kind": "finite",
+            "value": 0.34118338865424974
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      },
+      "T_weib_ph": {
+        "rows": 9,
+        "cols": 6,
+        "row_stripes": [
+          [
+            "",
+            "b"
+          ],
+          [
+            "",
+            "se"
+          ],
+          [
+            "",
+            "z"
+          ],
+          [
+            "",
+            "pvalue"
+          ],
+          [
+            "",
+            "ll"
+          ],
+          [
+            "",
+            "ul"
+          ],
+          [
+            "",
+            "df"
+          ],
+          [
+            "",
+            "crit"
+          ],
+          [
+            "",
+            "eform"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "_t",
+            "x1"
+          ],
+          [
+            "_t",
+            "x2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ],
+          [
+            "/",
+            "ln_p"
+          ],
+          [
+            "_diparm1",
+            "p"
+          ],
+          [
+            "_diparm1",
+            "1/p"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.3794891383906162
+          },
+          {
+            "kind": "finite",
+            "value": 3.0985584811417297
+          },
+          {
+            "kind": "finite",
+            "value": 0.006867268312322603
+          },
+          {
+            "kind": "finite",
+            "value": 1.2542020193731276
+          },
+          {
+            "kind": "finite",
+            "value": 3.5050403038291664
+          },
+          {
+            "kind": "finite",
+            "value": 0.28530342401698655
+          },
+          {
+            "kind": "finite",
+            "value": 0.07107628868666716
+          },
+          {
+            "kind": "finite",
+            "value": 0.5979822344584126
+          },
+          {
+            "kind": "finite",
+            "value": 0.0033562230567057015
+          },
+          {
+            "kind": "finite",
+            "value": 0.0912602839463527
+          },
+          {
+            "kind": "finite",
+            "value": 0.31987097337086007
+          },
+          {
+            "kind": "finite",
+            "value": 0.026036871486656857
+          },
+          {
+            "kind": "finite",
+            "value": -5.1732884946869815
+          },
+          {
+            "kind": "finite",
+            "value": 5.860164771730071
+          },
+          {
+            "kind": "finite",
+            "value": -10.191750221551368
+          },
+          {
+            "kind": "finite",
+            "value": 13.743130802775164
+          },
+          {
+            "kind": "missing",
+            "value": ".b"
+          },
+          {
+            "kind": "missing",
+            "value": ".b"
+          },
+          {
+            "kind": "finite",
+            "value": 2.3000945679209637e-7
+          },
+          {
+            "kind": "finite",
+            "value": 4.6240811658172864e-9
+          },
+          {
+            "kind": "finite",
+            "value": 2.1584279296847102e-24
+          },
+          {
+            "kind": "finite",
+            "value": 5.600075976723694e-43
+          },
+          {
+            "kind": "missing",
+            "value": ".b"
+          },
+          {
+            "kind": "missing",
+            "value": ".b"
+          },
+          {
+            "kind": "finite",
+            "value": 0.26288986753963167
+          },
+          {
+            "kind": "finite",
+            "value": 2.122700219643797
+          },
+          {
+            "kind": "finite",
+            "value": 0.0026349864804481125
+          },
+          {
+            "kind": "finite",
+            "value": 1.0753351496193775
+          },
+          {
+            "kind": "finite",
+            "value": 2.9309750511135975
+          },
+          {
+            "kind": "finite",
+            "value": 0.23857563545775082
+          },
+          {
+            "kind": "finite",
+            "value": 0.5478035631584085
+          },
+          {
+            "kind": "finite",
+            "value": 4.52304313732368
+          },
+          {
+            "kind": "finite",
+            "value": 0.01789738749073585
+          },
+          {
+            "kind": "finite",
+            "value": 1.4330688891268777
+          },
+          {
+            "kind": "finite",
+            "value": 4.191542854245438
+          },
+          {
+            "kind": "finite",
+            "value": 0.34118338865424974
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      },
+      "T_weib_tr": {
+        "rows": 9,
+        "cols": 6,
+        "row_stripes": [
+          [
+            "",
+            "b"
+          ],
+          [
+            "",
+            "se"
+          ],
+          [
+            "",
+            "z"
+          ],
+          [
+            "",
+            "pvalue"
+          ],
+          [
+            "",
+            "ll"
+          ],
+          [
+            "",
+            "ul"
+          ],
+          [
+            "",
+            "df"
+          ],
+          [
+            "",
+            "crit"
+          ],
+          [
+            "",
+            "eform"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "_t",
+            "x1"
+          ],
+          [
+            "_t",
+            "x2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ],
+          [
+            "/",
+            "ln_p"
+          ],
+          [
+            "_diparm1",
+            "p"
+          ],
+          [
+            "_diparm1",
+            "1/p"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.3184263257004845
+          },
+          {
+            "kind": "finite",
+            "value": 0.7242199041755557
+          },
+          {
+            "kind": "finite",
+            "value": 4.1416455375786825
+          },
+          {
+            "kind": "finite",
+            "value": 1.2542020193731276
+          },
+          {
+            "kind": "finite",
+            "value": 3.5050403038291664
+          },
+          {
+            "kind": "finite",
+            "value": 0.28530342401698655
+          },
+          {
+            "kind": "finite",
+            "value": 0.060923263354592576
+          },
+          {
+            "kind": "finite",
+            "value": 0.03324267525826114
+          },
+          {
+            "kind": "finite",
+            "value": 0.18117800822600383
+          },
+          {
+            "kind": "finite",
+            "value": 0.0912602839463527
+          },
+          {
+            "kind": "finite",
+            "value": 0.31987097337086007
+          },
+          {
+            "kind": "finite",
+            "value": 0.026036871486656857
+          },
+          {
+            "kind": "finite",
+            "value": 5.982349507163529
+          },
+          {
+            "kind": "finite",
+            "value": -7.029426350891416
+          },
+          {
+            "kind": "finite",
+            "value": 32.485533383139
+          },
+          {
+            "kind": "finite",
+            "value": 13.743130802775164
+          },
+          {
+            "kind": "missing",
+            "value": ".b"
+          },
+          {
+            "kind": "missing",
+            "value": ".b"
+          },
+          {
+            "kind": "finite",
+            "value": 2.1994169304321485e-9
+          },
+          {
+            "kind": "finite",
+            "value": 2.0738438291563784e-12
+          },
+          {
+            "kind": "finite",
+            "value": 1.7069110223897518e-231
+          },
+          {
+            "kind": "finite",
+            "value": 5.600075976723694e-43
+          },
+          {
+            "kind": "missing",
+            "value": ".b"
+          },
+          {
+            "kind": "missing",
+            "value": ".b"
+          },
+          {
+            "kind": "finite",
+            "value": 1.2042665646354942
+          },
+          {
+            "kind": "finite",
+            "value": 0.6619103195209322
+          },
+          {
+            "kind": "finite",
+            "value": 3.801340399575938
+          },
+          {
+            "kind": "finite",
+            "value": 1.0753351496193775
+          },
+          {
+            "kind": "finite",
+            "value": 2.9309750511135975
+          },
+          {
+            "kind": "finite",
+            "value": 0.23857563545775082
+          },
+          {
+            "kind": "finite",
+            "value": 1.4434079856947704
+          },
+          {
+            "kind": "finite",
+            "value": 0.792395063403245
+          },
+          {
+            "kind": "finite",
+            "value": 4.512415610256571
+          },
+          {
+            "kind": "finite",
+            "value": 1.4330688891268777
+          },
+          {
+            "kind": "finite",
+            "value": 4.191542854245438
+          },
+          {
+            "kind": "finite",
+            "value": 0.34118338865424974
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      },
+      "V_cl": {
+        "rows": 4,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "_t",
+            "x1"
+          ],
+          [
+            "_t",
+            "x2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ],
+          [
+            "/",
+            "ln_p"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "_t",
+            "x1"
+          ],
+          [
+            "_t",
+            "x2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ],
+          [
+            "/",
+            "ln_p"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.01836418642577327
+          },
+          {
+            "kind": "finite",
+            "value": -0.01715436939749495
+          },
+          {
+            "kind": "finite",
+            "value": -0.015035277142037475
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005542895216237756
+          },
+          {
+            "kind": "finite",
+            "value": -0.01715436939749495
+          },
+          {
+            "kind": "finite",
+            "value": 0.016028407934927234
+          },
+          {
+            "kind": "finite",
+            "value": 0.01391068858525152
+          },
+          {
+            "kind": "finite",
+            "value": -0.0005083162204613897
+          },
+          {
+            "kind": "finite",
+            "value": -0.015035277142037475
+          },
+          {
+            "kind": "finite",
+            "value": 0.01391068858525152
+          },
+          {
+            "kind": "finite",
+            "value": 0.016637531752106416
+          },
+          {
+            "kind": "finite",
+            "value": -0.0007590698968573484
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005542895216237756
+          },
+          {
+            "kind": "finite",
+            "value": -0.0005083162204613897
+          },
+          {
+            "kind": "finite",
+            "value": -0.0007590698968573484
+          },
+          {
+            "kind": "finite",
+            "value": 0.00003826164145661937
+          }
+        ]
+      },
+      "V_exp_aft": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "_t",
+            "x1"
+          ],
+          [
+            "_t",
+            "x2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "_t",
+            "x1"
+          ],
+          [
+            "_t",
+            "x2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.026421118491709965
+          },
+          {
+            "kind": "finite",
+            "value": -0.002160506686167871
+          },
+          {
+            "kind": "finite",
+            "value": -0.014200961002660235
+          },
+          {
+            "kind": "finite",
+            "value": -0.002160506686167871
+          },
+          {
+            "kind": "finite",
+            "value": 0.02646043064054495
+          },
+          {
+            "kind": "finite",
+            "value": 0.009665219038347215
+          },
+          {
+            "kind": "finite",
+            "value": -0.014200961002660235
+          },
+          {
+            "kind": "finite",
+            "value": 0.009665219038347215
+          },
+          {
+            "kind": "finite",
+            "value": 0.023717559552809533
+          }
+        ]
+      },
+      "V_exp_ph": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "_t",
+            "x1"
+          ],
+          [
+            "_t",
+            "x2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "_t",
+            "x1"
+          ],
+          [
+            "_t",
+            "x2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.026421118491709965
+          },
+          {
+            "kind": "finite",
+            "value": -0.002160506686167871
+          },
+          {
+            "kind": "finite",
+            "value": -0.014200961002660235
+          },
+          {
+            "kind": "finite",
+            "value": -0.002160506686167871
+          },
+          {
+            "kind": "finite",
+            "value": 0.02646043064054495
+          },
+          {
+            "kind": "finite",
+            "value": 0.009665219038347215
+          },
+          {
+            "kind": "finite",
+            "value": -0.014200961002660235
+          },
+          {
+            "kind": "finite",
+            "value": 0.009665219038347215
+          },
+          {
+            "kind": "finite",
+            "value": 0.023717559552809533
+          }
+        ]
+      },
+      "V_gomp": {
+        "rows": 4,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "_t",
+            "x1"
+          ],
+          [
+            "_t",
+            "x2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ],
+          [
+            "/",
+            "gamma"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "_t",
+            "x1"
+          ],
+          [
+            "_t",
+            "x2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ],
+          [
+            "/",
+            "gamma"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.03965798849260477
+          },
+          {
+            "kind": "finite",
+            "value": -0.012496434432187845
+          },
+          {
+            "kind": "finite",
+            "value": 0.011037497082919432
+          },
+          {
+            "kind": "finite",
+            "value": -0.00771695329444338
+          },
+          {
+            "kind": "finite",
+            "value": -0.012496434432187845
+          },
+          {
+            "kind": "finite",
+            "value": 0.04207445389543963
+          },
+          {
+            "kind": "finite",
+            "value": -0.018357375920072527
+          },
+          {
+            "kind": "finite",
+            "value": 0.00837395939133147
+          },
+          {
+            "kind": "finite",
+            "value": 0.011037497082919432
+          },
+          {
+            "kind": "finite",
+            "value": -0.018357375920072527
+          },
+          {
+            "kind": "finite",
+            "value": 0.05594906945147783
+          },
+          {
+            "kind": "finite",
+            "value": -0.01183198408189703
+          },
+          {
+            "kind": "finite",
+            "value": -0.00771695329444338
+          },
+          {
+            "kind": "finite",
+            "value": 0.00837395939133147
+          },
+          {
+            "kind": "finite",
+            "value": -0.01183198408189703
+          },
+          {
+            "kind": "finite",
+            "value": 0.004035624124966687
+          }
+        ]
+      },
+      "V_ll": {
+        "rows": 4,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "_t",
+            "x1"
+          ],
+          [
+            "_t",
+            "x2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ],
+          [
+            "/",
+            "lngamma"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "_t",
+            "x1"
+          ],
+          [
+            "_t",
+            "x2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ],
+          [
+            "/",
+            "lngamma"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.003266759747053351
+          },
+          {
+            "kind": "finite",
+            "value": -0.00024617326355200496
+          },
+          {
+            "kind": "finite",
+            "value": -0.0016589956325733846
+          },
+          {
+            "kind": "finite",
+            "value": -0.00004266864953561275
+          },
+          {
+            "kind": "finite",
+            "value": -0.00024617326355200496
+          },
+          {
+            "kind": "finite",
+            "value": 0.0032721758168170324
+          },
+          {
+            "kind": "finite",
+            "value": 0.0011080294297774922
+          },
+          {
+            "kind": "finite",
+            "value": 0.00012512983954220572
+          },
+          {
+            "kind": "finite",
+            "value": -0.0016589956325733846
+          },
+          {
+            "kind": "finite",
+            "value": 0.0011080294297774922
+          },
+          {
+            "kind": "finite",
+            "value": 0.0027845021714022135
+          },
+          {
+            "kind": "finite",
+            "value": 0.00035838094547708046
+          },
+          {
+            "kind": "finite",
+            "value": -0.00004266864953561275
+          },
+          {
+            "kind": "finite",
+            "value": 0.00012512983954220572
+          },
+          {
+            "kind": "finite",
+            "value": 0.00035838094547708046
+          },
+          {
+            "kind": "finite",
+            "value": 0.008243680790838717
+          }
+        ]
+      },
+      "V_ln": {
+        "rows": 4,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "_t",
+            "x1"
+          ],
+          [
+            "_t",
+            "x2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ],
+          [
+            "/",
+            "lnsigma"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "_t",
+            "x1"
+          ],
+          [
+            "_t",
+            "x2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ],
+          [
+            "/",
+            "lnsigma"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.002686374166044868
+          },
+          {
+            "kind": "finite",
+            "value": -0.0002528686783124277
+          },
+          {
+            "kind": "finite",
+            "value": -0.0014333510956961533
+          },
+          {
+            "kind": "finite",
+            "value": -0.00002583036632750279
+          },
+          {
+            "kind": "finite",
+            "value": -0.0002528686783124277
+          },
+          {
+            "kind": "finite",
+            "value": 0.002694471208027819
+          },
+          {
+            "kind": "finite",
+            "value": 0.0009589104791572366
+          },
+          {
+            "kind": "finite",
+            "value": 2.3562977572590985e-6
+          },
+          {
+            "kind": "finite",
+            "value": -0.0014333510956961533
+          },
+          {
+            "kind": "finite",
+            "value": 0.0009589104791572366
+          },
+          {
+            "kind": "finite",
+            "value": 0.002403747323978297
+          },
+          {
+            "kind": "finite",
+            "value": 0.00046086030420755574
+          },
+          {
+            "kind": "finite",
+            "value": -0.00002583036632750279
+          },
+          {
+            "kind": "finite",
+            "value": 2.3562977572590985e-6
+          },
+          {
+            "kind": "finite",
+            "value": 0.00046086030420755574
+          },
+          {
+            "kind": "finite",
+            "value": 0.006733681662766256
+          }
+        ]
+      },
+      "V_mr_fw": {
+        "rows": 4,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "_t",
+            "z1"
+          ],
+          [
+            "_t",
+            "z2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ],
+          [
+            "/",
+            "ln_p"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "_t",
+            "z1"
+          ],
+          [
+            "_t",
+            "z2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ],
+          [
+            "/",
+            "ln_p"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.08708000060689516
+          },
+          {
+            "kind": "finite",
+            "value": -0.06609767369211555
+          },
+          {
+            "kind": "finite",
+            "value": -0.025646956929025945
+          },
+          {
+            "kind": "finite",
+            "value": -0.004866903983565245
+          },
+          {
+            "kind": "finite",
+            "value": -0.06609767369211555
+          },
+          {
+            "kind": "finite",
+            "value": 0.09219724894630847
+          },
+          {
+            "kind": "finite",
+            "value": 0.03343517538931004
+          },
+          {
+            "kind": "finite",
+            "value": 0.002108793813738217
+          },
+          {
+            "kind": "finite",
+            "value": -0.025646956929025945
+          },
+          {
+            "kind": "finite",
+            "value": 0.03343517538931004
+          },
+          {
+            "kind": "finite",
+            "value": 0.7447724675109324
+          },
+          {
+            "kind": "finite",
+            "value": -0.09654760053547262
+          },
+          {
+            "kind": "finite",
+            "value": -0.004866903983565245
+          },
+          {
+            "kind": "finite",
+            "value": 0.002108793813738217
+          },
+          {
+            "kind": "finite",
+            "value": -0.09654760053547262
+          },
+          {
+            "kind": "finite",
+            "value": 0.01365259918165814
+          }
+        ]
+      },
+      "V_mr_pw": {
+        "rows": 4,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "_t",
+            "z1"
+          ],
+          [
+            "_t",
+            "z2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ],
+          [
+            "/",
+            "ln_p"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "_t",
+            "z1"
+          ],
+          [
+            "_t",
+            "z2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ],
+          [
+            "/",
+            "ln_p"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.20475548481147499
+          },
+          {
+            "kind": "finite",
+            "value": -0.13315912724749415
+          },
+          {
+            "kind": "finite",
+            "value": -0.02294797208901464
+          },
+          {
+            "kind": "finite",
+            "value": -0.012556122975458816
+          },
+          {
+            "kind": "finite",
+            "value": -0.13315912724749415
+          },
+          {
+            "kind": "finite",
+            "value": 0.18048017921563944
+          },
+          {
+            "kind": "finite",
+            "value": 0.12068957615535017
+          },
+          {
+            "kind": "finite",
+            "value": -0.005856210131104472
+          },
+          {
+            "kind": "finite",
+            "value": -0.02294797208901464
+          },
+          {
+            "kind": "finite",
+            "value": 0.12068957615535017
+          },
+          {
+            "kind": "finite",
+            "value": 1.9087696123571543
+          },
+          {
+            "kind": "finite",
+            "value": -0.23269303264364372
+          },
+          {
+            "kind": "finite",
+            "value": -0.012556122975458816
+          },
+          {
+            "kind": "finite",
+            "value": -0.005856210131104472
+          },
+          {
+            "kind": "finite",
+            "value": -0.23269303264364372
+          },
+          {
+            "kind": "finite",
+            "value": 0.030011874459006847
+          }
+        ]
+      },
+      "V_mr_rob": {
+        "rows": 4,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "_t",
+            "z1"
+          ],
+          [
+            "_t",
+            "z2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ],
+          [
+            "/",
+            "ln_p"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "_t",
+            "z1"
+          ],
+          [
+            "_t",
+            "z2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ],
+          [
+            "/",
+            "ln_p"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.20520296450297365
+          },
+          {
+            "kind": "finite",
+            "value": -0.11795958939124897
+          },
+          {
+            "kind": "finite",
+            "value": 0.03789607840598805
+          },
+          {
+            "kind": "finite",
+            "value": -0.022850905377330515
+          },
+          {
+            "kind": "finite",
+            "value": -0.11795958939124897
+          },
+          {
+            "kind": "finite",
+            "value": 0.14803104786293206
+          },
+          {
+            "kind": "finite",
+            "value": 0.0753992571022878
+          },
+          {
+            "kind": "finite",
+            "value": -0.0007299541896654839
+          },
+          {
+            "kind": "finite",
+            "value": 0.03789607840598805
+          },
+          {
+            "kind": "finite",
+            "value": 0.0753992571022878
+          },
+          {
+            "kind": "finite",
+            "value": 1.6695377133912062
+          },
+          {
+            "kind": "finite",
+            "value": -0.21408423190145084
+          },
+          {
+            "kind": "finite",
+            "value": -0.022850905377330515
+          },
+          {
+            "kind": "finite",
+            "value": -0.0007299541896654839
+          },
+          {
+            "kind": "finite",
+            "value": -0.21408423190145084
+          },
+          {
+            "kind": "finite",
+            "value": 0.029554376997272112
+          }
+        ]
+      },
+      "V_rob": {
+        "rows": 4,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "_t",
+            "x1"
+          ],
+          [
+            "_t",
+            "x2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ],
+          [
+            "/",
+            "ln_p"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "_t",
+            "x1"
+          ],
+          [
+            "_t",
+            "x2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ],
+          [
+            "/",
+            "ln_p"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.031806969130811186
+          },
+          {
+            "kind": "finite",
+            "value": -0.00817752667128068
+          },
+          {
+            "kind": "finite",
+            "value": 0.01296617356841513
+          },
+          {
+            "kind": "finite",
+            "value": -0.004908984772509324
+          },
+          {
+            "kind": "finite",
+            "value": -0.00817752667128068
+          },
+          {
+            "kind": "finite",
+            "value": 0.033256849691540566
+          },
+          {
+            "kind": "finite",
+            "value": -0.0203484384677473
+          },
+          {
+            "kind": "finite",
+            "value": 0.005872284542770155
+          },
+          {
+            "kind": "finite",
+            "value": 0.01296617356841513
+          },
+          {
+            "kind": "finite",
+            "value": -0.0203484384677473
+          },
+          {
+            "kind": "finite",
+            "value": 0.13602083465365042
+          },
+          {
+            "kind": "finite",
+            "value": -0.0210289939166683
+          },
+          {
+            "kind": "finite",
+            "value": -0.004908984772509324
+          },
+          {
+            "kind": "finite",
+            "value": 0.005872284542770155
+          },
+          {
+            "kind": "finite",
+            "value": -0.0210289939166683
+          },
+          {
+            "kind": "finite",
+            "value": 0.003917798993832245
+          }
+        ]
+      },
+      "V_weib_aft": {
+        "rows": 4,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "_t",
+            "x1"
+          ],
+          [
+            "_t",
+            "x2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ],
+          [
+            "/",
+            "ln_p"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "_t",
+            "x1"
+          ],
+          [
+            "_t",
+            "x2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ],
+          [
+            "/",
+            "ln_p"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0021352787797707684
+          },
+          {
+            "kind": "finite",
+            "value": -0.00013319672409628204
+          },
+          {
+            "kind": "finite",
+            "value": -0.0011278192433328005
+          },
+          {
+            "kind": "finite",
+            "value": 0.00015131812759395895
+          },
+          {
+            "kind": "finite",
+            "value": -0.00013319672409628204
+          },
+          {
+            "kind": "finite",
+            "value": 0.0021069344337614196
+          },
+          {
+            "kind": "finite",
+            "value": 0.0007459431440364313
+          },
+          {
+            "kind": "finite",
+            "value": -0.00008924206257996357
+          },
+          {
+            "kind": "finite",
+            "value": -0.0011278192433328005
+          },
+          {
+            "kind": "finite",
+            "value": 0.0007459431440364313
+          },
+          {
+            "kind": "finite",
+            "value": 0.001913661447631826
+          },
+          {
+            "kind": "finite",
+            "value": 0.0002495625803627504
+          },
+          {
+            "kind": "finite",
+            "value": 0.00015131812759395895
+          },
+          {
+            "kind": "finite",
+            "value": -0.00008924206257996357
+          },
+          {
+            "kind": "finite",
+            "value": 0.0002495625803627504
+          },
+          {
+            "kind": "finite",
+            "value": 0.008328439425968922
+          }
+        ]
+      },
+      "V_weib_ph": {
+        "rows": 4,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "_t",
+            "x1"
+          ],
+          [
+            "_t",
+            "x2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ],
+          [
+            "/",
+            "ln_p"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "_t",
+            "x1"
+          ],
+          [
+            "_t",
+            "x2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ],
+          [
+            "/",
+            "ln_p"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.03507928920858317
+          },
+          {
+            "kind": "finite",
+            "value": -0.011665550157539308
+          },
+          {
+            "kind": "finite",
+            "value": 0.029828671507886432
+          },
+          {
+            "kind": "finite",
+            "value": -0.008600045147310196
+          },
+          {
+            "kind": "finite",
+            "value": -0.011665550157539308
+          },
+          {
+            "kind": "finite",
+            "value": 0.037244072959776386
+          },
+          {
+            "kind": "finite",
+            "value": -0.04029879535201653
+          },
+          {
+            "kind": "finite",
+            "value": 0.009731737302397804
+          },
+          {
+            "kind": "finite",
+            "value": 0.029828671507886432
+          },
+          {
+            "kind": "finite",
+            "value": -0.04029879535201653
+          },
+          {
+            "kind": "finite",
+            "value": 0.23885459524598093
+          },
+          {
+            "kind": "finite",
+            "value": -0.04235859104929627
+          },
+          {
+            "kind": "finite",
+            "value": -0.008600045147310196
+          },
+          {
+            "kind": "finite",
+            "value": 0.009731737302397804
+          },
+          {
+            "kind": "finite",
+            "value": -0.04235859104929627
+          },
+          {
+            "kind": "finite",
+            "value": 0.008328439425968922
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 100.\n. capture streg x1 x2, d(weibull)\n\nSurvival-time data settings\n\n         Failure event: d!=0 & d<.\nObserved time interval: (0, t]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n        100  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n        100  observations remaining, representing\n         75  failures in single-record/single-failure data\n    454.678  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =  12.08579\n. streg x1 x2, d(e)\n\n        Failure _d: d\n  Analysis time _t: t\n\nIteration 0:  Log likelihood =  -103.3448  \nIteration 1:  Log likelihood = -100.55404  \nIteration 2:  Log likelihood = -100.49113  \nIteration 3:  Log likelihood =  -100.4911  \nIteration 4:  Log likelihood =  -100.4911  \n\nExponential PH regression\n\nNo. of subjects =      100                              Number of obs =    100\nNo. of failures =       75\nTime at risk    = 454.6775\n                                                        LR chi2(2)    =   5.71\nLog likelihood = -100.4911                              Prob > chi2   = 0.0576\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .7753267    .126026    -1.57   0.117     .5638006    1.066213\n          x2 |   1.373039   .2233477     1.95   0.051     .9982076    1.888622\n       _cons |   .2162248   .0332997    -9.94   0.000     .1598881    .2924117\n------------------------------------------------------------------------------\nNote: _cons estimates baseline hazard.\n\n        Failure _d: d\n  Analysis time _t: t\n\nIteration 0:  Log likelihood =  -103.3448  \nIteration 1:  Log likelihood = -100.55404  \nIteration 2:  Log likelihood = -100.49113  \nIteration 3:  Log likelihood =  -100.4911  \nIteration 4:  Log likelihood =  -100.4911  \n\nExponential AFT regression\n\nNo. of subjects =      100                              Number of obs =    100\nNo. of failures =       75\nTime at risk    = 454.6775\n                                                        LR chi2(2)    =   5.71\nLog likelihood = -100.4911                              Prob > chi2   = 0.0576\n\n------------------------------------------------------------------------------\n          _t | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .2544708   .1625457     1.57   0.117     -.064113    .5730546\n          x2 |  -.3170268   .1626666    -1.95   0.051    -.6358475     .001794\n       _cons |   1.531437   .1540051     9.94   0.000     1.229592    1.833281\n------------------------------------------------------------------------------\n\n        Failure _d: d\n  Analysis time _t: t\n\nIteration 0:  Log likelihood =  -103.3448  \nIteration 1:  Log likelihood = -100.55404  \nIteration 2:  Log likelihood = -100.49113  \nIteration 3:  Log likelihood =  -100.4911  \nIteration 4:  Log likelihood =  -100.4911  \n\nExponential AFT regression\n\nNo. of subjects =      100                              Number of obs =    100\nNo. of failures =       75\nTime at risk    = 454.6775\n                                                        LR chi2(2)    =   5.71\nLog likelihood = -100.4911                              Prob > chi2   = 0.0576\n\n------------------------------------------------------------------------------\n          _t | Time ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.289779   .2096481     1.57   0.117      .937899    1.773677\n          x2 |   .7283113   .1184719    -1.95   0.051     .5294866    1.001796\n       _cons |   4.624817   .7122453     9.94   0.000     3.419836    6.254375\n------------------------------------------------------------------------------\nNote: _cons estimates baseline time.\n\n        Failure _d: d\n  Analysis time _t: t\n\nIteration 0:  Log likelihood =  -103.3448  \nIteration 1:  Log likelihood = -100.55404  \nIteration 2:  Log likelihood = -100.49113  \nIteration 3:  Log likelihood =  -100.4911  \nIteration 4:  Log likelihood =  -100.4911  \n\nExponential PH regression\n\nNo. of subjects =      100                              Number of obs =    100\nNo. of failures =       75\nTime at risk    = 454.6775\n                                                        LR chi2(2)    =   5.71\nLog likelihood = -100.4911                              Prob > chi2   = 0.0576\n\n------------------------------------------------------------------------------\n          _t | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |  -.2544708   .1625457    -1.57   0.117    -.5730546     .064113\n          x2 |   .3170268   .1626666     1.95   0.051     -.001794    .6358475\n       _cons |  -1.531437   .1540051    -9.94   0.000    -1.833281   -1.229592\n------------------------------------------------------------------------------\n. streg x1 x2, d(w)\n\n        Failure _d: d\n  Analysis time _t: t\n\nFitting constant-only model:\nIteration 0:  Log likelihood =  -103.3448\nIteration 1:  Log likelihood = -71.240432\nIteration 2:  Log likelihood = -69.215718\nIteration 3:  Log likelihood = -69.214719\nIteration 4:  Log likelihood = -69.214719\n\nFitting full model:\nIteration 0:  Log likelihood = -69.214719  \nIteration 1:  Log likelihood = -49.557246  \nIteration 2:  Log likelihood = -44.720093  \nIteration 3:  Log likelihood = -44.705545  \nIteration 4:  Log likelihood = -44.705543  \n\nWeibull PH regression\n\nNo. of subjects =      100                              Number of obs =    100\nNo. of failures =       75\nTime at risk    = 454.6775\n                                                        LR chi2(2)    =  49.02\nLog likelihood = -44.705543                             Prob > chi2   = 0.0000\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3794891   .0710763    -5.17   0.000     .2628899    .5478036\n          x2 |   3.098558   .5979822     5.86   0.000       2.1227    4.523043\n       _cons |   .0068673   .0033562   -10.19   0.000      .002635    .0178974\n-------------+----------------------------------------------------------------\n       /ln_p |   1.254202   .0912603    13.74   0.000     1.075335    1.433069\n-------------+----------------------------------------------------------------\n           p |    3.50504    .319871                      2.930975    4.191543\n         1/p |   .2853034   .0260369                      .2385756    .3411834\n------------------------------------------------------------------------------\nNote: _cons estimates baseline hazard.\n\n        Failure _d: d\n  Analysis time _t: t\n\nFitting constant-only model:\nIteration 0:  Log likelihood =  -103.3448\nIteration 1:  Log likelihood = -71.240432\nIteration 2:  Log likelihood = -69.215718\nIteration 3:  Log likelihood = -69.214719\nIteration 4:  Log likelihood = -69.214719\n\nFitting full model:\nIteration 0:  Log likelihood = -69.214719  \nIteration 1:  Log likelihood = -49.557246  \nIteration 2:  Log likelihood = -44.720093  \nIteration 3:  Log likelihood = -44.705545  \nIteration 4:  Log likelihood = -44.705543  \n\nWeibull AFT regression\n\nNo. of subjects =      100                              Number of obs =    100\nNo. of failures =       75\nTime at risk    = 454.6775\n                                                        LR chi2(2)    =  49.02\nLog likelihood = -44.705543                             Prob > chi2   = 0.0000\n\n------------------------------------------------------------------------------\n          _t | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .2764388   .0462091     5.98   0.000     .1858707     .367007\n          x2 |  -.3226602   .0459014    -7.03   0.000    -.4126252   -.2326952\n       _cons |   1.421093   .0437454    32.49   0.000     1.335354    1.506833\n-------------+----------------------------------------------------------------\n       /ln_p |   1.254202   .0912603    13.74   0.000     1.075335    1.433069\n-------------+----------------------------------------------------------------\n           p |    3.50504    .319871                      2.930975    4.191543\n         1/p |   .2853034   .0260369                      .2385756    .3411834\n------------------------------------------------------------------------------\n\n        Failure _d: d\n  Analysis time _t: t\n\nFitting constant-only model:\nIteration 0:  Log likelihood =  -103.3448\nIteration 1:  Log likelihood = -71.240432\nIteration 2:  Log likelihood = -69.215718\nIteration 3:  Log likelihood = -69.214719\nIteration 4:  Log likelihood = -69.214719\n\nFitting full model:\nIteration 0:  Log likelihood = -69.214719  \nIteration 1:  Log likelihood = -49.557246  \nIteration 2:  Log likelihood = -44.720093  \nIteration 3:  Log likelihood = -44.705545  \nIteration 4:  Log likelihood = -44.705543  \n\nWeibull AFT regression\n\nNo. of subjects =      100                              Number of obs =    100\nNo. of failures =       75\nTime at risk    = 454.6775\n                                                        LR chi2(2)    =  49.02\nLog likelihood = -44.705543                             Prob > chi2   = 0.0000\n\n------------------------------------------------------------------------------\n          _t | Time ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.318426   .0609233     5.98   0.000     1.204267    1.443408\n          x2 |   .7242199   .0332427    -7.03   0.000     .6619103    .7923951\n       _cons |   4.141646    .181178    32.49   0.000      3.80134    4.512416\n-------------+----------------------------------------------------------------\n       /ln_p |   1.254202   .0912603    13.74   0.000     1.075335    1.433069\n-------------+----------------------------------------------------------------\n           p |    3.50504    .319871                      2.930975    4.191543\n         1/p |   .2853034   .0260369                      .2385756    .3411834\n------------------------------------------------------------------------------\nNote: _cons estimates baseline time.\n\n        Failure _d: d\n  Analysis time _t: t\n\nFitting constant-only model:\nIteration 0:  Log likelihood =  -103.3448\nIteration 1:  Log likelihood = -71.240432\nIteration 2:  Log likelihood = -69.215718\nIteration 3:  Log likelihood = -69.214719\nIteration 4:  Log likelihood = -69.214719\n\nFitting full model:\nIteration 0:  Log likelihood = -69.214719  \nIteration 1:  Log likelihood = -49.557246  \nIteration 2:  Log likelihood = -44.720093  \nIteration 3:  Log likelihood = -44.705545  \nIteration 4:  Log likelihood = -44.705543  \n\nWeibull PH regression\n\nNo. of subjects =      100                              Number of obs =    100\nNo. of failures =       75\nTime at risk    = 454.6775\n                                                        LR chi2(2)    =  49.02\nLog likelihood = -44.705543                             Prob > chi2   = 0.0000\n\n------------------------------------------------------------------------------\n          _t | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |  -.9689293   .1872947    -5.17   0.000     -1.33602   -.6018385\n          x2 |   1.130937   .1929872     5.86   0.000      .752689    1.509185\n       _cons |  -4.980989   .4887275   -10.19   0.000    -5.938877   -4.023101\n-------------+----------------------------------------------------------------\n       /ln_p |   1.254202   .0912603    13.74   0.000     1.075335    1.433069\n-------------+----------------------------------------------------------------\n           p |    3.50504    .319871                      2.930975    4.191543\n         1/p |   .2853034   .0260369                      .2385756    .3411834\n------------------------------------------------------------------------------\n\n        Failure _d: d\n  Analysis time _t: t\n\nFitting constant-only model:\nIteration 0:  Log likelihood = -67.605539  \nIteration 1:  Log likelihood = -63.297334  \nIteration 2:  Log likelihood = -63.291814  \nIteration 3:  Log likelihood = -63.291814  \n\nFitting full model:\nIteration 0:  Log likelihood = -63.291814  \nIteration 1:  Log likelihood = -53.785495  \nIteration 2:  Log likelihood = -38.348272  \nIteration 3:  Log likelihood = -38.281579  \nIteration 4:  Log likelihood = -38.280391  \nIteration 5:  Log likelihood = -38.280391  \n\nWeibull PH regression\n\nNo. of subjects =      100                              Number of obs =    100\nNo. of failures =       75\nTime at risk    = 454.6775\n                                                        LR chi2(2)    =  50.02\nLog likelihood = -38.280391                             Prob > chi2   = 0.0000\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3820095   .0713998    -5.15   0.000     .2648376    .5510216\n          x2 |   3.170325   .6122158     5.98   0.000      2.17135      4.6289\n       _cons |   .0048807   .0023886   -10.88   0.000     .0018702    .0127368\n         off |          1  (offset)\n-------------+----------------------------------------------------------------\n       /ln_p |   1.259394   .0910137    13.84   0.000      1.08101    1.437777\n-------------+----------------------------------------------------------------\n           p |   3.523285   .3206672                      2.947656    4.211326\n         1/p |    .283826   .0258321                      .2374549    .3392526\n------------------------------------------------------------------------------\nNote: _cons estimates baseline hazard.\n\n        Failure _d: d\n  Analysis time _t: t\nFitting full model:\nIteration 0:  Log likelihood = -170.92626  \nIteration 1:  Log likelihood = -169.00814  \nIteration 2:  Log likelihood = -168.99881  \nIteration 3:  Log likelihood = -168.99881  \n\nWeibull PH regression\n\nNo. of subjects =      100                              Number of obs =    100\nNo. of failures =       75\nTime at risk    = 454.6775\n                                                        Wald chi2(2)  =  63.03\nLog likelihood = -168.99881                             Prob > chi2   = 0.0000\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .4718362   .0553075    -6.41   0.000     .3749863       .5937\n          x2 |   1.814187   .2051223     5.27   0.000     1.453584    2.264246\n-------------+----------------------------------------------------------------\n       /ln_p |  -.4318966   .0758439    -5.69   0.000    -.5805478   -.2832453\n-------------+----------------------------------------------------------------\n           p |   .6492765   .0492437                      .5595917     .753335\n         1/p |   1.540176   .1168129                      1.327431    1.787017\n------------------------------------------------------------------------------\nNote: No constant term was estimated in the main equation.\n\n        Failure _d: d\n  Analysis time _t: t\n\nFitting constant-only model:\nIteration 0:  Log likelihood =  -103.3448\nIteration 1:  Log likelihood = -71.240432\nIteration 2:  Log likelihood = -69.215718\nIteration 3:  Log likelihood = -69.214719\nIteration 4:  Log likelihood = -69.214719\n\nFitting full model:\nIteration 0:  Log likelihood = -69.214719  \n\nWeibull PH regression\n\nNo. of subjects =      100                              Number of obs =    100\nNo. of failures =       75\nTime at risk    = 454.6775\n                                                        LR chi2(0)    =   0.00\nLog likelihood = -69.214719                             Prob > chi2   =      .\n\n------------------------------------------------------------------------------\n          _t |     Hazard   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   .0148305   .0057189   -10.92   0.000     .0069649    .0315787\n-------------+----------------------------------------------------------------\n       /ln_p |    .874276   .0833554    10.49   0.000     .7109025     1.03765\n-------------+----------------------------------------------------------------\n           p |   2.397139   .1998144                      2.035828    2.822575\n         1/p |   .4171639   .0347729                      .3542864    .4912007\n------------------------------------------------------------------------------\n\n        Failure _d: d\n  Analysis time _t: t\nnote: xdup omitted because of collinearity.\n\nFitting constant-only model:\nIteration 0:  Log likelihood =  -103.3448\nIteration 1:  Log likelihood = -71.240432\nIteration 2:  Log likelihood = -69.215718\nIteration 3:  Log likelihood = -69.214719\nIteration 4:  Log likelihood = -69.214719\n\nFitting full model:\nIteration 0:  Log likelihood = -69.214719  \nIteration 1:  Log likelihood = -62.032273  \nIteration 2:  Log likelihood = -61.425837  \nIteration 3:  Log likelihood = -61.424341  \nIteration 4:  Log likelihood = -61.424341  \n\nWeibull PH regression\n\nNo. of subjects =      100                              Number of obs =    100\nNo. of failures =       75\nTime at risk    = 454.6775\n                                                        LR chi2(3)    =  15.58\nLog likelihood = -61.424341                             Prob > chi2   = 0.0014\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .5170119   .0887791    -3.84   0.000      .369263    .7238779\n        xdup |          1  (omitted)\n             |\n           g |\n          1  |   .7665955   .2185355    -0.93   0.351     .4384418    1.340357\n          2  |   .8357798   .2387893    -0.63   0.530     .4774155    1.463145\n             |\n       _cons |   .0149955   .0063868    -9.86   0.000     .0065077     .034554\n-------------+----------------------------------------------------------------\n       /ln_p |   .9990209   .0864623    11.55   0.000     .8295579    1.168484\n-------------+----------------------------------------------------------------\n           p |   2.715622   .2347989                      2.292305    3.217112\n         1/p |   .3682398   .0318389                      .3108378    .4362421\n------------------------------------------------------------------------------\nNote: _cons estimates baseline hazard.\n. streg x1 x2, d(ln)\n\n        Failure _d: d\n  Analysis time _t: t\n\nFitting constant-only model:\nIteration 0:  Log likelihood = -97.628886  \nIteration 1:  Log likelihood = -68.461264  \nIteration 2:  Log likelihood = -65.521035  \nIteration 3:  Log likelihood =  -63.88325  \nIteration 4:  Log likelihood = -63.879427  \nIteration 5:  Log likelihood = -63.879427  \n\nFitting full model:\nIteration 0:  Log likelihood = -63.879427  \nIteration 1:  Log likelihood = -44.091982  \nIteration 2:  Log likelihood = -42.378193  \nIteration 3:  Log likelihood = -42.373765  \nIteration 4:  Log likelihood = -42.373765  \n\nLognormal AFT regression\n\nNo. of subjects =      100                              Number of obs =    100\nNo. of failures =       75\nTime at risk    = 454.6775\n                                                        LR chi2(2)    =  43.01\nLog likelihood = -42.373765                             Prob > chi2   = 0.0000\n\n------------------------------------------------------------------------------\n          _t | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .2599982   .0518302     5.02   0.000     .1584128    .3615836\n          x2 |  -.3209538   .0519083    -6.18   0.000    -.4226922   -.2192154\n       _cons |   1.275688    .049028    26.02   0.000     1.179595    1.371781\n-------------+----------------------------------------------------------------\n    /lnsigma |  -1.059991    .082059   -12.92   0.000    -1.220823   -.8991581\n-------------+----------------------------------------------------------------\n       sigma |    .346459   .0284301                      .2949871    .4069121\n------------------------------------------------------------------------------\n\n        Failure _d: d\n  Analysis time _t: t\n\nFitting constant-only model:\nIteration 0:  Log likelihood = -97.628886  \nIteration 1:  Log likelihood = -68.461264  \nIteration 2:  Log likelihood = -65.521035  \nIteration 3:  Log likelihood =  -63.88325  \nIteration 4:  Log likelihood = -63.879427  \nIteration 5:  Log likelihood = -63.879427  \n\nFitting full model:\nIteration 0:  Log likelihood = -63.879427  \nIteration 1:  Log likelihood = -44.091982  \nIteration 2:  Log likelihood = -42.378193  \nIteration 3:  Log likelihood = -42.373765  \nIteration 4:  Log likelihood = -42.373765  \n\nLognormal AFT regression\n\nNo. of subjects =      100                              Number of obs =    100\nNo. of failures =       75\nTime at risk    = 454.6775\n                                                        LR chi2(2)    =  43.01\nLog likelihood = -42.373765                             Prob > chi2   = 0.0000\n\n------------------------------------------------------------------------------\n          _t | Time ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.296928   .0672201     5.02   0.000      1.17165    1.435601\n          x2 |   .7254568   .0376572    -6.18   0.000     .6552803    .8031487\n       _cons |   3.581165   .1755775    26.02   0.000     3.253057    3.942367\n-------------+----------------------------------------------------------------\n    /lnsigma |  -1.059991    .082059   -12.92   0.000    -1.220823   -.8991581\n-------------+----------------------------------------------------------------\n       sigma |    .346459   .0284301                      .2949871    .4069121\n------------------------------------------------------------------------------\nNote: Estimates are transformed only in the first equation to time ratios.\nNote: _cons estimates baseline time.\n\n        Failure _d: d\n  Analysis time _t: t\n\nFitting constant-only model:\nIteration 0:  Log likelihood = -124.96092  \nIteration 1:  Log likelihood = -82.959416  \nIteration 2:  Log likelihood = -68.068999  \nIteration 3:  Log likelihood = -66.447661  \nIteration 4:  Log likelihood = -66.431172  \nIteration 5:  Log likelihood = -66.431166  \n\nFitting full model:\nIteration 0:  Log likelihood = -66.431166  \nIteration 1:  Log likelihood = -53.033174  \nIteration 2:  Log likelihood = -46.081344  \nIteration 3:  Log likelihood = -46.020913  \nIteration 4:  Log likelihood = -46.020884  \nIteration 5:  Log likelihood = -46.020884  \n\nLoglogistic AFT regression\n\nNo. of subjects =      100                              Number of obs =    100\nNo. of failures =       75\nTime at risk    = 454.6775\n                                                        LR chi2(2)    =  40.82\nLog likelihood = -46.020884                             Prob > chi2   = 0.0000\n\n------------------------------------------------------------------------------\n          _t | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .2638904   .0571556     4.62   0.000     .1518676    .3759133\n          x2 |  -.3362003   .0572029    -5.88   0.000     -.448316   -.2240846\n       _cons |   1.273126   .0527684    24.13   0.000     1.169702     1.37655\n-------------+----------------------------------------------------------------\n    /lngamma |  -1.539723   .0907947   -16.96   0.000    -1.717677   -1.361769\n-------------+----------------------------------------------------------------\n       gamma |   .2144405   .0194701                      .1794825    .2562072\n------------------------------------------------------------------------------\n\n        Failure _d: d\n  Analysis time _t: t\n\nFitting constant-only model:\nIteration 0:  Log likelihood =  -103.3448  \nIteration 1:  Log likelihood = -82.294492  \nIteration 2:  Log likelihood = -79.787442  \nIteration 3:  Log likelihood = -79.754652  \nIteration 4:  Log likelihood = -79.754634  \nIteration 5:  Log likelihood = -79.754634  \n\nFitting full model:\nIteration 0:  Log likelihood = -79.754634  \nIteration 1:  Log likelihood = -61.172478  \nIteration 2:  Log likelihood = -55.701605  \nIteration 3:  Log likelihood = -55.662459  \nIteration 4:  Log likelihood = -55.662443  \nIteration 5:  Log likelihood = -55.662443  \n\nGompertz PH regression\n\nNo. of subjects =      100                              Number of obs =    100\nNo. of failures =       75\nTime at risk    = 454.6775\n                                                        LR chi2(2)    =  48.18\nLog likelihood = -55.662443                             Prob > chi2   = 0.0000\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3635994   .0724083    -5.08   0.000     .2461003    .5371976\n          x2 |   3.164034   .6490085     5.62   0.000     2.116616    4.729771\n       _cons |     .05536   .0130946   -12.23   0.000     .0348222    .0880107\n-------------+----------------------------------------------------------------\n      /gamma |   .5713967   .0635266     8.99   0.000     .4468869    .6959064\n------------------------------------------------------------------------------\nNote: _cons estimates baseline hazard.\n. streg x1\n\n        Failure _d: d\n  Analysis time _t: t\n\nFitting constant-only model:\nIteration 0:  Log likelihood =  -103.3448  \nIteration 1:  Log likelihood = -82.294492  \nIteration 2:  Log likelihood = -79.787442  \nIteration 3:  Log likelihood = -79.754652  \nIteration 4:  Log likelihood = -79.754634  \nIteration 5:  Log likelihood = -79.754634  \n\nFitting full model:\nIteration 0:  Log likelihood = -79.754634  \nIteration 1:  Log likelihood = -72.753665  \nIteration 2:  Log likelihood = -72.220677  \nIteration 3:  Log likelihood = -72.219208  \nIteration 4:  Log likelihood = -72.219208  \n\nGompertz PH regression\n\nNo. of subjects =      100                              Number of obs =    100\nNo. of failures =       75\nTime at risk    = 454.6775\n                                                        LR chi2(1)    =  15.07\nLog likelihood = -72.219208                             Prob > chi2   = 0.0001\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .4945737   .0899766    -3.87   0.000     .3462374    .7064608\n       _cons |   .0621617   .0135914   -12.71   0.000     .0404958     .095419\n-------------+----------------------------------------------------------------\n      /gamma |   .3822165   .0469484     8.14   0.000     .2901993    .4742338\n------------------------------------------------------------------------------\nNote: _cons estimates baseline hazard.\n\n        Failure _d: d\n  Analysis time _t: t\n\nFitting constant-only model:\nIteration 0:  Log likelihood =  -103.3448\nIteration 1:  Log likelihood = -71.240432\nIteration 2:  Log likelihood = -69.215718\nIteration 3:  Log likelihood = -69.214719\nIteration 4:  Log likelihood = -69.214719\n\nFitting full model:\nIteration 0:  Log likelihood = -69.214719  \nIteration 1:  Log likelihood = -49.557246  \nIteration 2:  Log likelihood = -44.720093  \nIteration 3:  Log likelihood = -44.705545  \nIteration 4:  Log likelihood = -44.705543  \n\nWeibull PH regression\n\nNo. of subjects =      100                              Number of obs =    100\nNo. of failures =       75\nTime at risk    = 454.6775\n                                                        LR chi2(2)    =  49.02\nLog likelihood = -44.705543                             Prob > chi2   = 0.0000\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3794891   .0710763    -5.17   0.000     .2628899    .5478036\n          x2 |   3.098558   .5979822     5.86   0.000       2.1227    4.523043\n       _cons |   .0068673   .0033562   -10.19   0.000      .002635    .0178974\n-------------+----------------------------------------------------------------\n       /ln_p |   1.254202   .0912603    13.74   0.000     1.075335    1.433069\n-------------+----------------------------------------------------------------\n           p |    3.50504    .319871                      2.930975    4.191543\n         1/p |   .2853034   .0260369                      .2385756    .3411834\n------------------------------------------------------------------------------\nNote: _cons estimates baseline hazard.\n\nWeibull PH regression\n\nNo. of subjects =      100                              Number of obs =    100\nNo. of failures =       75\nTime at risk    = 454.6775\n                                                        LR chi2(2)    =  49.02\nLog likelihood = -44.705543                             Prob > chi2   = 0.0000\n\n------------------------------------------------------------------------------\n          _t | Coefficient  Std. err.      z    P>|z|     [90% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |  -.9689293   .1872947    -5.17   0.000    -1.277002    -.660857\n          x2 |   1.130937   .1929872     5.86   0.000     .8135012    1.448373\n       _cons |  -4.980989   .4887275   -10.19   0.000    -5.784874   -4.177104\n-------------+----------------------------------------------------------------\n       /ln_p |   1.254202   .0912603    13.74   0.000     1.104092    1.404312\n-------------+----------------------------------------------------------------\n           p |    3.50504    .319871                      3.016485    4.072723\n         1/p |   .2853034   .0260369                       .245536    .3315117\n------------------------------------------------------------------------------\n\n        Failure _d: d\n  Analysis time _t: t\n\nFitting constant-only model:\nIteration 0:  Log likelihood =  -103.3448\nIteration 1:  Log likelihood = -71.240432\nIteration 2:  Log likelihood = -69.215718\nIteration 3:  Log likelihood = -69.214719\nIteration 4:  Log likelihood = -69.214719\n\nFitting full model:\nIteration 0:  Log likelihood = -69.214719  \nIteration 1:  Log likelihood = -49.557246  \nIteration 2:  Log likelihood = -44.720093  \nIteration 3:  Log likelihood = -44.705545  \nIteration 4:  Log likelihood = -44.705543  \n\nWeibull AFT regression\n\nNo. of subjects =      100                              Number of obs =    100\nNo. of failures =       75\nTime at risk    = 454.6775\n                                                        LR chi2(2)    =  49.02\nLog likelihood = -44.705543                             Prob > chi2   = 0.0000\n\n------------------------------------------------------------------------------\n          _t | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .2764388   .0462091     5.98   0.000     .1858707     .367007\n          x2 |  -.3226602   .0459014    -7.03   0.000    -.4126252   -.2326952\n       _cons |   1.421093   .0437454    32.49   0.000     1.335354    1.506833\n-------------+----------------------------------------------------------------\n       /ln_p |   1.254202   .0912603    13.74   0.000     1.075335    1.433069\n-------------+----------------------------------------------------------------\n           p |    3.50504    .319871                      2.930975    4.191543\n         1/p |   .2853034   .0260369                      .2385756    .3411834\n------------------------------------------------------------------------------\n\nWeibull AFT regression\n\nNo. of subjects =      100                              Number of obs =    100\nNo. of failures =       75\nTime at risk    = 454.6775\n                                                        LR chi2(2)    =  49.02\nLog likelihood = -44.705543                             Prob > chi2   = 0.0000\n\n------------------------------------------------------------------------------\n          _t | Time ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.318426   .0609233     5.98   0.000     1.204267    1.443408\n          x2 |   .7242199   .0332427    -7.03   0.000     .6619103    .7923951\n       _cons |   4.141646    .181178    32.49   0.000      3.80134    4.512416\n-------------+----------------------------------------------------------------\n       /ln_p |   1.254202   .0912603    13.74   0.000     1.075335    1.433069\n-------------+----------------------------------------------------------------\n           p |    3.50504    .319871                      2.930975    4.191543\n         1/p |   .2853034   .0260369                      .2385756    .3411834\n------------------------------------------------------------------------------\nNote: _cons estimates baseline time.\n. streg x1 x2, d(weibull) vce(robust)\n\n        Failure _d: d\n  Analysis time _t: t\n\nFitting constant-only model:\nIteration 0:  Log pseudolikelihood =  -103.3448\nIteration 1:  Log pseudolikelihood = -71.240432\nIteration 2:  Log pseudolikelihood = -69.215718\nIteration 3:  Log pseudolikelihood = -69.214719\nIteration 4:  Log pseudolikelihood = -69.214719\n\nFitting full model:\nIteration 0:  Log pseudolikelihood = -69.214719  \nIteration 1:  Log pseudolikelihood = -49.557246  \nIteration 2:  Log pseudolikelihood = -44.720093  \nIteration 3:  Log pseudolikelihood = -44.705545  \nIteration 4:  Log pseudolikelihood = -44.705543  \n\nWeibull PH regression\n\nNo. of subjects =      100                              Number of obs =    100\nNo. of failures =       75\nTime at risk    = 454.6775\n                                                        Wald chi2(2)  =  54.48\nLog pseudolikelihood = -44.705543                       Prob > chi2   = 0.0000\n\n------------------------------------------------------------------------------\n             |               Robust\n          _t | Haz. ratio   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3794891     .06768    -5.43   0.000     .2675419    .5382784\n          x2 |   3.098558   .5650674     6.20   0.000     2.167358    4.429847\n       _cons |   .0068673   .0025327   -13.51   0.000     .0033331    .0141487\n-------------+----------------------------------------------------------------\n       /ln_p |   1.254202   .0625923    20.04   0.000     1.131523    1.376881\n-------------+----------------------------------------------------------------\n           p |    3.50504   .2193886                      3.100376    3.962522\n         1/p |   .2853034   .0178578                      .2523645    .3225415\n------------------------------------------------------------------------------\nNote: _cons estimates baseline hazard.\n\n        Failure _d: d\n  Analysis time _t: t\n\nFitting constant-only model:\nIteration 0:  Log pseudolikelihood =  -103.3448\nIteration 1:  Log pseudolikelihood = -71.240432\nIteration 2:  Log pseudolikelihood = -69.215718\nIteration 3:  Log pseudolikelihood = -69.214719\nIteration 4:  Log pseudolikelihood = -69.214719\n\nFitting full model:\nIteration 0:  Log pseudolikelihood = -69.214719  \nIteration 1:  Log pseudolikelihood = -49.557246  \nIteration 2:  Log pseudolikelihood = -44.720093  \nIteration 3:  Log pseudolikelihood = -44.705545  \nIteration 4:  Log pseudolikelihood = -44.705543  \n\nWeibull PH regression\n\nNo. of subjects =      100                              Number of obs =    100\nNo. of failures =       75\nTime at risk    = 454.6775\n                                                        Wald chi2(0)  =      .\nLog pseudolikelihood = -44.705543                       Prob > chi2   =      .\n\n                                      (Std. err. adjusted for 3 clusters in g)\n------------------------------------------------------------------------------\n             |               Robust\n          _t | Haz. ratio   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3794891   .0514263    -7.15   0.000     .2909706    .4949365\n          x2 |   3.098558   .3922879     8.93   0.000     2.417657    3.971227\n       _cons |   .0068673   .0008858   -38.62   0.000     .0053332    .0088426\n-------------+----------------------------------------------------------------\n       /ln_p |   1.254202   .0061856   202.76   0.000     1.242078    1.266326\n-------------+----------------------------------------------------------------\n           p |    3.50504   .0216808                      3.462803    3.547792\n         1/p |   .2853034   .0017648                      .2818654    .2887834\n------------------------------------------------------------------------------\nNote: _cons estimates baseline hazard.\n(file qstreg.dta not found)\nfile qstreg.dta saved\n\n        Failure _d: d\n  Analysis time _t: t\n\nFitting constant-only model:\nIteration 0:  Log likelihood =  -103.3448\nIteration 1:  Log likelihood = -71.240432\nIteration 2:  Log likelihood = -69.215718\nIteration 3:  Log likelihood = -69.214719\nIteration 4:  Log likelihood = -69.214719\n\nFitting full model:\nIteration 0:  Log likelihood = -69.214719  \nIteration 1:  Log likelihood = -49.557246  \nIteration 2:  Log likelihood = -44.720093  \nIteration 3:  Log likelihood = -44.705545  \nIteration 4:  Log likelihood = -44.705543  \n\nWeibull PH regression\n\nNo. of subjects =      100                              Number of obs =    100\nNo. of failures =       75\nTime at risk    = 454.6775\n                                                        LR chi2(2)    =  49.02\nLog likelihood = -44.705543                             Prob > chi2   = 0.0000\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3794891   .0710763    -5.17   0.000     .2628899    .5478036\n          x2 |   3.098558   .5979822     5.86   0.000       2.1227    4.523043\n       _cons |   .0068673   .0033562   -10.19   0.000      .002635    .0178974\n-------------+----------------------------------------------------------------\n       /ln_p |   1.254202   .0912603    13.74   0.000     1.075335    1.433069\n-------------+----------------------------------------------------------------\n           p |    3.50504    .319871                      2.930975    4.191543\n         1/p |   .2853034   .0260369                      .2385756    .3411834\n------------------------------------------------------------------------------\nNote: _cons estimates baseline hazard.\n. preserve\nNumber of observations (_N) was 0, now 60.\n\nSurvival-time data settings\n\n           ID variable: sid\n         Failure event: fail!=0 & fail<.\nObserved time interval: (t0, t1]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         60  total observations\n          4  observations begin on or after (first) failure\n--------------------------------------------------------------------------\n         56  observations remaining, representing\n         30  subjects\n         21  failures in single-failure-per-subject data\n        278  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        13\n\n        Failure _d: fail\n  Analysis time _t: t1\n       ID variable: sid\n\nIteration 0:  Log likelihood = -30.812503  \nIteration 1:  Log likelihood = -30.642993  \nIteration 2:  Log likelihood = -30.642155  \nIteration 3:  Log likelihood = -30.642155  \n\nExponential PH regression\n\nNo. of subjects =  30                                   Number of obs =     56\nNo. of failures =  21\nTime at risk    = 278\n                                                        LR chi2(2)    =   0.34\nLog likelihood = -30.642155                             Prob > chi2   = 0.8434\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          z1 |    1.25025    .541534     0.52   0.606     .5349419    2.922044\n          z2 |    .772119   .3532169    -0.57   0.572      .314985    1.892686\n       _cons |   .0651319   .0237443    -7.49   0.000     .0318773    .1330777\n------------------------------------------------------------------------------\nNote: _cons estimates baseline hazard.\n\n        Failure _d: fail\n  Analysis time _t: t1\n       ID variable: sid\n\nFitting constant-only model:\nIteration 0:  Log likelihood = -30.812503\nIteration 1:  Log likelihood = -20.946287\nIteration 2:  Log likelihood = -19.498561\nIteration 3:  Log likelihood = -19.477908\nIteration 4:  Log likelihood = -19.477903\nIteration 5:  Log likelihood = -19.477903\n\nFitting full model:\nIteration 0:  Log likelihood = -19.477903  \nIteration 1:  Log likelihood = -19.075452  \nIteration 2:  Log likelihood = -19.070327  \nIteration 3:  Log likelihood = -19.070326  \n\nWeibull PH regression\n\nNo. of subjects =  30                                   Number of obs =     56\nNo. of failures =  21\nTime at risk    = 278\n                                                        LR chi2(2)    =   0.82\nLog likelihood = -19.070326                             Prob > chi2   = 0.6653\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          z1 |    .737762   .3418294    -0.66   0.512     .2975272    1.829388\n          z2 |   1.042129   .5035098     0.09   0.932     .4042584    2.686481\n       _cons |   .0008602    .001118    -5.43   0.000     .0000673    .0109872\n-------------+----------------------------------------------------------------\n       /ln_p |   1.084306   .1783462     6.08   0.000     .7347538    1.433858\n-------------+----------------------------------------------------------------\n           p |   2.957386   .5274384                      2.084969    4.194851\n         1/p |   .3381364   .0603053                      .2383875    .4796235\n------------------------------------------------------------------------------\nNote: _cons estimates baseline hazard.\n\n        Failure _d: fail\n  Analysis time _t: t1\n       ID variable: sid\n\nFitting constant-only model:\nIteration 0:  Log likelihood = -29.862404  \nIteration 1:  Log likelihood =  -21.50047  \nIteration 2:  Log likelihood = -21.070954  \nIteration 3:  Log likelihood = -21.006775  \nIteration 4:  Log likelihood = -21.006692  \nIteration 5:  Log likelihood = -21.006692  \n\nFitting full model:\nIteration 0:  Log likelihood = -21.006692  \nIteration 1:  Log likelihood =  -20.95746  \nIteration 2:  Log likelihood = -20.957274  \nIteration 3:  Log likelihood = -20.957274  \n\nLognormal AFT regression\n\nNo. of subjects =  30                                   Number of obs =     56\nNo. of failures =  21\nTime at risk    = 278\n                                                        LR chi2(2)    =   0.10\nLog likelihood = -20.957274                             Prob > chi2   = 0.9518\n\n------------------------------------------------------------------------------\n          _t | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          z1 |   .0511303   .1964587     0.26   0.795    -.3339216    .4361822\n          z2 |  -.0154744   .2106135    -0.07   0.941    -.4282694    .3973205\n       _cons |   2.246994   .1631351    13.77   0.000     1.927255    2.566733\n-------------+----------------------------------------------------------------\n    /lnsigma |  -.7032895   .1572363    -4.47   0.000    -1.011467   -.3951119\n-------------+----------------------------------------------------------------\n       sigma |   .4949545   .0778248                      .3636851    .6736046\n------------------------------------------------------------------------------\n\n        Failure _d: fail\n  Analysis time _t: t1\n       ID variable: sid\n\nFitting constant-only model:\nIteration 0:  Log likelihood = -37.633982  \nIteration 1:  Log likelihood =  -24.60517  \nIteration 2:  Log likelihood = -22.083778  \nIteration 3:  Log likelihood = -20.998333  \nIteration 4:  Log likelihood = -20.985556  \nIteration 5:  Log likelihood = -20.985552  \nIteration 6:  Log likelihood = -20.985552  \n\nFitting full model:\nIteration 0:  Log likelihood = -20.985552  \nIteration 1:  Log likelihood =  -20.69011  \nIteration 2:  Log likelihood = -20.680436  \nIteration 3:  Log likelihood = -20.680428  \nIteration 4:  Log likelihood = -20.680428  \n\nLoglogistic AFT regression\n\nNo. of subjects =  30                                   Number of obs =     56\nNo. of failures =  21\nTime at risk    = 278\n                                                        LR chi2(2)    =   0.61\nLog likelihood = -20.680428                             Prob > chi2   = 0.7370\n\n------------------------------------------------------------------------------\n          _t | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          z1 |    .087336   .1897564     0.46   0.645    -.2845797    .4592517\n          z2 |   .0204071   .2024916     0.10   0.920     -.376469    .4172833\n       _cons |    2.25249   .1552215    14.51   0.000     1.948261    2.556718\n-------------+----------------------------------------------------------------\n    /lngamma |  -1.283816   .1786012    -7.19   0.000    -1.633868   -.9337641\n-------------+----------------------------------------------------------------\n       gamma |   .2769783   .0494687                      .1951732    .3930714\n------------------------------------------------------------------------------\n\n        Failure _d: fail\n  Analysis time _t: t1\n       ID variable: sid\n\nFitting constant-only model:\nIteration 0:  Log likelihood = -30.812423  \nIteration 1:  Log likelihood = -21.120522  \nIteration 2:  Log likelihood = -19.232226  \nIteration 3:  Log likelihood = -19.222077  \nIteration 4:  Log likelihood = -19.222073  \nIteration 5:  Log likelihood = -19.222073  \n\nFitting full model:\nIteration 0:  Log likelihood = -19.222073  \nIteration 1:  Log likelihood = -18.829671  \nIteration 2:  Log likelihood = -18.824892  \nIteration 3:  Log likelihood = -18.824891  \n\nGompertz PH regression\n\nNo. of subjects =  30                                   Number of obs =     56\nNo. of failures =  21\nTime at risk    = 278\n                                                        LR chi2(2)    =   0.79\nLog likelihood = -18.824891                             Prob > chi2   = 0.6722\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          z1 |   .7510814   .3467757    -0.62   0.535     .3038684    1.856472\n          z2 |   1.020497   .4920882     0.04   0.966     .3966055     2.62582\n       _cons |    .009927   .0066854    -6.85   0.000      .002652    .0371593\n-------------+----------------------------------------------------------------\n      /gamma |   .3055585   .0674265     4.53   0.000     .1734051    .4377119\n------------------------------------------------------------------------------\nNote: _cons estimates baseline hazard.\n\n        Failure _d: fail\n  Analysis time _t: t1\n       ID variable: sid\n\nFitting constant-only model:\nIteration 0:  Log pseudolikelihood = -30.812503\nIteration 1:  Log pseudolikelihood = -20.946287\nIteration 2:  Log pseudolikelihood = -19.498561\nIteration 3:  Log pseudolikelihood = -19.477908\nIteration 4:  Log pseudolikelihood = -19.477903\nIteration 5:  Log pseudolikelihood = -19.477903\n\nFitting full model:\nIteration 0:  Log pseudolikelihood = -19.477903  \nIteration 1:  Log pseudolikelihood = -19.075452  \nIteration 2:  Log pseudolikelihood = -19.070327  \nIteration 3:  Log pseudolikelihood = -19.070326  \n\nWeibull PH regression\n\nNo. of subjects =  30                                   Number of obs =     56\nNo. of failures =  21\nTime at risk    = 278\n                                                        Wald chi2(2)  =   0.67\nLog pseudolikelihood = -19.070326                       Prob > chi2   = 0.7142\n\n                                   (Std. err. adjusted for 30 clusters in sid)\n------------------------------------------------------------------------------\n             |               Robust\n          _t | Haz. ratio   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          z1 |    .737762   .3342013    -0.67   0.502     .3036181    1.792689\n          z2 |   1.042129    .400957     0.11   0.915     .4902564    2.215233\n       _cons |   .0008602   .0011115    -5.46   0.000     .0000684    .0108256\n-------------+----------------------------------------------------------------\n       /ln_p |   1.084306   .1719139     6.31   0.000     .7473608    1.421251\n-------------+----------------------------------------------------------------\n           p |   2.957386   .5084157                       2.11142    4.142298\n         1/p |   .3381364   .0581303                      .2414119    .4736148\n------------------------------------------------------------------------------\nNote: _cons estimates baseline hazard.\n\nSurvival-time data settings\n\n           ID variable: sid\n         Failure event: fail!=0 & fail<.\nObserved time interval: (t0, t1]\n     Exit on or before: failure\n                Weight: [pweight=pw]\n\n--------------------------------------------------------------------------\n         60  total observations\n          4  observations begin on or after (first) failure\n--------------------------------------------------------------------------\n         56  observations remaining, representing\n         30  subjects\n         21  failures in single-failure-per-subject data\n        278  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        13\n\n        Failure _d: fail\n  Analysis time _t: t1\n       ID variable: sid\n            Weight: [pweight=pw]\n\nFitting constant-only model:\nIteration 0:  Log pseudolikelihood =  -42.21414\nIteration 1:  Log pseudolikelihood = -28.945067\nIteration 2:  Log pseudolikelihood = -26.890595\nIteration 3:  Log pseudolikelihood = -26.856275\nIteration 4:  Log pseudolikelihood = -26.856265\nIteration 5:  Log pseudolikelihood = -26.856265\n\nFitting full model:\nIteration 0:  Log pseudolikelihood = -26.856265  \nIteration 1:  Log pseudolikelihood = -25.835259  \nIteration 2:  Log pseudolikelihood = -25.810599  \nIteration 3:  Log pseudolikelihood = -25.810586  \nIteration 4:  Log pseudolikelihood = -25.810586  \n\nWeibull PH regression\n\nNo. of subjects =     41                                Number of obs =     56\nNo. of failures =     28\nTime at risk    = 391.25\n                                                        Wald chi2(2)  =   1.31\nLog pseudolikelihood = -25.810586                       Prob > chi2   = 0.5197\n\n                                   (Std. err. adjusted for 30 clusters in sid)\n------------------------------------------------------------------------------\n             |               Robust\n          _t | Haz. ratio   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          z1 |   .6595693   .2984545    -0.92   0.358     .2717017    1.601137\n          z2 |   1.064106   .4520638     0.15   0.884     .4627744    2.446812\n       _cons |    .000721   .0009961    -5.24   0.000     .0000481    .0108128\n-------------+----------------------------------------------------------------\n       /ln_p |   1.106921   .1732394     6.39   0.000     .7673783    1.446464\n-------------+----------------------------------------------------------------\n           p |   3.025031   .5240544                      2.154111    4.248067\n         1/p |   .3305752   .0572686                      .2354012    .4642285\n------------------------------------------------------------------------------\nNote: _cons estimates baseline hazard.\n\nSurvival-time data settings\n\n         Failure event: fail!=0 & fail<.\nObserved time interval: (0, t1]\n     Exit on or before: failure\n                Weight: [pweight=pw]\n\n--------------------------------------------------------------------------\n         60  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         60  observations remaining, representing\n         24  failures in single-record/single-failure data\n        435  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        13\n\n        Failure _d: fail\n  Analysis time _t: t1\n            Weight: [pweight=pw]\n\nFitting constant-only model:\nIteration 0:  Log pseudolikelihood = -58.305849\nIteration 1:  Log pseudolikelihood = -35.699073\nIteration 2:  Log pseudolikelihood = -32.524755\nIteration 3:  Log pseudolikelihood = -32.471416\nIteration 4:  Log pseudolikelihood = -32.471395\nIteration 5:  Log pseudolikelihood = -32.471395\n\nFitting full model:\nIteration 0:  Log likelihood = -32.471395  \nIteration 1:  Log likelihood = -32.193294  \nIteration 2:  Log likelihood = -32.192004  \nIteration 3:  Log likelihood = -32.192004  \n\nWeibull PH regression\n\nNo. of subjects =     82                                Number of obs =     60\nNo. of failures =     32\nTime at risk    = 612.75\n                                                        LR chi2(2)    =   0.56\nLog likelihood = -32.192004                             Prob > chi2   = 0.7562\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          z1 |   .7864892   .2920187    -0.65   0.518     .3798803    1.628316\n          z2 |   1.101113   .4309667     0.25   0.806     .5113031    2.371293\n       _cons |   .0003015   .0003248    -7.53   0.000     .0000365      .00249\n-------------+----------------------------------------------------------------\n       /ln_p |   1.194851    .130365     9.17   0.000     .9393407    1.450362\n-------------+----------------------------------------------------------------\n           p |   3.303067   .4306043                      2.558294    4.264658\n         1/p |   .3027489   .0394679                      .2344854    .3908855\n------------------------------------------------------------------------------\nNote: _cons estimates baseline hazard.\n\nSurvival-time data settings\n\n           ID variable: sid\n         Failure event: fail!=0 & fail<.\nObserved time interval: (t0, t1]\n     Exit on or before: failure\n                Weight: [fweight=fw]\n\n--------------------------------------------------------------------------\n         60  total observations\n          4  observations begin on or after (first) failure\n--------------------------------------------------------------------------\n         56  physical observations remaining, equal to\n        112  weighted observations, representing\n         60  subjects\n         51  failures in single-failure-per-subject data\n        559  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        13\n\n        Failure _d: fail\n  Analysis time _t: t1\n       ID variable: sid\n            Weight: [fweight=fw]\n\nFitting constant-only model:\nIteration 0:  Log likelihood = -64.330138\nIteration 1:  Log likelihood = -39.921708\nIteration 2:  Log likelihood = -36.146489\nIteration 3:  Log likelihood =  -36.08265\nIteration 4:  Log likelihood = -36.082631\nIteration 5:  Log likelihood = -36.082631\n\nFitting full model:\nIteration 0:  Log likelihood = -36.082631  \nIteration 1:  Log likelihood =  -35.83178  \nIteration 2:  Log likelihood = -35.831062  \nIteration 3:  Log likelihood = -35.831062  \n\nWeibull PH regression\n\nNo. of subjects =  60                                   Number of obs =    112\nNo. of failures =  51\nTime at risk    = 559\n                                                        LR chi2(2)    =   0.50\nLog likelihood = -35.831062                             Prob > chi2   = 0.7776\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          z1 |   .9152098   .2700722    -0.30   0.764     .5132594    1.631941\n          z2 |   .9370616   .2845294    -0.21   0.830     .5167843    1.699132\n       _cons |   .0008681   .0007492    -8.17   0.000     .0001599    .0047114\n-------------+----------------------------------------------------------------\n       /ln_p |   1.085572   .1168443     9.29   0.000     .8565612    1.314583\n-------------+----------------------------------------------------------------\n           p |   2.961133   .3459916                      2.355048    3.723197\n         1/p |   .3377086   .0394593                      .2685864    .4246197\n------------------------------------------------------------------------------\nNote: _cons estimates baseline hazard.\n\nSurvival-time data settings\n\n         Failure event: fail!=0 & fail<.\nObserved time interval: (0, t1]\n     Exit on or before: failure\n                Weight: [iweight=pw]\n\n--------------------------------------------------------------------------\n         60  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         60  observations remaining, representing\n         24  failures in single-record/single-failure data\n        435  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        13\n\n        Failure _d: fail\n  Analysis time _t: t1\n            Weight: [iweight=pw]\n\nFitting constant-only model:\nIteration 0:  Log likelihood = -58.305849\nIteration 1:  Log likelihood = -35.699073\nIteration 2:  Log likelihood = -32.524755\nIteration 3:  Log likelihood = -32.471416\nIteration 4:  Log likelihood = -32.471395\nIteration 5:  Log likelihood = -32.471395\n\nFitting full model:\nIteration 0:  Log likelihood = -32.471395  \nIteration 1:  Log likelihood = -32.193294  \nIteration 2:  Log likelihood = -32.192004  \nIteration 3:  Log likelihood = -32.192004  \n\nWeibull PH regression\n\nNo. of subjects =     82                                Number of obs =     60\nNo. of failures =     32\nTime at risk    = 612.75\n                                                        LR chi2(2)    =   0.56\nLog likelihood = -32.192004                             Prob > chi2   = 0.7562\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          z1 |   .7864892   .2920187    -0.65   0.518     .3798803    1.628316\n          z2 |   1.101113   .4309667     0.25   0.806     .5113031    2.371293\n       _cons |   .0003015   .0003248    -7.53   0.000     .0000365      .00249\n-------------+----------------------------------------------------------------\n       /ln_p |   1.194851    .130365     9.17   0.000     .9393407    1.450362\n-------------+----------------------------------------------------------------\n           p |   3.303067   .4306043                      2.558294    4.264658\n         1/p |   .3027489   .0394679                      .2344854    .3908855\n------------------------------------------------------------------------------\nNote: _cons estimates baseline hazard.\n. preserve\nNumber of observations (_N) was 0, now 60.\n. stset t1 [pw=w], id(sid) time0(t0) failure(fail)\n\nSurvival-time data settings\n\n           ID variable: sid\n         Failure event: fail!=0 & fail<.\nObserved time interval: (t0, t1]\n     Exit on or before: failure\n                Weight: [pweight=w]\n\n--------------------------------------------------------------------------\n         60  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         60  observations remaining, representing\n         30  subjects\n         20  failures in single-failure-per-subject data\n        180  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =         9\n\n        Failure _d: fail\n  Analysis time _t: t1\n       ID variable: sid\n            Weight: [pweight=w]\n\nFitting constant-only model:\nIteration 0:  Log pseudolikelihood = -69.207018  \nIteration 1:  Log pseudolikelihood = -59.688238  \nIteration 2:  Log pseudolikelihood = -51.163186  \nIteration 3:  Log pseudolikelihood = -50.989092  \nIteration 4:  Log pseudolikelihood = -50.988867  \nIteration 5:  Log pseudolikelihood = -50.988867  \n\nFitting full model:\nIteration 0:  Log pseudolikelihood = -50.988867  \nIteration 1:  Log pseudolikelihood = -50.985047  \nIteration 2:  Log pseudolikelihood = -50.985047  \n\nLognormal AFT regression\n\nNo. of subjects =  52                                   Number of obs =     60\nNo. of failures =  34\nTime at risk    = 313\n                                                        Wald chi2(1)  =   0.01\nLog pseudolikelihood = -50.985047                       Prob > chi2   = 0.9295\n\n                                   (Std. err. adjusted for 30 clusters in sid)\n------------------------------------------------------------------------------\n             |               Robust\n          _t | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |    .007221   .0815966     0.09   0.929    -.1527055    .1671475\n       _cons |   1.878662    .084626    22.20   0.000     1.712798    2.044526\n-------------+----------------------------------------------------------------\n    /lnsigma |  -.9529895   .1559436    -6.11   0.000    -1.258633   -.6473456\n-------------+----------------------------------------------------------------\n       sigma |   .3855866   .0601298                      .2840419    .5234334\n------------------------------------------------------------------------------\n\nAkaike's information criterion and Bayesian information criterion\n\n-----------------------------------------------------------------------------\n       Model |          N   ll(null)  ll(model)      df        AIC        BIC\n-------------+---------------------------------------------------------------\n           . |         60  -50.98887  -50.98505       3   107.9701   114.2531\n-----------------------------------------------------------------------------\nNote: BIC uses N = number of observations. See [R] IC note.\n\n        Failure _d: fail\n  Analysis time _t: t1\n       ID variable: sid\n            Weight: [pweight=w]\n\nFitting constant-only model:\nIteration 0:  Log pseudolikelihood = -84.556489  \nIteration 1:  Log pseudolikelihood = -52.462859  \nIteration 2:  Log pseudolikelihood = -50.636562  \nIteration 3:  Log pseudolikelihood = -50.626027  \nIteration 4:  Log pseudolikelihood = -50.626025  \n\nFitting full model:\nIteration 0:  Log pseudolikelihood = -50.626025  \nIteration 1:  Log pseudolikelihood = -50.614426  \nIteration 2:  Log pseudolikelihood = -50.614421  \n\nLoglogistic AFT regression\n\nNo. of subjects =  52                                   Number of obs =     60\nNo. of failures =  34\nTime at risk    = 313\n                                                        Wald chi2(1)  =   0.02\nLog pseudolikelihood = -50.614421                       Prob > chi2   = 0.8780\n\n                                   (Std. err. adjusted for 30 clusters in sid)\n------------------------------------------------------------------------------\n             |               Robust\n          _t | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .0113015   .0736424     0.15   0.878    -.1330349     .155638\n       _cons |   1.900008    .077848    24.41   0.000     1.747428    2.052587\n-------------+----------------------------------------------------------------\n    /lngamma |   -1.54193   .1970468    -7.83   0.000    -1.928135   -1.155725\n-------------+----------------------------------------------------------------\n       gamma |   .2139678   .0421617                      .1454192    .3148291\n------------------------------------------------------------------------------\n\n        Failure _d: fail\n  Analysis time _t: t1\n       ID variable: sid\n            Weight: [pweight=w]\n\nFitting constant-only model:\nIteration 0:  Log pseudolikelihood = -75.338382  \nIteration 1:  Log pseudolikelihood = -69.248175  \nIteration 2:  Log pseudolikelihood = -49.187776  \nIteration 3:  Log pseudolikelihood = -49.006068  \nIteration 4:  Log pseudolikelihood = -49.005495  \nIteration 5:  Log pseudolikelihood = -49.005495  \n\nFitting full model:\nIteration 0:  Log pseudolikelihood = -49.005495  \nIteration 1:  Log pseudolikelihood = -49.000477  \nIteration 2:  Log pseudolikelihood = -49.000477  \n\nGompertz PH regression\n\nNo. of subjects =  52                                   Number of obs =     60\nNo. of failures =  34\nTime at risk    = 313\n                                                        Wald chi2(1)  =   0.01\nLog pseudolikelihood = -49.000477                       Prob > chi2   = 0.9328\n\n                                   (Std. err. adjusted for 30 clusters in sid)\n------------------------------------------------------------------------------\n             |               Robust\n          _t | Haz. ratio   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .9748577   .2943666    -0.08   0.933     .5394034    1.761849\n       _cons |   .0079022   .0048457    -7.89   0.000     .0023756    .0262855\n-------------+----------------------------------------------------------------\n      /gamma |   .5543991   .0886445     6.25   0.000     .3806591    .7281391\n------------------------------------------------------------------------------\nNote: _cons estimates baseline hazard.\n. stset t1, id(sid) time0(t0) failure(fail)\n\nSurvival-time data settings\n\n           ID variable: sid\n         Failure event: fail!=0 & fail<.\nObserved time interval: (t0, t1]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         60  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         60  observations remaining, representing\n         30  subjects\n         20  failures in single-failure-per-subject data\n        180  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =         9\n\n        Failure _d: fail\n  Analysis time _t: t1\n       ID variable: sid\n\nFitting constant-only model:\nIteration 0:  Log pseudolikelihood = -29.372714\nIteration 1:  Log pseudolikelihood = -17.779938\nIteration 2:  Log pseudolikelihood = -15.516018\nIteration 3:  Log pseudolikelihood = -15.472672\nIteration 4:  Log pseudolikelihood = -15.472659\nIteration 5:  Log pseudolikelihood = -15.472659\n\nFitting full model:\nIteration 0:  Log pseudolikelihood = -15.472659  \nIteration 1:  Log pseudolikelihood = -14.842655  \nIteration 2:  Log pseudolikelihood = -14.826183  \nIteration 3:  Log pseudolikelihood = -14.826174  \nIteration 4:  Log pseudolikelihood = -14.826174  \n\nWeibull PH regression\n\nNo. of subjects =  30                                   Number of obs =     60\nNo. of failures =  20\nTime at risk    = 180\n                                                        Wald chi2(0)  =      .\nLog pseudolikelihood = -14.826174                       Prob > chi2   =      .\n\n                                     (Std. err. adjusted for 3 clusters in g3)\n------------------------------------------------------------------------------\n             |               Robust\n          _t | Haz. ratio   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.033812   .1638897     0.21   0.834     .7577065    1.410529\n          x2 |   .7146375   .0263162    -9.12   0.000     .6648761    .7681231\n          x3 |   .9907136   .9027431    -0.01   0.992     .1660845    5.909723\n       _cons |    .000729    .000324   -16.25   0.000     .0003051    .0017419\n-------------+----------------------------------------------------------------\n       /ln_p |   1.278184   .0279535    45.73   0.000     1.223396    1.332972\n-------------+----------------------------------------------------------------\n           p |   3.590113   .1003562                       3.39871    3.792296\n         1/p |   .2785427   .0077862                      .2636925    .2942293\n------------------------------------------------------------------------------\nNote: _cons estimates baseline hazard.\n\n        Failure _d: fail\n  Analysis time _t: t1\n       ID variable: sid\n\nFitting constant-only model:\nIteration 0:  Log pseudolikelihood = -29.372714\nIteration 1:  Log pseudolikelihood = -17.779938\nIteration 2:  Log pseudolikelihood = -15.516018\nIteration 3:  Log pseudolikelihood = -15.472672\nIteration 4:  Log pseudolikelihood = -15.472659\nIteration 5:  Log pseudolikelihood = -15.472659\n\nFitting full model:\nIteration 0:  Log pseudolikelihood = -15.472659  \nIteration 1:  Log pseudolikelihood = -14.842655  \nIteration 2:  Log pseudolikelihood = -14.826183  \nIteration 3:  Log pseudolikelihood = -14.826174  \nIteration 4:  Log pseudolikelihood = -14.826174  \n\nWeibull PH regression\n\nNo. of subjects =  30                                   Number of obs =     60\nNo. of failures =  20\nTime at risk    = 180\n                                                        Wald chi2(1)  =      .\nLog pseudolikelihood = -14.826174                       Prob > chi2   =      .\n\n                                     (Std. err. adjusted for 4 clusters in g4)\n------------------------------------------------------------------------------\n             |               Robust\n          _t | Haz. ratio   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.033812   .2230489     0.15   0.878     .6773164    1.577944\n          x2 |   .7146375    .048826    -4.92   0.000      .625071    .8170379\n          x3 |   .9907136   1.278233    -0.01   0.994     .0790161    12.42168\n       _cons |    .000729   .0013742    -3.83   0.000     .0000181    .0293332\n-------------+----------------------------------------------------------------\n       /ln_p |   1.278184   .2290914     5.58   0.000     .8291729    1.727195\n-------------+----------------------------------------------------------------\n           p |   3.590113   .8224641                      2.291423    5.624852\n         1/p |   .2785427   .0638117                      .1777825    .4364101\n------------------------------------------------------------------------------\nNote: _cons estimates baseline hazard.\n. streg x, d(weibull) vce(opg)\n\n        Failure _d: fail\n  Analysis time _t: t1\n       ID variable: sid\n\nFitting constant-only model:\nIteration 0:  Log likelihood = -29.372714\nIteration 1:  Log likelihood = -17.779938\nIteration 2:  Log likelihood = -15.516018\nIteration 3:  Log likelihood = -15.472672\nIteration 4:  Log likelihood = -15.472659\nIteration 5:  Log likelihood = -15.472659\n\nFitting full model:\nIteration 0:  Log likelihood = -15.472659  \nIteration 1:  Log likelihood =  -15.46993  \nIteration 2:  Log likelihood = -15.469929  \n\nWeibull PH regression\n\nNo. of subjects =  30                                   Number of obs =     60\nNo. of failures =  20\nTime at risk    = 180\n                                                        LR chi2(1)    =   0.01\nLog likelihood = -15.469929                             Prob > chi2   = 0.9411\n\n------------------------------------------------------------------------------\n             |                 OPG\n          _t | Haz. ratio   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.023949   .3640119     0.07   0.947     .5101265    2.055317\n       _cons |   .0010771   .0015596    -4.72   0.000      .000063    .0184003\n-------------+----------------------------------------------------------------\n       /ln_p |   1.216132   .2117823     5.74   0.000     .8010462    1.631217\n-------------+----------------------------------------------------------------\n           p |   3.374111   .7145768                      2.227871    5.110092\n         1/p |   .2963744   .0627668                      .1956912    .4488591\n------------------------------------------------------------------------------\nNote: _cons estimates baseline hazard.\n\n        Failure _d: fail\n  Analysis time _t: t1\n       ID variable: sid\n\nFitting constant-only model:\nIteration 0:  Log likelihood = -29.372714\nIteration 1:  Log likelihood = -17.779938\nIteration 2:  Log likelihood = -15.516018\nIteration 3:  Log likelihood = -15.472672\nIteration 4:  Log likelihood = -15.472659\nIteration 5:  Log likelihood = -15.472659\n\nFitting full model:\nIteration 0:  Log likelihood = -15.472659  \nIteration 1:  Log likelihood = -15.470608  \nIteration 2:  Log likelihood = -15.470461  \nIteration 3:  Log likelihood = -15.470393  \nIteration 4:  Log likelihood =   -15.4703  \nIteration 5:  Log likelihood =  -15.47025  \nIteration 6:  Log likelihood = -15.470188  \nIteration 7:  Log likelihood = -15.470152  \nIteration 8:  Log likelihood =  -15.47011  \nIteration 9:  Log likelihood = -15.470084  \nIteration 10: Log likelihood = -15.470055  \nIteration 11: Log likelihood = -15.470037  \nIteration 12: Log likelihood = -15.470017  \nIteration 13: Log likelihood = -15.470004  \nIteration 14: Log likelihood = -15.469991  \nIteration 15: Log likelihood = -15.469981  \nIteration 16: Log likelihood = -15.469972  \nIteration 17: Log likelihood = -15.469965  \nIteration 18: Log likelihood = -15.469959  \nIteration 19: Log likelihood = -15.469955  \nIteration 20: Log likelihood =  -15.46995  \nIteration 21: Log likelihood = -15.469947  \nIteration 22: Log likelihood = -15.469944  \nIteration 23: Log likelihood = -15.469942  \nIteration 24: Log likelihood = -15.469939  \nIteration 25: Log likelihood = -15.469938  \nIteration 26: Log likelihood = -15.469936  \nIteration 27: Log likelihood = -15.469935  \nIteration 28: Log likelihood = -15.469934  \nIteration 29: Log likelihood = -15.469934  \nIteration 30: Log likelihood = -15.469933  \nIteration 31: Log likelihood = -15.469932  \nIteration 32: Log likelihood = -15.469932  \n\nWeibull PH regression\n\nNo. of subjects =  30                                   Number of obs =     60\nNo. of failures =  20\nTime at risk    = 180\n                                                        LR chi2(1)    =   0.01\nLog likelihood = -15.469932                             Prob > chi2   = 0.9411\n\n------------------------------------------------------------------------------\n             |                 OPG\n          _t | Haz. ratio   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.023571   .3639602     0.07   0.948      .509857    2.054884\n       _cons |   .0010788   .0015623    -4.72   0.000     .0000631    .0184339\n-------------+----------------------------------------------------------------\n       /ln_p |   1.215881   .2118492     5.74   0.000      .800664    1.631097\n-------------+----------------------------------------------------------------\n           p |   3.373264    .714623                      2.227019    5.109479\n         1/p |   .2964488   .0628024                      .1957147    .4490307\n------------------------------------------------------------------------------\nNote: _cons estimates baseline hazard.\n\nSurvival-time data settings\n\n         Failure event: fail!=0 & fail<.\nObserved time interval: (0, t1]\n     Exit on or before: failure\n                Weight: [iweight=w]\n\n--------------------------------------------------------------------------\n         60  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         60  observations remaining, representing\n         20  failures in single-record/single-failure data\n        270  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =         9\n\n        Failure _d: fail\n  Analysis time _t: t1\n            Weight: [iweight=w]\n\nFitting constant-only model:\nIteration 0:  Log likelihood = -63.521994\nIteration 1:  Log likelihood = -32.608823\nIteration 2:  Log likelihood = -26.081976\nIteration 3:  Log likelihood =  -25.93831\nIteration 4:  Log likelihood = -25.938241\nIteration 5:  Log likelihood = -25.938241\n\nFitting full model:\nIteration 0:  Log likelihood = -25.938241  \nIteration 1:  Log likelihood = -25.927368  \nIteration 2:  Log likelihood = -25.927366  \n\nWeibull PH regression\n\nNo. of subjects =   105                                 Number of obs =     60\nNo. of failures =    34\nTime at risk    = 469.5\n                                                        LR chi2(1)    =   0.02\nLog likelihood = -25.927366                             Prob > chi2   = 0.8828\n\n------------------------------------------------------------------------------\n             |                 OPG\n          _t | Haz. ratio   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .9638184   .2204725    -0.16   0.872     .6155788    1.509061\n       _cons |    .000236   .0001923   -10.25   0.000     .0000478    .0011657\n-------------+----------------------------------------------------------------\n       /ln_p |   1.410093   .1019785    13.83   0.000     1.210219    1.609967\n-------------+----------------------------------------------------------------\n           p |   4.096336   .4177381                      3.354219    5.002647\n         1/p |   .2441206    .024895                      .1998942     .298132\n------------------------------------------------------------------------------\nNote: _cons estimates baseline hazard.\n. stset t1, failure(fail)\n\nSurvival-time data settings\n\n         Failure event: fail!=0 & fail<.\nObserved time interval: (0, t1]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         60  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         60  observations remaining, representing\n         20  failures in single-record/single-failure data\n        270  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =         9\n\n        Failure _d: fail\n  Analysis time _t: t1\n\nFitting constant-only model:\nIteration 0:  Log likelihood = -37.482016\nIteration 1:  Log likelihood =  -20.81101\nIteration 2:  Log likelihood = -17.661684\nIteration 3:  Log likelihood = -17.605158\nIteration 4:  Log likelihood =  -17.60514\nIteration 5:  Log likelihood =  -17.60514\n\nFitting full model:\nIteration 0:  Log likelihood =  -17.60514  \nIteration 1:  Log likelihood = -17.604214  \nIteration 2:  Log likelihood = -17.604214  \n\nWeibull AFT regression\n\nNo. of subjects =  60                                   Number of obs =     60\nNo. of failures =  20\nTime at risk    = 270\n                                                        LR chi2(1)    =   0.00\nLog likelihood = -17.604214                             Prob > chi2   = 0.9657\n\n------------------------------------------------------------------------------\n          _t | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |  -.0036261    .084331    -0.04   0.966    -.1689118    .1616597\n       _cons |   2.050334   .0726738    28.21   0.000     1.907896    2.192772\n-------------+----------------------------------------------------------------\n       /ln_p |   1.331479   .1586719     8.39   0.000     1.020488    1.642471\n-------------+----------------------------------------------------------------\n           p |   3.786642   .6008335                      2.774549    5.167922\n         1/p |   .2640863   .0419031                      .1935014    .3604189\n------------------------------------------------------------------------------\n\n        Failure _d: fail\n  Analysis time _t: t1\nIteration 0:  Log likelihood = -139.00232  (not concave)\nIteration 1:  Log likelihood = -27.954741  \nIteration 2:  Log likelihood = -18.863128  \nIteration 3:  Log likelihood = -18.809906  \nIteration 4:  Log likelihood =  -18.80945  \nIteration 5:  Log likelihood =  -18.80945  \n\nLognormal AFT regression\n\nNo. of subjects =  60                                   Number of obs =     60\nNo. of failures =  20\nTime at risk    = 270\n                                                        Wald chi2(0)  =      .\nLog likelihood = -18.80945                              Prob > chi2   =      .\n\n------------------------------------------------------------------------------\n          _t | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   1.919122   .0773979    24.80   0.000     1.767425    2.070819\n-------------+----------------------------------------------------------------\n    /lnsigma |  -.9468506   .1496632    -6.33   0.000    -1.240185    -.653516\n-------------+----------------------------------------------------------------\n       sigma |    .387961   .0580635                      .2893306    .5202135\n------------------------------------------------------------------------------\n. keep if rec == 2\n(30 observations deleted)\n\nSurvival-time data settings\n\n         Failure event: fail!=0 & fail<.\nObserved time interval: (0, t1]\n     Exit on or before: failure\n                Weight: [pweight=w]\n\n--------------------------------------------------------------------------\n         30  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         30  observations remaining, representing\n         20  failures in single-record/single-failure data\n        180  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =         9\n\n        Failure _d: fail\n  Analysis time _t: t1\n            Weight: [pweight=w]\n\nFitting constant-only model:\nIteration 0:  Log pseudolikelihood = -69.207018  \nIteration 1:  Log pseudolikelihood = -59.688238  \nIteration 2:  Log pseudolikelihood = -51.163186  \nIteration 3:  Log pseudolikelihood = -50.989092  \nIteration 4:  Log pseudolikelihood = -50.988867  \nIteration 5:  Log pseudolikelihood = -50.988867  \n\nFitting full model:\nIteration 0:  Log pseudolikelihood = -50.988867  \nIteration 1:  Log pseudolikelihood = -50.917529  \nIteration 2:  Log pseudolikelihood = -50.917368  \nIteration 3:  Log pseudolikelihood = -50.917368  \n\nLognormal AFT regression\n\nNo. of subjects =  52                                   Number of obs =     30\nNo. of failures =  34\nTime at risk    = 313\n                                                        Wald chi2(1)  =   0.14\nLog pseudolikelihood = -50.917368                       Prob > chi2   = 0.7076\n\n------------------------------------------------------------------------------\n             |               Robust\n          _t | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .0311958   .0831791     0.38   0.708    -.1318322    .1942238\n       _cons |   1.867052   .0888899    21.00   0.000     1.692831    2.041273\n-------------+----------------------------------------------------------------\n    /lnsigma |  -.9549683   .1551797    -6.15   0.000    -1.259115   -.6508218\n-------------+----------------------------------------------------------------\n       sigma |   .3848243   .0597169                      .2839052     .521617\n------------------------------------------------------------------------------\n\n        Failure _d: fail\n  Analysis time _t: t1\n            Weight: [pweight=w]\n\nFitting constant-only model:\nIteration 0:  Log pseudolikelihood = -84.556489  \nIteration 1:  Log pseudolikelihood = -52.462859  \nIteration 2:  Log pseudolikelihood = -50.636562  \nIteration 3:  Log pseudolikelihood = -50.626027  \nIteration 4:  Log pseudolikelihood = -50.626025  \n\nFitting full model:\nIteration 0:  Log pseudolikelihood = -50.626025  \nIteration 1:  Log pseudolikelihood =  -50.55627  \nIteration 2:  Log pseudolikelihood =  -50.55612  \nIteration 3:  Log pseudolikelihood =  -50.55612  \n\nLoglogistic AFT regression\n\nNo. of subjects =  52                                   Number of obs =     30\nNo. of failures =  34\nTime at risk    = 313\n                                                        Wald chi2(1)  =   0.14\nLog pseudolikelihood = -50.55612                        Prob > chi2   = 0.7111\n\n------------------------------------------------------------------------------\n             |               Robust\n          _t | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .0277592   .0749346     0.37   0.711      -.11911    .1746284\n       _cons |   1.891819   .0815253    23.21   0.000     1.732032    2.051606\n-------------+----------------------------------------------------------------\n    /lngamma |  -1.542574   .1966593    -7.84   0.000    -1.928019   -1.157129\n-------------+----------------------------------------------------------------\n       gamma |     .21383   .0420517                       .145436    .3143876\n------------------------------------------------------------------------------\n\n        Failure _d: fail\n  Analysis time _t: t1\n            Weight: [pweight=w]\n\nFitting constant-only model:\nIteration 0:  Log pseudolikelihood = -75.338382  \nIteration 1:  Log pseudolikelihood = -69.248175  \nIteration 2:  Log pseudolikelihood = -49.187776  \nIteration 3:  Log pseudolikelihood = -49.006068  \nIteration 4:  Log pseudolikelihood = -49.005495  \nIteration 5:  Log pseudolikelihood = -49.005495  \n\nFitting full model:\nIteration 0:  Log pseudolikelihood = -49.005495  \nIteration 1:  Log pseudolikelihood = -48.952645  \nIteration 2:  Log pseudolikelihood =   -48.9526  \nIteration 3:  Log pseudolikelihood =   -48.9526  \n\nGompertz PH regression\n\nNo. of subjects =  52                                   Number of obs =     30\nNo. of failures =  34\nTime at risk    = 313\n                                                        Wald chi2(1)  =   0.08\nLog pseudolikelihood = -48.9526                         Prob > chi2   = 0.7819\n\n------------------------------------------------------------------------------\n             |               Robust\n          _t | Haz. ratio   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .9207755   .2744609    -0.28   0.782     .5133708    1.651491\n       _cons |   .0080934   .0050276    -7.75   0.000     .0023954    .0273459\n-------------+----------------------------------------------------------------\n      /gamma |   .5552977   .0877533     6.33   0.000     .3833044    .7272911\n------------------------------------------------------------------------------\nNote: _cons estimates baseline hazard.\n",
+    "output_files": {},
+    "completed": true
+  }
+}

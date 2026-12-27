@@ -1,0 +1,282 @@
+{
+  "schema_version": 1,
+  "case_id": "ado_and_postest_probit_iterate1",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "e(N)": {
+        "kind": "float",
+        "value": 80.0
+      },
+      "e(chi2)": {
+        "kind": "float",
+        "value": 5.030708427905225
+      },
+      "e(chi2type)": {
+        "kind": "string",
+        "value": "LR"
+      },
+      "e(cmd)": {
+        "kind": "string",
+        "value": "probit"
+      },
+      "e(converged)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "e(depvar)": {
+        "kind": "string",
+        "value": "y_bin"
+      },
+      "e(df_m)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "e(ic)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "e(k)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "e(k_dv)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "e(k_eq)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "e(ll)": {
+        "kind": "float",
+        "value": -52.30978236816405
+      },
+      "e(ll_0)": {
+        "kind": "float",
+        "value": -54.82513658211666
+      },
+      "e(p)": {
+        "kind": "float",
+        "value": 0.08083427450718698
+      },
+      "e(predict)": {
+        "kind": "string",
+        "value": "probit_p"
+      },
+      "e(r2_p)": {
+        "kind": "float",
+        "value": 0.045879579527998704
+      },
+      "e(rank)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "e(title)": {
+        "kind": "string",
+        "value": "Probit regression"
+      },
+      "e(vce)": {
+        "kind": "string",
+        "value": "oim"
+      }
+    },
+    "matrices": {
+      "e(V)": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "y_bin",
+            "x1"
+          ],
+          [
+            "y_bin",
+            "x2"
+          ],
+          [
+            "y_bin",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y_bin",
+            "x1"
+          ],
+          [
+            "y_bin",
+            "x2"
+          ],
+          [
+            "y_bin",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.051328788653303425
+          },
+          {
+            "kind": "finite",
+            "value": -0.0014314870813080032
+          },
+          {
+            "kind": "finite",
+            "value": 0.0004767494959276486
+          },
+          {
+            "kind": "finite",
+            "value": -0.0014314870813080032
+          },
+          {
+            "kind": "finite",
+            "value": 0.05197248349618721
+          },
+          {
+            "kind": "finite",
+            "value": -0.002343632365604803
+          },
+          {
+            "kind": "finite",
+            "value": 0.0004767494959276486
+          },
+          {
+            "kind": "finite",
+            "value": -0.002343632365604803
+          },
+          {
+            "kind": "finite",
+            "value": 0.020644634832014747
+          }
+        ]
+      },
+      "e(b)": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y_bin",
+            "x1"
+          ],
+          [
+            "y_bin",
+            "x2"
+          ],
+          [
+            "y_bin",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.3146502010528215
+          },
+          {
+            "kind": "finite",
+            "value": -0.37291372906781567
+          },
+          {
+            "kind": "finite",
+            "value": 0.16220390876999846
+          }
+        ]
+      }
+    },
+    "sample": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 80.\n\nIteration 0:  Log likelihood = -54.825137  \nIteration 1:  Log likelihood = -52.309782  \nconvergence not achieved\n\nProbit regression                                       Number of obs =     80\n                                                        LR chi2(2)    =   5.03\n                                                        Prob > chi2   = 0.0808\nLog likelihood = -52.309782                             Pseudo R2     = 0.0459\n\n------------------------------------------------------------------------------\n       y_bin | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3146502   .2265586     1.39   0.165    -.1293964    .7586969\n          x2 |  -.3729137   .2279747    -1.64   0.102     -.819736    .0739086\n       _cons |   .1622039   .1436824     1.13   0.259    -.1194084    .4438163\n------------------------------------------------------------------------------\nWarning: Convergence not achieved.\n",
+    "output_files": {},
+    "completed": true
+  }
+}

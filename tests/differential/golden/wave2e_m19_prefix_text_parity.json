@@ -1,0 +1,248 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2e_m19_prefix_text_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(pte_0)": {
+        "kind": "string",
+        "value": "0|0 anything=[y x] anything0=[y x] cmdname=[regress] command=[regress y x] version=[version 12:]"
+      },
+      "scalar(pte_1)": {
+        "kind": "string",
+        "value": "0|0 anything=[y x] anything0=[y x] cmdname=[regress] command=[regress y x] version=[version 12 :]"
+      },
+      "scalar(pte_10)": {
+        "kind": "string",
+        "value": "0|198 after=[ regress y x] before=[+12]"
+      },
+      "scalar(pte_11)": {
+        "kind": "string",
+        "value": "0|198 after=[ regress y x] before=[9.999]"
+      },
+      "scalar(pte_12)": {
+        "kind": "string",
+        "value": "0|198 after=[ regress y x] before=[19.6]"
+      },
+      "scalar(pte_13)": {
+        "kind": "string",
+        "value": "0|198 after=[ regress y x] before=[0.5]"
+      },
+      "scalar(pte_14)": {
+        "kind": "string",
+        "value": "0|0 anything=[y x] anything0=[y x] cmdname=[regress] command=[regress y x] version=[version 13:]"
+      },
+      "scalar(pte_15)": {
+        "kind": "string",
+        "value": "0|198 after=[ version foo: regress y x] before=[mypfx, level(5) ]"
+      },
+      "scalar(pte_16)": {
+        "kind": "string",
+        "value": "0|111 after=[ nosuch y x] before=[12]"
+      },
+      "scalar(pte_17)": {
+        "kind": "string",
+        "value": "0|198 after=[ : regress y x] before=[mypfx ]"
+      },
+      "scalar(pte_18)": {
+        "kind": "string",
+        "value": "0|198 before=[mypfx ]"
+      },
+      "scalar(pte_19)": {
+        "kind": "string",
+        "value": "0|0 anything=[y x] anything0=[y x] cmdname=[regress] command=[regress y x] version=[version 19.5:]"
+      },
+      "scalar(pte_2)": {
+        "kind": "string",
+        "value": "0|0 anything=[y x] anything0=[y x] cmdname=[regress] command=[regress y x] version=[version 12, user:]"
+      },
+      "scalar(pte_20)": {
+        "kind": "string",
+        "value": "0|0 anything=[y x] anything0=[y x] cmdname=[regress] command=[regress y x, vce(robust)] options=[vce(robust)] version=[version 19.5:]"
+      },
+      "scalar(pte_21)": {
+        "kind": "string",
+        "value": "0|111 after=[ \"nosuch\" y x] before=[mypfx ]"
+      },
+      "scalar(pte_22)": {
+        "kind": "string",
+        "value": "0|0 anything=[x] anything0=[x] cmdname=[stcrreg] command=[stcrreg x] version=[version 19.5:]"
+      },
+      "scalar(pte_23)": {
+        "kind": "string",
+        "value": "0|0 anything=[x] anything0=[x] cmdname=[ziologit] command=[ziologit x] version=[version 19.5:]"
+      },
+      "scalar(pte_24)": {
+        "kind": "string",
+        "value": "0|111 after=[ ziolog x] before=[mypfx ]"
+      },
+      "scalar(pte_25)": {
+        "kind": "string",
+        "value": "0|198 anything=[s2 x] anything0=[s2 x] cmdname=[logistic] efopt=[eform(`\"T\"')] eform=[eform(`\"T\"')]"
+      },
+      "scalar(pte_26)": {
+        "kind": "string",
+        "value": "0|0 anything=[s2 x] anything0=[s2 x] cmdname=[logistic] command=[logistic s2 x, coef] efopt=[coef] eform=[eform(`\"T\"')] options=[coef] version=[version 19.5:]"
+      },
+      "scalar(pte_27)": {
+        "kind": "string",
+        "value": "0|0 anything=[s2 x] anything0=[s2 x] cmdname=[logistic] command=[logistic s2 x, coef] efopt=[coef] options=[coef] version=[version 19.5:]"
+      },
+      "scalar(pte_28)": {
+        "kind": "string",
+        "value": "0|0 anything=[y x] anything0=[y x] cmdname=[regress] command=[regress y x, ( 3 )] options=[( 3 )] version=[version 19.5:]"
+      },
+      "scalar(pte_29)": {
+        "kind": "string",
+        "value": "0|0 anything=[y x] anything0=[y x] cmdname=[regress] command=[regress y x, foo(2) ( 3 ) robust] options=[foo(2) ( 3 ) robust] version=[version 19.5:]"
+      },
+      "scalar(pte_3)": {
+        "kind": "string",
+        "value": "0|198 after=[ regress y x]"
+      },
+      "scalar(pte_30)": {
+        "kind": "string",
+        "value": "0|198"
+      },
+      "scalar(pte_31)": {
+        "kind": "string",
+        "value": "0|198"
+      },
+      "scalar(pte_32)": {
+        "kind": "string",
+        "value": "0|0 anything=[y x] anything0=[y x] cmdname=[regress] command=[regress y x, foo ]] options=[foo ]] version=[version 19.5:]"
+      },
+      "scalar(pte_33)": {
+        "kind": "string",
+        "value": "0|198"
+      },
+      "scalar(pte_34)": {
+        "kind": "string",
+        "value": "0|0 anything=[y x] anything0=[y x] cmdname=[regress] command=[regress y x, foo(1])] options=[foo(1])] version=[version 19.5:]"
+      },
+      "scalar(pte_35)": {
+        "kind": "string",
+        "value": "0|198"
+      },
+      "scalar(pte_36)": {
+        "kind": "string",
+        "value": "0|198 after=[ mixed y x || w: x, foo]] before=[mypfx ]"
+      },
+      "scalar(pte_37)": {
+        "kind": "string",
+        "value": "0|198 after=[ mixed y x || w: x, foo[] before=[mypfx ]"
+      },
+      "scalar(pte_38)": {
+        "kind": "string",
+        "value": "0|198 after=[ mixed y x || w: ([1)]] before=[mypfx ]"
+      },
+      "scalar(pte_39)": {
+        "kind": "string",
+        "value": "0|0 anything=[ (y x) (w (x y))] anything0=[(y x) w (x y)] cmdname=[sureg] command=[sureg (y x) (w (x y))] version=[version 19.5:]"
+      },
+      "scalar(pte_4)": {
+        "kind": "string",
+        "value": "0|198 after=[ regress y x] before=[foo]"
+      },
+      "scalar(pte_40)": {
+        "kind": "string",
+        "value": "0|0 anything=[ (y x) (f(x) g(y))] anything0=[(y x) f(x) g(y)] cmdname=[sureg] command=[sureg (y x) (f(x) g(y))] version=[version 19.5:]"
+      },
+      "scalar(pte_41)": {
+        "kind": "string",
+        "value": "0|0 anything=[ (y x) (x y) (w (w x), foo)] anything0=[(y x) (x y) w (w x)] cmdname=[sureg] command=[sureg (y x) (x y) (w (w x), foo)] version=[version 19.5:]"
+      },
+      "scalar(pte_42)": {
+        "kind": "string",
+        "value": "0|0 anything=[ (y x) (w (x y, foo), bar)] anything0=[(y x) w (x y, foo)] cmdname=[sureg] command=[sureg (y x) (w (x y, foo), bar)] version=[version 19.5:]"
+      },
+      "scalar(pte_43)": {
+        "kind": "string",
+        "value": "0|0 anything=[ (y x) (x[(1)] w)] anything0=[(y x) x[(1)] w] cmdname=[sureg] command=[sureg (y x) (x[(1)] w)] version=[version 19.5:]"
+      },
+      "scalar(pte_44)": {
+        "kind": "string",
+        "value": "0|0 anything=[ (y x) (x y)] anything0=[(y x)(x y)] cmdname=[sureg] command=[sureg (y x) (x y)] version=[version 19.5:]"
+      },
+      "scalar(pte_45)": {
+        "kind": "string",
+        "value": "0|198 anything=[y x] anything0=[y x] cmdname=[regress] if=[if x > 2] wexp=[= w] wgt=[[aweight= w]] wtype=[aweight]"
+      },
+      "scalar(pte_46)": {
+        "kind": "string",
+        "value": "0|0 eexplist=[(_b a)] k_eexp=[1] k_exp=[0]"
+      },
+      "scalar(pte_47)": {
+        "kind": "string",
+        "value": "0|0 eexplist=[(_b a)] k_eexp=[1] k_exp=[0]"
+      },
+      "scalar(pte_48)": {
+        "kind": "string",
+        "value": "0|0 eexplist=[(_b a])] k_eexp=[1] k_exp=[0]"
+      },
+      "scalar(pte_49)": {
+        "kind": "string",
+        "value": "0|0 eexplist=[(_b a[)] k_eexp=[1] k_exp=[0]"
+      },
+      "scalar(pte_5)": {
+        "kind": "string",
+        "value": "0|198 after=[ regress y x] before=[12.]"
+      },
+      "scalar(pte_50)": {
+        "kind": "string",
+        "value": "0|0 explist=[([`\"éa]_b\"'])] idlist=[_s_1] k_eexp=[0] k_exp=[1]"
+      },
+      "scalar(pte_51)": {
+        "kind": "string",
+        "value": "0|0 eexplist=[(_se é)] k_eexp=[1] k_exp=[0]"
+      },
+      "scalar(pte_52)": {
+        "kind": "string",
+        "value": "0|198"
+      },
+      "scalar(pte_53)": {
+        "kind": "string",
+        "value": "0|0 explist=[(x[1]) (2)] idlist=[_s_1 _s_2] k_eexp=[0] k_exp=[2]"
+      },
+      "scalar(pte_54)": {
+        "kind": "string",
+        "value": "0|322 exp1=[_b[x]] exp2=[_b[_cons]] exp3=[_b[x]]"
+      },
+      "scalar(pte_55)": {
+        "kind": "string",
+        "value": "0|503 exp1=[1] exp2=[2]"
+      },
+      "scalar(pte_56)": {
+        "kind": "string",
+        "value": "0|0 eform=[eform(`\"RD\"')] opt=[rd] str=[RD]"
+      },
+      "scalar(pte_57)": {
+        "kind": "string",
+        "value": "0|0 eform=[eform(`\"RR\"')] opt=[rr] str=[RR]"
+      },
+      "scalar(pte_6)": {
+        "kind": "string",
+        "value": "0|0 anything=[y x] anything0=[y x] cmdname=[regress] command=[regress y x] version=[version 9.:]"
+      },
+      "scalar(pte_7)": {
+        "kind": "string",
+        "value": "0|0 anything=[y x] anything0=[y x] cmdname=[regress] command=[regress y x] version=[version 01:]"
+      },
+      "scalar(pte_8)": {
+        "kind": "string",
+        "value": "0|198 after=[ regress y x] before=[012]"
+      },
+      "scalar(pte_9)": {
+        "kind": "string",
+        "value": "0|0 anything=[y x] anything0=[y x] cmdname=[regress] command=[regress y x] version=[version +1.5:]"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n(5 missing values generated)\n. program define m19_ri, rclass\n  1.     return add\n  2.     matrix X = return(b)\n  3.     return scalar inner = X[1, 2] + return(s)\n  4. end\nchecking version\nchecking version\n",
+    "output_files": {},
+    "completed": true
+  }
+}

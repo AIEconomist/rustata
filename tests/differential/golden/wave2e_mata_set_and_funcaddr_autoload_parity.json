@@ -1,0 +1,208 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2e_mata_set_and_funcaddr_autoload_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(c_fav_space)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(c_fav_speed)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(c_strict_off)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(c_strict_on)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(fav_default)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(fav_space)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(fav_speed)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(fext_builtin_null)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(fext_lib_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(fext_lib_val)": {
+        "kind": "float",
+        "value": 41.0
+      },
+      "scalar(fext_missing_null)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(fext_unicode_fn_null)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(fext_unicode_null)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(fn_ptr_val)": {
+        "kind": "float",
+        "value": 25.0
+      },
+      "scalar(rc_cache_2args)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(rc_cache_abbr)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_cache_high)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_cache_low)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_cache_max)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_cache_min)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_cache_ok)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_cache_zero)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_fav_bad)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_fav_badopt)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_fav_extra)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(rc_fav_upper)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_fext_empty)": {
+        "kind": "float",
+        "value": 3300.0
+      },
+      "scalar(rc_fext_spaces)": {
+        "kind": "float",
+        "value": 3300.0
+      },
+      "scalar(rc_lnum_bad)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_lnum_off)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_mata_unknown)": {
+        "kind": "float",
+        "value": 199.0
+      },
+      "scalar(rc_matalibs_badopt)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_matalibs_comma)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_matastr_abbr)": {
+        "kind": "float",
+        "value": 199.0
+      },
+      "scalar(rc_mof_bad)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_mof_on)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_opt_bad)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_opt_on)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_perm_upper)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_set_empty)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_set_unknown)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_solvetol_abbr)": {
+        "kind": "float",
+        "value": 199.0
+      },
+      "scalar(rc_solvetol_dot)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_solvetol_ok)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_strict_empty)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(rc_strict_upper)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(slevel_eq_95)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(top_ptr_val)": {
+        "kind": "float",
+        "value": 21.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": ". mata: st_numscalar(\"fav_default\", favorspeed())\n. mata:\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: string scalar w2e_slevel() return(\"Level(integer $S_level)\")\n\n: st_numscalar(\"slevel_eq_95\", w2e_slevel() == \"Level(integer 95)\")\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. mata:\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: real scalar w2e_helper(real scalar x) return(x * 4 + 1)\n\n: real scalar w2e_caller(real scalar x) {\n>     pointer(real scalar function) scalar pf\n>     pf = &w2e_helper()\n>     return((*pf)(x))\n> }\n\n: mata mlib create lw2etest, replace\n(file lw2etest.mlib not found)\n(file lw2etest.mlib created)\n\n: mata mlib add lw2etest w2e_helper() w2e_caller()\n(2 functions added)\n\n: mata mlib index\n.mlib libraries to be searched are now\n    lmatabase;lmatacate;lmatapostest;lmataado;lmatami;lmatah2o;lmataerm;lmatatab;lmatajm;lmatasp;lmatagsem;lmatasem;lmatameta;lmatadata;lmataivqreg;lmatacollect;lmatabma;lmatapath;lmatafc;lmatats;lmatanumlib;lmataopt;lmatarw;lmatalasso;lmatasvy;lmatapss;l\n> matamcmc;lmatahetdid;lmatamixlog;lmatasubexpr;lw2etest\n\n: mata clear\n\n: \n: // Top-level `&w2e_helper()` autoloads from `lw2etest.mlib`\n: p1 = &w2e_helper()\n\n: st_numscalar(\"top_ptr_val\", (*p1)(5))\n\n: \n: // Compiled-function `&w2e_helper()` autoloads from `lw2etest.mlib` after `mata clear`\n: mata clear\n\n: st_numscalar(\"fn_ptr_val\", w2e_caller(6))\n\n: \n: // `findexternal(\"fn()\")` autoloads library functions, returns NULL for builtins / missing\n: mata clear\n\n: p2 = findexternal(\"w2e_helper()\")\n\n: st_numscalar(\"fext_lib_ok\", p2 != NULL)\n\n: st_numscalar(\"fext_lib_val\", (*p2)(10))\n\n: st_numscalar(\"fext_builtin_null\", findexternal(\"sin()\") == NULL)\n\n: st_numscalar(\"fext_missing_null\", findexternal(\"w2e_nonexistent_fn()\") == NULL)\n\n: st_numscalar(\"fext_unicode_null\", findexternal(\"ü\") == NULL)\n\n: st_numscalar(\"fext_unicode_fn_null\", findexternal(\"ü()\") == NULL)\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. local _old_matalibs \"\"\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "case_id": "stepner_binscatter",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(k_o_full)": {
+            "kind": "float",
+            "value": 4.0
+          },
+          "scalar(lfit_b)": {
+            "kind": "float",
+            "value": 1.9687494048339638
+          },
+          "scalar(n_o_disc)": {
+            "kind": "float",
+            "value": 6.0
+          },
+          "scalar(n_o_full)": {
+            "kind": "float",
+            "value": 20.0
+          },
+          "scalar(n_o_lfit)": {
+            "kind": "float",
+            "value": 10.0
+          },
+          "scalar(n_o_med)": {
+            "kind": "float",
+            "value": 10.0
+          },
+          "scalar(n_o_none)": {
+            "kind": "float",
+            "value": 10.0
+          },
+          "scalar(n_o_qfit)": {
+            "kind": "float",
+            "value": 10.0
+          },
+          "scalar(n_o_xq)": {
+            "kind": "float",
+            "value": 8.0
+          },
+          "scalar(svg_o_disc)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(svg_o_full)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(svg_o_lfit)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(svg_o_med)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(svg_o_none)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(svg_o_qfit)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(svg_o_xq)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(ym_o_disc)": {
+            "kind": "float",
+            "value": 3.0981487035751343
+          },
+          "scalar(ym_o_lfit)": {
+            "kind": "float",
+            "value": 3.0993774443864823
+          },
+          "scalar(ym_o_med)": {
+            "kind": "float",
+            "value": 3.0408314257860183
+          },
+          "scalar(ym_o_none)": {
+            "kind": "float",
+            "value": 3.0993774443864823
+          },
+          "scalar(ym_o_qfit)": {
+            "kind": "float",
+            "value": 3.0993774443864823
+          },
+          "scalar(ym_o_xq)": {
+            "kind": "float",
+            "value": 3.0993773862719536
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 400.\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n\n      Source |       SS           df       MS      Number of obs   =       400\n-------------+----------------------------------   F(1, 398)       =    744.68\n       Model |  1595.33535         1  1595.33535   Prob > F        =    0.0000\n    Residual |  852.639493       398  2.14231028   R-squared       =    0.6517\n-------------+----------------------------------   Adj R-squared   =    0.6508\n       Total |  2447.97484       399  6.13527528   Root MSE        =    1.4637\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.968749   .0721449    27.29   0.000     1.826917    2.110582\n       _cons |   3.109935   .0731842    42.49   0.000     2.966059    3.253811\n------------------------------------------------------------------------------\n(file o_lfit.svg not found)\nfile o_lfit.svg saved as SVG format\n(file o_lfit.csv not found)\n(file o_lfit.csv written containing saved data)\n(file o_lfit.do not found)\n(file o_lfit.do written containing commands to process saved data)\n(file o_qfit.svg not found)\nfile o_qfit.svg saved as SVG format\n(file o_qfit.csv not found)\n(file o_qfit.csv written containing saved data)\n(file o_qfit.do not found)\n(file o_qfit.do written containing commands to process saved data)\n(file o_med.svg not found)\nfile o_med.svg saved as SVG format\n(file o_med.csv not found)\n(file o_med.csv written containing saved data)\n(file o_med.do not found)\n(file o_med.do written containing commands to process saved data)\n(file o_none.svg not found)\nfile o_none.svg saved as SVG format\n(file o_none.csv not found)\n(file o_none.csv written containing saved data)\n(file o_none.do not found)\n(file o_none.do written containing commands to process saved data)\n(file o_disc.svg not found)\nfile o_disc.svg saved as SVG format\n(file o_disc.csv not found)\n(file o_disc.csv written containing saved data)\n(file o_disc.do not found)\n(file o_disc.do written containing commands to process saved data)\n(file o_xq.svg not found)\nfile o_xq.svg saved as SVG format\n(file o_xq.csv not found)\n(file o_xq.csv written containing saved data)\n(file o_xq.do not found)\n(file o_xq.do written containing commands to process saved data)\n(file o_full.svg not found)\nfile o_full.svg saved as SVG format\n(file o_full.csv not found)\n(file o_full.csv written containing saved data)\n(file o_full.do not found)\n(file o_full.do written containing commands to process saved data)\n(encoding automatically selected: ISO-8859-1)\n(2 vars, 10 obs)\n(encoding automatically selected: ISO-8859-1)\n(2 vars, 10 obs)\n(encoding automatically selected: ISO-8859-1)\n(2 vars, 10 obs)\n(encoding automatically selected: ISO-8859-1)\n(2 vars, 10 obs)\n(encoding automatically selected: ISO-8859-1)\n(2 vars, 6 obs)\n(encoding automatically selected: ISO-8859-1)\n(2 vars, 8 obs)\n(encoding automatically selected: ISO-8859-2)\n(4 vars, 20 obs)\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

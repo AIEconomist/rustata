@@ -1,0 +1,318 @@
+{
+  "schema_version": 1,
+  "case_id": "fuzz_s4_reshape_string_rt",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 12,
+      "variables": [
+        {
+          "name": "id",
+          "storage_type": {
+            "kind": "int"
+          },
+          "label": null,
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "t",
+          "storage_type": {
+            "kind": "str",
+            "width": 3
+          },
+          "label": null,
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "00"
+            },
+            {
+              "kind": "str",
+              "value": "01"
+            },
+            {
+              "kind": "str",
+              "value": "010"
+            },
+            {
+              "kind": "str",
+              "value": "02"
+            },
+            {
+              "kind": "str",
+              "value": "1"
+            },
+            {
+              "kind": "str",
+              "value": "10"
+            },
+            {
+              "kind": "str",
+              "value": "00"
+            },
+            {
+              "kind": "str",
+              "value": "01"
+            },
+            {
+              "kind": "str",
+              "value": "010"
+            },
+            {
+              "kind": "str",
+              "value": "02"
+            },
+            {
+              "kind": "str",
+              "value": "1"
+            },
+            {
+              "kind": "str",
+              "value": "10"
+            }
+          ]
+        },
+        {
+          "name": "x",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": ".a"
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 5.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 6.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 7.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 8.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 11.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": ".z"
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 10.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 12.0
+              }
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [
+        {
+          "target": "_dta",
+          "name": "ReS_Xij",
+          "value": "x"
+        },
+        {
+          "target": "_dta",
+          "name": "ReS_Xij_long1",
+          "value": "x"
+        },
+        {
+          "target": "_dta",
+          "name": "ReS_Xij_n",
+          "value": "1"
+        },
+        {
+          "target": "_dta",
+          "name": "ReS_Xij_wide1",
+          "value": "x00 x01 x010 x02 x1 x10"
+        },
+        {
+          "target": "_dta",
+          "name": "ReS_i",
+          "value": "id"
+        },
+        {
+          "target": "_dta",
+          "name": "ReS_j",
+          "value": "t"
+        },
+        {
+          "target": "_dta",
+          "name": "ReS_str",
+          "value": "1"
+        },
+        {
+          "target": "_dta",
+          "name": "ReS_ver",
+          "value": "v.2"
+        }
+      ],
+      "sort_keys": [
+        "id",
+        "t"
+      ],
+      "unordered_tie_keys": null
+    },
+    "stdout": "Number of observations (_N) was 0, now 12.\n(12 missing values generated)\n(2 real changes made)\n(2 real changes made)\n(2 real changes made)\n(2 real changes made)\n(2 real changes made)\n(2 real changes made)\n(1 real change made, 1 to missing)\n(1 real change made, 1 to missing)\n(j = 00 01 010 02 1 10)\n\nData                               Long   ->   Wide\n-----------------------------------------------------------------------------\nNumber of observations               12   ->   2           \nNumber of variables                   3   ->   7           \nj variable (6 values)                 t   ->   (dropped)\nxij variables:\n                                      x   ->   x00 x01 ... x10\n-----------------------------------------------------------------------------\n(j = 00 01 010 02 1 10)\n\nData                               Wide   ->   Long\n-----------------------------------------------------------------------------\nNumber of observations                2   ->   12          \nNumber of variables                   7   ->   3           \nj variable (6 values)                     ->   t\nxij variables:\n                        x00 x01 ... x10   ->   x\n-----------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -1,0 +1,611 @@
+name: Workbench & CLI Release (Tag-Only)
+
+# Releases come from tags only: no push-to-branch or pull_request triggers.
+# Runs only on explicit `v*` version tag pushes or manual `workflow_dispatch` dry-runs.
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to validate/build (e.g. v0.2.0-beta.1)"
+        required: true
+        type: string
+      skip_signing:
+        description: "Skip Apple signing/notarization (dry-run only)"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+# Anyone with a GitHub account can download the artifacts of a public repository's runs, so the
+# installers go to private storage instead (scripts/release/build_files.sh).
+
+# Installed copies update themselves (crates/rustata-app/src/update.rs) with packages signed by
+# TAURI_SIGNING_PRIVATE_KEY for exactly their version. tauri.release.json asks for the signatures.
+# The Tauri CLI puts the version into them since 2.13, so the one used here is pinned.
+env:
+  TAURI_CLI: "@tauri-apps/cli@2.13.1"
+
+concurrency:
+  group: workbench-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate Tag, Version Alignment & Clean-Room Guard
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      version: ${{ steps.meta.outputs.version }}
+      is_prerelease: ${{ steps.meta.outputs.is_prerelease }}
+      is_tag_push: ${{ steps.meta.outputs.is_tag_push }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate tag format and manifest version parity
+        id: meta
+        shell: bash
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_EVENT_NAME}" == "push" ]]; then
+            TAG="${GITHUB_REF_NAME}"
+            IS_TAG_PUSH="true"
+          else
+            TAG="${INPUT_TAG}"
+            IS_TAG_PUSH="false"
+          fi
+
+          if [[ ! "$TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?)$ ]]; then
+            echo "Invalid release tag '$TAG'. Expected vX.Y.Z or vX.Y.Z-beta.N" >&2
+            exit 1
+          fi
+          VERSION="${BASH_REMATCH[1]}"
+          IS_PRE="false"
+          if [[ "$VERSION" == *"-beta."* ]]; then
+            IS_PRE="true"
+          fi
+
+          python3 - "$VERSION" <<'PY'
+          import json, re, sys, tomllib
+          expected = sys.argv[1]
+          root_ver = tomllib.load(open("Cargo.toml", "rb"))["workspace"]["package"]["version"]
+          app_ver = tomllib.load(open("crates/rustata-app/Cargo.toml", "rb"))["package"]["version"]
+          tauri_conf = json.load(open("crates/rustata-app/tauri.conf.json", encoding="utf-8"))
+          tauri_ver = tauri_conf["version"]
+          if not (root_ver == app_ver == tauri_ver == expected):
+              sys.exit(
+                  f"Version mismatch for tag v{expected}: "
+                  f"Cargo.toml={root_ver}, rustata-app={app_ver}, tauri.conf.json={tauri_ver}"
+              )
+          print(f"Verified version alignment across all manifests: {expected}")
+          PY
+
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "is_prerelease=$IS_PRE" >> "$GITHUB_OUTPUT"
+          echo "is_tag_push=$IS_TAG_PUSH" >> "$GITHUB_OUTPUT"
+
+      - name: Clean-room & corpus payload guard
+        run: ./scripts/pre-push-guard.sh
+
+  build-macos:
+    name: Build macOS Universal (.dmg + CLI)
+    needs: validate
+    runs-on: macos-latest
+    env:
+      VERSION: ${{ needs.validate.outputs.version }}
+      TAG: ${{ needs.validate.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: ui/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@eecf45b96324731e2a3f6b1c1978aed2ee5e57db # 1.94.1
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - name: Ensure universal macOS Rust targets on active toolchain
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          cache-on-failure: true
+          workspaces: |
+            . -> target
+            crates/rustata-app -> target
+
+      - name: Build workbench frontend (ui/dist)
+        working-directory: ui
+        run: |
+          npm ci
+          npm run build
+
+      - name: Collect the licences of everything inside
+        shell: bash
+        run: python3 scripts/release/third_party_notices.py --target aarch64-apple-darwin --target x86_64-apple-darwin
+
+      - name: Run native macOS rustata-app tests (--locked)
+        # native_menu_main_thread uses harness=false so AppKit / muda runs on the OS main thread.
+        run: |
+          cargo test --manifest-path crates/rustata-app/Cargo.toml --locked
+          rm -rf crates/rustata-app/target/debug
+
+      - name: Materialize App Store Connect API key (.p8)
+        id: apple_key
+        if: ${{ github.event_name == 'push' || !inputs.skip_signing }}
+        env:
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${APPLE_API_KEY}" || -z "${APPLE_API_PRIVATE_KEY}" ]]; then
+            echo "Missing APPLE_API_KEY or APPLE_API_PRIVATE_KEY secret" >&2
+            exit 1
+          fi
+          KEY_PATH="${RUNNER_TEMP}/AuthKey_${APPLE_API_KEY}.p8"
+          printf '%s\n' "${APPLE_API_PRIVATE_KEY}" > "${KEY_PATH}"
+          chmod 600 "${KEY_PATH}"
+          echo "key_path=${KEY_PATH}" >> "$GITHUB_OUTPUT"
+
+      - name: Build universal macOS Tauri .app & .dmg (signed & notarized)
+        working-directory: crates/rustata-app
+        env:
+          CI: "true"
+          RUSTATA_POSTHOG_KEY: ${{ vars.RUSTATA_POSTHOG_KEY || '' }}
+          APPLE_CERTIFICATE: ${{ (github.event_name == 'push' || !inputs.skip_signing) && secrets.APPLE_CERTIFICATE || '' }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ (github.event_name == 'push' || !inputs.skip_signing) && secrets.APPLE_CERTIFICATE_PASSWORD || '' }}
+          APPLE_SIGNING_IDENTITY: ${{ (github.event_name == 'push' || !inputs.skip_signing) && secrets.APPLE_SIGNING_IDENTITY || '' }}
+          APPLE_API_KEY: ${{ (github.event_name == 'push' || !inputs.skip_signing) && secrets.APPLE_API_KEY || '' }}
+          APPLE_API_ISSUER: ${{ (github.event_name == 'push' || !inputs.skip_signing) && secrets.APPLE_API_ISSUER || '' }}
+          APPLE_API_KEY_PATH: ${{ steps.apple_key.outputs.key_path }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          # Tauri joins the two architectures of `rustata-app` only. tauri.universal.json joins those
+          # of `rustata`, the command line, before the .app is put together. Tauri signs
+          # `rustata-app` first, and codesign refuses that beside a program without a signature: the
+          # one given to `rustata` there is a placeholder, replaced by ours a moment later.
+          npx --yes "${TAURI_CLI}" build --config tauri.release.json --config tauri.universal.json --target universal-apple-darwin --bundles app,dmg
+
+      - name: Verify macOS .app code signature, Gatekeeper & stapled notarization
+        if: ${{ github.event_name == 'push' || !inputs.skip_signing }}
+        run: |
+          set -euo pipefail
+          APP_BUNDLE="$(find crates/rustata-app/target/universal-apple-darwin/release/bundle/macos -maxdepth 1 -name '*.app' | head -n 1)"
+          DMG_FILE="$(find crates/rustata-app/target/universal-apple-darwin/release/bundle/dmg -maxdepth 1 -name '*.dmg' | head -n 1)"
+          test -d "$APP_BUNDLE"
+          test -f "$DMG_FILE"
+          codesign --verify --deep --strict --verbose=2 "$APP_BUNDLE"
+          spctl --assess --type execute --verbose=4 "$APP_BUNDLE"
+          xcrun stapler validate "$APP_BUNDLE"
+
+      - name: Check the command line inside the macOS app
+        run: |
+          set -euo pipefail
+          PROGRAM="$PWD/$(find crates/rustata-app/target/universal-apple-darwin/release/bundle/macos -maxdepth 1 -name '*.app' | head -n 1)/Contents/MacOS/rustata"
+          lipo "$PROGRAM" -verify_arch arm64 x86_64
+          # As the menu item installs it: through a link in another folder.
+          ln -s "$PROGRAM" "${RUNNER_TEMP}/rustata"
+          scripts/release/check_command_line.sh "${VERSION}" "${RUNNER_TEMP}/rustata"
+
+      - name: Build, sign & notarize universal macOS rustata-cli tarball and staple .dmg
+        env:
+          SIGN_ENABLED: ${{ (github.event_name == 'push' || !inputs.skip_signing) && '1' || '0' }}
+          APPLE_CERTIFICATE: ${{ (github.event_name == 'push' || !inputs.skip_signing) && secrets.APPLE_CERTIFICATE || '' }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ (github.event_name == 'push' || !inputs.skip_signing) && secrets.APPLE_CERTIFICATE_PASSWORD || '' }}
+          APPLE_SIGNING_IDENTITY: ${{ (github.event_name == 'push' || !inputs.skip_signing) && secrets.APPLE_SIGNING_IDENTITY || '' }}
+          APPLE_API_KEY: ${{ (github.event_name == 'push' || !inputs.skip_signing) && secrets.APPLE_API_KEY || '' }}
+          APPLE_API_ISSUER: ${{ (github.event_name == 'push' || !inputs.skip_signing) && secrets.APPLE_API_ISSUER || '' }}
+          APPLE_API_KEY_PATH: ${{ steps.apple_key.outputs.key_path }}
+        run: |
+          set -euo pipefail
+          cargo build --release --locked -p rustata-cli --target aarch64-apple-darwin
+          cargo build --release --locked -p rustata-cli --target x86_64-apple-darwin
+
+          STAGE="${RUNNER_TEMP}/stage-macos"
+          CLI_ROOT="${STAGE}/rustata-cli-${VERSION}-universal-apple-darwin"
+          mkdir -p "${CLI_ROOT}/bin" "${CLI_ROOT}/share/rustata/ui" "${STAGE}/out"
+
+          lipo -create \
+            target/aarch64-apple-darwin/release/rustata-cli \
+            target/x86_64-apple-darwin/release/rustata-cli \
+            -output "${CLI_ROOT}/bin/rustata"
+          chmod +x "${CLI_ROOT}/bin/rustata"
+          cp -a ui/dist/. "${CLI_ROOT}/share/rustata/ui/"
+          cp -R target/licenses "${CLI_ROOT}/licenses"
+
+          DMG_FILE="$(find crates/rustata-app/target/universal-apple-darwin/release/bundle/dmg -maxdepth 1 -name '*.dmg' | head -n 1)"
+          test -f "$DMG_FILE"
+
+          if [[ "${SIGN_ENABLED}" == "1" ]]; then
+            KEYCHAIN="${RUNNER_TEMP}/rustata-cli-sign.keychain-db"
+            KEYCHAIN_PW="$(openssl rand -hex 24)"
+            P12_FILE="${RUNNER_TEMP}/cert.p12"
+            printf '%s' "${APPLE_CERTIFICATE}" | base64 --decode > "${P12_FILE}"
+            security create-keychain -p "${KEYCHAIN_PW}" "${KEYCHAIN}"
+            security set-keychain-settings -lut 21600 "${KEYCHAIN}"
+            security unlock-keychain -p "${KEYCHAIN_PW}" "${KEYCHAIN}"
+            security import "${P12_FILE}" -P "${APPLE_CERTIFICATE_PASSWORD}" -A -t cert -f pkcs12 -k "${KEYCHAIN}"
+            security list-keychains -d user -s "${KEYCHAIN}" login.keychain-db
+            security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "${KEYCHAIN_PW}" "${KEYCHAIN}"
+
+            codesign --force --options runtime --timestamp --sign "${APPLE_SIGNING_IDENTITY}" "${CLI_ROOT}/bin/rustata"
+            codesign --verify --strict --verbose=2 "${CLI_ROOT}/bin/rustata"
+
+            # GitHub's Mac can lose its connection while Apple checks a file, which ended the beta.6
+            # build an hour in. Sending the same file again is harmless.
+            notarize() {
+              local try
+              for try in 1 2 3; do
+                if xcrun notarytool submit "$1" \
+                  --key "${APPLE_API_KEY_PATH}" \
+                  --key-id "${APPLE_API_KEY}" \
+                  --issuer "${APPLE_API_ISSUER}" \
+                  --wait; then
+                  return 0
+                fi
+                echo "Notarization attempt ${try} failed"
+                sleep 30
+              done
+              return 1
+            }
+
+            NOTARY_ZIP="${RUNNER_TEMP}/rustata-cli-notary.zip"
+            ditto -c -k --keepParent "${CLI_ROOT}/bin/rustata" "${NOTARY_ZIP}"
+            notarize "${NOTARY_ZIP}"
+
+            if ! xcrun stapler validate "$DMG_FILE" >/dev/null 2>&1; then
+              codesign --force --timestamp --sign "${APPLE_SIGNING_IDENTITY}" "$DMG_FILE"
+              notarize "$DMG_FILE"
+              xcrun stapler staple "$DMG_FILE"
+            fi
+            xcrun stapler validate "$DMG_FILE"
+
+            rm -f "${P12_FILE}" "${NOTARY_ZIP}"
+            security delete-keychain "${KEYCHAIN}" || true
+          fi
+
+          cp "$DMG_FILE" "${STAGE}/out/Rustata_${VERSION}_universal.dmg"
+          # What an installed copy downloads to update itself, with its signature.
+          UPDATE_FILE="crates/rustata-app/target/universal-apple-darwin/release/bundle/macos/Rustata.app.tar.gz"
+          cp "$UPDATE_FILE" "${STAGE}/out/Rustata_${VERSION}_universal.app.tar.gz"
+          cp "$UPDATE_FILE.sig" "${STAGE}/out/Rustata_${VERSION}_universal.app.tar.gz.sig"
+          tar -C "${STAGE}" -czf "${STAGE}/out/rustata-cli-${VERSION}-universal-apple-darwin.tar.gz" "rustata-cli-${VERSION}-universal-apple-darwin"
+
+      - name: Cleanup sensitive temp files
+        if: always()
+        run: |
+          rm -f "${RUNNER_TEMP}"/AuthKey_*.p8 "${RUNNER_TEMP}/cert.p12" "${RUNNER_TEMP}/rustata-cli-notary.zip"
+          security delete-keychain "${RUNNER_TEMP}/rustata-cli-sign.keychain-db" 2>/dev/null || true
+
+      - name: Keep the installers in private storage
+        shell: bash
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: scripts/release/build_files.sh put release-macos "${RUNNER_TEMP}/stage-macos/out"
+
+  build-windows:
+    name: Build Windows x64 (.msi + CLI)
+    needs: validate
+    runs-on: windows-latest
+    env:
+      VERSION: ${{ needs.validate.outputs.version }}
+    steps:
+      - name: Keep line endings as committed
+        # Git for Windows turns LF into CRLF on checkout, and a rustata-app test compares source text.
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: ui/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@eecf45b96324731e2a3f6b1c1978aed2ee5e57db # 1.94.1
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          cache-on-failure: true
+          workspaces: |
+            . -> target
+            crates/rustata-app -> target
+
+      - name: Build workbench frontend (ui/dist)
+        working-directory: ui
+        run: |
+          npm ci
+          npm run build
+
+      - name: Collect the licences of everything inside
+        shell: bash
+        run: python scripts/release/third_party_notices.py --target x86_64-pc-windows-msvc
+
+      - name: Run native Windows rustata-app tests (--locked)
+        shell: pwsh
+        run: |
+          cargo test --manifest-path crates/rustata-app/Cargo.toml --locked
+          if (Test-Path "crates\rustata-app\target\debug") {
+            Remove-Item -Recurse -Force "crates\rustata-app\target\debug"
+          }
+
+      - name: Build Windows WiX .msi (unsigned during the beta)
+        working-directory: crates/rustata-app
+        env:
+          CI: "true"
+          RUSTATA_POSTHOG_KEY: ${{ vars.RUSTATA_POSTHOG_KEY || '' }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        shell: bash
+        run: npx --yes "${TAURI_CLI}" build --config tauri.release.json --bundles msi
+
+      - name: Check the command line inside the Windows installer
+        shell: bash
+        run: |
+          set -euo pipefail
+          MSI="$(find crates/rustata-app/target/release/bundle/msi -maxdepth 1 -name '*.msi' | head -n 1)"
+          UNPACKED="${RUNNER_TEMP}/msi"
+          # `/a` only unpacks. MSYS2_ARG_CONV_EXCL keeps Git Bash from taking it for a path.
+          MSYS2_ARG_CONV_EXCL='*' msiexec.exe /a "$(cygpath -w "$MSI")" /qn "TARGETDIR=$(cygpath -w "$UNPACKED")"
+          PROGRAM="$(find "$UNPACKED" -name rustata.exe | head -n 1)"
+          scripts/release/check_command_line.sh "${VERSION}" "$PROGRAM"
+
+      - name: Build Windows rustata-cli.exe archive
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          cargo build --release --locked -p rustata-cli
+          $stage = Join-Path $env:RUNNER_TEMP "stage-windows"
+          $cliRoot = Join-Path $stage "rustata-cli-$($env:VERSION)-x86_64-pc-windows-msvc"
+          $outDir = Join-Path $stage "out"
+          New-Item -ItemType Directory -Force -Path (Join-Path $cliRoot "bin"), (Join-Path $cliRoot "share\rustata\ui"), $outDir | Out-Null
+
+          Copy-Item "target\release\rustata-cli.exe" (Join-Path $cliRoot "bin\rustata.exe")
+          Copy-Item -Recurse -Force "ui\dist\*" (Join-Path $cliRoot "share\rustata\ui\")
+          Copy-Item -Recurse "target\licenses" (Join-Path $cliRoot "licenses")
+
+          $msi = Get-ChildItem "crates\rustata-app\target\release\bundle\msi\*.msi" | Select-Object -First 1
+          if (-not $msi) { throw "Missing built Windows .msi installer" }
+          Copy-Item $msi.FullName (Join-Path $outDir "Rustata_$($env:VERSION)_x64_en-US.msi")
+          # An installed copy updates itself with the same installer; this is its signature.
+          Copy-Item "$($msi.FullName).sig" (Join-Path $outDir "Rustata_$($env:VERSION)_x64_en-US.msi.sig")
+          Compress-Archive -Path $cliRoot -DestinationPath (Join-Path $outDir "rustata-cli-$($env:VERSION)-x86_64-pc-windows-msvc.zip") -Force
+
+      - name: Keep the installers in private storage
+        shell: bash
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: scripts/release/build_files.sh put release-windows "${RUNNER_TEMP}/stage-windows/out"
+
+  build-linux:
+    name: Build Linux x64 (.deb + .AppImage + CLI)
+    needs: validate
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.validate.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Reclaim runner disk space for dual release builds (Tauri + CLI)
+        # GitHub's machine can have as little as 14 GB free. When the disk fills up, the job dies
+        # without its log, as the v0.2.0-beta.6 build did. So remove what this job never uses, and
+        # print what is left around each large step.
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup \
+            /usr/share/swift /usr/share/miniconda /usr/lib/jvm /usr/lib/google-cloud-sdk \
+            /usr/local/share/powershell /usr/local/share/chromium /usr/local/julia* \
+            /opt/microsoft /opt/google /opt/az
+          sudo find /opt/hostedtoolcache -mindepth 1 -maxdepth 1 ! -name node -exec rm -rf {} +
+          sudo docker image prune --all --force > /dev/null || true
+          df -h /
+
+      - name: Add swap so the engine's release build fits in memory
+        # Compiling rustata-kernel alone peaks at 6.8 GB, and the runner can have 8 GB. The
+        # v0.2.0-beta.5 build stopped there with "The runner has received a shutdown signal".
+        run: |
+          sudo fallocate -l 16G /swapfile-rustata
+          sudo chmod 600 /swapfile-rustata
+          sudo mkswap /swapfile-rustata
+          sudo swapon /swapfile-rustata
+          free -h
+
+      - name: Install Linux Tauri WebKitGTK build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev \
+            libgtk-3-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            file
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: ui/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@eecf45b96324731e2a3f6b1c1978aed2ee5e57db # 1.94.1
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          cache-on-failure: true
+          workspaces: |
+            . -> target
+            crates/rustata-app -> target
+
+      - name: Build workbench frontend (ui/dist)
+        working-directory: ui
+        run: |
+          npm ci
+          npm run build
+
+      - name: Collect the licences of everything inside
+        shell: bash
+        run: python3 scripts/release/third_party_notices.py --target x86_64-unknown-linux-gnu
+
+      - name: Run native Linux rustata-app tests (--locked)
+        run: |
+          df -h /
+          cargo test --manifest-path crates/rustata-app/Cargo.toml --locked
+          df -h /
+          rm -rf crates/rustata-app/target/debug
+
+      - name: Build Linux .deb and .AppImage
+        working-directory: crates/rustata-app
+        env:
+          CI: "true"
+          RUSTATA_POSTHOG_KEY: ${{ vars.RUSTATA_POSTHOG_KEY || '' }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: npx --yes "${TAURI_CLI}" build --config tauri.release.json --bundles deb,appimage
+
+      - name: Check the command line inside the Linux packages
+        run: |
+          set -euo pipefail
+          BUNDLE="$PWD/crates/rustata-app/target/release/bundle"
+          dpkg-deb -x "$(find "$BUNDLE/deb" -maxdepth 1 -name '*.deb' | head -n 1)" "${RUNNER_TEMP}/deb"
+          scripts/release/check_command_line.sh "${VERSION}" "${RUNNER_TEMP}/deb/usr/bin/rustata"
+          APPIMAGE="$(find "$BUNDLE/appimage" -maxdepth 1 -name '*.AppImage' | head -n 1)"
+          scripts/release/check_command_line.sh "${VERSION}" "$APPIMAGE" --appimage-extract-and-run --cli
+
+      - name: Build Linux rustata-cli tarball
+        run: |
+          set -euo pipefail
+          df -h /
+          cargo build --release --locked -p rustata-cli
+          df -h /
+          STAGE="${RUNNER_TEMP}/stage-linux"
+          CLI_ROOT="${STAGE}/rustata-cli-${VERSION}-x86_64-unknown-linux-gnu"
+          mkdir -p "${CLI_ROOT}/bin" "${CLI_ROOT}/share/rustata/ui" "${STAGE}/out"
+
+          cp target/release/rustata-cli "${CLI_ROOT}/bin/rustata"
+          chmod +x "${CLI_ROOT}/bin/rustata"
+          cp -a ui/dist/. "${CLI_ROOT}/share/rustata/ui/"
+          cp -R target/licenses "${CLI_ROOT}/licenses"
+
+          DEB_FILE="$(find crates/rustata-app/target/release/bundle/deb -maxdepth 1 -name '*.deb' | head -n 1)"
+          APPIMG_FILE="$(find crates/rustata-app/target/release/bundle/appimage -maxdepth 1 -name '*.AppImage' | head -n 1)"
+          test -f "$DEB_FILE"
+          test -f "$APPIMG_FILE"
+          cp "$DEB_FILE" "${STAGE}/out/Rustata_${VERSION}_amd64.deb"
+          cp "$APPIMG_FILE" "${STAGE}/out/Rustata_${VERSION}_amd64.AppImage"
+          # An AppImage updates itself with the same file; this is its signature.
+          cp "$APPIMG_FILE.sig" "${STAGE}/out/Rustata_${VERSION}_amd64.AppImage.sig"
+          tar -C "${STAGE}" -czf "${STAGE}/out/rustata-cli-${VERSION}-x86_64-unknown-linux-gnu.tar.gz" "rustata-cli-${VERSION}-x86_64-unknown-linux-gnu"
+
+      - name: Keep the installers in private storage
+        shell: bash
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: scripts/release/build_files.sh put release-linux "${RUNNER_TEMP}/stage-linux/out"
+
+  publish:
+    name: Checksums, Private Storage & Draft Prerelease
+    needs: [validate, build-macos, build-windows, build-linux]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # The draft release.
+    env:
+      TAG: ${{ needs.validate.outputs.tag }}
+      VERSION: ${{ needs.validate.outputs.version }}
+      IS_PRERELEASE: ${{ needs.validate.outputs.is_prerelease }}
+      IS_TAG_PUSH: ${{ needs.validate.outputs.is_tag_push }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch the installers of this run
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          for name in release-macos release-windows release-linux; do
+            scripts/release/build_files.sh get "${GITHUB_RUN_ID}" "$name" "${RUNNER_TEMP}/release-stage"
+          done
+
+      - name: Generate SHA256SUMS.txt and release-manifest.json
+        run: |
+          python3 scripts/release/build_release_manifest.py \
+            --tag "${TAG}" \
+            --artifacts-dir "${RUNNER_TEMP}/release-stage"
+          cat "${RUNNER_TEMP}/release-stage/SHA256SUMS.txt"
+
+      # The sums and the list name the files, but don't hold them.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-manifest-${{ needs.validate.outputs.tag }}
+          path: |
+            ${{ runner.temp }}/release-stage/SHA256SUMS.txt
+            ${{ runner.temp }}/release-stage/release-manifest.json
+          if-no-files-found: error
+
+      - name: Put the release where the downloads page finds it
+        if: ${{ needs.validate.outputs.is_tag_push == 'true' }}
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: scripts/release/build_files.sh release "${TAG}" "${RUNNER_TEMP}/release-stage"
+
+      - name: Create or update DRAFT GitHub release
+        if: ${{ needs.validate.outputs.is_tag_push == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          PRE_FLAG=""
+          if [[ "${IS_PRERELEASE}" == "true" ]]; then
+            PRE_FLAG="--prerelease"
+          fi
+          NOTES_FILE="${RUNNER_TEMP}/release-notes.md"
+          cat > "${NOTES_FILE}" <<EOF
+          ## Rustata ${TAG} (Public Beta)
+
+          Cross-platform desktop workbench (Tauri v2) and pure-Rust CLI builds verified at commit \`${GITHUB_SHA}\`.
+
+          - **macOS (Universal Apple Silicon + Intel):** \`Rustata_${VERSION}_universal.dmg\` + \`rustata-cli-${VERSION}-universal-apple-darwin.tar.gz\` (Developer ID signed & Apple notarized)
+          - **Windows (x86_64):** \`Rustata_${VERSION}_x64_en-US.msi\` + \`rustata-cli-${VERSION}-x86_64-pc-windows-msvc.zip\`
+            > Windows may say it protected your PC, because this build isn't signed yet. Choose More info, then Run anyway.
+          - **Linux (x86_64):** \`Rustata_${VERSION}_amd64.deb\`, \`Rustata_${VERSION}_amd64.AppImage\`, and \`rustata-cli-${VERSION}-x86_64-unknown-linux-gnu.tar.gz\`
+
+          Download these builds at https://rustata.org/downloads. Sign in with your email; there is no waiting list. Verify integrity against \`SHA256SUMS.txt\`.
+          EOF
+
+          # Without the installers: whoever publishes the draft would give them out without a sign-in.
+          FILES=("${RUNNER_TEMP}/release-stage/SHA256SUMS.txt" "${RUNNER_TEMP}/release-stage/release-manifest.json")
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" "${FILES[@]}" --clobber
+          else
+            gh release create "${TAG}" "${FILES[@]}" \
+              --draft ${PRE_FLAG} \
+              --title "Rustata ${TAG}" \
+              --notes-file "${NOTES_FILE}"
+          fi

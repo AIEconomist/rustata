@@ -1,0 +1,281 @@
+{
+  "schema_version": 1,
+  "case_id": "mata_parity_aliasing_structs_pointers",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(from_stata)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(nested_mata)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(opt1)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(opt2)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(ptr_deref)": {
+        "kind": "float",
+        "value": 42.0
+      },
+      "scalar(ptr_fn)": {
+        "kind": "float",
+        "value": 81.0
+      },
+      "scalar(ptr_null)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(ptr_ptr)": {
+        "kind": "float",
+        "value": 42.0
+      },
+      "scalar(rc_stata)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(reent)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(ref_r)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(ref_v)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(st_copy)": {
+        "kind": "float",
+        "value": 13.0
+      },
+      "scalar(st_label)": {
+        "kind": "string",
+        "value": "P"
+      },
+      "scalar(st_moved)": {
+        "kind": "float",
+        "value": 13.0
+      },
+      "scalar(st_norm)": {
+        "kind": "float",
+        "value": 25.0
+      },
+      "scalar(st_q)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(swap_a)": {
+        "kind": "string",
+        "value": "two"
+      },
+      "scalar(swap_b)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(temp_r)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(temp_v)": {
+        "kind": "float",
+        "value": 6.0
+      }
+    },
+    "matrices": {
+      "alias_same": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 100.0
+          },
+          {
+            "kind": "finite",
+            "value": 2.0
+          },
+          {
+            "kind": "finite",
+            "value": 3.0
+          },
+          {
+            "kind": "finite",
+            "value": 4.0
+          }
+        ]
+      },
+      "copy_new": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 100.0
+          },
+          {
+            "kind": "finite",
+            "value": -1.0
+          },
+          {
+            "kind": "finite",
+            "value": 3.0
+          },
+          {
+            "kind": "finite",
+            "value": 4.0
+          }
+        ]
+      },
+      "copy_orig": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 100.0
+          },
+          {
+            "kind": "finite",
+            "value": 2.0
+          },
+          {
+            "kind": "finite",
+            "value": 3.0
+          },
+          {
+            "kind": "finite",
+            "value": 4.0
+          }
+        ]
+      },
+      "out_setto": {
+        "rows": 2,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 7.0
+          },
+          {
+            "kind": "finite",
+            "value": 7.0
+          },
+          {
+            "kind": "finite",
+            "value": 7.0
+          },
+          {
+            "kind": "finite",
+            "value": 7.0
+          },
+          {
+            "kind": "finite",
+            "value": 7.0
+          },
+          {
+            "kind": "finite",
+            "value": 7.0
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: void setto(real matrix x, real scalar v)\n> {\n>     x = J(rows(x), cols(x), v)\n> }\n\n: void swap2(transmorphic a, transmorphic b)\n> {\n>     transmorphic t\n>     t = a\n>     a = b\n>     b = t\n> }\n\n: real scalar addone(real scalar x)\n> {\n>     x = x + 1\n>     return(x)\n> }\n\n: void same(real matrix a, real matrix b)\n> {\n>     a[1, 1] = 99\n>     b[1, 1] = b[1, 1] + 1\n> }\n\n: real scalar optargs(real scalar a, | real scalar b)\n> {\n>     if (args() == 1) b = 100\n>     return(a + b)\n> }\n\n: struct point {\n>     real scalar x, y\n>     string scalar label\n> }\n\n: struct point scalar mkpoint(real scalar x, real scalar y)\n> {\n>     struct point scalar p\n>     p.x = x\n>     p.y = y\n>     p.label = \"P\"\n>     return(p)\n> }\n\n: real scalar norm2(struct point scalar p) return(p.x^2 + p.y^2)\n\n: void movept(struct point scalar p, real scalar dx)\n> {\n>     p.x = p.x + dx\n> }\n\n: void structdemo()\n> {\n>     struct point scalar p, q\n>     p = mkpoint(3, 4)\n>     st_numscalar(\"st_norm\", norm2(p))\n>     movept(p, 10)\n>     st_numscalar(\"st_moved\", p.x)\n>     st_strscalar(\"st_label\", p.label)\n>     q = p\n>     q.x = 0\n>     st_numscalar(\"st_copy\", p.x)\n>     st_numscalar(\"st_q\", q.x)\n> }\n\n: real scalar sq(real scalar v) return(v * v)\n\n: real scalar apply(pointer(real scalar function) scalar f, real scalar v) return((*f)(v))\n\n: void reent()\n> {\n>     external real scalar ext_v\n>     ext_v = 1\n>     stata(\"mata: ext_v = ext_v + 10\")\n>     st_numscalar(\"reent\", ext_v)\n> }\n\n: M = J(2, 3, 1)\n\n: setto(M, 7)\n\n: st_matrix(\"out_setto\", M)\n\n: a = 1\n\n: b = \"two\"\n\n: swap2(a, b)\n\n: st_strscalar(\"swap_a\", a)\n\n: st_numscalar(\"swap_b\", b)\n\n: v = 5\n\n: r = addone(v)\n\n: st_numscalar(\"ref_v\", v)\n\n: st_numscalar(\"ref_r\", r)\n\n: r2 = addone(v + 0)\n\n: st_numscalar(\"temp_v\", v)\n\n: st_numscalar(\"temp_r\", r2)\n\n: Q = (1, 2 \\ 3, 4)\n\n: same(Q, Q)\n\n: st_matrix(\"alias_same\", Q)\n\n: C = Q\n\n: C[1, 2] = -1\n\n: st_matrix(\"copy_orig\", Q)\n\n: st_matrix(\"copy_new\", C)\n\n: st_numscalar(\"opt1\", optargs(1))\n\n: st_numscalar(\"opt2\", optargs(1, 2))\n\n: structdemo()\n\n: z = 41\n\n: pz = &z\n\n: *pz = *pz + 1\n\n: st_numscalar(\"ptr_deref\", z)\n\n: pz2 = &z\n\n: st_numscalar(\"ptr_null\", (pz == NULL) + 2 * (pz == pz2))\n\n: pp = &pz\n\n: st_numscalar(\"ptr_ptr\", **pp)\n\n: st_numscalar(\"ptr_fn\", apply(&sq(), 9))\n\n: reent()\n\n: stata(\"scalar from_stata = 5\")\n\n: nest = 3\n\n: stata(\"mata: nest = nest * 2\")\n\n: st_numscalar(\"nested_mata\", nest)\n\n: st_numscalar(\"rc_stata\", _stata(\"confirm number abc\", 1))\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

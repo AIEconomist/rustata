@@ -1,0 +1,537 @@
+{
+  "schema_version": 1,
+  "case_id": "w2mid_est_16_ml_constant_collinear_predictor",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(b_c0)": {
+            "kind": "float",
+            "value": 2.8038115215646088e-6
+          },
+          "scalar(b_c1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(b_g0)": {
+            "kind": "float",
+            "value": 0.009531777899670026
+          },
+          "scalar(b_g1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(b_l0)": {
+            "kind": "float",
+            "value": 1.5658791739944117e-16
+          },
+          "scalar(b_l1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(b_m0)": {
+            "kind": "float",
+            "value": 0.00015000901544815143
+          },
+          "scalar(b_m1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(b_n0)": {
+            "kind": "float",
+            "value": 0.04950123753093828
+          },
+          "scalar(b_n1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(b_o0)": {
+            "kind": "float",
+            "value": 0.00011334873563216066
+          },
+          "scalar(b_o1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(b_p0)": {
+            "kind": "float",
+            "value": 0.009531777899670283
+          },
+          "scalar(b_p1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(b_r0)": {
+            "kind": "float",
+            "value": -7.630392012709117e-17
+          },
+          "scalar(b_r1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(ch_c0)": {
+            "kind": "float",
+            "value": 1.7059644505934557e-6
+          },
+          "scalar(ch_c1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(ch_g0)": {
+            "kind": "float",
+            "value": 280.32935946789894
+          },
+          "scalar(ch_g1)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(ch_l0)": {
+            "kind": "float",
+            "value": -5.684341886080802e-14
+          },
+          "scalar(ch_l1)": {
+            "kind": "float",
+            "value": -8.526512829121202e-14
+          },
+          "scalar(ch_m0)": {
+            "kind": "float",
+            "value": 0.010050427644785032
+          },
+          "scalar(ch_m1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(ch_n0)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(ch_n1)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(ch_o0)": {
+            "kind": "float",
+            "value": 0.0025441100453917898
+          },
+          "scalar(ch_o1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(ch_p0)": {
+            "kind": "float",
+            "value": 305.51535260106755
+          },
+          "scalar(ch_p1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(ch_r0)": {
+            "kind": "float",
+            "value": -5.684341886080802e-14
+          },
+          "scalar(ch_r1)": {
+            "kind": "float",
+            "value": -5.684341886080802e-14
+          },
+          "scalar(cn_c0)": {
+            "kind": "string",
+            "value": "x"
+          },
+          "scalar(cn_c1)": {
+            "kind": "string",
+            "value": "o.x"
+          },
+          "scalar(cn_g0)": {
+            "kind": "string",
+            "value": "x _cons"
+          },
+          "scalar(cn_g1)": {
+            "kind": "string",
+            "value": "o.x _cons"
+          },
+          "scalar(cn_l0)": {
+            "kind": "string",
+            "value": "x _cons"
+          },
+          "scalar(cn_l1)": {
+            "kind": "string",
+            "value": "o.x _cons"
+          },
+          "scalar(cn_m0)": {
+            "kind": "string",
+            "value": "x _cons o.x o._cons x _cons"
+          },
+          "scalar(cn_m1)": {
+            "kind": "string",
+            "value": "o.x _cons o.x o._cons o.x _cons"
+          },
+          "scalar(cn_n0)": {
+            "kind": "string",
+            "value": "x _cons"
+          },
+          "scalar(cn_n1)": {
+            "kind": "string",
+            "value": "o.x _cons"
+          },
+          "scalar(cn_o0)": {
+            "kind": "string",
+            "value": "x cut1 cut2"
+          },
+          "scalar(cn_o1)": {
+            "kind": "string",
+            "value": "o.x cut1 cut2"
+          },
+          "scalar(cn_p0)": {
+            "kind": "string",
+            "value": "x _cons"
+          },
+          "scalar(cn_p1)": {
+            "kind": "string",
+            "value": "o.x _cons"
+          },
+          "scalar(cn_r0)": {
+            "kind": "string",
+            "value": "x _cons"
+          },
+          "scalar(cn_r1)": {
+            "kind": "string",
+            "value": "o.x _cons"
+          },
+          "scalar(df_c0)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(df_c1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(df_g0)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(df_g1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(df_l0)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(df_l1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(df_m0)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "scalar(df_m1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(df_n0)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(df_n1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(df_o0)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(df_o1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(df_p0)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(df_p1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(df_r0)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(df_r1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(l0_c0)": {
+            "kind": "float",
+            "value": -300.53680900357864
+          },
+          "scalar(l0_c1)": {
+            "kind": "float",
+            "value": -300.53680900357864
+          },
+          "scalar(l0_g0)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(l0_g1)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(l0_l0)": {
+            "kind": "float",
+            "value": -126.8357271424411
+          },
+          "scalar(l0_l1)": {
+            "kind": "float",
+            "value": -126.8357271424411
+          },
+          "scalar(l0_m0)": {
+            "kind": "float",
+            "value": -219.7174493374738
+          },
+          "scalar(l0_m1)": {
+            "kind": "float",
+            "value": -219.7174493374738
+          },
+          "scalar(l0_n0)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(l0_n1)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(l0_o0)": {
+            "kind": "float",
+            "value": -219.7174493374738
+          },
+          "scalar(l0_o1)": {
+            "kind": "float",
+            "value": -219.7174493374738
+          },
+          "scalar(l0_p0)": {
+            "kind": "float",
+            "value": -506.0912535756471
+          },
+          "scalar(l0_p1)": {
+            "kind": "float",
+            "value": -506.0912535756471
+          },
+          "scalar(l0_r0)": {
+            "kind": "float",
+            "value": -126.8357271424411
+          },
+          "scalar(l0_r1)": {
+            "kind": "float",
+            "value": -126.8357271424411
+          },
+          "scalar(ll_c0)": {
+            "kind": "float",
+            "value": -300.5368081505964
+          },
+          "scalar(ll_c1)": {
+            "kind": "float",
+            "value": -300.53680900357864
+          },
+          "scalar(ll_g0)": {
+            "kind": "float",
+            "value": -353.33357727511293
+          },
+          "scalar(ll_g1)": {
+            "kind": "float",
+            "value": -506.0912535756471
+          },
+          "scalar(ll_l0)": {
+            "kind": "float",
+            "value": -126.83572714244113
+          },
+          "scalar(ll_l1)": {
+            "kind": "float",
+            "value": -126.83572714244114
+          },
+          "scalar(ll_m0)": {
+            "kind": "float",
+            "value": -219.7124241236514
+          },
+          "scalar(ll_m1)": {
+            "kind": "float",
+            "value": -219.7174493374738
+          },
+          "scalar(ll_n0)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(ll_n1)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(ll_o0)": {
+            "kind": "float",
+            "value": -219.7161772824511
+          },
+          "scalar(ll_o1)": {
+            "kind": "float",
+            "value": -219.7174493374738
+          },
+          "scalar(ll_p0)": {
+            "kind": "float",
+            "value": -353.3335772751133
+          },
+          "scalar(ll_p1)": {
+            "kind": "float",
+            "value": -506.0912535756471
+          },
+          "scalar(ll_r0)": {
+            "kind": "float",
+            "value": -126.83572714244113
+          },
+          "scalar(ll_r1)": {
+            "kind": "float",
+            "value": -126.83572714244113
+          },
+          "scalar(rc_c0)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_c1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_g0)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_g1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_l0)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_l1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_m0)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_m1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_n0)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_n1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_o0)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_o1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_p0)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_p1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_r0)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_r1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rk_c0)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(rk_c1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rk_g0)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "scalar(rk_g1)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(rk_l0)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "scalar(rk_l1)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(rk_m0)": {
+            "kind": "float",
+            "value": 4.0
+          },
+          "scalar(rk_m1)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "scalar(rk_n0)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "scalar(rk_n1)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(rk_o0)": {
+            "kind": "float",
+            "value": 3.0
+          },
+          "scalar(rk_o1)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "scalar(rk_p0)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "scalar(rk_p1)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(rk_r0)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "scalar(rk_r1)": {
+            "kind": "float",
+            "value": 1.0
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 200.\n\nIteration 0:  Log likelihood =  -353.3337  \nIteration 1:  Log likelihood = -353.33358  \nIteration 2:  Log likelihood = -353.33358  \n\nPoisson regression                                      Number of obs =    200\n                                                        LR chi2(1)    = 305.52\n                                                        Prob > chi2   = 0.0000\nLog likelihood = -353.33358                             Pseudo R2     = 0.3018\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .0095318   .0005693    16.74   0.000      .008416    .0106476\n       _cons |  -952.5781    57.0041   -16.71   0.000    -1064.304   -840.8521\n------------------------------------------------------------------------------\n. scalar rk_p0 = e(rank)\n. scalar b_p0 = _b[x]\n. capture scalar ll_p0 = e(ll)\n. capture scalar l0_p0 = e(ll_0)\n. capture scalar ch_p0 = e(chi2)\n. scalar df_p0 = e(df_m)\n. local cn : colnames e(b)\n. scalar cn_p0 = \"`cn'\"\n. }\n\nIteration 0:  Log likelihood = -126.83573  \nIteration 1:  Log likelihood = -126.83573  \n\nLogistic regression                                    Number of obs =     200\n                                                       LR chi2(1)    =   -0.00\n                                                       Prob > chi2   =  1.0000\nLog likelihood = -126.83573                            Pseudo R2     = -0.0000\n\n------------------------------------------------------------------------------\n          yb | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.57e-16   .0026047     0.00   1.000    -.0051051    .0051051\n       _cons |  -.7081851   260.7312    -0.00   0.998     -511.732    510.3156\n------------------------------------------------------------------------------\n. scalar rk_l0 = e(rank)\n. scalar b_l0 = _b[x]\n. capture scalar ll_l0 = e(ll)\n. capture scalar l0_l0 = e(ll_0)\n. capture scalar ch_l0 = e(chi2)\n. scalar df_l0 = e(df_m)\n. local cn : colnames e(b)\n. scalar cn_l0 = \"`cn'\"\n. }\n\nIteration 0:  Log likelihood = -126.83573  \nIteration 1:  Log likelihood = -126.83573  \n\nProbit regression                                      Number of obs =     200\n                                                       LR chi2(1)    =   -0.00\n                                                       Prob > chi2   =  1.0000\nLog likelihood = -126.83573                            Pseudo R2     = -0.0000\n\n------------------------------------------------------------------------------\n          yb | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |  -7.63e-17   .0015919    -0.00   1.000    -.0031201    .0031201\n       _cons |  -.4399132   159.3531    -0.00   0.998    -312.7663    311.8865\n------------------------------------------------------------------------------\n. scalar rk_r0 = e(rank)\n. scalar b_r0 = _b[x]\n. capture scalar ll_r0 = e(ll)\n. capture scalar l0_r0 = e(ll_0)\n. capture scalar ch_r0 = e(chi2)\n. scalar df_r0 = e(df_m)\n. local cn : colnames e(b)\n. scalar cn_r0 = \"`cn'\"\n. }\n\n        Failure _d: yb\n  Analysis time _t: tt\n\nIteration 0:  Log likelihood = -300.53681\nIteration 1:  Log likelihood = -300.53681\nRefining estimates:\nIteration 0:  Log likelihood = -300.53681\n\nCox regression with Breslow method for ties\n\nNo. of subjects = 200                                   Number of obs =    200\nNo. of failures =  66\nTime at risk    = 798\n                                                        LR chi2(1)    =   0.00\nLog likelihood = -300.53681                             Prob > chi2   = 0.9990\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.000003   .0021467     0.00   0.999     .9958042    1.004219\n------------------------------------------------------------------------------\n. scalar rk_c0 = e(rank)\n. scalar b_c0 = _b[x]\n. capture scalar ll_c0 = e(ll)\n. capture scalar l0_c0 = e(ll_0)\n. capture scalar ch_c0 = e(chi2)\n. scalar df_c0 = e(df_m)\n. local cn : colnames e(b)\n. scalar cn_c0 = \"`cn'\"\n. }\n\nRegression with Newey–West standard errors      Number of obs     =        200\nMaximum lag = 0                                 F(  1,       198) =   20134.36\n                                                Prob > F          =     0.0000\n\n------------------------------------------------------------------------------\n             |             Newey–West\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .0495012   .0003489   141.90   0.000     .0488133    .0501892\n       _cons |  -4949.599   34.92074  -141.74   0.000    -5018.463   -4880.734\n------------------------------------------------------------------------------\n. scalar rk_n0 = e(rank)\n. scalar b_n0 = _b[x]\n. capture scalar ll_n0 = e(ll)\n. capture scalar l0_n0 = e(ll_0)\n. capture scalar ch_n0 = e(chi2)\n. scalar df_n0 = e(df_m)\n. local cn : colnames e(b)\n. scalar cn_n0 = \"`cn'\"\n. }\n\nIteration 0:  Log likelihood = -219.71745  \nIteration 1:  Log likelihood = -219.71618  \nIteration 2:  Log likelihood = -219.71618  \n\nOrdered logistic regression                             Number of obs =    200\n                                                        LR chi2(1)    =   0.00\n                                                        Prob > chi2   = 0.9598\nLog likelihood = -219.71618                             Pseudo R2     = 0.0000\n\n------------------------------------------------------------------------------\n          y3 | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .0001133   .0022472     0.05   0.960    -.0042912    .0045179\n-------------+----------------------------------------------------------------\n       /cut1 |   10.63806   224.9495                     -430.2549    451.5311\n       /cut2 |   12.03191   224.9499                     -428.8618    452.9257\n------------------------------------------------------------------------------\n. scalar rk_o0 = e(rank)\n. scalar b_o0 = _b[x]\n. capture scalar ll_o0 = e(ll)\n. capture scalar l0_o0 = e(ll_0)\n. capture scalar ch_o0 = e(chi2)\n. scalar df_o0 = e(df_m)\n. local cn : colnames e(b)\n. scalar cn_o0 = \"`cn'\"\n. }\n\nIteration 0:  Log likelihood = -354.11867  \nIteration 1:  Log likelihood = -353.33389  \nIteration 2:  Log likelihood = -353.33358  \nIteration 3:  Log likelihood = -353.33358  \n\nGeneralized linear models                         Number of obs   =        200\nOptimization     : ML                             Residual df     =        198\n                                                  Scale parameter =          1\nDeviance         =  27.35206655                   (1/df) Deviance =   .1381418\nPearson          =  25.15704725                   (1/df) Pearson  =   .1270558\n\nVariance function: V(u) = u                       [Poisson]\nLink function    : g(u) = ln(u)                   [Log]\n\n                                                  AIC             =   3.553336\nLog likelihood   = -353.3335773                   BIC             =  -1021.715\n\n------------------------------------------------------------------------------\n             |                 OIM\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .0095318   .0005693    16.74   0.000      .008416    .0106476\n       _cons |  -952.5781    57.0041   -16.71   0.000    -1064.304   -840.8521\n------------------------------------------------------------------------------\n. scalar rk_g0 = e(rank)\n. scalar b_g0 = _b[x]\n. capture scalar ll_g0 = e(ll)\n. capture scalar l0_g0 = e(ll_0)\n. capture scalar ch_g0 = e(chi2)\n. scalar df_g0 = e(df_m)\n. local cn : colnames e(b)\n. scalar cn_g0 = \"`cn'\"\n. }\n\nIteration 0:  Log likelihood = -219.71745  \nIteration 1:  Log likelihood = -219.71242  \nIteration 2:  Log likelihood = -219.71242  \n\nMultinomial logistic regression                         Number of obs =    200\n                                                        LR chi2(2)    =   0.01\n                                                        Prob > chi2   = 0.9950\nLog likelihood = -219.71242                             Pseudo R2     = 0.0000\n\n------------------------------------------------------------------------------\n          y3 | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n0            |\n           x |     .00015    .003004     0.05   0.960    -.0057376    .0060377\n       _cons |  -15.03098    300.697    -0.05   0.960    -604.3863    574.3244\n-------------+----------------------------------------------------------------\n1            |  (base outcome)\n-------------+----------------------------------------------------------------\n2            |\n           x |      .0003   .0029927     0.10   0.920    -.0055656    .0061656\n       _cons |  -30.03195   299.5731    -0.10   0.920    -617.1845    557.1206\n------------------------------------------------------------------------------\n. scalar rk_m0 = e(rank)\n. scalar b_m0 = _b[x]\n. capture scalar ll_m0 = e(ll)\n. capture scalar l0_m0 = e(ll_0)\n. capture scalar ch_m0 = e(chi2)\n. scalar df_m0 = e(df_m)\n. local cn : colnames e(b)\n. scalar cn_m0 = \"`cn'\"\n. }\nnote: x omitted because of collinearity.\n\nIteration 0:  Log likelihood = -506.09125  \nIteration 1:  Log likelihood = -506.09125  \n\nPoisson regression                                      Number of obs =    200\n                                                        LR chi2(0)    =   0.00\n                                                        Prob > chi2   =      .\nLog likelihood = -506.09125                             Pseudo R2     = 0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |          0  (omitted)\n       _cons |   1.704748   .0301511    56.54   0.000     1.645653    1.763843\n------------------------------------------------------------------------------\n. scalar rk_p1 = e(rank)\n. scalar b_p1 = _b[x]\n. capture scalar ll_p1 = e(ll)\n. capture scalar l0_p1 = e(ll_0)\n. capture scalar ch_p1 = e(chi2)\n. scalar df_p1 = e(df_m)\n. local cn : colnames e(b)\n. scalar cn_p1 = \"`cn'\"\n. }\n\nnote: x omitted because of collinearity.\nIteration 0:  Log likelihood = -126.83573  \nIteration 1:  Log likelihood = -126.83573  \n\nLogistic regression                                    Number of obs =     200\n                                                       LR chi2(0)    =   -0.00\n                                                       Prob > chi2   =       .\nLog likelihood = -126.83573                            Pseudo R2     = -0.0000\n\n------------------------------------------------------------------------------\n          yb | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |          0  (omitted)\n       _cons |  -.7081851   .1503802    -4.71   0.000    -1.002925   -.4134453\n------------------------------------------------------------------------------\n. scalar rk_l1 = e(rank)\n. scalar b_l1 = _b[x]\n. capture scalar ll_l1 = e(ll)\n. capture scalar l0_l1 = e(ll_0)\n. capture scalar ch_l1 = e(chi2)\n. scalar df_l1 = e(df_m)\n. local cn : colnames e(b)\n. scalar cn_l1 = \"`cn'\"\n. }\n\nnote: x omitted because of collinearity.\nIteration 0:  Log likelihood = -126.83573  \nIteration 1:  Log likelihood = -126.83573  \n\nProbit regression                                      Number of obs =     200\n                                                       LR chi2(0)    =   -0.00\n                                                       Prob > chi2   =       .\nLog likelihood = -126.83573                            Pseudo R2     = -0.0000\n\n------------------------------------------------------------------------------\n          yb | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |          0  (omitted)\n       _cons |  -.4399132   .0918105    -4.79   0.000    -.6198585   -.2599679\n------------------------------------------------------------------------------\n. scalar rk_r1 = e(rank)\n. scalar b_r1 = _b[x]\n. capture scalar ll_r1 = e(ll)\n. capture scalar l0_r1 = e(ll_0)\n. capture scalar ch_r1 = e(chi2)\n. scalar df_r1 = e(df_m)\n. local cn : colnames e(b)\n. scalar cn_r1 = \"`cn'\"\n. }\n\n        Failure _d: yb\n  Analysis time _t: tt\n\nnote: x omitted because of collinearity.\nIteration 0:  Log likelihood = -300.53681\nRefining estimates:\nIteration 0:  Log likelihood = -300.53681\n\nCox regression with Breslow method for ties\n\nNo. of subjects = 200                                   Number of obs =    200\nNo. of failures =  66\nTime at risk    = 798\n                                                        LR chi2(0)    =   0.00\nLog likelihood = -300.53681                             Prob > chi2   =      .\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |          1  (omitted)\n------------------------------------------------------------------------------\n. scalar rk_c1 = e(rank)\n. scalar b_c1 = _b[x]\n. capture scalar ll_c1 = e(ll)\n. capture scalar l0_c1 = e(ll_0)\n. capture scalar ch_c1 = e(chi2)\n. scalar df_c1 = e(df_m)\n. local cn : colnames e(b)\n. scalar cn_c1 = \"`cn'\"\n. }\nnote: x omitted because of collinearity.\n\nRegression with Newey–West standard errors      Number of obs     =        200\nMaximum lag = 0                                 F(  0,       199) =          .\n                                                Prob > F          =          .\n\n------------------------------------------------------------------------------\n             |             Newey–West\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |          0  (omitted)\n       _cons |        5.5   .2036106    27.01   0.000     5.098489    5.901511\n------------------------------------------------------------------------------\n. scalar rk_n1 = e(rank)\n. scalar b_n1 = _b[x]\n. capture scalar ll_n1 = e(ll)\n. capture scalar l0_n1 = e(ll_0)\n. capture scalar ch_n1 = e(chi2)\n. scalar df_n1 = e(df_m)\n. local cn : colnames e(b)\n. scalar cn_n1 = \"`cn'\"\n. }\n\nnote: x omitted because of collinearity.\nIteration 0:  Log likelihood = -219.71745  \nIteration 1:  Log likelihood = -219.71745  (backed up)\n\nOrdered logistic regression                             Number of obs =    200\n                                                        LR chi2(0)    =   0.00\n                                                        Prob > chi2   =      .\nLog likelihood = -219.71745                             Pseudo R2     = 0.0000\n\n------------------------------------------------------------------------------\n          y3 | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |          0  (omitted)\n-------------+----------------------------------------------------------------\n       /cut1 |  -.7081851   .1503802                     -1.002925   -.4134453\n       /cut2 |   .6856565   .1498138                      .3920269    .9792861\n------------------------------------------------------------------------------\n. scalar rk_o1 = e(rank)\n. scalar b_o1 = _b[x]\n. capture scalar ll_o1 = e(ll)\n. capture scalar l0_o1 = e(ll_0)\n. capture scalar ch_o1 = e(chi2)\n. scalar df_o1 = e(df_m)\n. local cn : colnames e(b)\n. scalar cn_o1 = \"`cn'\"\n. }\nnote: x omitted because of collinearity.\n\nIteration 0:  Log likelihood = -506.76596  \nIteration 1:  Log likelihood = -506.09145  \nIteration 2:  Log likelihood = -506.09125  \nIteration 3:  Log likelihood = -506.09125  \n\nGeneralized linear models                         Number of obs   =        200\nOptimization     : ML                             Residual df     =        199\n                                                  Scale parameter =          1\nDeviance         =  332.8674192                   (1/df) Deviance =   1.672701\nPearson          =          300                   (1/df) Pearson  =   1.507538\n\nVariance function: V(u) = u                       [Poisson]\nLink function    : g(u) = ln(u)                   [Log]\n\n                                                  AIC             =   5.070913\nLog likelihood   = -506.0912536                   BIC             =  -721.4977\n\n------------------------------------------------------------------------------\n             |                 OIM\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |          0  (omitted)\n       _cons |   1.704748   .0301511    56.54   0.000     1.645653    1.763843\n------------------------------------------------------------------------------\n. scalar rk_g1 = e(rank)\n. scalar b_g1 = _b[x]\n. capture scalar ll_g1 = e(ll)\n. capture scalar l0_g1 = e(ll_0)\n. capture scalar ch_g1 = e(chi2)\n. scalar df_g1 = e(df_m)\n. local cn : colnames e(b)\n. scalar cn_g1 = \"`cn'\"\n. }\n\nnote: x omitted because of collinearity.\nIteration 0:  Log likelihood = -219.71745  \nIteration 1:  Log likelihood = -219.71745  \n\nMultinomial logistic regression                         Number of obs =    200\n                                                        LR chi2(0)    =   0.00\n                                                        Prob > chi2   =      .\nLog likelihood = -219.71745                             Pseudo R2     = 0.0000\n\n------------------------------------------------------------------------------\n          y3 | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n0            |\n           x |          0  (omitted)\n       _cons |  -.0150379   .1734269    -0.09   0.931    -.3549483    .3248726\n-------------+----------------------------------------------------------------\n1            |  (base outcome)\n-------------+----------------------------------------------------------------\n2            |\n           x |          0  (omitted)\n       _cons |  -1.11e-16   .1727737    -0.00   1.000    -.3386302    .3386302\n------------------------------------------------------------------------------\n. scalar rk_m1 = e(rank)\n. scalar b_m1 = _b[x]\n. capture scalar ll_m1 = e(ll)\n. capture scalar l0_m1 = e(ll_0)\n. capture scalar ch_m1 = e(chi2)\n. scalar df_m1 = e(df_m)\n. local cn : colnames e(b)\n. scalar cn_m1 = \"`cn'\"\n. }\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

@@ -1,0 +1,644 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2e_m18_syntax_fv_text_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(fit_names)": {
+        "kind": "string",
+        "value": "x 0b.g 1.g 2.g z 0b.g#co.z 1.g#c.z 2.g#c.z _cons robust"
+      },
+      "scalar(fit_omit)": {
+        "kind": "float",
+        "value": -0.003786882239920914
+      },
+      "scalar(fit_z)": {
+        "kind": "float",
+        "value": -0.624569007942665
+      },
+      "scalar(fv_o0)": {
+        "kind": "string",
+        "value": "0|x"
+      },
+      "scalar(fv_o1)": {
+        "kind": "string",
+        "value": "0|x y"
+      },
+      "scalar(fv_o10)": {
+        "kind": "string",
+        "value": "0|x c.x#c.x"
+      },
+      "scalar(fv_o11)": {
+        "kind": "string",
+        "value": "0|x y c.x#c.y z c.x#c.z c.y#c.z c.x#c.y#c.z"
+      },
+      "scalar(fv_o12)": {
+        "kind": "string",
+        "value": "0|i.g x i.h i.g#c.x i.g#i.h"
+      },
+      "scalar(fv_o13)": {
+        "kind": "string",
+        "value": "0|x y i.g i.g#c.x i.g#c.y"
+      },
+      "scalar(fv_o14)": {
+        "kind": "string",
+        "value": "0|i.g i.h x y i.g#c.x i.g#c.y i.h#c.x i.h#c.y"
+      },
+      "scalar(fv_o15)": {
+        "kind": "string",
+        "value": "0|x L.x i.g i.g#c.x i.g#cL.x"
+      },
+      "scalar(fv_o16)": {
+        "kind": "string",
+        "value": "0|i.g D.x i.g#cD.x"
+      },
+      "scalar(fv_o17)": {
+        "kind": "string",
+        "value": "0|i.g x y i.g#c.x i.g#c.y"
+      },
+      "scalar(fv_o18)": {
+        "kind": "string",
+        "value": "0|i.g#c.x"
+      },
+      "scalar(fv_o19)": {
+        "kind": "string",
+        "value": "0|i.g#c.y#c.x"
+      },
+      "scalar(fv_o2)": {
+        "kind": "string",
+        "value": "0|o.x"
+      },
+      "scalar(fv_o20)": {
+        "kind": "string",
+        "value": "0|i.g#i.h#c.x"
+      },
+      "scalar(fv_o21)": {
+        "kind": "string",
+        "value": "0|x i.g i.g#c.x y c.x#c.y i.g#c.y i.g#c.x#c.y"
+      },
+      "scalar(fv_o22)": {
+        "kind": "string",
+        "value": "0|c.x#c.y i.g i.g#c.x#c.y"
+      },
+      "scalar(fv_o23)": {
+        "kind": "string",
+        "value": "0|1.g#c.x"
+      },
+      "scalar(fv_o24)": {
+        "kind": "string",
+        "value": "0|ib2.g#c.x"
+      },
+      "scalar(fv_o25)": {
+        "kind": "string",
+        "value": "0|i.g#cL.x"
+      },
+      "scalar(fv_o26)": {
+        "kind": "string",
+        "value": "0|i.g x i.g#co.x"
+      },
+      "scalar(fv_o27)": {
+        "kind": "string",
+        "value": "0|x i.g i.g#c.x"
+      },
+      "scalar(fv_o28)": {
+        "kind": "string",
+        "value": "0|i.g#co.x"
+      },
+      "scalar(fv_o29)": {
+        "kind": "string",
+        "value": "0|i.g#c.x"
+      },
+      "scalar(fv_o3)": {
+        "kind": "string",
+        "value": "0|o.x"
+      },
+      "scalar(fv_o30)": {
+        "kind": "string",
+        "value": "0|i.g#c.x#c.y"
+      },
+      "scalar(fv_o31)": {
+        "kind": "string",
+        "value": "0|co.x#co.y"
+      },
+      "scalar(fv_o32)": {
+        "kind": "string",
+        "value": "0|x y co.x#co.y"
+      },
+      "scalar(fv_o33)": {
+        "kind": "string",
+        "value": "0|c.x#c.y"
+      },
+      "scalar(fv_o34)": {
+        "kind": "string",
+        "value": "0|i.g i.h i.g#i.h x i.g#co.x i.h#co.x i.g#i.h#co.x"
+      },
+      "scalar(fv_o35)": {
+        "kind": "string",
+        "value": "0|i.g x i.g#co.x i.h i.g#i.h i.h#c.x i.g#i.h#c.x"
+      },
+      "scalar(fv_o36)": {
+        "kind": "string",
+        "value": "0|2.g#c.x"
+      },
+      "scalar(fv_o37)": {
+        "kind": "string",
+        "value": "0|2.g#1.h#c.x"
+      },
+      "scalar(fv_o38)": {
+        "kind": "string",
+        "value": "0|2o.g#co.x"
+      },
+      "scalar(fv_o39)": {
+        "kind": "string",
+        "value": "0|1.g#c.x"
+      },
+      "scalar(fv_o4)": {
+        "kind": "string",
+        "value": "0|x y"
+      },
+      "scalar(fv_o40)": {
+        "kind": "string",
+        "value": "0|1b.g#co.x 2.g#c.x 3o.g#co.x"
+      },
+      "scalar(fv_o41)": {
+        "kind": "string",
+        "value": "0|i.g"
+      },
+      "scalar(fv_o42)": {
+        "kind": "string",
+        "value": "0|x x x"
+      },
+      "scalar(fv_o43)": {
+        "kind": "string",
+        "value": "0|i.g x i.g#c.x y i.g#c.y"
+      },
+      "scalar(fv_o44)": {
+        "kind": "string",
+        "value": "0|i.g x i.g#c.x x"
+      },
+      "scalar(fv_o45)": {
+        "kind": "string",
+        "value": "0|i.g x i.g#c.x"
+      },
+      "scalar(fv_o46)": {
+        "kind": "string",
+        "value": "0|i.g#c.x"
+      },
+      "scalar(fv_o47)": {
+        "kind": "string",
+        "value": "0|i.g i.h i.g#i.h"
+      },
+      "scalar(fv_o48)": {
+        "kind": "string",
+        "value": "0|c.x#c.y"
+      },
+      "scalar(fv_o49)": {
+        "kind": "string",
+        "value": "0|i.g i.h i.g#i.h x i.g#c.x i.h#c.x i.g#i.h#c.x x"
+      },
+      "scalar(fv_o5)": {
+        "kind": "string",
+        "value": "0|L.x"
+      },
+      "scalar(fv_o50)": {
+        "kind": "string",
+        "value": "0|ib2.g x ib2.g#c.x"
+      },
+      "scalar(fv_o51)": {
+        "kind": "string",
+        "value": "0|ib2.g#c.x ib2.g i.h ib2.g#i.h"
+      },
+      "scalar(fv_o52)": {
+        "kind": "string",
+        "value": "0|ibn.g"
+      },
+      "scalar(fv_o53)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(fv_o54)": {
+        "kind": "string",
+        "value": "0|o.x i.g x i.g#c.x"
+      },
+      "scalar(fv_o55)": {
+        "kind": "string",
+        "value": "0|i.g"
+      },
+      "scalar(fv_o56)": {
+        "kind": "string",
+        "value": "0|i.h x i.h#c.x"
+      },
+      "scalar(fv_o57)": {
+        "kind": "string",
+        "value": "0|i.g i.h i.g#i.h i.g#c.x i.g#c.y"
+      },
+      "scalar(fv_o58)": {
+        "kind": "string",
+        "value": "0|ib2.g ibn.h ib2.g#ibn.h y ib2.g#c.y ibn.h#c.y ib2.g#ibn.h#c.y"
+      },
+      "scalar(fv_o59)": {
+        "kind": "string",
+        "value": "0|x o.z"
+      },
+      "scalar(fv_o6)": {
+        "kind": "string",
+        "value": "0|oL.x"
+      },
+      "scalar(fv_o60)": {
+        "kind": "string",
+        "value": "0|o.z o.y"
+      },
+      "scalar(fv_o61)": {
+        "kind": "string",
+        "value": "0|i.g x i.g#c.x i.h#co.x"
+      },
+      "scalar(fv_o62)": {
+        "kind": "string",
+        "value": "0|ib2.g ib2.g#c.x"
+      },
+      "scalar(fv_o63)": {
+        "kind": "string",
+        "value": "0|ibn.g#c.x"
+      },
+      "scalar(fv_o64)": {
+        "kind": "string",
+        "value": "0|L.x i.g i.g#cL.x"
+      },
+      "scalar(fv_o65)": {
+        "kind": "string",
+        "value": "0|i.g L.x D.z i.g#cL.x i.g#cD.z"
+      },
+      "scalar(fv_o66)": {
+        "kind": "string",
+        "value": "0|iL.g#c.x ib(last).h#c.x"
+      },
+      "scalar(fv_o67)": {
+        "kind": "string",
+        "value": "0|ib2.g ib2.g#c.x"
+      },
+      "scalar(fv_o7)": {
+        "kind": "string",
+        "value": "0|i.g x i.g#c.x"
+      },
+      "scalar(fv_o8)": {
+        "kind": "string",
+        "value": "0|i.g x i.g#c.x"
+      },
+      "scalar(fv_o9)": {
+        "kind": "string",
+        "value": "0|x i.g i.g#c.x"
+      },
+      "scalar(fv_v0)": {
+        "kind": "string",
+        "value": "0|x"
+      },
+      "scalar(fv_v1)": {
+        "kind": "string",
+        "value": "0|x y"
+      },
+      "scalar(fv_v10)": {
+        "kind": "string",
+        "value": "0|x c.x#c.x"
+      },
+      "scalar(fv_v11)": {
+        "kind": "string",
+        "value": "0|x y c.x#c.y z c.x#c.z c.y#c.z c.x#c.y#c.z"
+      },
+      "scalar(fv_v12)": {
+        "kind": "string",
+        "value": "0|i.g x i.h i.g#c.x i.g#i.h"
+      },
+      "scalar(fv_v13)": {
+        "kind": "string",
+        "value": "0|x y i.g i.g#c.x i.g#c.y"
+      },
+      "scalar(fv_v14)": {
+        "kind": "string",
+        "value": "0|i.g i.h x y i.g#c.x i.g#c.y i.h#c.x i.h#c.y"
+      },
+      "scalar(fv_v15)": {
+        "kind": "string",
+        "value": "0|x L.x i.g i.g#c.x i.g#cL.x"
+      },
+      "scalar(fv_v16)": {
+        "kind": "string",
+        "value": "0|i.g D.x i.g#cD.x"
+      },
+      "scalar(fv_v17)": {
+        "kind": "string",
+        "value": "0|i.g x y i.g#c.x i.g#c.y"
+      },
+      "scalar(fv_v18)": {
+        "kind": "string",
+        "value": "0|i.g#c.x"
+      },
+      "scalar(fv_v19)": {
+        "kind": "string",
+        "value": "0|i.g#c.y#c.x"
+      },
+      "scalar(fv_v2)": {
+        "kind": "string",
+        "value": "0|o.x"
+      },
+      "scalar(fv_v20)": {
+        "kind": "string",
+        "value": "0|i.g#i.h#c.x"
+      },
+      "scalar(fv_v21)": {
+        "kind": "string",
+        "value": "0|x i.g i.g#c.x y c.x#c.y i.g#c.y i.g#c.x#c.y"
+      },
+      "scalar(fv_v22)": {
+        "kind": "string",
+        "value": "0|c.x#c.y i.g i.g#c.x#c.y"
+      },
+      "scalar(fv_v23)": {
+        "kind": "string",
+        "value": "0|1.g#c.x"
+      },
+      "scalar(fv_v24)": {
+        "kind": "string",
+        "value": "0|ib2.g#c.x"
+      },
+      "scalar(fv_v25)": {
+        "kind": "string",
+        "value": "0|i.g#cL.x"
+      },
+      "scalar(fv_v26)": {
+        "kind": "string",
+        "value": "0|i.g x i.g#co.x"
+      },
+      "scalar(fv_v27)": {
+        "kind": "string",
+        "value": "0|x i.g i.g#c.x"
+      },
+      "scalar(fv_v28)": {
+        "kind": "string",
+        "value": "0|i.g#co.x"
+      },
+      "scalar(fv_v29)": {
+        "kind": "string",
+        "value": "0|i.g#c.x"
+      },
+      "scalar(fv_v3)": {
+        "kind": "string",
+        "value": "0|o.x"
+      },
+      "scalar(fv_v30)": {
+        "kind": "string",
+        "value": "0|i.g#c.x#c.y"
+      },
+      "scalar(fv_v31)": {
+        "kind": "string",
+        "value": "0|co.x#co.y"
+      },
+      "scalar(fv_v32)": {
+        "kind": "string",
+        "value": "0|x y co.x#co.y"
+      },
+      "scalar(fv_v33)": {
+        "kind": "string",
+        "value": "0|c.x#c.y"
+      },
+      "scalar(fv_v34)": {
+        "kind": "string",
+        "value": "0|i.g i.h i.g#i.h x i.g#co.x i.h#co.x i.g#i.h#co.x"
+      },
+      "scalar(fv_v35)": {
+        "kind": "string",
+        "value": "0|i.g x i.g#co.x i.h i.g#i.h i.h#c.x i.g#i.h#c.x"
+      },
+      "scalar(fv_v36)": {
+        "kind": "string",
+        "value": "0|2.g#c.x"
+      },
+      "scalar(fv_v37)": {
+        "kind": "string",
+        "value": "0|2.g#1.h#c.x"
+      },
+      "scalar(fv_v38)": {
+        "kind": "string",
+        "value": "0|2o.g#co.x"
+      },
+      "scalar(fv_v39)": {
+        "kind": "string",
+        "value": "0|1.g#c.x"
+      },
+      "scalar(fv_v4)": {
+        "kind": "string",
+        "value": "0|x y"
+      },
+      "scalar(fv_v40)": {
+        "kind": "string",
+        "value": "0|1b.g#co.x 2.g#c.x 3o.g#co.x"
+      },
+      "scalar(fv_v41)": {
+        "kind": "string",
+        "value": "0|i.g"
+      },
+      "scalar(fv_v42)": {
+        "kind": "string",
+        "value": "0|x x x"
+      },
+      "scalar(fv_v43)": {
+        "kind": "string",
+        "value": "0|i.g x i.g#c.x y i.g#c.y"
+      },
+      "scalar(fv_v44)": {
+        "kind": "string",
+        "value": "0|i.g x i.g#c.x x"
+      },
+      "scalar(fv_v45)": {
+        "kind": "string",
+        "value": "0|i.g x i.g#c.x"
+      },
+      "scalar(fv_v46)": {
+        "kind": "string",
+        "value": "0|i.g#c.x"
+      },
+      "scalar(fv_v47)": {
+        "kind": "string",
+        "value": "0|i.g i.h i.g#i.h"
+      },
+      "scalar(fv_v48)": {
+        "kind": "string",
+        "value": "0|c.x#c.y"
+      },
+      "scalar(fv_v49)": {
+        "kind": "string",
+        "value": "0|i.g i.h i.g#i.h x i.g#c.x i.h#c.x i.g#i.h#c.x x"
+      },
+      "scalar(fv_v5)": {
+        "kind": "string",
+        "value": "0|L.x"
+      },
+      "scalar(fv_v50)": {
+        "kind": "string",
+        "value": "0|ib2.g x ib2.g#c.x"
+      },
+      "scalar(fv_v51)": {
+        "kind": "string",
+        "value": "0|ib2.g#c.x ib2.g i.h ib2.g#i.h"
+      },
+      "scalar(fv_v52)": {
+        "kind": "string",
+        "value": "0|ibn.g"
+      },
+      "scalar(fv_v53)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(fv_v54)": {
+        "kind": "string",
+        "value": "0|o.x i.g x i.g#c.x"
+      },
+      "scalar(fv_v55)": {
+        "kind": "string",
+        "value": "0|i.g"
+      },
+      "scalar(fv_v56)": {
+        "kind": "string",
+        "value": "0|i.h x i.h#c.x"
+      },
+      "scalar(fv_v57)": {
+        "kind": "string",
+        "value": "0|i.g i.h i.g#i.h i.g#c.x i.g#c.y"
+      },
+      "scalar(fv_v58)": {
+        "kind": "string",
+        "value": "0|ib2.g ibn.h ib2.g#ibn.h y ib2.g#c.y ibn.h#c.y ib2.g#ibn.h#c.y"
+      },
+      "scalar(fv_v59)": {
+        "kind": "string",
+        "value": "0|x o.z"
+      },
+      "scalar(fv_v6)": {
+        "kind": "string",
+        "value": "0|oL.x"
+      },
+      "scalar(fv_v60)": {
+        "kind": "string",
+        "value": "0|o.z o.y"
+      },
+      "scalar(fv_v61)": {
+        "kind": "string",
+        "value": "0|i.g x i.g#c.x i.h#co.x"
+      },
+      "scalar(fv_v62)": {
+        "kind": "string",
+        "value": "0|ib2.g ib2.g#c.x"
+      },
+      "scalar(fv_v63)": {
+        "kind": "string",
+        "value": "0|ibn.g#c.x"
+      },
+      "scalar(fv_v64)": {
+        "kind": "string",
+        "value": "0|L.x i.g i.g#cL.x"
+      },
+      "scalar(fv_v65)": {
+        "kind": "string",
+        "value": "0|i.g L.x D.z i.g#cL.x i.g#cD.z"
+      },
+      "scalar(fv_v66)": {
+        "kind": "string",
+        "value": "0|iL.g#c.x ib(last).h#c.x"
+      },
+      "scalar(fv_v67)": {
+        "kind": "string",
+        "value": "0|ib2.g ib2.g#c.x"
+      },
+      "scalar(fv_v7)": {
+        "kind": "string",
+        "value": "0|i.g x i.g#c.x"
+      },
+      "scalar(fv_v8)": {
+        "kind": "string",
+        "value": "0|i.g x i.g#c.x"
+      },
+      "scalar(fv_v9)": {
+        "kind": "string",
+        "value": "0|x i.g i.g#c.x"
+      },
+      "scalar(utl_0)": {
+        "kind": "string",
+        "value": "0|isSSD||0"
+      },
+      "scalar(utl_1)": {
+        "kind": "string",
+        "value": "0|N|5|"
+      },
+      "scalar(utl_10)": {
+        "kind": "string",
+        "value": "0|N|3|"
+      },
+      "scalar(utl_11)": {
+        "kind": "string",
+        "value": "0|N|6|"
+      },
+      "scalar(utl_12)": {
+        "kind": "string",
+        "value": "198|||"
+      },
+      "scalar(utl_13)": {
+        "kind": "string",
+        "value": "198|||"
+      },
+      "scalar(utl_14)": {
+        "kind": "string",
+        "value": "103|||"
+      },
+      "scalar(utl_15)": {
+        "kind": "string",
+        "value": "111|||"
+      },
+      "scalar(utl_16)": {
+        "kind": "string",
+        "value": "0|isSSD||0"
+      },
+      "scalar(utl_17)": {
+        "kind": "string",
+        "value": "101|||"
+      },
+      "scalar(utl_2)": {
+        "kind": "string",
+        "value": "0|N|0|"
+      },
+      "scalar(utl_3)": {
+        "kind": "string",
+        "value": "2000|||"
+      },
+      "scalar(utl_4)": {
+        "kind": "string",
+        "value": "2000|||"
+      },
+      "scalar(utl_5)": {
+        "kind": "string",
+        "value": "2001|||"
+      },
+      "scalar(utl_6)": {
+        "kind": "string",
+        "value": "0|N|3|"
+      },
+      "scalar(utl_7)": {
+        "kind": "string",
+        "value": "0|N|5|"
+      },
+      "scalar(utl_8)": {
+        "kind": "string",
+        "value": "402|||"
+      },
+      "scalar(utl_9)": {
+        "kind": "string",
+        "value": "0|N|3|"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 24.\n\nTime variable: t, 1 to 24\n        Delta: 1 unit\n(24 missing values generated)\n. program define m18_fit, eclass\n  1.     syntax varlist(numeric fv ts) [if] [in], ABSorb(varlist numeric fv)[VCE(string)QUIetly]\n  2.     marksample touse\n  3.     gettoken dep rhs : varlist\n  4.     regress `dep' `rhs' `absorb' if `touse', vce(`vce')\n  5. end\n\nLinear regression                               Number of obs     =         19\n                                                F(6, 12)          =     179.11\n                                                Prob > F          =     0.0000\n                                                R-squared         =     0.4028\n                                                Root MSE          =     3.0304\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .0039546   .0113008     0.35   0.732    -.0206678    .0285769\n             |\n           g |\n          1  |  -9.573072   3.660039    -2.62   0.023    -17.54761   -1.598531\n          2  |  -8.515658   3.835024    -2.22   0.046    -16.87146   -.1598598\n             |\n           z |   -.624569   .3563078    -1.75   0.105    -1.400897     .151759\n             |\n       g#c.z |\n          1  |   .9382917   .5496316     1.71   0.114    -.2592527    2.135836\n          2  |   .7650059   .5636642     1.36   0.200    -.4631129    1.993125\n             |\n       _cons |   11.33218   .9565087    11.85   0.000     9.248131    13.41624\n------------------------------------------------------------------------------\n\n      Source |       SS           df       MS      Number of obs   =        24\n-------------+----------------------------------   F(3, 20)        =      1.72\n       Model |  46.7926144         3  15.5975381   Prob > F        =    0.1948\n    Residual |  181.207386        20  9.06036928   R-squared       =    0.2052\n-------------+----------------------------------   Adj R-squared   =    0.0860\n       Total |         228        23  9.91304348   Root MSE        =      3.01\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |  -.0037869   .0034697    -1.09   0.288    -.0110245    .0034508\n           z |          0  (omitted)\n             |\n           g |\n          1  |  -3.189344   1.514988    -2.11   0.048    -6.349554   -.0291341\n          2  |  -1.598459   1.507724    -1.06   0.302    -4.743515    1.546597\n             |\n       _cons |   7.369089   1.329147     5.54   0.000     4.596537    10.14164\n------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

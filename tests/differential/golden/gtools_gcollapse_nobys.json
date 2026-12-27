@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "case_id": "gtools_gcollapse_nobys",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(o_J)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(o_N)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(o_maxJ)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(o_minJ)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(o_rc)": {
+        "kind": "float",
+        "value": 0.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": "gtools data",
+      "n_obs": 1,
+      "variables": [
+        {
+          "name": "y",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": "(sum) y",
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 7.5
+              }
+            }
+          ]
+        },
+        {
+          "name": "b",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": "(mean) Bee",
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 7.5
+              }
+            }
+          ]
+        },
+        {
+          "name": "n",
+          "storage_type": {
+            "kind": "long"
+          },
+          "label": "(count) X label",
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 6.0
+              }
+            }
+          ]
+        }
+      ],
+      "value_labels": {
+        "gl": {
+          "1": "one",
+          "2": "two",
+          "3": "three"
+        }
+      },
+      "characteristics": [
+        {
+          "target": "_dta",
+          "name": "note1",
+          "value": "kept"
+        }
+      ],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "Number of observations (_N) was 0, now 12.\n(1 real change made, 1 to missing)\n(1 real change made, 1 to missing)\n(1 real change made, 1 to missing)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

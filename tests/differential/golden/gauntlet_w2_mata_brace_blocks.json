@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "case_id": "gauntlet_w2_mata_brace_blocks",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(probe_text)": {
+        "kind": "string",
+        "value": "s1 42 s2 5 s3 43 s4 7|"
+      },
+      "scalar(s3)": {
+        "kind": "float",
+        "value": 43.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "> y = 5\n> st_numscalar(\"s2\", y)\n> }\n> st_numscalar(\"s4\", 7)\n> }\n(file __probe.txt not found)\n.     tempname zzin\n.     file open `zzin' using \"__probe.txt\", read text\n.     file read `zzin' zzline\n.     while r(eof) == 0 {\n  2.         local zzall `\"`macval(zzall)'`macval(zzline)'|\"'\n  3.         file read `zzin' zzline\n  4.     }\n.     file close `zzin'\n. }\n",
+    "output_files": {},
+    "completed": true
+  }
+}

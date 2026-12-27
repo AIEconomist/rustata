@@ -1,0 +1,3464 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2c_m5_heckprobit_margins",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(N)": {
+            "kind": "float",
+            "value": 229.0
+          }
+        },
+        "matrices": {
+          "r(V)": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0014916703994706266
+              }
+            ]
+          },
+          "r(b)": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.6187052324600575
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 360.\n(131 missing values generated)\n(131 missing values generated)\n(131 missing values generated)\n\nTime variable: id, 1 to 360\n        Delta: 1 unit\n(file heckprobit_labels.txt not found)\n\nFitting probit model:\n\nIteration 0:  Log likelihood = -134.71488  \nIteration 1:  Log likelihood =  -112.8975  \nIteration 2:  Log likelihood = -112.72789  \nIteration 3:  Log likelihood = -112.72783  \nIteration 4:  Log likelihood = -112.72783  \n\nFitting selection model:\n\nIteration 0:  Log likelihood = -236.02426  \nIteration 1:  Log likelihood = -171.82789  \nIteration 2:  Log likelihood = -171.10347  \nIteration 3:  Log likelihood = -171.10329  \nIteration 4:  Log likelihood = -171.10329  \n\nComparison:   Log likelihood = -283.83112\n\nFitting starting values:\n\nIteration 0:  Log likelihood =  -158.7307  \nIteration 1:  Log likelihood = -107.36861  \nIteration 2:  Log likelihood = -107.27548  \nIteration 3:  Log likelihood = -107.27547  \nIteration 4:  Log likelihood = -107.27547  \n\nFitting full model:\n\nIteration 0:  Log likelihood = -280.22605  \nIteration 1:  Log likelihood = -278.42158  \nIteration 2:  Log likelihood =  -278.3299  \nIteration 3:  Log likelihood =  -278.3297  \nIteration 4:  Log likelihood =  -278.3297  \n\nProbit model with sample selection              Number of obs     =        360\n                                                      Selected    =        229\n                                                      Nonselected =        131\n\n                                                Wald chi2(4)      =      48.98\nLog likelihood = -278.3297                      Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nyh           |\n          x1 |   .6969002    .102938     6.77   0.000     .4951455    .8986549\n     x2_miss |   .0418872   .1036455     0.40   0.686    -.1612543    .2450287\n             |\n           g |\n          2  |   .4387322   .2114398     2.07   0.038     .0243177    .8531467\n          3  |   .3332289   .2036713     1.64   0.102    -.0659595    .7324173\n             |\n       _cons |  -.0059279   .1559075    -0.04   0.970    -.3115011    .2996452\n-------------+----------------------------------------------------------------\nsel          |\n          x1 |   .4307995   .0866685     4.97   0.000     .2609324    .6006665\n          z1 |   .8035503   .0880835     9.12   0.000     .6309098    .9761909\n         2.h |   .4513396    .149581     3.02   0.003     .1581663     .744513\n       _cons |   .2650211   .1059553     2.50   0.012     .0573525    .4726896\n-------------+----------------------------------------------------------------\n     /athrho |   .8978709    .282658     3.18   0.001     .3438713     1.45187\n-------------+----------------------------------------------------------------\n         rho |   .7152596   .1380512                      .3309291    .8960621\n------------------------------------------------------------------------------\nLR test of indep. eqns. (rho = 0): chi2(1) = 11.00        Prob > chi2 = 0.0009\n\nPredictive margins                                         Number of obs = 229\nModel VCE: OIM\n\nExpression: Pr(yh=1), predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   .6187052   .0386221    16.02   0.000     .5430072    .6944033\n------------------------------------------------------------------------------\n",
+        "output_files": {
+          "heckprobit_labels.txt": [
+            100,
+            101,
+            102,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            41,
+            93,
+            10
+          ]
+        },
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(N)": {
+            "kind": "float",
+            "value": 229.0
+          }
+        },
+        "matrices": {
+          "r(V)": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0014916703994706266
+              }
+            ]
+          },
+          "r(b)": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.6187052324600575
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nFitting probit model:\n\nIteration 0:  Log likelihood = -134.71488  \nIteration 1:  Log likelihood =  -112.8975  \nIteration 2:  Log likelihood = -112.72789  \nIteration 3:  Log likelihood = -112.72783  \nIteration 4:  Log likelihood = -112.72783  \n\nFitting selection model:\n\nIteration 0:  Log likelihood = -236.02426  \nIteration 1:  Log likelihood = -171.82789  \nIteration 2:  Log likelihood = -171.10347  \nIteration 3:  Log likelihood = -171.10329  \nIteration 4:  Log likelihood = -171.10329  \n\nComparison:   Log likelihood = -283.83112\n\nFitting starting values:\n\nIteration 0:  Log likelihood =  -158.7307  \nIteration 1:  Log likelihood = -107.36861  \nIteration 2:  Log likelihood = -107.27548  \nIteration 3:  Log likelihood = -107.27547  \nIteration 4:  Log likelihood = -107.27547  \n\nFitting full model:\n\nIteration 0:  Log likelihood = -280.22605  \nIteration 1:  Log likelihood = -278.42158  \nIteration 2:  Log likelihood =  -278.3299  \nIteration 3:  Log likelihood =  -278.3297  \nIteration 4:  Log likelihood =  -278.3297  \n\nProbit model with sample selection              Number of obs     =        360\n                                                      Selected    =        229\n                                                      Nonselected =        131\n\n                                                Wald chi2(4)      =      48.98\nLog likelihood = -278.3297                      Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nyh           |\n          x1 |   .6969002    .102938     6.77   0.000     .4951455    .8986549\n     x2_miss |   .0418872   .1036455     0.40   0.686    -.1612543    .2450287\n             |\n           g |\n          2  |   .4387322   .2114398     2.07   0.038     .0243177    .8531467\n          3  |   .3332289   .2036713     1.64   0.102    -.0659595    .7324173\n             |\n       _cons |  -.0059279   .1559075    -0.04   0.970    -.3115011    .2996452\n-------------+----------------------------------------------------------------\nsel          |\n          x1 |   .4307995   .0866685     4.97   0.000     .2609324    .6006665\n          z1 |   .8035503   .0880835     9.12   0.000     .6309098    .9761909\n         2.h |   .4513396    .149581     3.02   0.003     .1581663     .744513\n       _cons |   .2650211   .1059553     2.50   0.012     .0573525    .4726896\n-------------+----------------------------------------------------------------\n     /athrho |   .8978709    .282658     3.18   0.001     .3438713     1.45187\n-------------+----------------------------------------------------------------\n         rho |   .7152596   .1380512                      .3309291    .8960621\n------------------------------------------------------------------------------\nLR test of indep. eqns. (rho = 0): chi2(1) = 11.00        Prob > chi2 = 0.0009\n\nPredictive margins                                         Number of obs = 229\nModel VCE: OIM\n\nExpression: Pr(yh=1), predict(pmarg)\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   .6187052   .0386221    16.02   0.000     .5430072    .6944033\n------------------------------------------------------------------------------\n",
+        "output_files": {
+          "heckprobit_labels.txt": [
+            100,
+            101,
+            102,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            41,
+            93,
+            10,
+            112,
+            109,
+            97,
+            114,
+            103,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            41,
+            93,
+            10
+          ]
+        },
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(N)": {
+            "kind": "float",
+            "value": 229.0
+          }
+        },
+        "matrices": {
+          "r(V)": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0006334332674770182
+              }
+            ]
+          },
+          "r(b)": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.5407048838960961
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nFitting probit model:\n\nIteration 0:  Log likelihood = -134.71488  \nIteration 1:  Log likelihood =  -112.8975  \nIteration 2:  Log likelihood = -112.72789  \nIteration 3:  Log likelihood = -112.72783  \nIteration 4:  Log likelihood = -112.72783  \n\nFitting selection model:\n\nIteration 0:  Log likelihood = -236.02426  \nIteration 1:  Log likelihood = -171.82789  \nIteration 2:  Log likelihood = -171.10347  \nIteration 3:  Log likelihood = -171.10329  \nIteration 4:  Log likelihood = -171.10329  \n\nComparison:   Log likelihood = -283.83112\n\nFitting starting values:\n\nIteration 0:  Log likelihood =  -158.7307  \nIteration 1:  Log likelihood = -107.36861  \nIteration 2:  Log likelihood = -107.27548  \nIteration 3:  Log likelihood = -107.27547  \nIteration 4:  Log likelihood = -107.27547  \n\nFitting full model:\n\nIteration 0:  Log likelihood = -280.22605  \nIteration 1:  Log likelihood = -278.42158  \nIteration 2:  Log likelihood =  -278.3299  \nIteration 3:  Log likelihood =  -278.3297  \nIteration 4:  Log likelihood =  -278.3297  \n\nProbit model with sample selection              Number of obs     =        360\n                                                      Selected    =        229\n                                                      Nonselected =        131\n\n                                                Wald chi2(4)      =      48.98\nLog likelihood = -278.3297                      Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nyh           |\n          x1 |   .6969002    .102938     6.77   0.000     .4951455    .8986549\n     x2_miss |   .0418872   .1036455     0.40   0.686    -.1612543    .2450287\n             |\n           g |\n          2  |   .4387322   .2114398     2.07   0.038     .0243177    .8531467\n          3  |   .3332289   .2036713     1.64   0.102    -.0659595    .7324173\n             |\n       _cons |  -.0059279   .1559075    -0.04   0.970    -.3115011    .2996452\n-------------+----------------------------------------------------------------\nsel          |\n          x1 |   .4307995   .0866685     4.97   0.000     .2609324    .6006665\n          z1 |   .8035503   .0880835     9.12   0.000     .6309098    .9761909\n         2.h |   .4513396    .149581     3.02   0.003     .1581663     .744513\n       _cons |   .2650211   .1059553     2.50   0.012     .0573525    .4726896\n-------------+----------------------------------------------------------------\n     /athrho |   .8978709    .282658     3.18   0.001     .3438713     1.45187\n-------------+----------------------------------------------------------------\n         rho |   .7152596   .1380512                      .3309291    .8960621\n------------------------------------------------------------------------------\nLR test of indep. eqns. (rho = 0): chi2(1) = 11.00        Prob > chi2 = 0.0009\n\nPredictive margins                                         Number of obs = 229\nModel VCE: OIM\n\nExpression: Pr(yh=1,sel=1), predict(p11)\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   .5407049   .0251681    21.48   0.000     .4913763    .5900335\n------------------------------------------------------------------------------\n",
+        "output_files": {
+          "heckprobit_labels.txt": [
+            100,
+            101,
+            102,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            41,
+            93,
+            10,
+            112,
+            109,
+            97,
+            114,
+            103,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            41,
+            93,
+            10,
+            112,
+            49,
+            49,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            44,
+            115,
+            101,
+            108,
+            61,
+            49,
+            41,
+            93,
+            10
+          ]
+        },
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(N)": {
+            "kind": "float",
+            "value": 229.0
+          }
+        },
+        "matrices": {
+          "r(V)": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0005802003888738833
+              }
+            ]
+          },
+          "r(b)": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.07800034856396146
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nFitting probit model:\n\nIteration 0:  Log likelihood = -134.71488  \nIteration 1:  Log likelihood =  -112.8975  \nIteration 2:  Log likelihood = -112.72789  \nIteration 3:  Log likelihood = -112.72783  \nIteration 4:  Log likelihood = -112.72783  \n\nFitting selection model:\n\nIteration 0:  Log likelihood = -236.02426  \nIteration 1:  Log likelihood = -171.82789  \nIteration 2:  Log likelihood = -171.10347  \nIteration 3:  Log likelihood = -171.10329  \nIteration 4:  Log likelihood = -171.10329  \n\nComparison:   Log likelihood = -283.83112\n\nFitting starting values:\n\nIteration 0:  Log likelihood =  -158.7307  \nIteration 1:  Log likelihood = -107.36861  \nIteration 2:  Log likelihood = -107.27548  \nIteration 3:  Log likelihood = -107.27547  \nIteration 4:  Log likelihood = -107.27547  \n\nFitting full model:\n\nIteration 0:  Log likelihood = -280.22605  \nIteration 1:  Log likelihood = -278.42158  \nIteration 2:  Log likelihood =  -278.3299  \nIteration 3:  Log likelihood =  -278.3297  \nIteration 4:  Log likelihood =  -278.3297  \n\nProbit model with sample selection              Number of obs     =        360\n                                                      Selected    =        229\n                                                      Nonselected =        131\n\n                                                Wald chi2(4)      =      48.98\nLog likelihood = -278.3297                      Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nyh           |\n          x1 |   .6969002    .102938     6.77   0.000     .4951455    .8986549\n     x2_miss |   .0418872   .1036455     0.40   0.686    -.1612543    .2450287\n             |\n           g |\n          2  |   .4387322   .2114398     2.07   0.038     .0243177    .8531467\n          3  |   .3332289   .2036713     1.64   0.102    -.0659595    .7324173\n             |\n       _cons |  -.0059279   .1559075    -0.04   0.970    -.3115011    .2996452\n-------------+----------------------------------------------------------------\nsel          |\n          x1 |   .4307995   .0866685     4.97   0.000     .2609324    .6006665\n          z1 |   .8035503   .0880835     9.12   0.000     .6309098    .9761909\n         2.h |   .4513396    .149581     3.02   0.003     .1581663     .744513\n       _cons |   .2650211   .1059553     2.50   0.012     .0573525    .4726896\n-------------+----------------------------------------------------------------\n     /athrho |   .8978709    .282658     3.18   0.001     .3438713     1.45187\n-------------+----------------------------------------------------------------\n         rho |   .7152596   .1380512                      .3309291    .8960621\n------------------------------------------------------------------------------\nLR test of indep. eqns. (rho = 0): chi2(1) = 11.00        Prob > chi2 = 0.0009\n\nPredictive margins                                         Number of obs = 229\nModel VCE: OIM\n\nExpression: Pr(yh=1,sel=0), predict(p10)\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   .0780003   .0240873     3.24   0.001       .03079    .1252107\n------------------------------------------------------------------------------\n",
+        "output_files": {
+          "heckprobit_labels.txt": [
+            100,
+            101,
+            102,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            41,
+            93,
+            10,
+            112,
+            109,
+            97,
+            114,
+            103,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            41,
+            93,
+            10,
+            112,
+            49,
+            49,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            44,
+            115,
+            101,
+            108,
+            61,
+            49,
+            41,
+            93,
+            10,
+            112,
+            49,
+            48,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            44,
+            115,
+            101,
+            108,
+            61,
+            48,
+            41,
+            93,
+            10
+          ]
+        },
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(N)": {
+            "kind": "float",
+            "value": 229.0
+          }
+        },
+        "matrices": {
+          "r(V)": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.00046174772756010145
+              }
+            ]
+          },
+          "r(b)": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.21289796428286037
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nFitting probit model:\n\nIteration 0:  Log likelihood = -134.71488  \nIteration 1:  Log likelihood =  -112.8975  \nIteration 2:  Log likelihood = -112.72789  \nIteration 3:  Log likelihood = -112.72783  \nIteration 4:  Log likelihood = -112.72783  \n\nFitting selection model:\n\nIteration 0:  Log likelihood = -236.02426  \nIteration 1:  Log likelihood = -171.82789  \nIteration 2:  Log likelihood = -171.10347  \nIteration 3:  Log likelihood = -171.10329  \nIteration 4:  Log likelihood = -171.10329  \n\nComparison:   Log likelihood = -283.83112\n\nFitting starting values:\n\nIteration 0:  Log likelihood =  -158.7307  \nIteration 1:  Log likelihood = -107.36861  \nIteration 2:  Log likelihood = -107.27548  \nIteration 3:  Log likelihood = -107.27547  \nIteration 4:  Log likelihood = -107.27547  \n\nFitting full model:\n\nIteration 0:  Log likelihood = -280.22605  \nIteration 1:  Log likelihood = -278.42158  \nIteration 2:  Log likelihood =  -278.3299  \nIteration 3:  Log likelihood =  -278.3297  \nIteration 4:  Log likelihood =  -278.3297  \n\nProbit model with sample selection              Number of obs     =        360\n                                                      Selected    =        229\n                                                      Nonselected =        131\n\n                                                Wald chi2(4)      =      48.98\nLog likelihood = -278.3297                      Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nyh           |\n          x1 |   .6969002    .102938     6.77   0.000     .4951455    .8986549\n     x2_miss |   .0418872   .1036455     0.40   0.686    -.1612543    .2450287\n             |\n           g |\n          2  |   .4387322   .2114398     2.07   0.038     .0243177    .8531467\n          3  |   .3332289   .2036713     1.64   0.102    -.0659595    .7324173\n             |\n       _cons |  -.0059279   .1559075    -0.04   0.970    -.3115011    .2996452\n-------------+----------------------------------------------------------------\nsel          |\n          x1 |   .4307995   .0866685     4.97   0.000     .2609324    .6006665\n          z1 |   .8035503   .0880835     9.12   0.000     .6309098    .9761909\n         2.h |   .4513396    .149581     3.02   0.003     .1581663     .744513\n       _cons |   .2650211   .1059553     2.50   0.012     .0573525    .4726896\n-------------+----------------------------------------------------------------\n     /athrho |   .8978709    .282658     3.18   0.001     .3438713     1.45187\n-------------+----------------------------------------------------------------\n         rho |   .7152596   .1380512                      .3309291    .8960621\n------------------------------------------------------------------------------\nLR test of indep. eqns. (rho = 0): chi2(1) = 11.00        Prob > chi2 = 0.0009\n\nPredictive margins                                         Number of obs = 229\nModel VCE: OIM\n\nExpression: Pr(yh=0,sel=1), predict(p01)\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |    .212898   .0214883     9.91   0.000     .1707816    .2550143\n------------------------------------------------------------------------------\n",
+        "output_files": {
+          "heckprobit_labels.txt": [
+            100,
+            101,
+            102,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            41,
+            93,
+            10,
+            112,
+            109,
+            97,
+            114,
+            103,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            41,
+            93,
+            10,
+            112,
+            49,
+            49,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            44,
+            115,
+            101,
+            108,
+            61,
+            49,
+            41,
+            93,
+            10,
+            112,
+            49,
+            48,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            44,
+            115,
+            101,
+            108,
+            61,
+            48,
+            41,
+            93,
+            10,
+            112,
+            48,
+            49,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            48,
+            44,
+            115,
+            101,
+            108,
+            61,
+            49,
+            41,
+            93,
+            10
+          ]
+        },
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(N)": {
+            "kind": "float",
+            "value": 229.0
+          }
+        },
+        "matrices": {
+          "r(V)": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0007016898626761734
+              }
+            ]
+          },
+          "r(b)": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.16839680325708203
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nFitting probit model:\n\nIteration 0:  Log likelihood = -134.71488  \nIteration 1:  Log likelihood =  -112.8975  \nIteration 2:  Log likelihood = -112.72789  \nIteration 3:  Log likelihood = -112.72783  \nIteration 4:  Log likelihood = -112.72783  \n\nFitting selection model:\n\nIteration 0:  Log likelihood = -236.02426  \nIteration 1:  Log likelihood = -171.82789  \nIteration 2:  Log likelihood = -171.10347  \nIteration 3:  Log likelihood = -171.10329  \nIteration 4:  Log likelihood = -171.10329  \n\nComparison:   Log likelihood = -283.83112\n\nFitting starting values:\n\nIteration 0:  Log likelihood =  -158.7307  \nIteration 1:  Log likelihood = -107.36861  \nIteration 2:  Log likelihood = -107.27548  \nIteration 3:  Log likelihood = -107.27547  \nIteration 4:  Log likelihood = -107.27547  \n\nFitting full model:\n\nIteration 0:  Log likelihood = -280.22605  \nIteration 1:  Log likelihood = -278.42158  \nIteration 2:  Log likelihood =  -278.3299  \nIteration 3:  Log likelihood =  -278.3297  \nIteration 4:  Log likelihood =  -278.3297  \n\nProbit model with sample selection              Number of obs     =        360\n                                                      Selected    =        229\n                                                      Nonselected =        131\n\n                                                Wald chi2(4)      =      48.98\nLog likelihood = -278.3297                      Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nyh           |\n          x1 |   .6969002    .102938     6.77   0.000     .4951455    .8986549\n     x2_miss |   .0418872   .1036455     0.40   0.686    -.1612543    .2450287\n             |\n           g |\n          2  |   .4387322   .2114398     2.07   0.038     .0243177    .8531467\n          3  |   .3332289   .2036713     1.64   0.102    -.0659595    .7324173\n             |\n       _cons |  -.0059279   .1559075    -0.04   0.970    -.3115011    .2996452\n-------------+----------------------------------------------------------------\nsel          |\n          x1 |   .4307995   .0866685     4.97   0.000     .2609324    .6006665\n          z1 |   .8035503   .0880835     9.12   0.000     .6309098    .9761909\n         2.h |   .4513396    .149581     3.02   0.003     .1581663     .744513\n       _cons |   .2650211   .1059553     2.50   0.012     .0573525    .4726896\n-------------+----------------------------------------------------------------\n     /athrho |   .8978709    .282658     3.18   0.001     .3438713     1.45187\n-------------+----------------------------------------------------------------\n         rho |   .7152596   .1380512                      .3309291    .8960621\n------------------------------------------------------------------------------\nLR test of indep. eqns. (rho = 0): chi2(1) = 11.00        Prob > chi2 = 0.0009\n\nPredictive margins                                         Number of obs = 229\nModel VCE: OIM\n\nExpression: Pr(yh=0,sel=0), predict(p00)\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   .1683968   .0264894     6.36   0.000     .1164785    .2203151\n------------------------------------------------------------------------------\n",
+        "output_files": {
+          "heckprobit_labels.txt": [
+            100,
+            101,
+            102,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            41,
+            93,
+            10,
+            112,
+            109,
+            97,
+            114,
+            103,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            41,
+            93,
+            10,
+            112,
+            49,
+            49,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            44,
+            115,
+            101,
+            108,
+            61,
+            49,
+            41,
+            93,
+            10,
+            112,
+            49,
+            48,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            44,
+            115,
+            101,
+            108,
+            61,
+            48,
+            41,
+            93,
+            10,
+            112,
+            48,
+            49,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            48,
+            44,
+            115,
+            101,
+            108,
+            61,
+            49,
+            41,
+            93,
+            10,
+            112,
+            48,
+            48,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            48,
+            44,
+            115,
+            101,
+            108,
+            61,
+            48,
+            41,
+            93,
+            10
+          ]
+        },
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(N)": {
+            "kind": "float",
+            "value": 229.0
+          }
+        },
+        "matrices": {
+          "r(V)": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0006704976335110042
+              }
+            ]
+          },
+          "r(b)": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.7247848813794768
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nFitting probit model:\n\nIteration 0:  Log likelihood = -134.71488  \nIteration 1:  Log likelihood =  -112.8975  \nIteration 2:  Log likelihood = -112.72789  \nIteration 3:  Log likelihood = -112.72783  \nIteration 4:  Log likelihood = -112.72783  \n\nFitting selection model:\n\nIteration 0:  Log likelihood = -236.02426  \nIteration 1:  Log likelihood = -171.82789  \nIteration 2:  Log likelihood = -171.10347  \nIteration 3:  Log likelihood = -171.10329  \nIteration 4:  Log likelihood = -171.10329  \n\nComparison:   Log likelihood = -283.83112\n\nFitting starting values:\n\nIteration 0:  Log likelihood =  -158.7307  \nIteration 1:  Log likelihood = -107.36861  \nIteration 2:  Log likelihood = -107.27548  \nIteration 3:  Log likelihood = -107.27547  \nIteration 4:  Log likelihood = -107.27547  \n\nFitting full model:\n\nIteration 0:  Log likelihood = -280.22605  \nIteration 1:  Log likelihood = -278.42158  \nIteration 2:  Log likelihood =  -278.3299  \nIteration 3:  Log likelihood =  -278.3297  \nIteration 4:  Log likelihood =  -278.3297  \n\nProbit model with sample selection              Number of obs     =        360\n                                                      Selected    =        229\n                                                      Nonselected =        131\n\n                                                Wald chi2(4)      =      48.98\nLog likelihood = -278.3297                      Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nyh           |\n          x1 |   .6969002    .102938     6.77   0.000     .4951455    .8986549\n     x2_miss |   .0418872   .1036455     0.40   0.686    -.1612543    .2450287\n             |\n           g |\n          2  |   .4387322   .2114398     2.07   0.038     .0243177    .8531467\n          3  |   .3332289   .2036713     1.64   0.102    -.0659595    .7324173\n             |\n       _cons |  -.0059279   .1559075    -0.04   0.970    -.3115011    .2996452\n-------------+----------------------------------------------------------------\nsel          |\n          x1 |   .4307995   .0866685     4.97   0.000     .2609324    .6006665\n          z1 |   .8035503   .0880835     9.12   0.000     .6309098    .9761909\n         2.h |   .4513396    .149581     3.02   0.003     .1581663     .744513\n       _cons |   .2650211   .1059553     2.50   0.012     .0573525    .4726896\n-------------+----------------------------------------------------------------\n     /athrho |   .8978709    .282658     3.18   0.001     .3438713     1.45187\n-------------+----------------------------------------------------------------\n         rho |   .7152596   .1380512                      .3309291    .8960621\n------------------------------------------------------------------------------\nLR test of indep. eqns. (rho = 0): chi2(1) = 11.00        Prob > chi2 = 0.0009\n\nPredictive margins                                         Number of obs = 229\nModel VCE: OIM\n\nExpression: Pr(yh=1|sel=1), predict(pcond)\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   .7247849    .025894    27.99   0.000     .6740336    .7755361\n------------------------------------------------------------------------------\n",
+        "output_files": {
+          "heckprobit_labels.txt": [
+            100,
+            101,
+            102,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            41,
+            93,
+            10,
+            112,
+            109,
+            97,
+            114,
+            103,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            41,
+            93,
+            10,
+            112,
+            49,
+            49,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            44,
+            115,
+            101,
+            108,
+            61,
+            49,
+            41,
+            93,
+            10,
+            112,
+            49,
+            48,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            44,
+            115,
+            101,
+            108,
+            61,
+            48,
+            41,
+            93,
+            10,
+            112,
+            48,
+            49,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            48,
+            44,
+            115,
+            101,
+            108,
+            61,
+            49,
+            41,
+            93,
+            10,
+            112,
+            48,
+            48,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            48,
+            44,
+            115,
+            101,
+            108,
+            61,
+            48,
+            41,
+            93,
+            10,
+            112,
+            99,
+            111,
+            110,
+            100,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            124,
+            115,
+            101,
+            108,
+            61,
+            49,
+            41,
+            93,
+            10
+          ]
+        },
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(N)": {
+            "kind": "float",
+            "value": 360.0
+          }
+        },
+        "matrices": {
+          "r(V)": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.00043041414229329477
+              }
+            ]
+          },
+          "r(b)": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.636944110510368
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nFitting probit model:\n\nIteration 0:  Log likelihood = -134.71488  \nIteration 1:  Log likelihood =  -112.8975  \nIteration 2:  Log likelihood = -112.72789  \nIteration 3:  Log likelihood = -112.72783  \nIteration 4:  Log likelihood = -112.72783  \n\nFitting selection model:\n\nIteration 0:  Log likelihood = -236.02426  \nIteration 1:  Log likelihood = -171.82789  \nIteration 2:  Log likelihood = -171.10347  \nIteration 3:  Log likelihood = -171.10329  \nIteration 4:  Log likelihood = -171.10329  \n\nComparison:   Log likelihood = -283.83112\n\nFitting starting values:\n\nIteration 0:  Log likelihood =  -158.7307  \nIteration 1:  Log likelihood = -107.36861  \nIteration 2:  Log likelihood = -107.27548  \nIteration 3:  Log likelihood = -107.27547  \nIteration 4:  Log likelihood = -107.27547  \n\nFitting full model:\n\nIteration 0:  Log likelihood = -280.22605  \nIteration 1:  Log likelihood = -278.42158  \nIteration 2:  Log likelihood =  -278.3299  \nIteration 3:  Log likelihood =  -278.3297  \nIteration 4:  Log likelihood =  -278.3297  \n\nProbit model with sample selection              Number of obs     =        360\n                                                      Selected    =        229\n                                                      Nonselected =        131\n\n                                                Wald chi2(4)      =      48.98\nLog likelihood = -278.3297                      Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nyh           |\n          x1 |   .6969002    .102938     6.77   0.000     .4951455    .8986549\n     x2_miss |   .0418872   .1036455     0.40   0.686    -.1612543    .2450287\n             |\n           g |\n          2  |   .4387322   .2114398     2.07   0.038     .0243177    .8531467\n          3  |   .3332289   .2036713     1.64   0.102    -.0659595    .7324173\n             |\n       _cons |  -.0059279   .1559075    -0.04   0.970    -.3115011    .2996452\n-------------+----------------------------------------------------------------\nsel          |\n          x1 |   .4307995   .0866685     4.97   0.000     .2609324    .6006665\n          z1 |   .8035503   .0880835     9.12   0.000     .6309098    .9761909\n         2.h |   .4513396    .149581     3.02   0.003     .1581663     .744513\n       _cons |   .2650211   .1059553     2.50   0.012     .0573525    .4726896\n-------------+----------------------------------------------------------------\n     /athrho |   .8978709    .282658     3.18   0.001     .3438713     1.45187\n-------------+----------------------------------------------------------------\n         rho |   .7152596   .1380512                      .3309291    .8960621\n------------------------------------------------------------------------------\nLR test of indep. eqns. (rho = 0): chi2(1) = 11.00        Prob > chi2 = 0.0009\n\nPredictive margins                                         Number of obs = 360\nModel VCE: OIM\n\nExpression: Pr(sel), predict(psel)\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   .6369441   .0207464    30.70   0.000     .5962819    .6776064\n------------------------------------------------------------------------------\n",
+        "output_files": {
+          "heckprobit_labels.txt": [
+            100,
+            101,
+            102,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            41,
+            93,
+            10,
+            112,
+            109,
+            97,
+            114,
+            103,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            41,
+            93,
+            10,
+            112,
+            49,
+            49,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            44,
+            115,
+            101,
+            108,
+            61,
+            49,
+            41,
+            93,
+            10,
+            112,
+            49,
+            48,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            44,
+            115,
+            101,
+            108,
+            61,
+            48,
+            41,
+            93,
+            10,
+            112,
+            48,
+            49,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            48,
+            44,
+            115,
+            101,
+            108,
+            61,
+            49,
+            41,
+            93,
+            10,
+            112,
+            48,
+            48,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            48,
+            44,
+            115,
+            101,
+            108,
+            61,
+            48,
+            41,
+            93,
+            10,
+            112,
+            99,
+            111,
+            110,
+            100,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            124,
+            115,
+            101,
+            108,
+            61,
+            49,
+            41,
+            93,
+            10,
+            112,
+            115,
+            101,
+            108,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            115,
+            101,
+            108,
+            41,
+            93,
+            10
+          ]
+        },
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(N)": {
+            "kind": "float",
+            "value": 229.0
+          }
+        },
+        "matrices": {
+          "r(V)": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.016083668792241802
+              }
+            ]
+          },
+          "r(b)": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.3581414732993245
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nFitting probit model:\n\nIteration 0:  Log likelihood = -134.71488  \nIteration 1:  Log likelihood =  -112.8975  \nIteration 2:  Log likelihood = -112.72789  \nIteration 3:  Log likelihood = -112.72783  \nIteration 4:  Log likelihood = -112.72783  \n\nFitting selection model:\n\nIteration 0:  Log likelihood = -236.02426  \nIteration 1:  Log likelihood = -171.82789  \nIteration 2:  Log likelihood = -171.10347  \nIteration 3:  Log likelihood = -171.10329  \nIteration 4:  Log likelihood = -171.10329  \n\nComparison:   Log likelihood = -283.83112\n\nFitting starting values:\n\nIteration 0:  Log likelihood =  -158.7307  \nIteration 1:  Log likelihood = -107.36861  \nIteration 2:  Log likelihood = -107.27548  \nIteration 3:  Log likelihood = -107.27547  \nIteration 4:  Log likelihood = -107.27547  \n\nFitting full model:\n\nIteration 0:  Log likelihood = -280.22605  \nIteration 1:  Log likelihood = -278.42158  \nIteration 2:  Log likelihood =  -278.3299  \nIteration 3:  Log likelihood =  -278.3297  \nIteration 4:  Log likelihood =  -278.3297  \n\nProbit model with sample selection              Number of obs     =        360\n                                                      Selected    =        229\n                                                      Nonselected =        131\n\n                                                Wald chi2(4)      =      48.98\nLog likelihood = -278.3297                      Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nyh           |\n          x1 |   .6969002    .102938     6.77   0.000     .4951455    .8986549\n     x2_miss |   .0418872   .1036455     0.40   0.686    -.1612543    .2450287\n             |\n           g |\n          2  |   .4387322   .2114398     2.07   0.038     .0243177    .8531467\n          3  |   .3332289   .2036713     1.64   0.102    -.0659595    .7324173\n             |\n       _cons |  -.0059279   .1559075    -0.04   0.970    -.3115011    .2996452\n-------------+----------------------------------------------------------------\nsel          |\n          x1 |   .4307995   .0866685     4.97   0.000     .2609324    .6006665\n          z1 |   .8035503   .0880835     9.12   0.000     .6309098    .9761909\n         2.h |   .4513396    .149581     3.02   0.003     .1581663     .744513\n       _cons |   .2650211   .1059553     2.50   0.012     .0573525    .4726896\n-------------+----------------------------------------------------------------\n     /athrho |   .8978709    .282658     3.18   0.001     .3438713     1.45187\n-------------+----------------------------------------------------------------\n         rho |   .7152596   .1380512                      .3309291    .8960621\n------------------------------------------------------------------------------\nLR test of indep. eqns. (rho = 0): chi2(1) = 11.00        Prob > chi2 = 0.0009\n\nPredictive margins                                         Number of obs = 229\nModel VCE: OIM\n\nExpression: Linear prediction of yh, predict(xb)\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   .3581415   .1268214     2.82   0.005     .1095761    .6067069\n------------------------------------------------------------------------------\n",
+        "output_files": {
+          "heckprobit_labels.txt": [
+            100,
+            101,
+            102,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            41,
+            93,
+            10,
+            112,
+            109,
+            97,
+            114,
+            103,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            41,
+            93,
+            10,
+            112,
+            49,
+            49,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            44,
+            115,
+            101,
+            108,
+            61,
+            49,
+            41,
+            93,
+            10,
+            112,
+            49,
+            48,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            44,
+            115,
+            101,
+            108,
+            61,
+            48,
+            41,
+            93,
+            10,
+            112,
+            48,
+            49,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            48,
+            44,
+            115,
+            101,
+            108,
+            61,
+            49,
+            41,
+            93,
+            10,
+            112,
+            48,
+            48,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            48,
+            44,
+            115,
+            101,
+            108,
+            61,
+            48,
+            41,
+            93,
+            10,
+            112,
+            99,
+            111,
+            110,
+            100,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            124,
+            115,
+            101,
+            108,
+            61,
+            49,
+            41,
+            93,
+            10,
+            112,
+            115,
+            101,
+            108,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            115,
+            101,
+            108,
+            41,
+            93,
+            10,
+            120,
+            98,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            76,
+            105,
+            110,
+            101,
+            97,
+            114,
+            32,
+            112,
+            114,
+            101,
+            100,
+            105,
+            99,
+            116,
+            105,
+            111,
+            110,
+            32,
+            111,
+            102,
+            32,
+            121,
+            104,
+            93,
+            10
+          ]
+        },
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(N)": {
+            "kind": "float",
+            "value": 360.0
+          }
+        },
+        "matrices": {
+          "r(V)": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.006533667803117448
+              }
+            ]
+          },
+          "r(b)": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.48881379221093624
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nFitting probit model:\n\nIteration 0:  Log likelihood = -134.71488  \nIteration 1:  Log likelihood =  -112.8975  \nIteration 2:  Log likelihood = -112.72789  \nIteration 3:  Log likelihood = -112.72783  \nIteration 4:  Log likelihood = -112.72783  \n\nFitting selection model:\n\nIteration 0:  Log likelihood = -236.02426  \nIteration 1:  Log likelihood = -171.82789  \nIteration 2:  Log likelihood = -171.10347  \nIteration 3:  Log likelihood = -171.10329  \nIteration 4:  Log likelihood = -171.10329  \n\nComparison:   Log likelihood = -283.83112\n\nFitting starting values:\n\nIteration 0:  Log likelihood =  -158.7307  \nIteration 1:  Log likelihood = -107.36861  \nIteration 2:  Log likelihood = -107.27548  \nIteration 3:  Log likelihood = -107.27547  \nIteration 4:  Log likelihood = -107.27547  \n\nFitting full model:\n\nIteration 0:  Log likelihood = -280.22605  \nIteration 1:  Log likelihood = -278.42158  \nIteration 2:  Log likelihood =  -278.3299  \nIteration 3:  Log likelihood =  -278.3297  \nIteration 4:  Log likelihood =  -278.3297  \n\nProbit model with sample selection              Number of obs     =        360\n                                                      Selected    =        229\n                                                      Nonselected =        131\n\n                                                Wald chi2(4)      =      48.98\nLog likelihood = -278.3297                      Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nyh           |\n          x1 |   .6969002    .102938     6.77   0.000     .4951455    .8986549\n     x2_miss |   .0418872   .1036455     0.40   0.686    -.1612543    .2450287\n             |\n           g |\n          2  |   .4387322   .2114398     2.07   0.038     .0243177    .8531467\n          3  |   .3332289   .2036713     1.64   0.102    -.0659595    .7324173\n             |\n       _cons |  -.0059279   .1559075    -0.04   0.970    -.3115011    .2996452\n-------------+----------------------------------------------------------------\nsel          |\n          x1 |   .4307995   .0866685     4.97   0.000     .2609324    .6006665\n          z1 |   .8035503   .0880835     9.12   0.000     .6309098    .9761909\n         2.h |   .4513396    .149581     3.02   0.003     .1581663     .744513\n       _cons |   .2650211   .1059553     2.50   0.012     .0573525    .4726896\n-------------+----------------------------------------------------------------\n     /athrho |   .8978709    .282658     3.18   0.001     .3438713     1.45187\n-------------+----------------------------------------------------------------\n         rho |   .7152596   .1380512                      .3309291    .8960621\n------------------------------------------------------------------------------\nLR test of indep. eqns. (rho = 0): chi2(1) = 11.00        Prob > chi2 = 0.0009\n\nPredictive margins                                         Number of obs = 360\nModel VCE: OIM\n\nExpression: Linear prediction of sel, predict(xbsel)\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   .4888138   .0808311     6.05   0.000     .3303877    .6472399\n------------------------------------------------------------------------------\n",
+        "output_files": {
+          "heckprobit_labels.txt": [
+            100,
+            101,
+            102,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            41,
+            93,
+            10,
+            112,
+            109,
+            97,
+            114,
+            103,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            41,
+            93,
+            10,
+            112,
+            49,
+            49,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            44,
+            115,
+            101,
+            108,
+            61,
+            49,
+            41,
+            93,
+            10,
+            112,
+            49,
+            48,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            44,
+            115,
+            101,
+            108,
+            61,
+            48,
+            41,
+            93,
+            10,
+            112,
+            48,
+            49,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            48,
+            44,
+            115,
+            101,
+            108,
+            61,
+            49,
+            41,
+            93,
+            10,
+            112,
+            48,
+            48,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            48,
+            44,
+            115,
+            101,
+            108,
+            61,
+            48,
+            41,
+            93,
+            10,
+            112,
+            99,
+            111,
+            110,
+            100,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            124,
+            115,
+            101,
+            108,
+            61,
+            49,
+            41,
+            93,
+            10,
+            112,
+            115,
+            101,
+            108,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            115,
+            101,
+            108,
+            41,
+            93,
+            10,
+            120,
+            98,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            76,
+            105,
+            110,
+            101,
+            97,
+            114,
+            32,
+            112,
+            114,
+            101,
+            100,
+            105,
+            99,
+            116,
+            105,
+            111,
+            110,
+            32,
+            111,
+            102,
+            32,
+            121,
+            104,
+            93,
+            10,
+            120,
+            98,
+            115,
+            101,
+            108,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            76,
+            105,
+            110,
+            101,
+            97,
+            114,
+            32,
+            112,
+            114,
+            101,
+            100,
+            105,
+            99,
+            116,
+            105,
+            111,
+            110,
+            32,
+            111,
+            102,
+            32,
+            115,
+            101,
+            108,
+            93,
+            10
+          ]
+        },
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(N)": {
+            "kind": "float",
+            "value": 360.0
+          }
+        },
+        "matrices": {
+          "r(V)": {
+            "rows": 7,
+            "cols": 7,
+            "row_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "1b.g"
+              ],
+              [
+                "",
+                "2.g"
+              ],
+              [
+                "",
+                "3.g"
+              ],
+              [
+                "",
+                "z1"
+              ],
+              [
+                "",
+                "1b.h"
+              ],
+              [
+                "",
+                "2.h"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "1b.g"
+              ],
+              [
+                "",
+                "2.g"
+              ],
+              [
+                "",
+                "3.g"
+              ],
+              [
+                "",
+                "z1"
+              ],
+              [
+                "",
+                "1b.h"
+              ],
+              [
+                "",
+                "2.h"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.00036078327951146556
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": -0.00008401480839849255
+              },
+              {
+                "kind": "finite",
+                "value": -0.00005367276068220112
+              },
+              {
+                "kind": "finite",
+                "value": -0.00007023695568931279
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": -0.0000268365771083666
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": -0.00008401480839849243
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0016668269074456377
+              },
+              {
+                "kind": "finite",
+                "value": 0.000900991576273198
+              },
+              {
+                "kind": "finite",
+                "value": 0.000014272850576144343
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 8.11592632594386e-7
+              },
+              {
+                "kind": "finite",
+                "value": -0.00005367276068220104
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.000900991576273198
+              },
+              {
+                "kind": "finite",
+                "value": 0.001667211820195859
+              },
+              {
+                "kind": "finite",
+                "value": 0.000010494055598656221
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 6.667806336093457e-6
+              },
+              {
+                "kind": "finite",
+                "value": -0.00007023695568931276
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.000014272850576144542
+              },
+              {
+                "kind": "finite",
+                "value": 0.000010494055598656353
+              },
+              {
+                "kind": "finite",
+                "value": 0.00028569538961743167
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.00009068871252486025
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": -0.000026836577108366573
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 8.115926325945152e-7
+              },
+              {
+                "kind": "finite",
+                "value": 6.667806336093542e-6
+              },
+              {
+                "kind": "finite",
+                "value": 0.00009068871252486018
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.00045624940335102574
+              }
+            ]
+          },
+          "r(b)": {
+            "rows": 1,
+            "cols": 7,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "1b.g"
+              ],
+              [
+                "",
+                "2.g"
+              ],
+              [
+                "",
+                "3.g"
+              ],
+              [
+                "",
+                "z1"
+              ],
+              [
+                "",
+                "1b.h"
+              ],
+              [
+                "",
+                "2.h"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.19372617410922327
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.08622511608301625
+              },
+              {
+                "kind": "finite",
+                "value": 0.06754356802109018
+              },
+              {
+                "kind": "finite",
+                "value": 0.10989793375921876
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.06256546746086955
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nFitting probit model:\n\nIteration 0:  Log likelihood = -134.71488  \nIteration 1:  Log likelihood = -112.97497  \nIteration 2:  Log likelihood = -112.80352  \nIteration 3:  Log likelihood = -112.80347  \nIteration 4:  Log likelihood = -112.80347  \n\nFitting selection model:\n\nIteration 0:  Log likelihood = -236.02426  \nIteration 1:  Log likelihood = -171.82789  \nIteration 2:  Log likelihood = -171.10347  \nIteration 3:  Log likelihood = -171.10329  \nIteration 4:  Log likelihood = -171.10329  \n\nComparison:   Log likelihood = -283.90676\n\nFitting starting values:\n\nIteration 0:  Log likelihood =  -158.7307  \nIteration 1:  Log likelihood = -107.43038  \nIteration 2:  Log likelihood = -107.34146  \nIteration 3:  Log likelihood = -107.34145  \nIteration 4:  Log likelihood = -107.34145  \n\nFitting full model:\n\nIteration 0:  Log likelihood = -280.35646  \nIteration 1:  Log likelihood = -278.49268  \nIteration 2:  Log likelihood = -278.41142  \nIteration 3:  Log likelihood = -278.41129  \nIteration 4:  Log likelihood = -278.41129  \n\nProbit model with sample selection              Number of obs     =        360\n                                                      Selected    =        229\n                                                      Nonselected =        131\n\n                                                Wald chi2(3)      =      48.81\nLog likelihood = -278.4113                      Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nyh           |\n          x1 |   .6977521   .1029771     6.78   0.000     .4959208    .8995835\n             |\n           g |\n          2  |   .4353587    .211404     2.06   0.039     .0210146    .8497028\n          3  |   .3319277   .2036958     1.63   0.103    -.0673088    .7311642\n             |\n       _cons |  -.0047084   .1557907    -0.03   0.976    -.3100525    .3006357\n-------------+----------------------------------------------------------------\nsel          |\n          x1 |   .4307604   .0866624     4.97   0.000     .2609052    .6006155\n          z1 |    .803516   .0881062     9.12   0.000     .6308309    .9762011\n         2.h |   .4527271   .1496043     3.03   0.002     .1595081    .7459462\n       _cons |   .2642041   .1059539     2.49   0.013     .0565384    .4718699\n-------------+----------------------------------------------------------------\n     /athrho |   .8937073   .2802357     3.19   0.001     .3444554    1.442959\n-------------+----------------------------------------------------------------\n         rho |     .71322   .1376846                      .3314491    .8942919\n------------------------------------------------------------------------------\nLR test of indep. eqns. (rho = 0): chi2(1) = 10.99        Prob > chi2 = 0.0009\n\nAverage marginal effects                                   Number of obs = 360\nModel VCE: OIM\n\nExpression: Pr(yh=1,sel=1), predict(p11)\ndy/dx wrt:  x1 2.g 3.g z1 2.h\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .1937262   .0189943    10.20   0.000      .156498    .2309543\n             |\n           g |\n          2  |   .0862251   .0408268     2.11   0.035     .0062061    .1662442\n          3  |   .0675436   .0408315     1.65   0.098    -.0124847    .1475718\n             |\n          z1 |   .1098979   .0169025     6.50   0.000     .0767696    .1430263\n         2.h |   .0625655     .02136     2.93   0.003     .0207006    .1044303\n------------------------------------------------------------------------------\nNote: dy/dx for factor levels is the discrete change from the base level.\n",
+        "output_files": {
+          "heckprobit_labels.txt": [
+            100,
+            101,
+            102,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            41,
+            93,
+            10,
+            112,
+            109,
+            97,
+            114,
+            103,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            41,
+            93,
+            10,
+            112,
+            49,
+            49,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            44,
+            115,
+            101,
+            108,
+            61,
+            49,
+            41,
+            93,
+            10,
+            112,
+            49,
+            48,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            44,
+            115,
+            101,
+            108,
+            61,
+            48,
+            41,
+            93,
+            10,
+            112,
+            48,
+            49,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            48,
+            44,
+            115,
+            101,
+            108,
+            61,
+            49,
+            41,
+            93,
+            10,
+            112,
+            48,
+            48,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            48,
+            44,
+            115,
+            101,
+            108,
+            61,
+            48,
+            41,
+            93,
+            10,
+            112,
+            99,
+            111,
+            110,
+            100,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            124,
+            115,
+            101,
+            108,
+            61,
+            49,
+            41,
+            93,
+            10,
+            112,
+            115,
+            101,
+            108,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            115,
+            101,
+            108,
+            41,
+            93,
+            10,
+            120,
+            98,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            76,
+            105,
+            110,
+            101,
+            97,
+            114,
+            32,
+            112,
+            114,
+            101,
+            100,
+            105,
+            99,
+            116,
+            105,
+            111,
+            110,
+            32,
+            111,
+            102,
+            32,
+            121,
+            104,
+            93,
+            10,
+            120,
+            98,
+            115,
+            101,
+            108,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            76,
+            105,
+            110,
+            101,
+            97,
+            114,
+            32,
+            112,
+            114,
+            101,
+            100,
+            105,
+            99,
+            116,
+            105,
+            111,
+            110,
+            32,
+            111,
+            102,
+            32,
+            115,
+            101,
+            108,
+            93,
+            10,
+            100,
+            121,
+            100,
+            120,
+            95,
+            112,
+            49,
+            49,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            44,
+            115,
+            101,
+            108,
+            61,
+            49,
+            41,
+            93,
+            10
+          ]
+        },
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(N)": {
+            "kind": "float",
+            "value": 360.0
+          }
+        },
+        "matrices": {
+          "r(V)": {
+            "rows": 3,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "1bn.g"
+              ],
+              [
+                "",
+                "2.g"
+              ],
+              [
+                "",
+                "3.g"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "1bn.g"
+              ],
+              [
+                "",
+                "2.g"
+              ],
+              [
+                "",
+                "3.g"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0036595772192423034
+              },
+              {
+                "kind": "finite",
+                "value": 0.00004672227944032078
+              },
+              {
+                "kind": "finite",
+                "value": 0.000041307436354678576
+              },
+              {
+                "kind": "finite",
+                "value": 0.00004672227944032078
+              },
+              {
+                "kind": "finite",
+                "value": 0.002625509981207596
+              },
+              {
+                "kind": "finite",
+                "value": 0.00009215641488183161
+              },
+              {
+                "kind": "finite",
+                "value": 0.00004130743635467901
+              },
+              {
+                "kind": "finite",
+                "value": 0.00009215641488183188
+              },
+              {
+                "kind": "finite",
+                "value": 0.002826220867329758
+              }
+            ]
+          },
+          "r(b)": {
+            "rows": 1,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "1bn.g"
+              ],
+              [
+                "",
+                "2.g"
+              ],
+              [
+                "",
+                "3.g"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.6568983035525636
+              },
+              {
+                "kind": "finite",
+                "value": 0.8243480166738
+              },
+              {
+                "kind": "finite",
+                "value": 0.7896801103112412
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nFitting probit model:\n\nIteration 0:  Log likelihood = -134.71488  \nIteration 1:  Log likelihood = -112.97497  \nIteration 2:  Log likelihood = -112.80352  \nIteration 3:  Log likelihood = -112.80347  \nIteration 4:  Log likelihood = -112.80347  \n\nFitting selection model:\n\nIteration 0:  Log likelihood = -236.02426  \nIteration 1:  Log likelihood = -171.82789  \nIteration 2:  Log likelihood = -171.10347  \nIteration 3:  Log likelihood = -171.10329  \nIteration 4:  Log likelihood = -171.10329  \n\nComparison:   Log likelihood = -283.90676\n\nFitting starting values:\n\nIteration 0:  Log likelihood =  -158.7307  \nIteration 1:  Log likelihood = -107.43038  \nIteration 2:  Log likelihood = -107.34146  \nIteration 3:  Log likelihood = -107.34145  \nIteration 4:  Log likelihood = -107.34145  \n\nFitting full model:\n\nIteration 0:  Log likelihood = -280.35646  \nIteration 1:  Log likelihood = -278.49268  \nIteration 2:  Log likelihood = -278.41142  \nIteration 3:  Log likelihood = -278.41129  \nIteration 4:  Log likelihood = -278.41129  \n\nProbit model with sample selection              Number of obs     =        360\n                                                      Selected    =        229\n                                                      Nonselected =        131\n\n                                                Wald chi2(3)      =      48.81\nLog likelihood = -278.4113                      Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nyh           |\n          x1 |   .6977521   .1029771     6.78   0.000     .4959208    .8995835\n             |\n           g |\n          2  |   .4353587    .211404     2.06   0.039     .0210146    .8497028\n          3  |   .3319277   .2036958     1.63   0.103    -.0673088    .7311642\n             |\n       _cons |  -.0047084   .1557907    -0.03   0.976    -.3100525    .3006357\n-------------+----------------------------------------------------------------\nsel          |\n          x1 |   .4307604   .0866624     4.97   0.000     .2609052    .6006155\n          z1 |    .803516   .0881062     9.12   0.000     .6308309    .9762011\n         2.h |   .4527271   .1496043     3.03   0.002     .1595081    .7459462\n       _cons |   .2642041   .1059539     2.49   0.013     .0565384    .4718699\n-------------+----------------------------------------------------------------\n     /athrho |   .8937073   .2802357     3.19   0.001     .3444554    1.442959\n-------------+----------------------------------------------------------------\n         rho |     .71322   .1376846                      .3314491    .8942919\n------------------------------------------------------------------------------\nLR test of indep. eqns. (rho = 0): chi2(1) = 10.99        Prob > chi2 = 0.0009\n\nAdjusted predictions                                       Number of obs = 360\nModel VCE: OIM\n\nExpression: Pr(yh=1|sel=1), predict(pcond)\nAt: x1  =  .0036613 (mean)\n    z1  = -.0042989 (mean)\n    1.h =        .5 (mean)\n    2.h =        .5 (mean)\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           g |\n          1  |   .6568983   .0604944    10.86   0.000     .5383314    .7754652\n          2  |    .824348   .0512397    16.09   0.000       .72392     .924776\n          3  |   .7896801   .0531622    14.85   0.000     .6854841    .8938761\n------------------------------------------------------------------------------\n",
+        "output_files": {
+          "heckprobit_labels.txt": [
+            100,
+            101,
+            102,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            41,
+            93,
+            10,
+            112,
+            109,
+            97,
+            114,
+            103,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            41,
+            93,
+            10,
+            112,
+            49,
+            49,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            44,
+            115,
+            101,
+            108,
+            61,
+            49,
+            41,
+            93,
+            10,
+            112,
+            49,
+            48,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            44,
+            115,
+            101,
+            108,
+            61,
+            48,
+            41,
+            93,
+            10,
+            112,
+            48,
+            49,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            48,
+            44,
+            115,
+            101,
+            108,
+            61,
+            49,
+            41,
+            93,
+            10,
+            112,
+            48,
+            48,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            48,
+            44,
+            115,
+            101,
+            108,
+            61,
+            48,
+            41,
+            93,
+            10,
+            112,
+            99,
+            111,
+            110,
+            100,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            124,
+            115,
+            101,
+            108,
+            61,
+            49,
+            41,
+            93,
+            10,
+            112,
+            115,
+            101,
+            108,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            115,
+            101,
+            108,
+            41,
+            93,
+            10,
+            120,
+            98,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            76,
+            105,
+            110,
+            101,
+            97,
+            114,
+            32,
+            112,
+            114,
+            101,
+            100,
+            105,
+            99,
+            116,
+            105,
+            111,
+            110,
+            32,
+            111,
+            102,
+            32,
+            121,
+            104,
+            93,
+            10,
+            120,
+            98,
+            115,
+            101,
+            108,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            76,
+            105,
+            110,
+            101,
+            97,
+            114,
+            32,
+            112,
+            114,
+            101,
+            100,
+            105,
+            99,
+            116,
+            105,
+            111,
+            110,
+            32,
+            111,
+            102,
+            32,
+            115,
+            101,
+            108,
+            93,
+            10,
+            100,
+            121,
+            100,
+            120,
+            95,
+            112,
+            49,
+            49,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            44,
+            115,
+            101,
+            108,
+            61,
+            49,
+            41,
+            93,
+            10,
+            97,
+            116,
+            109,
+            101,
+            97,
+            110,
+            115,
+            95,
+            112,
+            99,
+            111,
+            110,
+            100,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            124,
+            115,
+            101,
+            108,
+            61,
+            49,
+            41,
+            93,
+            10
+          ]
+        },
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(N)": {
+            "kind": "float",
+            "value": 360.0
+          }
+        },
+        "matrices": {
+          "r(V)": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "1bn.h"
+              ],
+              [
+                "",
+                "2.h"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "1bn.h"
+              ],
+              [
+                "",
+                "2.h"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0015383092648679382
+              },
+              {
+                "kind": "finite",
+                "value": 0.0015524620485661417
+              },
+              {
+                "kind": "finite",
+                "value": 0.0015524620485661415
+              },
+              {
+                "kind": "finite",
+                "value": 0.0015670847706039251
+              }
+            ]
+          },
+          "r(b)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "1bn.h"
+              ],
+              [
+                "",
+                "2.h"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.5848963876221202
+              },
+              {
+                "kind": "finite",
+                "value": 0.579631539636621
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nFitting probit model:\n\nIteration 0:  Log likelihood = -134.71488  \nIteration 1:  Log likelihood = -112.97497  \nIteration 2:  Log likelihood = -112.80352  \nIteration 3:  Log likelihood = -112.80347  \nIteration 4:  Log likelihood = -112.80347  \n\nFitting selection model:\n\nIteration 0:  Log likelihood = -236.02426  \nIteration 1:  Log likelihood = -171.82789  \nIteration 2:  Log likelihood = -171.10347  \nIteration 3:  Log likelihood = -171.10329  \nIteration 4:  Log likelihood = -171.10329  \n\nComparison:   Log likelihood = -283.90676\n\nFitting starting values:\n\nIteration 0:  Log likelihood =  -158.7307  \nIteration 1:  Log likelihood = -107.43038  \nIteration 2:  Log likelihood = -107.34146  \nIteration 3:  Log likelihood = -107.34145  \nIteration 4:  Log likelihood = -107.34145  \n\nFitting full model:\n\nIteration 0:  Log likelihood = -280.35646  \nIteration 1:  Log likelihood = -278.49268  \nIteration 2:  Log likelihood = -278.41142  \nIteration 3:  Log likelihood = -278.41129  \nIteration 4:  Log likelihood = -278.41129  \n\nProbit model with sample selection              Number of obs     =        360\n                                                      Selected    =        229\n                                                      Nonselected =        131\n\n                                                Wald chi2(3)      =      48.81\nLog likelihood = -278.4113                      Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nyh           |\n          x1 |   .6977521   .1029771     6.78   0.000     .4959208    .8995835\n             |\n           g |\n          2  |   .4353587    .211404     2.06   0.039     .0210146    .8497028\n          3  |   .3319277   .2036958     1.63   0.103    -.0673088    .7311642\n             |\n       _cons |  -.0047084   .1557907    -0.03   0.976    -.3100525    .3006357\n-------------+----------------------------------------------------------------\nsel          |\n          x1 |   .4307604   .0866624     4.97   0.000     .2609052    .6006155\n          z1 |    .803516   .0881062     9.12   0.000     .6308309    .9762011\n         2.h |   .4527271   .1496043     3.03   0.002     .1595081    .7459462\n       _cons |   .2642041   .1059539     2.49   0.013     .0565384    .4718699\n-------------+----------------------------------------------------------------\n     /athrho |   .8937073   .2802357     3.19   0.001     .3444554    1.442959\n-------------+----------------------------------------------------------------\n         rho |     .71322   .1376846                      .3314491    .8942919\n------------------------------------------------------------------------------\nLR test of indep. eqns. (rho = 0): chi2(1) = 10.99        Prob > chi2 = 0.0009\n\nPredictive margins                                         Number of obs = 360\nModel VCE: OIM\n\nExpression: Pr(yh=1), predict(pmarg)\nOver:       h\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           h |\n          1  |   .5848964   .0392213    14.91   0.000     .5080241    .6617687\n          2  |   .5796315   .0395864    14.64   0.000     .5020436    .6572195\n------------------------------------------------------------------------------\n",
+        "output_files": {
+          "heckprobit_labels.txt": [
+            100,
+            101,
+            102,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            41,
+            93,
+            10,
+            112,
+            109,
+            97,
+            114,
+            103,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            41,
+            93,
+            10,
+            112,
+            49,
+            49,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            44,
+            115,
+            101,
+            108,
+            61,
+            49,
+            41,
+            93,
+            10,
+            112,
+            49,
+            48,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            44,
+            115,
+            101,
+            108,
+            61,
+            48,
+            41,
+            93,
+            10,
+            112,
+            48,
+            49,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            48,
+            44,
+            115,
+            101,
+            108,
+            61,
+            49,
+            41,
+            93,
+            10,
+            112,
+            48,
+            48,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            48,
+            44,
+            115,
+            101,
+            108,
+            61,
+            48,
+            41,
+            93,
+            10,
+            112,
+            99,
+            111,
+            110,
+            100,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            124,
+            115,
+            101,
+            108,
+            61,
+            49,
+            41,
+            93,
+            10,
+            112,
+            115,
+            101,
+            108,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            115,
+            101,
+            108,
+            41,
+            93,
+            10,
+            120,
+            98,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            76,
+            105,
+            110,
+            101,
+            97,
+            114,
+            32,
+            112,
+            114,
+            101,
+            100,
+            105,
+            99,
+            116,
+            105,
+            111,
+            110,
+            32,
+            111,
+            102,
+            32,
+            121,
+            104,
+            93,
+            10,
+            120,
+            98,
+            115,
+            101,
+            108,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            76,
+            105,
+            110,
+            101,
+            97,
+            114,
+            32,
+            112,
+            114,
+            101,
+            100,
+            105,
+            99,
+            116,
+            105,
+            111,
+            110,
+            32,
+            111,
+            102,
+            32,
+            115,
+            101,
+            108,
+            93,
+            10,
+            100,
+            121,
+            100,
+            120,
+            95,
+            112,
+            49,
+            49,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            44,
+            115,
+            101,
+            108,
+            61,
+            49,
+            41,
+            93,
+            10,
+            97,
+            116,
+            109,
+            101,
+            97,
+            110,
+            115,
+            95,
+            112,
+            99,
+            111,
+            110,
+            100,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            124,
+            115,
+            101,
+            108,
+            61,
+            49,
+            41,
+            93,
+            10,
+            111,
+            118,
+            101,
+            114,
+            95,
+            112,
+            109,
+            97,
+            114,
+            103,
+            58,
+            32,
+            112,
+            108,
+            61,
+            91,
+            80,
+            114,
+            40,
+            121,
+            104,
+            61,
+            49,
+            41,
+            93,
+            10
+          ]
+        },
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

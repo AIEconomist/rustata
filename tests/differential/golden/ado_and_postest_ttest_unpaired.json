@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "case_id": "ado_and_postest_ttest_unpaired",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "r(N_1)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "r(N_2)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "r(df_t)": {
+        "kind": "float",
+        "value": 78.0
+      },
+      "r(level)": {
+        "kind": "float",
+        "value": 95.0
+      },
+      "r(mu_1)": {
+        "kind": "float",
+        "value": 1.7075
+      },
+      "r(mu_2)": {
+        "kind": "float",
+        "value": 1.8075
+      },
+      "r(p)": {
+        "kind": "float",
+        "value": 0.6460163944112762
+      },
+      "r(p_l)": {
+        "kind": "float",
+        "value": 0.3230081972056381
+      },
+      "r(p_u)": {
+        "kind": "float",
+        "value": 0.6769918027943619
+      },
+      "r(sd)": {
+        "kind": "float",
+        "value": 0.9650572226754094
+      },
+      "r(sd_1)": {
+        "kind": "float",
+        "value": 0.9441825931623444
+      },
+      "r(sd_2)": {
+        "kind": "float",
+        "value": 0.9949584452087975
+      },
+      "r(se)": {
+        "kind": "float",
+        "value": 0.2168768704197774
+      },
+      "r(t)": {
+        "kind": "float",
+        "value": -0.4610911242238254
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 40.\n\nTwo-sample t test with equal variances\n------------------------------------------------------------------------------\nVariable |     Obs        Mean    Std. err.   Std. dev.   [95% conf. interval]\n---------+--------------------------------------------------------------------\n       a |      40      1.7075    .1492884    .9441826    1.405536    2.009464\n       b |      40      1.8075    .1573167    .9949584    1.489297    2.125703\n---------+--------------------------------------------------------------------\nCombined |      80      1.7575    .1078967    .9650572    1.542737    1.972263\n---------+--------------------------------------------------------------------\n    diff |                 -.1    .2168769               -.5317687    .3317687\n------------------------------------------------------------------------------\n    diff = mean(a) - mean(b)                                      t =  -0.4611\nH0: diff = 0                                     Degrees of freedom =       78\n\n    Ha: diff < 0                 Ha: diff != 0                 Ha: diff > 0\n Pr(T < t) = 0.3230         Pr(|T| > |t|) = 0.6460          Pr(T > t) = 0.6770\n",
+    "output_files": {},
+    "completed": true
+  }
+}

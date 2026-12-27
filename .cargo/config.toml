@@ -1,0 +1,13 @@
+# Dev and test builds carry no debug info. The workspace links about 50 test programs that each
+# contain the whole kernel, so line tables were four fifths of every program: 22 GB more per worktree
+# to write, link and keep in memory.
+#
+# A panic message still names its file and line, and a backtrace still names every function. For
+# line numbers inside a backtrace, or for a debugger, turn the line tables back on for one command:
+#
+#   CARGO_PROFILE_DEV_DEBUG=line-tables-only cargo test ...
+#
+# This is a Cargo config file and not a `[profile.dev]` entry in Cargo.toml because a profile in
+# ~/.cargo/config.toml would override the latter.
+[profile.dev]
+debug = false

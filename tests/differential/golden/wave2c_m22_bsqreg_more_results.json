@@ -1,0 +1,2727 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2c_m22_bsqreg_more_results",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(N1)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "scalar(N2)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "scalar(N3)": {
+        "kind": "float",
+        "value": 900.0
+      },
+      "scalar(cmd1)": {
+        "kind": "string",
+        "value": "bsqreg"
+      },
+      "scalar(cmd2)": {
+        "kind": "string",
+        "value": "bsqreg"
+      },
+      "scalar(cmd3)": {
+        "kind": "string",
+        "value": "bsqreg"
+      },
+      "scalar(cmdline1)": {
+        "kind": "string",
+        "value": "bsqreg tiny x, reps(6)"
+      },
+      "scalar(cmdline2)": {
+        "kind": "string",
+        "value": "bsqreg y c.x##ib3.pair, reps(6)"
+      },
+      "scalar(cmdline3)": {
+        "kind": "string",
+        "value": "bsqreg score age i.g##i.h, reps(25) quantile(.25)"
+      },
+      "scalar(convcode1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(convcode2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(convcode3)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(depvar1)": {
+        "kind": "string",
+        "value": "tiny"
+      },
+      "scalar(depvar2)": {
+        "kind": "string",
+        "value": "y"
+      },
+      "scalar(depvar3)": {
+        "kind": "string",
+        "value": "score"
+      },
+      "scalar(df_r1)": {
+        "kind": "float",
+        "value": 38.0
+      },
+      "scalar(df_r2)": {
+        "kind": "float",
+        "value": 36.0
+      },
+      "scalar(df_r3)": {
+        "kind": "float",
+        "value": 893.0
+      },
+      "scalar(level1)": {
+        "kind": "float",
+        "value": 95.0
+      },
+      "scalar(level2)": {
+        "kind": "float",
+        "value": 95.0
+      },
+      "scalar(level3)": {
+        "kind": "float",
+        "value": 95.0
+      },
+      "scalar(marginsnotok1)": {
+        "kind": "string",
+        "value": "stdp stddp Residuals"
+      },
+      "scalar(marginsnotok2)": {
+        "kind": "string",
+        "value": "stdp stddp Residuals"
+      },
+      "scalar(marginsnotok3)": {
+        "kind": "string",
+        "value": "stdp stddp Residuals"
+      },
+      "scalar(mlist1)": {
+        "kind": "string",
+        "value": "_r_z__CL _r_z_abs__CL cmd cmdline depvar marginsnotok predict properties seed"
+      },
+      "scalar(mlist2)": {
+        "kind": "string",
+        "value": "_r_z__CL _r_z_abs__CL cmd cmdline depvar marginsnotok predict properties seed"
+      },
+      "scalar(mlist3)": {
+        "kind": "string",
+        "value": "_r_z__CL _r_z_abs__CL cmd cmdline depvar marginsnotok predict properties seed"
+      },
+      "scalar(names1)": {
+        "kind": "string",
+        "value": "x _cons"
+      },
+      "scalar(names2)": {
+        "kind": "string",
+        "value": "x 1.pair 2.pair 3b.pair 1.pair#c.x 2.pair#c.x 3b.pair#co.x _cons"
+      },
+      "scalar(names3)": {
+        "kind": "string",
+        "value": "age 1b.g 2.g 1b.h 2.h 3.h 1b.g#1b.h 1b.g#2o.h 1b.g#3o.h 2o.g#1b.h 2.g#2.h 2.g#3.h _cons"
+      },
+      "scalar(next1)": {
+        "kind": "float",
+        "value": 0.4263404675385444
+      },
+      "scalar(next2)": {
+        "kind": "float",
+        "value": 0.16378021788385266
+      },
+      "scalar(next3)": {
+        "kind": "float",
+        "value": 0.2853881479665178
+      },
+      "scalar(predict1)": {
+        "kind": "string",
+        "value": "qreg_p"
+      },
+      "scalar(predict2)": {
+        "kind": "string",
+        "value": "qreg_p"
+      },
+      "scalar(predict3)": {
+        "kind": "string",
+        "value": "qreg_p"
+      },
+      "scalar(properties1)": {
+        "kind": "string",
+        "value": "b V"
+      },
+      "scalar(properties2)": {
+        "kind": "string",
+        "value": "b V"
+      },
+      "scalar(properties3)": {
+        "kind": "string",
+        "value": "b V"
+      },
+      "scalar(q1)": {
+        "kind": "float",
+        "value": 0.5
+      },
+      "scalar(q2)": {
+        "kind": "float",
+        "value": 0.5
+      },
+      "scalar(q3)": {
+        "kind": "float",
+        "value": 0.25
+      },
+      "scalar(q_v1)": {
+        "kind": "float",
+        "value": 1.01e-17
+      },
+      "scalar(q_v2)": {
+        "kind": "float",
+        "value": 1.01
+      },
+      "scalar(q_v3)": {
+        "kind": "float",
+        "value": 51.0
+      },
+      "scalar(r2_p1)": {
+        "kind": "float",
+        "value": 0.33378541400488126
+      },
+      "scalar(r2_p2)": {
+        "kind": "float",
+        "value": 0.3725404970631072
+      },
+      "scalar(r2_p3)": {
+        "kind": "float",
+        "value": 0.06336872729733067
+      },
+      "scalar(rank1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rank2)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(rank3)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(reps1)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(reps2)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(reps3)": {
+        "kind": "float",
+        "value": 25.0
+      },
+      "scalar(seeded1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(seeded2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(seeded3)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(slist1)": {
+        "kind": "string",
+        "value": "N convcode df_r q q_v r2_p rank reps sum_adev sum_rdev"
+      },
+      "scalar(slist2)": {
+        "kind": "string",
+        "value": "N convcode df_r q q_v r2_p rank reps sum_adev sum_rdev"
+      },
+      "scalar(slist3)": {
+        "kind": "string",
+        "value": "N convcode df_r q q_v r2_p rank reps sum_adev sum_rdev"
+      },
+      "scalar(sum_adev1)": {
+        "kind": "float",
+        "value": 1.50131456954e-16
+      },
+      "scalar(sum_adev2)": {
+        "kind": "float",
+        "value": 14.13979989868288
+      },
+      "scalar(sum_adev3)": {
+        "kind": "float",
+        "value": 2636.85119047619
+      },
+      "scalar(sum_rdev1)": {
+        "kind": "float",
+        "value": 2.2535e-16
+      },
+      "scalar(sum_rdev2)": {
+        "kind": "float",
+        "value": 22.535
+      },
+      "scalar(sum_rdev3)": {
+        "kind": "float",
+        "value": 2815.25
+      }
+    },
+    "matrices": {
+      "T1": {
+        "rows": 9,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "b"
+          ],
+          [
+            "",
+            "se"
+          ],
+          [
+            "",
+            "t"
+          ],
+          [
+            "",
+            "pvalue"
+          ],
+          [
+            "",
+            "ll"
+          ],
+          [
+            "",
+            "ul"
+          ],
+          [
+            "",
+            "df"
+          ],
+          [
+            "",
+            "crit"
+          ],
+          [
+            "",
+            "eform"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 8.543046357615892e-18
+          },
+          {
+            "kind": "finite",
+            "value": 1.0706622516556291e-17
+          },
+          {
+            "kind": "finite",
+            "value": 9.21245228728654e-19
+          },
+          {
+            "kind": "finite",
+            "value": 1.2152033976246588e-18
+          },
+          {
+            "kind": "finite",
+            "value": 9.273368361869892
+          },
+          {
+            "kind": "finite",
+            "value": 8.810560057258215
+          },
+          {
+            "kind": "finite",
+            "value": 2.6617246823042707e-11
+          },
+          {
+            "kind": "finite",
+            "value": 1.0194882241685742e-10
+          },
+          {
+            "kind": "finite",
+            "value": 6.678082893045857e-18
+          },
+          {
+            "kind": "finite",
+            "value": 8.246571850438934e-18
+          },
+          {
+            "kind": "finite",
+            "value": 1.0408009822185928e-17
+          },
+          {
+            "kind": "finite",
+            "value": 1.3166673182673648e-17
+          },
+          {
+            "kind": "finite",
+            "value": 38.0
+          },
+          {
+            "kind": "finite",
+            "value": 38.0
+          },
+          {
+            "kind": "finite",
+            "value": 2.0243941639119707
+          },
+          {
+            "kind": "finite",
+            "value": 2.0243941639119707
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      },
+      "T2": {
+        "rows": 9,
+        "cols": 8,
+        "row_stripes": [
+          [
+            "",
+            "b"
+          ],
+          [
+            "",
+            "se"
+          ],
+          [
+            "",
+            "t"
+          ],
+          [
+            "",
+            "pvalue"
+          ],
+          [
+            "",
+            "ll"
+          ],
+          [
+            "",
+            "ul"
+          ],
+          [
+            "",
+            "df"
+          ],
+          [
+            "",
+            "crit"
+          ],
+          [
+            "",
+            "eform"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "1.pair"
+          ],
+          [
+            "",
+            "2.pair"
+          ],
+          [
+            "",
+            "3b.pair"
+          ],
+          [
+            "",
+            "1.pair#c.x"
+          ],
+          [
+            "",
+            "2.pair#c.x"
+          ],
+          [
+            "",
+            "3b.pair#co.x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.7261904761904758
+          },
+          {
+            "kind": "finite",
+            "value": -0.212423887587822
+          },
+          {
+            "kind": "finite",
+            "value": -0.23201114488348523
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0443013270882127
+          },
+          {
+            "kind": "finite",
+            "value": 0.1532421479229993
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.2335714285714285
+          },
+          {
+            "kind": "finite",
+            "value": 0.22237905435022598
+          },
+          {
+            "kind": "finite",
+            "value": 0.33263200122712994
+          },
+          {
+            "kind": "finite",
+            "value": 0.5502143991607273
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 0.2223790543502256
+          },
+          {
+            "kind": "finite",
+            "value": 0.423358763997136
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 0.3326320012271302
+          },
+          {
+            "kind": "finite",
+            "value": 3.265552496894759
+          },
+          {
+            "kind": "finite",
+            "value": -0.6386153070184409
+          },
+          {
+            "kind": "finite",
+            "value": -0.4216740696669966
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 4.6960417658919384
+          },
+          {
+            "kind": "finite",
+            "value": 0.36196758152864406
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 3.7085169918125596
+          },
+          {
+            "kind": "finite",
+            "value": 0.0024014433431770376
+          },
+          {
+            "kind": "finite",
+            "value": 0.5271154828994546
+          },
+          {
+            "kind": "finite",
+            "value": 0.6757703305138427
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 0.000037889659233663524
+          },
+          {
+            "kind": "finite",
+            "value": 0.7194923849075512
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 0.0006990943383066685
+          },
+          {
+            "kind": "finite",
+            "value": 0.27518485011907723
+          },
+          {
+            "kind": "finite",
+            "value": -0.8870328538106858
+          },
+          {
+            "kind": "finite",
+            "value": -1.3478976670744187
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 0.5932957010168148
+          },
+          {
+            "kind": "finite",
+            "value": -0.7053692216020901
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 0.5589624623485643
+          },
+          {
+            "kind": "finite",
+            "value": 1.1771961022618744
+          },
+          {
+            "kind": "finite",
+            "value": 0.4621850786350417
+          },
+          {
+            "kind": "finite",
+            "value": 0.8838753773074484
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 1.4953069531596106
+          },
+          {
+            "kind": "finite",
+            "value": 1.0118535174480887
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 1.9081803947942928
+          },
+          {
+            "kind": "finite",
+            "value": 36.0
+          },
+          {
+            "kind": "finite",
+            "value": 36.0
+          },
+          {
+            "kind": "finite",
+            "value": 36.0
+          },
+          {
+            "kind": "finite",
+            "value": 36.0
+          },
+          {
+            "kind": "finite",
+            "value": 36.0
+          },
+          {
+            "kind": "finite",
+            "value": 36.0
+          },
+          {
+            "kind": "finite",
+            "value": 36.0
+          },
+          {
+            "kind": "finite",
+            "value": 36.0
+          },
+          {
+            "kind": "finite",
+            "value": 2.0280940009804493
+          },
+          {
+            "kind": "finite",
+            "value": 2.0280940009804493
+          },
+          {
+            "kind": "finite",
+            "value": 2.0280940009804493
+          },
+          {
+            "kind": "finite",
+            "value": 2.0280940009804493
+          },
+          {
+            "kind": "finite",
+            "value": 2.0280940009804493
+          },
+          {
+            "kind": "finite",
+            "value": 2.0280940009804493
+          },
+          {
+            "kind": "finite",
+            "value": 2.0280940009804493
+          },
+          {
+            "kind": "finite",
+            "value": 2.0280940009804493
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      },
+      "T3": {
+        "rows": 9,
+        "cols": 13,
+        "row_stripes": [
+          [
+            "",
+            "b"
+          ],
+          [
+            "",
+            "se"
+          ],
+          [
+            "",
+            "t"
+          ],
+          [
+            "",
+            "pvalue"
+          ],
+          [
+            "",
+            "ll"
+          ],
+          [
+            "",
+            "ul"
+          ],
+          [
+            "",
+            "df"
+          ],
+          [
+            "",
+            "crit"
+          ],
+          [
+            "",
+            "eform"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "age"
+          ],
+          [
+            "",
+            "1b.g"
+          ],
+          [
+            "",
+            "2.g"
+          ],
+          [
+            "",
+            "1b.h"
+          ],
+          [
+            "",
+            "2.h"
+          ],
+          [
+            "",
+            "3.h"
+          ],
+          [
+            "",
+            "1b.g#1b.h"
+          ],
+          [
+            "",
+            "1b.g#2o.h"
+          ],
+          [
+            "",
+            "1b.g#3o.h"
+          ],
+          [
+            "",
+            "2o.g#1b.h"
+          ],
+          [
+            "",
+            "2.g#2.h"
+          ],
+          [
+            "",
+            "2.g#3.h"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.023809523809523843
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -1.8809523809523854
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 3.738095238095234
+          },
+          {
+            "kind": "finite",
+            "value": 7.261904761904762
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0000000000000078
+          },
+          {
+            "kind": "finite",
+            "value": 0.9047619047619061
+          },
+          {
+            "kind": "finite",
+            "value": 49.666666666666664
+          },
+          {
+            "kind": "finite",
+            "value": 0.026237675017389977
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 0.9878501316827386
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 1.0729544116177931
+          },
+          {
+            "kind": "finite",
+            "value": 0.9832290713991481
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 1.5039070497082785
+          },
+          {
+            "kind": "finite",
+            "value": 1.7487080745491832
+          },
+          {
+            "kind": "finite",
+            "value": 1.56392689950187
+          },
+          {
+            "kind": "finite",
+            "value": -0.9074555498436203
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": -1.904086784650527
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 3.483927366922291
+          },
+          {
+            "kind": "finite",
+            "value": 7.385771000008141
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 0.664934711353327
+          },
+          {
+            "kind": "finite",
+            "value": 0.5173887614118517
+          },
+          {
+            "kind": "finite",
+            "value": 31.757665068927523
+          },
+          {
+            "kind": "finite",
+            "value": 0.3644107529942563
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 0.05722004957901217
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005181293698403533
+          },
+          {
+            "kind": "finite",
+            "value": 3.4760773931073433e-13
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 0.5062639317007418
+          },
+          {
+            "kind": "finite",
+            "value": 0.6050129343891679
+          },
+          {
+            "kind": "finite",
+            "value": 9.93820646754334e-149
+          },
+          {
+            "kind": "finite",
+            "value": -0.0753042157170315
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": -3.819730803509955
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 1.6322891092961127
+          },
+          {
+            "kind": "finite",
+            "value": 5.332195743379058
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": -1.9516041391216283
+          },
+          {
+            "kind": "finite",
+            "value": -2.527294612265526
+          },
+          {
+            "kind": "finite",
+            "value": 46.59726612708624
+          },
+          {
+            "kind": "finite",
+            "value": 0.02768516809798381
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 0.05782604160518412
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 5.843901366894356
+          },
+          {
+            "kind": "finite",
+            "value": 9.191613780430465
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 3.9516041391216437
+          },
+          {
+            "kind": "finite",
+            "value": 4.336818421789339
+          },
+          {
+            "kind": "finite",
+            "value": 52.736067206247085
+          },
+          {
+            "kind": "finite",
+            "value": 893.0
+          },
+          {
+            "kind": "finite",
+            "value": 893.0
+          },
+          {
+            "kind": "finite",
+            "value": 893.0
+          },
+          {
+            "kind": "finite",
+            "value": 893.0
+          },
+          {
+            "kind": "finite",
+            "value": 893.0
+          },
+          {
+            "kind": "finite",
+            "value": 893.0
+          },
+          {
+            "kind": "finite",
+            "value": 893.0
+          },
+          {
+            "kind": "finite",
+            "value": 893.0
+          },
+          {
+            "kind": "finite",
+            "value": 893.0
+          },
+          {
+            "kind": "finite",
+            "value": 893.0
+          },
+          {
+            "kind": "finite",
+            "value": 893.0
+          },
+          {
+            "kind": "finite",
+            "value": 893.0
+          },
+          {
+            "kind": "finite",
+            "value": 893.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.962624046276115
+          },
+          {
+            "kind": "finite",
+            "value": 1.962624046276115
+          },
+          {
+            "kind": "finite",
+            "value": 1.962624046276115
+          },
+          {
+            "kind": "finite",
+            "value": 1.962624046276115
+          },
+          {
+            "kind": "finite",
+            "value": 1.962624046276115
+          },
+          {
+            "kind": "finite",
+            "value": 1.962624046276115
+          },
+          {
+            "kind": "finite",
+            "value": 1.962624046276115
+          },
+          {
+            "kind": "finite",
+            "value": 1.962624046276115
+          },
+          {
+            "kind": "finite",
+            "value": 1.962624046276115
+          },
+          {
+            "kind": "finite",
+            "value": 1.962624046276115
+          },
+          {
+            "kind": "finite",
+            "value": 1.962624046276115
+          },
+          {
+            "kind": "finite",
+            "value": 1.962624046276115
+          },
+          {
+            "kind": "finite",
+            "value": 1.962624046276115
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      },
+      "V1": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 8.486927714553102e-37
+          },
+          {
+            "kind": "finite",
+            "value": 1.023479660575217e-36
+          },
+          {
+            "kind": "finite",
+            "value": 1.023479660575217e-36
+          },
+          {
+            "kind": "finite",
+            "value": 1.4767192975985149e-36
+          }
+        ]
+      },
+      "V2": {
+        "rows": 8,
+        "cols": 8,
+        "row_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "1.pair"
+          ],
+          [
+            "",
+            "2.pair"
+          ],
+          [
+            "",
+            "3b.pair"
+          ],
+          [
+            "",
+            "1.pair#c.x"
+          ],
+          [
+            "",
+            "2.pair#c.x"
+          ],
+          [
+            "",
+            "3b.pair#co.x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "1.pair"
+          ],
+          [
+            "",
+            "2.pair"
+          ],
+          [
+            "",
+            "3b.pair"
+          ],
+          [
+            "",
+            "1.pair#c.x"
+          ],
+          [
+            "",
+            "2.pair#c.x"
+          ],
+          [
+            "",
+            "3b.pair#co.x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.04945244381370076
+          },
+          {
+            "kind": "finite",
+            "value": -0.0018933782995006082
+          },
+          {
+            "kind": "finite",
+            "value": 0.03165774212562209
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.049452443813700675
+          },
+          {
+            "kind": "finite",
+            "value": -0.0473794712390082
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.001893378299500595
+          },
+          {
+            "kind": "finite",
+            "value": -0.0018933782995006082
+          },
+          {
+            "kind": "finite",
+            "value": 0.11064404824036536
+          },
+          {
+            "kind": "finite",
+            "value": 0.14210215900618461
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0018933782995006684
+          },
+          {
+            "kind": "finite",
+            "value": -0.008181970358357969
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.11064404824036546
+          },
+          {
+            "kind": "finite",
+            "value": 0.03165774212562209
+          },
+          {
+            "kind": "finite",
+            "value": 0.14210215900618461
+          },
+          {
+            "kind": "finite",
+            "value": 0.30273588504380017
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.03165774212562205
+          },
+          {
+            "kind": "finite",
+            "value": -0.0907101492104727
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.14210215900618464
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.049452443813700675
+          },
+          {
+            "kind": "finite",
+            "value": 0.0018933782995006684
+          },
+          {
+            "kind": "finite",
+            "value": -0.03165774212562205
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.04945244381370059
+          },
+          {
+            "kind": "finite",
+            "value": 0.04737947123900826
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.0018933782995006554
+          },
+          {
+            "kind": "finite",
+            "value": -0.0473794712390082
+          },
+          {
+            "kind": "finite",
+            "value": -0.008181970358357969
+          },
+          {
+            "kind": "finite",
+            "value": -0.0907101492104727
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.04737947123900826
+          },
+          {
+            "kind": "finite",
+            "value": 0.1792326430531827
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.00818197035835786
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.001893378299500595
+          },
+          {
+            "kind": "finite",
+            "value": -0.11064404824036546
+          },
+          {
+            "kind": "finite",
+            "value": -0.14210215900618464
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.0018933782995006554
+          },
+          {
+            "kind": "finite",
+            "value": 0.00818197035835786
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.11064404824036556
+          }
+        ]
+      },
+      "V3": {
+        "rows": 13,
+        "cols": 13,
+        "row_stripes": [
+          [
+            "",
+            "age"
+          ],
+          [
+            "",
+            "1b.g"
+          ],
+          [
+            "",
+            "2.g"
+          ],
+          [
+            "",
+            "1b.h"
+          ],
+          [
+            "",
+            "2.h"
+          ],
+          [
+            "",
+            "3.h"
+          ],
+          [
+            "",
+            "1b.g#1b.h"
+          ],
+          [
+            "",
+            "1b.g#2o.h"
+          ],
+          [
+            "",
+            "1b.g#3o.h"
+          ],
+          [
+            "",
+            "2o.g#1b.h"
+          ],
+          [
+            "",
+            "2.g#2.h"
+          ],
+          [
+            "",
+            "2.g#3.h"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "age"
+          ],
+          [
+            "",
+            "1b.g"
+          ],
+          [
+            "",
+            "2.g"
+          ],
+          [
+            "",
+            "1b.h"
+          ],
+          [
+            "",
+            "2.h"
+          ],
+          [
+            "",
+            "3.h"
+          ],
+          [
+            "",
+            "1b.g#1b.h"
+          ],
+          [
+            "",
+            "1b.g#2o.h"
+          ],
+          [
+            "",
+            "1b.g#3o.h"
+          ],
+          [
+            "",
+            "2o.g#1b.h"
+          ],
+          [
+            "",
+            "2.g#2.h"
+          ],
+          [
+            "",
+            "2.g#3.h"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0006884155903181702
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.002912824132720107
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0032001831190053287
+          },
+          {
+            "kind": "finite",
+            "value": 0.0027972170650950924
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0003251883549895065
+          },
+          {
+            "kind": "finite",
+            "value": -0.006569302479914129
+          },
+          {
+            "kind": "finite",
+            "value": -0.03544848861112497
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.002912824132720107
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.9758478826656041
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.21130667930322083
+          },
+          {
+            "kind": "finite",
+            "value": 0.6218914773472317
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.5040689875102103
+          },
+          {
+            "kind": "finite",
+            "value": -1.3019491840218036
+          },
+          {
+            "kind": "finite",
+            "value": -0.75198402519427
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0032001831190053287
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.21130667930322083
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.1512311694100845
+          },
+          {
+            "kind": "finite",
+            "value": 0.37530348897166227
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -1.19241544441106
+          },
+          {
+            "kind": "finite",
+            "value": -0.627148231449122
+          },
+          {
+            "kind": "finite",
+            "value": -0.3260364012881502
+          },
+          {
+            "kind": "finite",
+            "value": 0.0027972170650950924
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.6218914773472317
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.37530348897166227
+          },
+          {
+            "kind": "finite",
+            "value": 0.966739406844431
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.4178372937666433
+          },
+          {
+            "kind": "finite",
+            "value": -1.0811423241824376
+          },
+          {
+            "kind": "finite",
+            "value": -0.7481203541860189
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0003251883549895065
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.5040689875102103
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -1.19241544441106
+          },
+          {
+            "kind": "finite",
+            "value": -0.4178372937666433
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 2.2617364141622587
+          },
+          {
+            "kind": "finite",
+            "value": 0.766584190679562
+          },
+          {
+            "kind": "finite",
+            "value": 0.16166072275308088
+          },
+          {
+            "kind": "finite",
+            "value": -0.006569302479914129
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -1.3019491840218036
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.627148231449122
+          },
+          {
+            "kind": "finite",
+            "value": -1.0811423241824376
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.766584190679562
+          },
+          {
+            "kind": "finite",
+            "value": 3.0579799299935115
+          },
+          {
+            "kind": "finite",
+            "value": 1.165781357688528
+          },
+          {
+            "kind": "finite",
+            "value": -0.03544848861112497
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.75198402519427
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.3260364012881502
+          },
+          {
+            "kind": "finite",
+            "value": -0.7481203541860189
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.16166072275308088
+          },
+          {
+            "kind": "finite",
+            "value": 1.165781357688528
+          },
+          {
+            "kind": "finite",
+            "value": 2.4458673469855325
+          }
+        ]
+      },
+      "b1": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 8.543046357615892e-18
+          },
+          {
+            "kind": "finite",
+            "value": 1.0706622516556291e-17
+          }
+        ]
+      },
+      "b2": {
+        "rows": 1,
+        "cols": 8,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "1.pair"
+          ],
+          [
+            "",
+            "2.pair"
+          ],
+          [
+            "",
+            "3b.pair"
+          ],
+          [
+            "",
+            "1.pair#c.x"
+          ],
+          [
+            "",
+            "2.pair#c.x"
+          ],
+          [
+            "",
+            "3b.pair#co.x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.7261904761904758
+          },
+          {
+            "kind": "finite",
+            "value": -0.212423887587822
+          },
+          {
+            "kind": "finite",
+            "value": -0.23201114488348523
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0443013270882127
+          },
+          {
+            "kind": "finite",
+            "value": 0.1532421479229993
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.2335714285714285
+          }
+        ]
+      },
+      "b3": {
+        "rows": 1,
+        "cols": 13,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "age"
+          ],
+          [
+            "",
+            "1b.g"
+          ],
+          [
+            "",
+            "2.g"
+          ],
+          [
+            "",
+            "1b.h"
+          ],
+          [
+            "",
+            "2.h"
+          ],
+          [
+            "",
+            "3.h"
+          ],
+          [
+            "",
+            "1b.g#1b.h"
+          ],
+          [
+            "",
+            "1b.g#2o.h"
+          ],
+          [
+            "",
+            "1b.g#3o.h"
+          ],
+          [
+            "",
+            "2o.g#1b.h"
+          ],
+          [
+            "",
+            "2.g#2.h"
+          ],
+          [
+            "",
+            "2.g#3.h"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.023809523809523843
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -1.8809523809523854
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 3.738095238095234
+          },
+          {
+            "kind": "finite",
+            "value": 7.261904761904762
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0000000000000078
+          },
+          {
+            "kind": "finite",
+            "value": 0.9047619047619061
+          },
+          {
+            "kind": "finite",
+            "value": 49.666666666666664
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 40.\n(3 missing values generated)\n(40 missing values generated)\n\nTime variable: t, 1 to 40\n        Delta: 1 unit\nNumber of observations (_N) was 40, now 900.\n(860 real changes made)\n(887 real changes made)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -1,0 +1,297 @@
+{
+  "schema_version": "1.0",
+  "command": "ivreghdfe",
+  "safe_name": "ivreghdfe",
+  "manual": "ssc",
+  "toc_title": "ivreghdfe",
+  "page_range": [],
+  "min_abbrev": "ivreghdfe",
+  "aliases": [],
+  "syntax_flags": {
+    "allows_by": false,
+    "allows_if": true,
+    "allows_in": true,
+    "allowed_weights": [
+      "fw",
+      "aw",
+      "pw"
+    ],
+    "allows_factor_vars": true,
+    "allows_ts_ops": true,
+    "allowed_prefixes": []
+  },
+  "subcommands": [],
+  "options": [
+    {
+      "name": "absorb",
+      "min_abbrev": "a",
+      "arg_kind": "varlist",
+      "group": "HDFE"
+    },
+    {
+      "name": "noconstant",
+      "min_abbrev": "nocons",
+      "arg_kind": "flag",
+      "group": "Model"
+    },
+    {
+      "name": "small",
+      "min_abbrev": "small",
+      "arg_kind": "flag",
+      "group": "SE/Robust"
+    },
+    {
+      "name": "robust",
+      "min_abbrev": "r",
+      "arg_kind": "flag",
+      "group": "SE/Robust"
+    },
+    {
+      "name": "cluster",
+      "min_abbrev": "cl",
+      "arg_kind": "varlist",
+      "group": "SE/Robust"
+    },
+    {
+      "name": "vce",
+      "min_abbrev": "vce",
+      "arg_kind": "subopts",
+      "group": "SE/Robust"
+    },
+    {
+      "name": "bw",
+      "min_abbrev": "bw",
+      "arg_kind": "num",
+      "group": "SE/Robust"
+    },
+    {
+      "name": "kernel",
+      "min_abbrev": "kernel",
+      "arg_kind": "string",
+      "group": "SE/Robust",
+      "keywords": [
+        "bartlett",
+        "parzen",
+        "truncated",
+        "tukey",
+        "qs"
+      ]
+    },
+    {
+      "name": "dkraay",
+      "min_abbrev": "dkraay",
+      "arg_kind": "num",
+      "group": "SE/Robust"
+    },
+    {
+      "name": "psd0",
+      "min_abbrev": "psd0",
+      "arg_kind": "flag",
+      "group": "SE/Robust"
+    },
+    {
+      "name": "psda",
+      "min_abbrev": "psda",
+      "arg_kind": "flag",
+      "group": "SE/Robust"
+    },
+    {
+      "name": "partial",
+      "min_abbrev": "partial",
+      "arg_kind": "varlist",
+      "group": "Model"
+    },
+    {
+      "name": "savefirst",
+      "min_abbrev": "savefirst",
+      "arg_kind": "flag",
+      "group": "First"
+    },
+    {
+      "name": "savefprefix",
+      "min_abbrev": "savefp",
+      "arg_kind": "string",
+      "group": "First"
+    },
+    {
+      "name": "first",
+      "min_abbrev": "first",
+      "arg_kind": "flag",
+      "group": "First"
+    },
+    {
+      "name": "ffirst",
+      "min_abbrev": "ffirst",
+      "arg_kind": "flag",
+      "group": "First"
+    },
+    {
+      "name": "liml",
+      "min_abbrev": "liml",
+      "arg_kind": "flag",
+      "group": "Estimator"
+    },
+    {
+      "name": "gmm2s",
+      "min_abbrev": "gmm2s",
+      "arg_kind": "flag",
+      "group": "Estimator"
+    },
+    {
+      "name": "orthog",
+      "min_abbrev": "orthog",
+      "arg_kind": "varlist",
+      "group": "Tests"
+    },
+    {
+      "name": "endog",
+      "min_abbrev": "endog",
+      "arg_kind": "varlist",
+      "group": "Tests"
+    },
+    {
+      "name": "redundant",
+      "min_abbrev": "redundant",
+      "arg_kind": "varlist",
+      "group": "Tests"
+    },
+    {
+      "name": "keepsingletons",
+      "min_abbrev": "keepsin",
+      "arg_kind": "flag",
+      "group": "HDFE"
+    },
+    {
+      "name": "tolerance",
+      "min_abbrev": "tol",
+      "arg_kind": "num",
+      "group": "HDFE"
+    },
+    {
+      "name": "maxiterations",
+      "min_abbrev": "maxiter",
+      "arg_kind": "num",
+      "group": "HDFE"
+    }
+  ],
+  "option_groups_referenced": [],
+  "stored_results": {
+    "result_class": "e",
+    "scalars": [
+      "N",
+      "N_full",
+      "num_singletons",
+      "drop_singletons",
+      "N_hdfe",
+      "N_hdfe_extended",
+      "df_a",
+      "df_a_initial",
+      "df_a_redundant",
+      "df_a_nested",
+      "df_m",
+      "df_r",
+      "r2",
+      "r2_a",
+      "r2u",
+      "r2c",
+      "rmse",
+      "rss",
+      "mss",
+      "yy",
+      "yyc",
+      "F",
+      "Fp",
+      "Fdf1",
+      "Fdf2",
+      "chi2",
+      "chi2p",
+      "inexog_ct",
+      "exexog_ct",
+      "endog_ct",
+      "partial_ct",
+      "cons",
+      "N_clust",
+      "N_clust1",
+      "N_clust2",
+      "bw",
+      "widstat",
+      "cd",
+      "cdf",
+      "rkf",
+      "idstat",
+      "iddf",
+      "idp",
+      "j",
+      "jdf",
+      "jp",
+      "sargan",
+      "sargandf",
+      "sarganp",
+      "cstat",
+      "cstatdf",
+      "cstatp",
+      "estat",
+      "estatdf",
+      "estatp",
+      "redstat",
+      "reddf",
+      "redp",
+      "kclass",
+      "lambda",
+      "rankzz",
+      "rankxx"
+    ],
+    "macros": [
+      "cmd",
+      "cmdline",
+      "depvar",
+      "absvars",
+      "extended_absvars",
+      "instd",
+      "insts",
+      "inexog",
+      "exexog",
+      "partial",
+      "wtype",
+      "wexp",
+      "vce",
+      "vcetype",
+      "clustvar",
+      "clustvar1",
+      "clustvar2",
+      "kernel",
+      "firsteqs",
+      "model",
+      "small",
+      "predict",
+      "properties"
+    ],
+    "matrices": [
+      "b",
+      "V",
+      "S",
+      "W",
+      "first",
+      "citable"
+    ],
+    "functions": [
+      "sample"
+    ]
+  },
+  "postestimation_commands": [
+    "estimates",
+    "lincom",
+    "nlcom",
+    "predict",
+    "test",
+    "testparm"
+  ],
+  "boundary_tags": [
+    "redundant_multiway_absorb",
+    "absorbed_inexog_and_exexog",
+    "iterative_singleton_drop",
+    "partial_with_cluster_and_savefirst",
+    "psd0_psda_with_1e_minus_8_rescale",
+    "twoway_cluster_order_invariant"
+  ]
+}

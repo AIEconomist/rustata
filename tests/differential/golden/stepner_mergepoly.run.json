@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "case_id": "stepner_mergepoly",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(coord_n)": {
+            "kind": "float",
+            "value": 14.0
+          },
+          "scalar(db_n)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "scalar(div1)": {
+            "kind": "float",
+            "value": 10.0
+          },
+          "scalar(div2)": {
+            "kind": "float",
+            "value": 20.0
+          },
+          "scalar(xmax)": {
+            "kind": "float",
+            "value": 5.0
+          },
+          "scalar(xmean)": {
+            "kind": "float",
+            "value": 2.4166666666666665
+          },
+          "scalar(xmin)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(ymax)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(ymin)": {
+            "kind": "float",
+            "value": 0.0
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 18.\n(18 missing values generated)\n(18 missing values generated)\n. replace _X = 0 in 2\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n. replace _X = 1 in 8\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n. replace _X = 4 in 14\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(file sq_coord.dta not found)\nfile sq_coord.dta saved\nNumber of observations (_N) was 0, now 3.\n(file sq_db.dta not found)\nfile sq_db.dta saved\nLooping over 2 by-groups:\n----+--- 1 ---+--- 2 ---+--- 3 ---+--- 4 ---+--- 5 \n..\n. scalar db_n = _N\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

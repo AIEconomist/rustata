@@ -1,0 +1,795 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2f_m7_stset_origin_exit",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(bare_o_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(bare_o_t1)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(bare_o_t3)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(cox_after_exev_b)": {
+        "kind": "float",
+        "value": 0.16910788653146908
+      },
+      "scalar(cox_after_exev_ll)": {
+        "kind": "float",
+        "value": -6.214626487277917
+      },
+      "scalar(enevt_N)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(enevt_chars_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(enevt_id1_t04)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(enevt_id2_t02)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(enevt_id4_t01)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(enevt_sum)": {
+        "kind": "float",
+        "value": 300.0
+      },
+      "scalar(exev_N)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(exev_chars_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(exev_id1_d3)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(exev_id1_st3)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(exev_id1_st4)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(exev_id4_st4)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(exev_id4_t4)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "scalar(exev_sum)": {
+        "kind": "float",
+        "value": 220.0
+      },
+      "scalar(exevt_N)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(exevt_chars_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(exevt_id1_d3)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(exevt_id1_t3)": {
+        "kind": "float",
+        "value": 25.0
+      },
+      "scalar(exevt_id2_t2)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(exevt_id3_t2)": {
+        "kind": "float",
+        "value": 15.0
+      },
+      "scalar(exevt_id4_t4)": {
+        "kind": "float",
+        "value": 35.0
+      },
+      "scalar(exevt_sum)": {
+        "kind": "float",
+        "value": 205.0
+      },
+      "scalar(exf_N)": {
+        "kind": "float",
+        "value": 8.0
+      },
+      "scalar(exf_chars_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(exf_sum)": {
+        "kind": "float",
+        "value": 120.0
+      },
+      "scalar(noid_o_N)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(noid_o_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(noid_o_t3)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(noid_o_t4)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(noid_x_N)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(noid_x_d3)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(noid_x_t2)": {
+        "kind": "float",
+        "value": 15.0
+      },
+      "scalar(noid_x_t3)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(o_mdy_N)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(o_mdy_chars_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(o_mdy_t1)": {
+        "kind": "float",
+        "value": 15.0
+      },
+      "scalar(o_mdy_t5)": {
+        "kind": "float",
+        "value": 135.0
+      },
+      "scalar(o_y49_N)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(o_y49_chars_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(o_y49_st1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(o_y49_st2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(o_y49_sum)": {
+        "kind": "float",
+        "value": 45.0
+      },
+      "scalar(o_y49_t10)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(o_y49_t2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(omin_chars_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(omin_emp_N)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(omin_emp_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(omin_if_N)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(omin_if_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(omin_if_t3)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(omin_t0_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(omin_t0_t01)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(omin_t0_t1)": {
+        "kind": "float",
+        "value": 0.75
+      },
+      "scalar(omin_t0_t6)": {
+        "kind": "float",
+        "value": 5.75
+      },
+      "scalar(omin_t1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(omin_t6)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(omin_var_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(omin_var_t1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(orevt_N)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(orevt_chars_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(orevt_id1_t4)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(orevt_id2_t2)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(orevt_id4_t1)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(orevt_sum)": {
+        "kind": "float",
+        "value": 180.0
+      },
+      "scalar(r2_dot_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_eq3_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_ex_en_vn_nl_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_nl_50_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_nl_brk_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_nl_col_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_nl_desc_N)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(r2_nl_desc_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_nl_miss_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_nl_p1_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_nl_pn_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_nl_to_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_or_vn_nl_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_par_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_rc_plus)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r2_rc_rev_eq)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r2_rc_uc_fail)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(r2_rc_uc_min)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(r2_rc_uc_time)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r2_ws_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_dec2_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_dec3_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_dec_id1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_dec_id2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r3_dec_nl_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_eqsp_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_exit_p25_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_fail_nl_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_nl_sl_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_parev_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_plus1ov_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_plus3_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_plus_sp3_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_rc_dbl_par)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(r3_rc_eq3_sp)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r3_rc_mpov)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r3_rc_nl_cap)": {
+        "kind": "float",
+        "value": 123.0
+      },
+      "scalar(r3_rc_nl_col)": {
+        "kind": "float",
+        "value": 121.0
+      },
+      "scalar(r3_rc_nl_dblc)": {
+        "kind": "float",
+        "value": 121.0
+      },
+      "scalar(r3_rc_nl_rto)": {
+        "kind": "float",
+        "value": 121.0
+      },
+      "scalar(r3_rc_nl_to2)": {
+        "kind": "float",
+        "value": 121.0
+      },
+      "scalar(r3_rc_pfn)": {
+        "kind": "float",
+        "value": 133.0
+      },
+      "scalar(r3_rc_ppov)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r3_rc_sp_par)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r4_ct1_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r4_ct2_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r4_ct3_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r4_d13_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r4_d1k_nst)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r4_d1k_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r4_d32_nst)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r4_d32_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r4_d32t_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r4_d512_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r4_d99_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r4_ect_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r4_eq1_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r4_eq2_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r4_fc1_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r4_fc2_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r4_oct_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r4_p5_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r4_rc_eq_sp1)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r4_rc_eq_sp2)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r4_rc_eq_sp3)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r4_rc_leadc)": {
+        "kind": "float",
+        "value": 121.0
+      },
+      "scalar(r4_rc_ovp)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r4_rc_ovpp)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r4_rc_p3p)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r4_rc_pabs)": {
+        "kind": "float",
+        "value": 133.0
+      },
+      "scalar(r4_rc_pdot)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r4_rc_pdota)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r4_w1_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r4_w2_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r4_w3_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r4_w4_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r4_xct_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r5_en_bare_ok)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r5_ex_bare_ok)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r5_or_bare_ok)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r5_rc_fail_mix)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r5_rc_fw_tilde)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r5_rc_or_mix)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_exit_fail_abbr)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_exit_fail_time)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_exit_str_bare)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(rc_exit_str_ev)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(rc_orig_bare_expr)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_orig_bare_time)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_orig_empty_nl)": {
+        "kind": "float",
+        "value": 122.0
+      },
+      "scalar(rc_orig_ev_noeq)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_orig_num)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_orig_strvar)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(rc_orig_undef)": {
+        "kind": "float",
+        "value": 111.0
+      }
+    },
+    "matrices": {
+      "R6_WC": {
+        "rows": 2,
+        "cols": 9,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ],
+          [
+            "",
+            "c4"
+          ],
+          [
+            "",
+            "c5"
+          ],
+          [
+            "",
+            "c6"
+          ],
+          [
+            "",
+            "c7"
+          ],
+          [
+            "",
+            "c8"
+          ],
+          [
+            "",
+            "c9"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 103.0
+          },
+          {
+            "kind": "finite",
+            "value": 103.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": ". set obs 10\nNumber of observations (_N) was 0, now 10.\n\nSurvival-time data settings\n\n         Failure event: d!=0 & d<.\nObserved time interval: (origin, yr]\n     Exit on or before: failure\n     Time for analysis: (time-origin)\n                Origin: time y(1949)\n\n--------------------------------------------------------------------------\n         10  total observations\n          1  observation ends on or before enter()\n--------------------------------------------------------------------------\n          9  observations remaining, representing\n          6  failures in single-record/single-failure data\n         45  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =         9\n. gen double dt = mdy(1, 1, 1950) + _n * 30\n\nSurvival-time data settings\n\n         Failure event: d!=0 & d<.\nObserved time interval: (origin, dt]\n     Exit on or before: failure\n     Time for analysis: (time-origin)\n                Origin: time mdy(1, 1, 1950) + 15\n\n--------------------------------------------------------------------------\n         10  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         10  observations remaining, representing\n          7  failures in single-record/single-failure data\n      1,500  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =       285\n. clear\nNumber of observations (_N) was 0, now 6.\n\nSurvival-time data settings\n\n         Failure event: d!=0 & d<.\nObserved time interval: (origin, t]\n     Exit on or before: failure\n     Time for analysis: (time-origin)\n                Origin: min\n\n--------------------------------------------------------------------------\n          6  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n          6  observations remaining, representing\n          3  failures in single-record/single-failure data\n         21  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =         6\n\nSurvival-time data settings\n\n         Failure event: d!=0 & d<.\nObserved time interval: (t0, t]\n     Exit on or before: failure\n     Time for analysis: (time-origin)\n                Origin: min\n\n--------------------------------------------------------------------------\n          6  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n          6  observations remaining, representing\n          3  failures in single-record/single-failure data\n        4.5  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =      5.75\n\nSurvival-time data settings\n\n         Failure event: d!=0 & d<.\nObserved time interval: (origin, t]\n     Exit on or before: failure\n     Time for analysis: (time-origin)\n                Origin: min\n      Keep observations \n                if exp: t >= 3.5\n\n--------------------------------------------------------------------------\n          6  total observations\n          2  ignored at outset because of if exp\n--------------------------------------------------------------------------\n          4  observations remaining, representing\n          2  failures in single-record/single-failure data\n         10  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =         4\n\nSurvival-time data settings\n\n         Failure event: d!=0 & d<.\nObserved time interval: (origin, t]\n     Exit on or before: failure\n     Time for analysis: (time-origin)\n                Origin: min\n      Keep observations \n                if exp: t > 100\n\n--------------------------------------------------------------------------\n          6  total observations\n          6  ignored at outset because of if exp\n--------------------------------------------------------------------------\n          0  observations remaining, representing\n          0  failures in single-record/single-failure data\n          0  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         .\n                                          Last observed exit t =         .\n\nSurvival-time data settings\n\n         Failure event: d!=0 & d<.\nObserved time interval: (origin, t]\n     Exit on or before: failure\n     Time for analysis: (time-origin)\n                Origin: min\n\n--------------------------------------------------------------------------\n          6  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n          6  observations remaining, representing\n          3  failures in single-record/single-failure data\n         21  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =         6\n. *    origin(ev==nl time exp), enter(ev==nl time exp), simultaneous fail & exit\n. clear\nNumber of observations (_N) was 0, now 16.\n. stset t, id(id) failure(d) exit(failure)\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         16  total observations\n          8  observations begin on or after (first) failure\n--------------------------------------------------------------------------\n          8  observations remaining, representing\n          4  subjects\n          4  failures in single-failure-per-subject data\n         80  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        20\n. stset t, id(id) failure(d) exit(ex_ev==1)\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: ex_ev==1\n\n--------------------------------------------------------------------------\n         16  total observations\n          5  observations begin on or after exit\n--------------------------------------------------------------------------\n         11  observations remaining, representing\n          4  subjects\n          5  failures in multiple-failure-per-subject data\n        110  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        40\n. stset t, id(id) failure(d) exit(ex_ev=1 2 time ex_t)\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: ex_ev==1 2 time ex_t\n\n--------------------------------------------------------------------------\n         16  total observations\n          5  observations begin on or after exit\n--------------------------------------------------------------------------\n         11  observations remaining, representing\n          4  subjects\n          3  failures in single-failure-per-subject data\n          2  subjects remain at risk after failure\n         95  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        35\n. stset t, id(id) failure(d) origin(or_ev==1 time or_t) exit(time .)\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: time .\n     Time for analysis: (time-origin)\n                Origin: or_ev==1 time or_t\n\n--------------------------------------------------------------------------\n         16  total observations\n          6  observations end on or before enter()\n--------------------------------------------------------------------------\n         10  observations remaining, representing\n          4  subjects\n          2  failures in single-failure-per-subject data\n          2  subjects remain at risk after failure\n         95  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        35\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Enter on or after: or_ev==1 time or_t\n     Exit on or before: time .\n\n--------------------------------------------------------------------------\n         16  total observations\n          6  observations end on or before enter()\n--------------------------------------------------------------------------\n         10  observations remaining, representing\n          4  subjects\n          2  failures in single-failure-per-subject data\n          2  subjects remain at risk after failure\n         95  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         5\n                                          Last observed exit t =        40\n. stset t, id(id) failure(d) origin(time 5) exit(ex_ev==1)\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: ex_ev==1\n     Time for analysis: (time-origin)\n                Origin: time 5\n\n--------------------------------------------------------------------------\n         16  total observations\n          5  observations begin on or after exit\n--------------------------------------------------------------------------\n         11  observations remaining, representing\n          4  subjects\n          5  failures in multiple-failure-per-subject data\n         90  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        35\n\n         Failure _d: d\n   Analysis time _t: (t-origin)\n             Origin: time 5\n  Exit on or before: ex_ev==1\n        ID variable: id\n\nIteration 0:  Log likelihood = -6.2383246\nIteration 1:  Log likelihood =  -6.214627\nIteration 2:  Log likelihood = -6.2146265\nRefining estimates:\nIteration 0:  Log likelihood = -6.2146265\n\nCox regression with Breslow method for ties\n\nNo. of subjects =  4                                    Number of obs =     11\nNo. of failures =  5\nTime at risk    = 90\n                                                        LR chi2(1)    =   0.05\nLog likelihood = -6.2146265                             Prob > chi2   = 0.8277\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.184248   .9226515     0.22   0.828     .2571987    5.452762\n------------------------------------------------------------------------------\n. clear\nNumber of observations (_N) was 0, now 4.\n\nSurvival-time data settings\n\n         Failure event: d!=0 & d<.\nObserved time interval: (origin, t]\n     Exit on or before: failure\n     Time for analysis: (time-origin)\n                Origin: ev==1 time expv\n\n--------------------------------------------------------------------------\n          4  total observations\n          2  observations end on or before enter()\n--------------------------------------------------------------------------\n          2  observations remaining, representing\n          2  failures in single-record/single-failure data\n         10  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =         5\n\nSurvival-time data settings\n\n         Failure event: d!=0 & d<.\nObserved time interval: (0, t]\n     Exit on or before: ev==1 time expv\n\n--------------------------------------------------------------------------\n          4  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n          4  observations remaining, representing\n          1  failure in single-record/single-failure data\n         65  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        20\n\nSurvival-time data settings\n\n         Failure event: d!=0 & d<.\nObserved time interval: (origin, t]\n     Exit on or before: failure\n     Time for analysis: (time-origin)\n                Origin: time expv\n\n--------------------------------------------------------------------------\n          4  total observations\n          1  observation ends on or before enter()\n--------------------------------------------------------------------------\n          3  observations remaining, representing\n          3  failures in single-record/single-failure data\n         15  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =         5\n. gen str3 s = \"abc\"\n. clear\nNumber of observations (_N) was 0, now 12.\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: failure\n     Time for analysis: (time-origin)\n                Origin: ev==1\n\n--------------------------------------------------------------------------\n         12  total observations\n          3  ignored because never entered\n          6  observations end on or before enter()\n--------------------------------------------------------------------------\n          3  observations remaining, representing\n          2  subjects\n          2  failures in single-failure-per-subject data\n         30  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        20\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Enter on or after: evf==.5 1\n     Exit on or before: ev==2 3 time 25\n\n--------------------------------------------------------------------------\n         12  total observations\n          3  ignored because never entered\n          6  observations end on or before enter()\n          1  observation begins on or after exit\n--------------------------------------------------------------------------\n          2  observations remaining, representing\n          2  subjects\n          0  failures in single-failure-per-subject data\n         15  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =        10\n                                          Last observed exit t =        25\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: failure\n     Time for analysis: (time-origin)\n                Origin: ev==3 2 1\n\n--------------------------------------------------------------------------\n         12  total observations\n          5  observations end on or before enter()\n--------------------------------------------------------------------------\n          7  observations remaining, representing\n          4  subjects\n          4  failures in single-failure-per-subject data\n         70  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        20\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: failure\n     Time for analysis: (time-origin)\n                Origin: ev==1 2 3\n\n--------------------------------------------------------------------------\n         12  total observations\n          5  observations end on or before enter()\n--------------------------------------------------------------------------\n          7  observations remaining, representing\n          4  subjects\n          4  failures in single-failure-per-subject data\n         70  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        20\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: failure\n     Time for analysis: (time-origin)\n                Origin: ev==1 2 3\n\n--------------------------------------------------------------------------\n         12  total observations\n          5  observations end on or before enter()\n--------------------------------------------------------------------------\n          7  observations remaining, representing\n          4  subjects\n          4  failures in single-failure-per-subject data\n         70  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        20\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: failure\n     Time for analysis: (time-origin)\n                Origin: ev==1 2 3 4\n\n--------------------------------------------------------------------------\n         12  total observations\n          5  observations end on or before enter()\n--------------------------------------------------------------------------\n          7  observations remaining, representing\n          4  subjects\n          4  failures in single-failure-per-subject data\n         70  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        20\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: failure\n     Time for analysis: (time-origin)\n                Origin: ev==2 1\n\n--------------------------------------------------------------------------\n         12  total observations\n          7  observations end on or before enter()\n--------------------------------------------------------------------------\n          5  observations remaining, representing\n          3  subjects\n          3  failures in single-failure-per-subject data\n         50  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        20\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: failure\n     Time for analysis: (time-origin)\n                Origin: ev==1 2 3\n\n--------------------------------------------------------------------------\n         12  total observations\n          5  observations end on or before enter()\n--------------------------------------------------------------------------\n          7  observations remaining, representing\n          4  subjects\n          4  failures in single-failure-per-subject data\n         70  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        20\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: failure\n     Time for analysis: (time-origin)\n                Origin: ev==5 4 3 2 1 0\n\n--------------------------------------------------------------------------\n         12  total observations\n          4  observations end on or before enter()\n--------------------------------------------------------------------------\n          8  observations remaining, representing\n          4  subjects\n          4  failures in single-failure-per-subject data\n         80  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        20\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: failure\n     Time for analysis: (time-origin)\n                Origin: ev==1 . .a\n\n--------------------------------------------------------------------------\n         12  total observations\n          3  ignored because never entered\n          6  observations end on or before enter()\n--------------------------------------------------------------------------\n          3  observations remaining, representing\n          2  subjects\n          2  failures in single-failure-per-subject data\n         30  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        20\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: failure\n     Time for analysis: (time-origin)\n                Origin: ev==1\n\n--------------------------------------------------------------------------\n         12  total observations\n          3  ignored because never entered\n          6  observations end on or before enter()\n--------------------------------------------------------------------------\n          3  observations remaining, representing\n          2  subjects\n          2  failures in single-failure-per-subject data\n         30  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        20\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: failure\n     Time for analysis: (time-origin)\n                Origin: time ov\n\n--------------------------------------------------------------------------\n         12  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         12  observations remaining, representing\n          4  subjects\n          4  failures in single-failure-per-subject data\n        100  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        25\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         12  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         12  observations remaining, representing\n          4  subjects\n          4  failures in single-failure-per-subject data\n        120  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        30\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: failure\n     Time for analysis: (time-origin)\n                Origin: time ov + 1\n\n--------------------------------------------------------------------------\n         12  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         12  observations remaining, representing\n          4  subjects\n          4  failures in single-failure-per-subject data\n         96  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        24\n. stset t, id(id) failure(d) origin(time +3)\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: failure\n     Time for analysis: (time-origin)\n                Origin: time +3\n\n--------------------------------------------------------------------------\n         12  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         12  observations remaining, representing\n          4  subjects\n          4  failures in single-failure-per-subject data\n        108  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        27\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: failure\n     Time for analysis: (time-origin)\n                Origin: time + 3\n\n--------------------------------------------------------------------------\n         12  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         12  observations remaining, representing\n          4  subjects\n          4  failures in single-failure-per-subject data\n        108  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        27\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: failure\n     Time for analysis: (time-origin)\n                Origin: time +1+ov\n\n--------------------------------------------------------------------------\n         12  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         12  observations remaining, representing\n          4  subjects\n          4  failures in single-failure-per-subject data\n         96  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        24\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: time +25\n\n--------------------------------------------------------------------------\n         12  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         12  observations remaining, representing\n          4  subjects\n          0  failures in single-failure-per-subject data\n        100  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        25\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: failure\n     Time for analysis: (time-origin)\n                Origin: ev==1\n\n--------------------------------------------------------------------------\n         12  total observations\n          3  ignored because never entered\n          6  observations end on or before enter()\n--------------------------------------------------------------------------\n          3  observations remaining, representing\n          2  subjects\n          2  failures in single-failure-per-subject data\n         30  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        20\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: failure\n     Time for analysis: (time-origin)\n                Origin: ev==1\n\n--------------------------------------------------------------------------\n         12  total observations\n          3  ignored because never entered\n          6  observations end on or before enter()\n--------------------------------------------------------------------------\n          3  observations remaining, representing\n          2  subjects\n          2  failures in single-failure-per-subject data\n         30  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        20\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: failure\n     Time for analysis: (time-origin)\n                Origin: ev==1 2 3\n\n--------------------------------------------------------------------------\n         12  total observations\n          5  observations end on or before enter()\n--------------------------------------------------------------------------\n          7  observations remaining, representing\n          4  subjects\n          4  failures in single-failure-per-subject data\n         70  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        20\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: ev==1 2 3 4 5\nObserved time interval: (t[_n-1], t]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         12  total observations\n          7  observations begin on or after (first) failure\n--------------------------------------------------------------------------\n          5  observations remaining, representing\n          4  subjects\n          4  failures in single-failure-per-subject data\n         50  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        20\nNumber of observations (_N) was 0, now 9.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: failure\n     Time for analysis: (time-origin)\n                Origin: ev==.1 .2 .3 .4 .5\n\n--------------------------------------------------------------------------\n          9  total observations\n          6  ignored because never entered\n          2  observations end on or before enter()\n--------------------------------------------------------------------------\n          1  observation remaining, representing\n          1  subject\n          1  failure in single-failure-per-subject data\n         10  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        10\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: failure\n     Time for analysis: (time-origin)\n                Origin: ev==.5 .4 .3 .2 .1\n\n--------------------------------------------------------------------------\n          9  total observations\n          6  ignored because never entered\n          2  observations end on or before enter()\n--------------------------------------------------------------------------\n          1  observation remaining, representing\n          1  subject\n          1  failure in single-failure-per-subject data\n         10  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        10\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: failure\n     Time for analysis: (time-origin)\n                Origin: ev==.1 .2 .3 .4 .5\n\n--------------------------------------------------------------------------\n          9  total observations\n          6  ignored because never entered\n          2  observations end on or before enter()\n--------------------------------------------------------------------------\n          1  observation remaining, representing\n          1  subject\n          1  failure in single-failure-per-subject data\n         10  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        10\n. clear\nNumber of observations (_N) was 0, now 12.\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: ev==1\nObserved time interval: (t[_n-1], t]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         12  total observations\n          4  observations begin on or after (first) failure\n--------------------------------------------------------------------------\n          8  observations remaining, representing\n          4  subjects\n          4  failures in single-failure-per-subject data\n         80  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        20\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: ev==1 2\nObserved time interval: (t[_n-1], t]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         12  total observations\n          4  observations begin on or after (first) failure\n--------------------------------------------------------------------------\n          8  observations remaining, representing\n          4  subjects\n          4  failures in single-failure-per-subject data\n         80  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        20\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: failure\n     Time for analysis: (time-origin)\n                Origin: ev==1 time 3\n\n--------------------------------------------------------------------------\n         12  total observations\n          8  observations end on or before enter()\n--------------------------------------------------------------------------\n          4  observations remaining, representing\n          4  subjects\n          4  failures in single-failure-per-subject data\n         40  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        10\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Enter on or after: ev==1 time 3\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         12  total observations\n          8  observations end on or before enter()\n--------------------------------------------------------------------------\n          4  observations remaining, representing\n          4  subjects\n          4  failures in single-failure-per-subject data\n         40  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =        20\n                                          Last observed exit t =        30\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: ev==1 2 time 3\n\n--------------------------------------------------------------------------\n         12  total observations\n          8  observations begin on or after exit\n--------------------------------------------------------------------------\n          4  observations remaining, representing\n          4  subjects\n          0  failures in single-failure-per-subject data\n         12  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =         3\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: failure\n     Time for analysis: (time-origin)\n                Origin: ev==1 2 3 4 6 8\n\n--------------------------------------------------------------------------\n         12  total observations\n          8  observations end on or before enter()\n--------------------------------------------------------------------------\n          4  observations remaining, representing\n          4  subjects\n          4  failures in single-failure-per-subject data\n         40  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        10\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: failure\n     Time for analysis: (time-origin)\n                Origin: ev==0 1 2 3 4\n\n--------------------------------------------------------------------------\n         12  total observations\n          4  observations end on or before enter()\n--------------------------------------------------------------------------\n          8  observations remaining, representing\n          4  subjects\n          4  failures in single-failure-per-subject data\n         80  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        20\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: failure\n     Time for analysis: (time-origin)\n                Origin: ev==1 2 3 4\n\n--------------------------------------------------------------------------\n         12  total observations\n          8  observations end on or before enter()\n--------------------------------------------------------------------------\n          4  observations remaining, representing\n          4  subjects\n          4  failures in single-failure-per-subject data\n         40  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        10\n. stset t, id(id) failure(d) origin(evp==32.1(.1)32.3)\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: failure\n     Time for analysis: (time-origin)\n                Origin: evp==32.1 32.2\n\n--------------------------------------------------------------------------\n         12  total observations\n         12  ignored because never entered\n--------------------------------------------------------------------------\n          0  observations remaining, representing\n          0  subjects\n          0  failures in single-failure-per-subject data\n          0  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         .\n                                          Last observed exit t =         .\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: failure\n     Time for analysis: (time-origin)\n                Origin: evp==32.1 32.2\n\n--------------------------------------------------------------------------\n         12  total observations\n         12  ignored because never entered\n--------------------------------------------------------------------------\n          0  observations remaining, representing\n          0  subjects\n          0  failures in single-failure-per-subject data\n          0  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         .\n                                          Last observed exit t =         .\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: failure\n     Time for analysis: (time-origin)\n                Origin: evq==1000.1 1000.2 1000.3 1000.4\n\n--------------------------------------------------------------------------\n         12  total observations\n         12  ignored because never entered\n--------------------------------------------------------------------------\n          0  observations remaining, representing\n          0  subjects\n          0  failures in single-failure-per-subject data\n          0  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         .\n                                          Last observed exit t =         .\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: failure\n     Time for analysis: (time-origin)\n                Origin: evp==99.2 99.4\n\n--------------------------------------------------------------------------\n         12  total observations\n         12  ignored because never entered\n--------------------------------------------------------------------------\n          0  observations remaining, representing\n          0  subjects\n          0  failures in single-failure-per-subject data\n          0  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         .\n                                          Last observed exit t =         .\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: failure\n     Time for analysis: (time-origin)\n                Origin: evp==512.3 512.2 512.1\n\n--------------------------------------------------------------------------\n         12  total observations\n         12  ignored because never entered\n--------------------------------------------------------------------------\n          0  observations remaining, representing\n          0  subjects\n          0  failures in single-failure-per-subject data\n          0  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         .\n                                          Last observed exit t =         .\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: failure\n     Time for analysis: (time-origin)\n                Origin: evp==1 1.1 1.2 1.3 1.4 1.5 1.6 1.7 1.8 1.9 2 2.1 2.2 2.3 2.4 2.5 2.6 2.7 2.8 2.9 3\n\n--------------------------------------------------------------------------\n         12  total observations\n         12  ignored because never entered\n--------------------------------------------------------------------------\n          0  observations remaining, representing\n          0  subjects\n          0  failures in single-failure-per-subject data\n          0  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         .\n                                          Last observed exit t =         .\n. stset t, id(id) failure(d) origin(ev ===1)\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: failure\n     Time for analysis: (time-origin)\n                Origin: ev==1\n\n--------------------------------------------------------------------------\n         12  total observations\n          8  observations end on or before enter()\n--------------------------------------------------------------------------\n          4  observations remaining, representing\n          4  subjects\n          4  failures in single-failure-per-subject data\n         40  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        10\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: failure\n     Time for analysis: (time-origin)\n                Origin: ev==1\n\n--------------------------------------------------------------------------\n         12  total observations\n          8  observations end on or before enter()\n--------------------------------------------------------------------------\n          4  observations remaining, representing\n          4  subjects\n          4  failures in single-failure-per-subject data\n         40  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        10\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: failure\n     Time for analysis: (time-origin)\n                Origin: time +.5\n\n--------------------------------------------------------------------------\n         12  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         12  observations remaining, representing\n          4  subjects\n          4  failures in single-failure-per-subject data\n        118  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =      29.5\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: failure\n     Time for analysis: (time-origin)\n                Origin: uniq==2\n\n--------------------------------------------------------------------------\n         12  total observations\n          8  observations end on or before enter()\n--------------------------------------------------------------------------\n          4  observations remaining, representing\n          4  subjects\n          4  failures in single-failure-per-subject data\n         40  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        10\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: failure\n     Time for analysis: (time-origin)\n                Origin: uniq==2\n\n--------------------------------------------------------------------------\n         12  total observations\n          8  observations end on or before enter()\n--------------------------------------------------------------------------\n          4  observations remaining, representing\n          4  subjects\n          4  failures in single-failure-per-subject data\n         40  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        10\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: failure\n     Time for analysis: (time-origin)\n                Origin: uniq==2\n\n--------------------------------------------------------------------------\n         12  total observations\n          8  observations end on or before enter()\n--------------------------------------------------------------------------\n          4  observations remaining, representing\n          4  subjects\n          4  failures in single-failure-per-subject data\n         40  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        10\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: failure\n     Time for analysis: (time-origin)\n                Origin: uniq==2\n\n--------------------------------------------------------------------------\n         12  total observations\n          8  observations end on or before enter()\n--------------------------------------------------------------------------\n          4  observations remaining, representing\n          4  subjects\n          4  failures in single-failure-per-subject data\n         40  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        10\n. gen int fw = 1\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: failure\n     Time for analysis: (time-origin)\n                Origin: time uniq\n\n--------------------------------------------------------------------------\n         12  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         12  observations remaining, representing\n          4  subjects\n          4  failures in single-failure-per-subject data\n        120  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        30\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Enter on or after: time uniq\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         12  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         12  observations remaining, representing\n          4  subjects\n          4  failures in single-failure-per-subject data\n        120  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        30\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: time uniq\n\n--------------------------------------------------------------------------\n         12  total observations\n         12  observations begin on or after exit\n--------------------------------------------------------------------------\n          0  observations remaining, representing\n          0  subjects\n          0  failures in single-failure-per-subject data\n          0  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         .\n                                          Last observed exit t =         .\n. clear\nNumber of observations (_N) was 0, now 40.\n",
+    "output_files": {},
+    "completed": true
+  }
+}

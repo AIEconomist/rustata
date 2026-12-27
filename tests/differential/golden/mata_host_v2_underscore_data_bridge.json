@@ -1,0 +1,207 @@
+{
+  "schema_version": 1,
+  "case_id": "mata_host_v2_underscore_data_bridge",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(d_far_obs)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(d_first)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(d_frac)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(d_last)": {
+        "kind": "float",
+        "value": 25.0
+      },
+      "scalar(nobs_after)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(rc_d_far_var)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_d_missing)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_d_name)": {
+        "kind": "float",
+        "value": 3253.0
+      },
+      "scalar(rc_d_strvar)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_d_vector)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_d_zero)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_sd_far_var)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_sd_numvar)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ss_far_obs)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ss_numvar)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ss_realval)": {
+        "kind": "float",
+        "value": 3254.0
+      },
+      "scalar(rc_st_far_obs)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_st_far_var)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_st_strval)": {
+        "kind": "float",
+        "value": 3253.0
+      },
+      "scalar(rc_st_strvar)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_st_vector)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_st_zero)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(sd_far_obs)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(sd_first)": {
+        "kind": "string",
+        "value": "a"
+      },
+      "scalar(ss_after)": {
+        "kind": "string",
+        "value": "zz"
+      },
+      "scalar(ss_trunc)": {
+        "kind": "string",
+        "value": "abc"
+      },
+      "scalar(st_after)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(st_after2)": {
+        "kind": "float",
+        "value": -2.5
+      }
+    },
+    "matrices": {
+      "data_final": {
+        "rows": 5,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ],
+          [
+            "",
+            "r3"
+          ],
+          [
+            "",
+            "r4"
+          ],
+          [
+            "",
+            "r5"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 7.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 2.0
+          },
+          {
+            "kind": "finite",
+            "value": 4.0
+          },
+          {
+            "kind": "finite",
+            "value": 3.0
+          },
+          {
+            "kind": "finite",
+            "value": 9.0
+          },
+          {
+            "kind": "finite",
+            "value": 4.0
+          },
+          {
+            "kind": "finite",
+            "value": 16.0
+          },
+          {
+            "kind": "finite",
+            "value": 5.0
+          },
+          {
+            "kind": "finite",
+            "value": -2.5
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 5.\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: st_numscalar(\"d_first\", _st_data(1, 1))\n\n: st_numscalar(\"d_last\", _st_data(5, 3))\n\n: st_numscalar(\"d_far_obs\", _st_data(99, 1))\n\n: st_numscalar(\"d_frac\", _st_data(1.7, 1))\n\n: st_strscalar(\"sd_first\", _st_sdata(1, 2))\n\n: st_strscalar(\"sd_far_obs\", _st_sdata(99, 2))\n\n: _st_store(1, 1, 7)\n\n: st_numscalar(\"st_after\", st_data(1, \"x\"))\n\n: _st_store(5, 3, -2.5)\n\n: st_numscalar(\"st_after2\", st_data(5, \"y\"))\n\n: _st_sstore(2, 2, \"zz\")\n\n: st_strscalar(\"ss_after\", st_sdata(2, \"s\"))\n\n: _st_sstore(3, 2, \"abcdefgh\")\n\n: st_strscalar(\"ss_trunc\", st_sdata(3, \"s\"))\n\n: st_numscalar(\"nobs_after\", st_nobs())\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

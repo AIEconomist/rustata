@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "case_id": "control_flow_do_run_include",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(after_inclocal)": {
+        "kind": "string",
+        "value": "from inc"
+      },
+      "scalar(after_nested)": {
+        "kind": "string",
+        "value": "[]"
+      },
+      "scalar(after_sublocal)": {
+        "kind": "string",
+        "value": "[]"
+      },
+      "scalar(e0_before)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ed_before)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(inc_caller)": {
+        "kind": "string",
+        "value": "caller"
+      },
+      "scalar(inner_arg)": {
+        "kind": "string",
+        "value": "outer"
+      },
+      "scalar(inner_sees_outer)": {
+        "kind": "string",
+        "value": "[]"
+      },
+      "scalar(outer_sees_inner)": {
+        "kind": "string",
+        "value": "[]"
+      },
+      "scalar(rc_do_missing)": {
+        "kind": "float",
+        "value": 601.0
+      },
+      "scalar(rc_do_noext)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_exit0)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_exit_do)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(rc_inc_args)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_include_missing)": {
+        "kind": "float",
+        "value": 601.0
+      },
+      "scalar(rc_run)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(run_1)": {
+        "kind": "string",
+        "value": "one"
+      },
+      "scalar(run_2)": {
+        "kind": "string",
+        "value": "two"
+      },
+      "scalar(sub_0)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(sub_1)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(sub_2)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(sub_3)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(sub_4)": {
+        "kind": "string",
+        "value": "[]"
+      },
+      "scalar(sub_a)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(sub_b)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(sub_caller)": {
+        "kind": "string",
+        "value": "[]"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "end of do-file\nend of do-file\nend of do-file\n",
+    "output_files": {},
+    "completed": true
+  }
+}

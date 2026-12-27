@@ -1,0 +1,572 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2b_m1b_cascade_commands",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(by_ipol_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(disp_dt_slash_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(epol_end)": {
+        "kind": "float",
+        "value": 68.75
+      },
+      "scalar(evlist_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(fr_types_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(gropts_pl_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(insobs_n)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(insobs_v1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(insobs_v2_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(insobs_v3)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(insobs_v4_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(insobs_v5)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(ipol_dup)": {
+        "kind": "float",
+        "value": 25.0
+      },
+      "scalar(ipol_mid)": {
+        "kind": "float",
+        "value": 42.5
+      },
+      "scalar(ipol_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(labbook_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(merge_matched_n)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(mks39_k1)": {
+        "kind": "float",
+        "value": 14.5
+      },
+      "scalar(mks39_k5)": {
+        "kind": "float",
+        "value": 104.5
+      },
+      "scalar(mks_c2)": {
+        "kind": "float",
+        "value": 10.991610527038574
+      },
+      "scalar(mks_c3)": {
+        "kind": "float",
+        "value": 1.3286101818084717
+      },
+      "scalar(mks_k1)": {
+        "kind": "float",
+        "value": 5.050000000000001
+      },
+      "scalar(mks_k3)": {
+        "kind": "float",
+        "value": 50.5
+      },
+      "scalar(mks_l1)": {
+        "kind": "float",
+        "value": 25.0
+      },
+      "scalar(mks_l2)": {
+        "kind": "float",
+        "value": 25.0
+      },
+      "scalar(mks_l3)": {
+        "kind": "float",
+        "value": 15.0
+      },
+      "scalar(mks_lin_k1)": {
+        "kind": "float",
+        "value": 25.0
+      },
+      "scalar(mks_lin_nk)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(mks_m1)": {
+        "kind": "float",
+        "value": 50.0
+      },
+      "scalar(mks_m2)": {
+        "kind": "float",
+        "value": 25.0
+      },
+      "scalar(mks_nk)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(mks_p1)": {
+        "kind": "float",
+        "value": 25.25
+      },
+      "scalar(mks_p2)": {
+        "kind": "float",
+        "value": 24.75
+      },
+      "scalar(mode_long_exact)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(mode_max)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(mode_min)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(mode_num2)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(mode_num2_single_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(mode_tie_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(mode_uniq)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(mvd_comma_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(nobs_1)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(nobs_fw)": {
+        "kind": "float",
+        "value": 24.0
+      },
+      "scalar(numlab_add_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(numlab_rem_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(parse_bar_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(parse_f)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(parse_tok_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(parse_vl_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pc_pct1)": {
+        "kind": "float",
+        "value": 16.66666603088379
+      },
+      "scalar(pc_prop1)": {
+        "kind": "float",
+        "value": 0.1666666716337204
+      },
+      "scalar(rc_by_means)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_gpie)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_gpie_in_by)": {
+        "kind": "float",
+        "value": 190.0
+      },
+      "scalar(rc_gpie_iw)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(rc_gpie_neg)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(rc_labbook_bad)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_mode_num3)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_mp_by_1dim)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_mp_by_first)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_nobs_min)": {
+        "kind": "float",
+        "value": 2001.0
+      },
+      "scalar(rc_scree)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_serrbar)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_serrbar_bad)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_serrbar_neg)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tab_exp)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tab_sum2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_xttis_conflict)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_xttis_idonly)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_xttis_str)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_xttis_unset)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rv_df1)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(rv_df2)": {
+        "kind": "float",
+        "value": 26.0
+      },
+      "scalar(rv_n)": {
+        "kind": "float",
+        "value": 29.0
+      },
+      "scalar(rv_p0)": {
+        "kind": "float",
+        "value": 0.009243289351721697
+      },
+      "scalar(rv_p10)": {
+        "kind": "float",
+        "value": 0.00938858236086573
+      },
+      "scalar(rv_p50)": {
+        "kind": "float",
+        "value": 0.012605845245356578
+      },
+      "scalar(rv_tied_p10)": {
+        "kind": "float",
+        "value": 0.1949718926717221
+      },
+      "scalar(rv_tied_w10)": {
+        "kind": "float",
+        "value": 1.740484690849469
+      },
+      "scalar(rv_w0)": {
+        "kind": "float",
+        "value": 5.63881222948959
+      },
+      "scalar(rv_w10)": {
+        "kind": "float",
+        "value": 5.616464087547605
+      },
+      "scalar(rv_w50)": {
+        "kind": "float",
+        "value": 5.199237839382257
+      },
+      "scalar(sk_big_chi2_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sk_big_na_chi2)": {
+        "kind": "float",
+        "value": 6132.276822645986
+      },
+      "scalar(sk_big_p_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sk_chi2)": {
+        "kind": "float",
+        "value": 19.69376800111265
+      },
+      "scalar(sk_hip_chi2)": {
+        "kind": "float",
+        "value": 0.10704041763094778
+      },
+      "scalar(sk_hip_p)": {
+        "kind": "float",
+        "value": 0.9478867851411141
+      },
+      "scalar(sk_n)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "scalar(sk_na_chi2)": {
+        "kind": "float",
+        "value": 26.73817816556575
+      },
+      "scalar(sk_na_p)": {
+        "kind": "float",
+        "value": 1.5627099712208998e-6
+      },
+      "scalar(sk_pchi2)": {
+        "kind": "float",
+        "value": 0.00005291180957897091
+      },
+      "scalar(sk_pchi2_lo)": {
+        "kind": "float",
+        "value": 0.00005291180957897091
+      },
+      "scalar(sk_pkurt)": {
+        "kind": "float",
+        "value": 0.0033187670425073256
+      },
+      "scalar(sk_pkurt_lo)": {
+        "kind": "float",
+        "value": 0.0033187670425073256
+      },
+      "scalar(sk_pskew)": {
+        "kind": "float",
+        "value": 0.000020797805432912918
+      },
+      "scalar(sk_pskew_lo)": {
+        "kind": "float",
+        "value": 0.000020797805432912918
+      },
+      "scalar(sk_sin_chi2_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sk_sin_pkurt_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sk_sin_pskew)": {
+        "kind": "float",
+        "value": 0.6707894356401517
+      },
+      "scalar(sk_small_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sk_small_n)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(sk_tbl_c4)": {
+        "kind": "float",
+        "value": 19.69376800111265
+      },
+      "scalar(sk_ut_c3)": {
+        "kind": "float",
+        "value": 19.69376800111265
+      },
+      "scalar(smode_num2_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(tabi_2x3_ex)": {
+        "kind": "float",
+        "value": 0.4930069930069944
+      },
+      "scalar(tabi_ase_gam)": {
+        "kind": "float",
+        "value": 0.21908902300206645
+      },
+      "scalar(tabi_ase_taub)": {
+        "kind": "float",
+        "value": 0.0977069226368661
+      },
+      "scalar(tabi_chi2)": {
+        "kind": "float",
+        "value": 0.7936507936507936
+      },
+      "scalar(tabi_def2x2_ex)": {
+        "kind": "float",
+        "value": 0.4136492125454272
+      },
+      "scalar(tabi_def2x3_chi2)": {
+        "kind": "float",
+        "value": 1.0084033613445378
+      },
+      "scalar(tabi_ex)": {
+        "kind": "float",
+        "value": 0.5044757698516283
+      },
+      "scalar(tabi_gam)": {
+        "kind": "float",
+        "value": -0.2
+      },
+      "scalar(tabi_lr)": {
+        "kind": "float",
+        "value": 0.8043486460964835
+      },
+      "scalar(tabi_n)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(tabi_p)": {
+        "kind": "float",
+        "value": 0.3729984836134875
+      },
+      "scalar(tabi_taub)": {
+        "kind": "float",
+        "value": -0.0890870806374748
+      },
+      "scalar(tabi_v)": {
+        "kind": "float",
+        "value": -0.0890870806374748
+      },
+      "scalar(uselab_l1_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(uselab_n)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(uselab_v1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(xttis_both_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(xttis_idonly_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(z1_lb)": {
+        "kind": "float",
+        "value": 10.03476513852933
+      },
+      "scalar(z1_lvl)": {
+        "kind": "float",
+        "value": 90.0
+      },
+      "scalar(z1_mu)": {
+        "kind": "float",
+        "value": 10.5
+      },
+      "scalar(z1_n)": {
+        "kind": "float",
+        "value": 50.0
+      },
+      "scalar(z1_p)": {
+        "kind": "float",
+        "value": 0.07709987174354183
+      },
+      "scalar(z1_sd)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(z1_se)": {
+        "kind": "float",
+        "value": 0.282842712474619
+      },
+      "scalar(z1_ub)": {
+        "kind": "float",
+        "value": 10.96523486147067
+      },
+      "scalar(z1_z)": {
+        "kind": "float",
+        "value": 1.7677669529663689
+      },
+      "scalar(z2_lb_diff)": {
+        "kind": "float",
+        "value": -0.005883077756204891
+      },
+      "scalar(z2_mu_diff)": {
+        "kind": "float",
+        "value": 0.6999999999999993
+      },
+      "scalar(z2_p)": {
+        "kind": "float",
+        "value": 0.10285976142339393
+      },
+      "scalar(z2_se)": {
+        "kind": "float",
+        "value": 0.4291464396527911
+      },
+      "scalar(z2_se_diff)": {
+        "kind": "float",
+        "value": 0.4291464396527911
+      },
+      "scalar(z2_ub_diff)": {
+        "kind": "float",
+        "value": 1.4058830777562035
+      },
+      "scalar(z2_z)": {
+        "kind": "float",
+        "value": 1.6311448384992948
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": ". clear\nNumber of observations (_N) was 0, now 20.\n\nPanel variable: id (balanced)\n\nPanel variable: id (strongly balanced)\n Time variable: tm, 1 to 2\n         Delta: 1 unit\n. frame create w2b_f str10(fa fb) fc int fd fe\n.     local t_fa : type fa\n.     local t_fc : type fc\n.     local t_fd : type fd\n.     local t_fe : type fe\n. }\n. clear\nNumber of observations (_N) was 0, now 5.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n          mx: 3 missing values generated\nNumber of observations (_N) was 0, now 3.\n(file <STAGE>/.statatmp/<TMPFILE> not found)\nfile <STAGE>/.statatmp/<TMPFILE> saved as .dta format\nNumber of observations (_N) was 0, now 4.\n\n    Result                      Number of obs\n    -----------------------------------------\n    Not matched                             0\n    Matched                                 3  \n    -----------------------------------------\n. clear\nNumber of observations (_N) was 0, now 40.\n. clear\nNumber of observations (_N) was 0, now 3.\n(2 observations added)\n(1 observation added)\n(1 observation added)\nNumber of observations (_N) was 0, now 7.\n(1 real change made)\n(7 missing values generated)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 missing value generated)\n(3 missing values generated)\nNumber of observations (_N) was 0, now 8.\n(6 missing values generated)\n(2 real changes made)\n(3 real changes made)\n(1 real change made)\nwarning: Multiple modes encountered in one or more groups.  Generating missing values for the modes in these groups.  Use option minmode, maxmode, or nummode() to select one of the modes.\n(4 missing values generated)\nwarning: nummode(2) is greater than the number of modes in 1 group. Generating missing values for the mode in this group.\n(4 missing values generated)\n(6 missing values generated)\n(2 real changes made)\n(3 real changes made)\n(1 real change made)\nwarning: nummode(2) is greater than the number of modes in 1 group. Generating missing values for the mode in this group.\n(4 missing values generated)\n. clear\nNumber of observations (_N) was 0, now 100.\nNumber of observations (_N) was 0, now 39.\n. clear\nNumber of observations (_N) was 0, now 30.\n(1 real change made, 1 to missing)\n\n            |            Summary of y\n          g |        Mean   Std. dev.       Freq.\n------------+------------------------------------\n          1 |   7.3333333    3.391165           9\n          2 |        17.7    3.591657          10\n          3 |       35.55   7.8755952          10\n------------+------------------------------------\n      Total |   20.637931   12.913791          29\n\nW0  =  5.6388122   df(2, 26)     Pr > F = 0.00924329\n\nW50 =  5.1992378   df(2, 26)     Pr > F = 0.01260585\n\nW10 =  5.6164641   df(2, 26)     Pr > F = 0.00938858\n. preserve\nNumber of observations (_N) was 0, now 40.\n\n            |            Summary of y\n          g |        Mean   Std. dev.       Freq.\n------------+------------------------------------\n          1 |        6.65   5.9318498          20\n          2 |           9   9.1651514          20\n------------+------------------------------------\n      Total |       7.825   7.7124192          40\n\nW0  =  1.74048469   df(1, 38)     Pr > F = 0.19497189\n\nW50 =  0.34911153   df(1, 38)     Pr > F = 0.55811473\n\nW10 =  1.74048469   df(1, 38)     Pr > F = 0.19497189\n\n+--------------------+\n| Key                |\n|--------------------|\n|     frequency      |\n| expected frequency |\n+--------------------+\n\n           |          col\n       row |         1          2 |     Total\n-----------+----------------------+----------\n         1 |        10         20 |        30 \n           |      12.0       18.0 |      30.0 \n-----------+----------------------+----------\n         2 |        30         40 |        70 \n           |      28.0       42.0 |      70.0 \n-----------+----------------------+----------\n     Total |        40         60 |       100 \n           |      40.0       60.0 |     100.0 \n\n          Pearson chi2(1) =   0.7937   Pr = 0.373\n Likelihood-ratio chi2(1) =   0.8043   Pr = 0.370\n               Cramér's V =  -0.0891\n                    gamma =  -0.2000  ASE = 0.219\n          Kendall's tau-b =  -0.0891  ASE = 0.098\n           Fisher's exact =                 0.504\n   1-sided Fisher's exact =                 0.253\n\n           |          col\n       row |         1          2 |     Total\n-----------+----------------------+----------\n         1 |         4          6 |        10 \n         2 |         8          5 |        13 \n-----------+----------------------+----------\n     Total |        12         11 |        23 \n\n           Fisher's exact =                 0.414\n   1-sided Fisher's exact =                 0.273\n\n           |               col\n       row |         1          2          3 |     Total\n-----------+---------------------------------+----------\n         1 |        10         20          5 |        35 \n         2 |        30         40         15 |        85 \n-----------+---------------------------------+----------\n     Total |        40         60         20 |       120 \n\n          Pearson chi2(2) =   1.0084   Pr = 0.604\n\nEnumerating sample-space combinations:\nstage 3:  enumerations = 1\nstage 2:  enumerations = 2\nstage 1:  enumerations = 0\n\n           |               col\n       row |         1          2          3 |     Total\n-----------+---------------------------------+----------\n         1 |         2          3          1 |         6 \n         2 |         4          1          2 |         7 \n-----------+---------------------------------+----------\n     Total |         6          4          3 |        13 \n\n           Fisher's exact =                 0.493\n\nOne-sample z test\n------------------------------------------------------------------------------\n         |     Obs        Mean    Std. err.   Std. dev.   [90% conf. interval]\n---------+--------------------------------------------------------------------\n       x |      50        10.5    .2828427           2    10.03477    10.96523\n------------------------------------------------------------------------------\n    mean = mean(x)                                                z =   1.7678\nH0: mean = 10                                    \n\n    Ha: mean < 10               Ha: mean != 10                 Ha: mean > 10\n Pr(Z < z) = 0.9615         Pr(|Z| > |z|) = 0.0771          Pr(Z > z) = 0.0385\n\nTwo-sample z test\n------------------------------------------------------------------------------\n         |     Obs        Mean    Std. err.   Std. dev.   [90% conf. interval]\n---------+--------------------------------------------------------------------\n       x |      50        10.5    .2828427           2    10.03477    10.96523\n       y |      60         9.8    .3227486         2.5    9.269126    10.33087\n---------+--------------------------------------------------------------------\n    diff |                  .7    .4291464               -.0058831    1.405883\n------------------------------------------------------------------------------\n    diff = mean(x) - mean(y)                                      z =   1.6311\nH0: diff = 0\n\n    Ha: diff < 0                 Ha: diff != 0                 Ha: diff > 0\n Pr(Z < z) = 0.9486         Pr(|Z| > |z|) = 0.1029          Pr(Z > z) = 0.0514\nNumber of observations (_N) was 0, now 40.\n\nSkewness and kurtosis tests for normality\n                                                         ----- Joint test -----\n    Variable |       Obs   Pr(skewness)   Pr(kurtosis)   Adj chi2(2)  Prob>chi2\n-------------+-----------------------------------------------------------------\n          sx |        40         0.0000         0.0033         19.69     0.0001\n\nSkewness and kurtosis tests for normality\n                                                         --- Joint test ---\n    Variable |       Obs   Pr(skewness)   Pr(kurtosis)   chi2(2)  Prob>chi2\n-------------+-------------------------------------------------------------\n          sx |        40         0.0000         0.0033     26.74     0.0000\nNumber of observations (_N) was 0, now 5.\n\nSkewness and kurtosis tests for normality\n                                                         ----- Joint test -----\n    Variable |       Obs   Pr(skewness)   Pr(kurtosis)   Adj chi2(2)  Prob>chi2\n-------------+-----------------------------------------------------------------\n         sx5 |         5             .              .              .          .\n. clear\nNumber of observations (_N) was 0, now 10.\n\nSkewness and kurtosis tests for normality\n                                                         ----- Joint test -----\n    Variable |       Obs   Pr(skewness)   Pr(kurtosis)   Adj chi2(2)  Prob>chi2\n-------------+-----------------------------------------------------------------\n          xs |        10         1.0000         0.7435          0.11     0.9479\nNumber of observations (_N) was 0, now 200.\n\nSkewness and kurtosis tests for normality\n                                                         ----- Joint test -----\n    Variable |       Obs   Pr(skewness)   Pr(kurtosis)   Adj chi2(2)  Prob>chi2\n-------------+-----------------------------------------------------------------\n        xsin |       200         0.6708             .              .          .\nNumber of observations (_N) was 0, now 2,000.\n\nSkewness and kurtosis tests for normality\n                                                         ----- Joint test -----\n    Variable |       Obs   Pr(skewness)   Pr(kurtosis)   Adj chi2(2)  Prob>chi2\n-------------+-----------------------------------------------------------------\n        xbig |     2,000         0.0000         0.0000             .          .\n\nSkewness and kurtosis tests for normality\n                                                         --- Joint test ---\n    Variable |       Obs   Pr(skewness)   Pr(kurtosis)   chi2(2)  Prob>chi2\n-------------+-------------------------------------------------------------\n        xbig |     2,000         0.0000         0.0000   6132.28     0.0000\nNumber of observations (_N) was 0, now 20.\n. clear\nNumber of observations (_N) was 0, now 3.\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\nValue label glbl \n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n\n      Values                                    Labels\n       Range:  [1,3]                     String length:  [3,4]\n           N:  3                 Unique at full length:  yes\n        Gaps:  no                  Unique at length 12:  yes\n  Missing .*:  0                           Null string:  no\n                               Leading/trailing blanks:  no\n                                    Numeric -> numeric:  no\n  Definition\n           1   Low\n           2   Mid\n           3   High\n\n   Variables:  g\n\n(file <STAGE>/.statatmp/<TMPFILE> not found)\nfile <STAGE>/.statatmp/<TMPFILE> saved\n. clear\nNumber of observations (_N) was 0, now 20.\n",
+    "output_files": {},
+    "completed": true
+  }
+}

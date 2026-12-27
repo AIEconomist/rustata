@@ -1,0 +1,258 @@
+{
+  "schema_version": 1,
+  "case_id": "w2mid_est_26a_stset_origin_exit_repro",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(d3_a)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(nf_a)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(rc_a)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_c)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(t3_a)": {
+            "kind": "float",
+            "value": 30.0
+          }
+        },
+        "matrices": {
+          "OA": {
+            "rows": 4,
+            "cols": 4,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ],
+              [
+                "",
+                "r2"
+              ],
+              [
+                "",
+                "r3"
+              ],
+              [
+                "",
+                "r4"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_st"
+              ],
+              [
+                "",
+                "_t0"
+              ],
+              [
+                "",
+                "_t"
+              ],
+              [
+                "",
+                "_d"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 1.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 10.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 1.0
+              },
+              {
+                "kind": "finite",
+                "value": 10.0
+              },
+              {
+                "kind": "finite",
+                "value": 20.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 1.0
+              },
+              {
+                "kind": "finite",
+                "value": 20.0
+              },
+              {
+                "kind": "finite",
+                "value": 30.0
+              },
+              {
+                "kind": "finite",
+                "value": 1.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              }
+            ]
+          },
+          "OC": {
+            "rows": 4,
+            "cols": 4,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ],
+              [
+                "",
+                "r2"
+              ],
+              [
+                "",
+                "r3"
+              ],
+              [
+                "",
+                "r4"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_st"
+              ],
+              [
+                "",
+                "_t0"
+              ],
+              [
+                "",
+                "_t"
+              ],
+              [
+                "",
+                "_d"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 1.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 10.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 1.0
+              },
+              {
+                "kind": "finite",
+                "value": 10.0
+              },
+              {
+                "kind": "finite",
+                "value": 20.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 1.0
+              },
+              {
+                "kind": "finite",
+                "value": 20.0
+              },
+              {
+                "kind": "finite",
+                "value": 27.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 4.\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: time 30\n     Time for analysis: (time-origin)\n                Origin: time ori\n\n--------------------------------------------------------------------------\n          4  total observations\n          1  observation begins on or after exit\n--------------------------------------------------------------------------\n          3  observations remaining, representing\n          1  subject\n          1  failure in single-failure-per-subject data\n         30  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        30\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: time ending\n     Time for analysis: (time-origin)\n                Origin: time ori\n\n--------------------------------------------------------------------------\n          4  total observations\n          1  observation begins on or after exit\n--------------------------------------------------------------------------\n          3  observations remaining, representing\n          1  subject\n          0  failures in single-failure-per-subject data\n         27  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        27\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

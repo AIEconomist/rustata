@@ -1,0 +1,178 @@
+{
+  "schema_version": 1,
+  "case_id": "regress_m3_near_collinear_xx",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "e(F)": {
+        "kind": "float",
+        "value": 32.46933556031107
+      },
+      "e(N)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "e(df_m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "e(df_r)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "e(mss)": {
+        "kind": "float",
+        "value": 145.006993006993
+      },
+      "e(r2)": {
+        "kind": "float",
+        "value": 0.7645359912495239
+      },
+      "e(r2_a)": {
+        "kind": "float",
+        "value": 0.7409895903744762
+      },
+      "e(rank)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "e(rmse)": {
+        "kind": "float",
+        "value": 2.1132835507729117
+      },
+      "e(rss)": {
+        "kind": "float",
+        "value": 44.659673659673665
+      }
+    },
+    "matrices": {
+      "e(V)": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "o.xx"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "o.xx"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.031230541020750815
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.20299851663488033
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.20299851663488033
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.6916543052906692
+          }
+        ]
+      },
+      "e(b)": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "o.xx"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.006993006993007
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 3.287878787878788
+          }
+        ]
+      }
+    },
+    "sample": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 12.\nnote: xx omitted because of collinearity.\n\n      Source |       SS           df       MS      Number of obs   =        12\n-------------+----------------------------------   F(1, 10)        =     32.47\n       Model |  145.006993         1  145.006993   Prob > F        =    0.0002\n    Residual |  44.6596737        10  4.46596737   R-squared       =    0.7645\n-------------+----------------------------------   Adj R-squared   =    0.7410\n       Total |  189.666667        11  17.2424242   Root MSE        =    2.1133\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.006993   .1767216     5.70   0.000     .6132326    1.400753\n          xx |          0  (omitted)\n       _cons |   3.287879   1.300636     2.53   0.030     .3898809    6.185877\n------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

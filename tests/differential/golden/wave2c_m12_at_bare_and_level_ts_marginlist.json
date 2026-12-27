@@ -1,0 +1,4193 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2c_m12_at_bare_and_level_ts_marginlist",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(rc_at_bogus)": {
+        "kind": "float",
+        "value": 322.0
+      },
+      "scalar(rc_at_comma)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_at_medfac)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_at_paren)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_lv_bareparen)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_lv_neg)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_lv_nonfac)": {
+        "kind": "float",
+        "value": 322.0
+      }
+    },
+    "matrices": {
+      "at10_b": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.74959970041811
+          }
+        ]
+      },
+      "at11_b": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.7569737736761026
+          }
+        ]
+      },
+      "at12_b": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.7569737736761026
+          }
+        ]
+      },
+      "at1_V": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.004360572529227168
+          }
+        ]
+      },
+      "at1_at": {
+        "rows": 1,
+        "cols": 9,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "x3"
+          ],
+          [
+            "",
+            "0b.g1"
+          ],
+          [
+            "",
+            "1.g1"
+          ],
+          [
+            "",
+            "2.g1"
+          ],
+          [
+            "",
+            "0b.g2"
+          ],
+          [
+            "",
+            "1.g2"
+          ],
+          [
+            "",
+            "xi"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.03541007216432877
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          }
+        ]
+      },
+      "at1_b": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.7541361666359285
+          }
+        ]
+      },
+      "at2_at": {
+        "rows": 2,
+        "cols": 9,
+        "row_stripes": [
+          [
+            "",
+            "1bn._at"
+          ],
+          [
+            "",
+            "2._at"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "x3"
+          ],
+          [
+            "",
+            "0b.g1"
+          ],
+          [
+            "",
+            "1.g1"
+          ],
+          [
+            "",
+            "2.g1"
+          ],
+          [
+            "",
+            "0b.g2"
+          ],
+          [
+            "",
+            "1.g2"
+          ],
+          [
+            "",
+            "xi"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.03541007216432877
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": -0.03541007216432877
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          }
+        ]
+      },
+      "at2_b": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "1bn._at"
+          ],
+          [
+            "",
+            "2._at"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.7541361666359285
+          },
+          {
+            "kind": "finite",
+            "value": 1.403268679774186
+          }
+        ]
+      },
+      "at2c_at": {
+        "rows": 3,
+        "cols": 9,
+        "row_stripes": [
+          [
+            "",
+            "1bn._at"
+          ],
+          [
+            "",
+            "2._at"
+          ],
+          [
+            "",
+            "3._at"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "x3"
+          ],
+          [
+            "",
+            "0b.g1"
+          ],
+          [
+            "",
+            "1.g1"
+          ],
+          [
+            "",
+            "2.g1"
+          ],
+          [
+            "",
+            "0b.g2"
+          ],
+          [
+            "",
+            "1.g2"
+          ],
+          [
+            "",
+            "xi"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 2.0
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          }
+        ]
+      },
+      "at2c_b": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "1bn._at"
+          ],
+          [
+            "",
+            "2._at"
+          ],
+          [
+            "",
+            "3._at"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.7859628755402712
+          },
+          {
+            "kind": "finite",
+            "value": 2.3819246898734177
+          },
+          {
+            "kind": "finite",
+            "value": 2.9778865042065643
+          }
+        ]
+      },
+      "at2d_b": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.4315066640843979
+          }
+        ]
+      },
+      "at3_at": {
+        "rows": 1,
+        "cols": 9,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "x3"
+          ],
+          [
+            "",
+            "0b.g1"
+          ],
+          [
+            "",
+            "1.g1"
+          ],
+          [
+            "",
+            "2.g1"
+          ],
+          [
+            "",
+            "0b.g2"
+          ],
+          [
+            "",
+            "1.g2"
+          ],
+          [
+            "",
+            "xi"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.03541007216432877
+          },
+          {
+            "kind": "finite",
+            "value": -0.030563270069342507
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          }
+        ]
+      },
+      "at3_b": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.7648598246072937
+          }
+        ]
+      },
+      "at4_at": {
+        "rows": 1,
+        "cols": 9,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "x3"
+          ],
+          [
+            "",
+            "0b.g1"
+          ],
+          [
+            "",
+            "1.g1"
+          ],
+          [
+            "",
+            "2.g1"
+          ],
+          [
+            "",
+            "0b.g2"
+          ],
+          [
+            "",
+            "1.g2"
+          ],
+          [
+            "",
+            "xi"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.030563270069342507
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          }
+        ]
+      },
+      "at4_b": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.7859628757479493
+          }
+        ]
+      },
+      "at5_at": {
+        "rows": 1,
+        "cols": 9,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "x3"
+          ],
+          [
+            "",
+            "0b.g1"
+          ],
+          [
+            "",
+            "1.g1"
+          ],
+          [
+            "",
+            "2.g1"
+          ],
+          [
+            "",
+            "0b.g2"
+          ],
+          [
+            "",
+            "1.g2"
+          ],
+          [
+            "",
+            "xi"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.04730311961607029
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.06204169074854431
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          }
+        ]
+      },
+      "at5_b": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.7624804293434901
+          }
+        ]
+      },
+      "at6_at": {
+        "rows": 1,
+        "cols": 9,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "x3"
+          ],
+          [
+            "",
+            "0b.g1"
+          ],
+          [
+            "",
+            "1.g1"
+          ],
+          [
+            "",
+            "2.g1"
+          ],
+          [
+            "",
+            "0b.g2"
+          ],
+          [
+            "",
+            "1.g2"
+          ],
+          [
+            "",
+            "xi"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 2.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          }
+        ]
+      },
+      "at6_b": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.06366803734427
+          }
+        ]
+      },
+      "at7_at": {
+        "rows": 1,
+        "cols": 9,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "x3"
+          ],
+          [
+            "",
+            "0b.g1"
+          ],
+          [
+            "",
+            "1.g1"
+          ],
+          [
+            "",
+            "2.g1"
+          ],
+          [
+            "",
+            "0b.g2"
+          ],
+          [
+            "",
+            "1.g2"
+          ],
+          [
+            "",
+            "xi"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 0.29583333333333334
+          },
+          {
+            "kind": "finite",
+            "value": 0.3541666666666667
+          },
+          {
+            "kind": "finite",
+            "value": 0.35
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          }
+        ]
+      },
+      "at7_b": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.5583021210296208
+          }
+        ]
+      },
+      "at8_at": {
+        "rows": 1,
+        "cols": 9,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "x3"
+          ],
+          [
+            "",
+            "0b.g1"
+          ],
+          [
+            "",
+            "1.g1"
+          ],
+          [
+            "",
+            "2.g1"
+          ],
+          [
+            "",
+            "0b.g2"
+          ],
+          [
+            "",
+            "1.g2"
+          ],
+          [
+            "",
+            "xi"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          }
+        ]
+      },
+      "at8_b": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.4315066640843979
+          }
+        ]
+      },
+      "at9_b": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.76485982369628
+          }
+        ]
+      },
+      "at_ml_V": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0009809208217929802
+          }
+        ]
+      },
+      "at_ml_b": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.3193031296514091
+          }
+        ]
+      },
+      "at_ol_V": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0009856773837737935
+          }
+        ]
+      },
+      "at_ol_b": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.3269898450834246
+          }
+        ]
+      },
+      "lv10_b": {
+        "rows": 1,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "1bn.g1"
+          ],
+          [
+            "",
+            "2.g1"
+          ],
+          [
+            "",
+            "0bn.g2"
+          ],
+          [
+            "",
+            "1.g2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.687179682122017
+          },
+          {
+            "kind": "finite",
+            "value": 2.4235108502668234
+          },
+          {
+            "kind": "finite",
+            "value": 1.9028285902880262
+          },
+          {
+            "kind": "finite",
+            "value": 1.6298425585104839
+          }
+        ]
+      },
+      "lv11_b": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "1.g1#0.g2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.9217894187297844
+          }
+        ]
+      },
+      "lv12_V": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "1.g1#0bn.g2"
+          ],
+          [
+            "",
+            "1.g1#1.g2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "1.g1#0bn.g2"
+          ],
+          [
+            "",
+            "1.g1#1.g2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.03975908691150037
+          },
+          {
+            "kind": "finite",
+            "value": -0.000044643307435979695
+          },
+          {
+            "kind": "finite",
+            "value": -0.000044643307435997476
+          },
+          {
+            "kind": "finite",
+            "value": 0.03855251760954991
+          }
+        ]
+      },
+      "lv12_b": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "1.g1#0bn.g2"
+          ],
+          [
+            "",
+            "1.g1#1.g2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.9217894187297844
+          },
+          {
+            "kind": "finite",
+            "value": 1.4952262612611165
+          }
+        ]
+      },
+      "lv13_b": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "0bn.g1#1.g2"
+          ],
+          [
+            "",
+            "1.g1#1.g2"
+          ],
+          [
+            "",
+            "2.g1#1.g2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.9404187811541393
+          },
+          {
+            "kind": "finite",
+            "value": 1.4952262612611165
+          },
+          {
+            "kind": "finite",
+            "value": 2.3487886711116346
+          }
+        ]
+      },
+      "lv14_b": {
+        "rows": 1,
+        "cols": 5,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "1.g1"
+          ],
+          [
+            "",
+            "0bn.g2"
+          ],
+          [
+            "",
+            "1.g2"
+          ],
+          [
+            "",
+            "1.g1#0bn.g2"
+          ],
+          [
+            "",
+            "1.g1#1.g2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.687179682122017
+          },
+          {
+            "kind": "finite",
+            "value": 1.9028285902880262
+          },
+          {
+            "kind": "finite",
+            "value": 1.6298425585104839
+          },
+          {
+            "kind": "finite",
+            "value": 1.9217894187297844
+          },
+          {
+            "kind": "finite",
+            "value": 1.4952262612611165
+          }
+        ]
+      },
+      "lv15_b": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "1.g1"
+          ],
+          [
+            "",
+            "1.g2"
+          ],
+          [
+            "",
+            "1.g1#1.g2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.687179682122017
+          },
+          {
+            "kind": "finite",
+            "value": 1.6298425585104839
+          },
+          {
+            "kind": "finite",
+            "value": 1.4952262612611165
+          }
+        ]
+      },
+      "lv16_V": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "1bn.g1#0bn.g2"
+          ],
+          [
+            "",
+            "2.g1#1.g2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "1bn.g1#0bn.g2"
+          ],
+          [
+            "",
+            "2.g1#1.g2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.03975908691150037
+          },
+          {
+            "kind": "finite",
+            "value": -0.0005607705066971549
+          },
+          {
+            "kind": "finite",
+            "value": -0.0005607705066971528
+          },
+          {
+            "kind": "finite",
+            "value": 0.03302160107939023
+          }
+        ]
+      },
+      "lv16_b": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "1bn.g1#0bn.g2"
+          ],
+          [
+            "",
+            "2.g1#1.g2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.9217894187297844
+          },
+          {
+            "kind": "finite",
+            "value": 2.3487886711116346
+          }
+        ]
+      },
+      "lv17_b": {
+        "rows": 1,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "1bn.g1#0bn.g2"
+          ],
+          [
+            "",
+            "1bn.g1#1.g2"
+          ],
+          [
+            "",
+            "2.g1#0bn.g2"
+          ],
+          [
+            "",
+            "2.g1#1.g2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.9217894187297844
+          },
+          {
+            "kind": "finite",
+            "value": 1.4952262612611165
+          },
+          {
+            "kind": "finite",
+            "value": 2.5148379581231657
+          },
+          {
+            "kind": "finite",
+            "value": 2.3487886711116346
+          }
+        ]
+      },
+      "lv18_V": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "x1",
+            "1.g1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "x1",
+            "1.g1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.007112761323548519
+          }
+        ]
+      },
+      "lv18_b": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "x1",
+            "1.g1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.6065415966816796
+          }
+        ]
+      },
+      "lv19_b": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "0bn.ov#1.g1"
+          ],
+          [
+            "",
+            "1.ov#1.g1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.6899459800534986
+          },
+          {
+            "kind": "finite",
+            "value": 1.6845483255530467
+          }
+        ]
+      },
+      "lv1_N": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "1.g1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 240.0
+          }
+        ]
+      },
+      "lv1_V": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "1.g1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "1.g1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.01969125323928686
+          }
+        ]
+      },
+      "lv1_b": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "1.g1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.687179682122017
+          }
+        ]
+      },
+      "lv20_b": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "1bn._at#1.g1"
+          ],
+          [
+            "",
+            "2._at#1.g1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.7086573638311824
+          },
+          {
+            "kind": "finite",
+            "value": 2.315198960512862
+          }
+        ]
+      },
+      "lv21_b": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "1.g1"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.687179682122017
+          },
+          {
+            "kind": "finite",
+            "value": 1.7569737736761026
+          }
+        ]
+      },
+      "lv22_V": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "1.g1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "1.g1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.019743541273649745
+          }
+        ]
+      },
+      "lv22_b": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "1.g1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.687947018264137
+          }
+        ]
+      },
+      "lv23_b": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "99.g1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      },
+      "lv23_err": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "99.g1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 8.0
+          }
+        ]
+      },
+      "lv23_tab": {
+        "rows": 9,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "b"
+          ],
+          [
+            "",
+            "se"
+          ],
+          [
+            "",
+            "t"
+          ],
+          [
+            "",
+            "pvalue"
+          ],
+          [
+            "",
+            "ll"
+          ],
+          [
+            "",
+            "ul"
+          ],
+          [
+            "",
+            "df"
+          ],
+          [
+            "",
+            "crit"
+          ],
+          [
+            "",
+            "eform"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "99o.g1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 232.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.970241936201571
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      },
+      "lv24_b": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "1bn.g1"
+          ],
+          [
+            "",
+            "99.g1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.687179682122017
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      },
+      "lv24_err": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "1bn.g1"
+          ],
+          [
+            "",
+            "99.g1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 8.0
+          }
+        ]
+      },
+      "lv2_b": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "0.g1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.0374580432634657
+          }
+        ]
+      },
+      "lv3_b": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "1.g1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.687179682122017
+          }
+        ]
+      },
+      "lv4_b": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "1.g1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.687179682122017
+          }
+        ]
+      },
+      "lv5_V": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "1bn.g1"
+          ],
+          [
+            "",
+            "2.g1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "1bn.g1"
+          ],
+          [
+            "",
+            "2.g1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.01969125323928686
+          },
+          {
+            "kind": "finite",
+            "value": -0.00008674797858540602
+          },
+          {
+            "kind": "finite",
+            "value": -0.00008674797858541098
+          },
+          {
+            "kind": "finite",
+            "value": 0.02000042481138624
+          }
+        ]
+      },
+      "lv5_b": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "1bn.g1"
+          ],
+          [
+            "",
+            "2.g1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.687179682122017
+          },
+          {
+            "kind": "finite",
+            "value": 2.4235108502668234
+          }
+        ]
+      },
+      "lv6_b": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "0bn.g1"
+          ],
+          [
+            "",
+            "1.g1"
+          ],
+          [
+            "",
+            "2.g1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.0374580432634657
+          },
+          {
+            "kind": "finite",
+            "value": 1.687179682122017
+          },
+          {
+            "kind": "finite",
+            "value": 2.4235108502668234
+          }
+        ]
+      },
+      "lv7_V": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "1bn.g1"
+          ],
+          [
+            "",
+            "2.g1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "1bn.g1"
+          ],
+          [
+            "",
+            "2.g1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.01969125323928686
+          },
+          {
+            "kind": "finite",
+            "value": -0.00008674797858540602
+          },
+          {
+            "kind": "finite",
+            "value": -0.00008674797858541098
+          },
+          {
+            "kind": "finite",
+            "value": 0.02000042481138624
+          }
+        ]
+      },
+      "lv7_b": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "1bn.g1"
+          ],
+          [
+            "",
+            "2.g1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.687179682122017
+          },
+          {
+            "kind": "finite",
+            "value": 2.4235108502668234
+          }
+        ]
+      },
+      "lv8_b": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "1.g1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.687179682122017
+          }
+        ]
+      },
+      "lv9_b": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "1.g1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.687179682122017
+          }
+        ]
+      },
+      "lv_ml1_b": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "1.g1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.30989251000317275
+          }
+        ]
+      },
+      "lv_ml2_b": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "1bn.g1"
+          ],
+          [
+            "",
+            "2.g1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.30989251000317275
+          },
+          {
+            "kind": "finite",
+            "value": 0.232791374495263
+          }
+        ]
+      },
+      "lv_ml99_b": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "99.g1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      },
+      "lv_ml99_err": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "99.g1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 8.0
+          }
+        ]
+      },
+      "lv_ol1_b": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "1.g1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.32368864446695833
+          }
+        ]
+      },
+      "lv_ol2_b": {
+        "rows": 1,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "1bn.g1#0bn.g2"
+          ],
+          [
+            "",
+            "1bn.g1#1.g2"
+          ],
+          [
+            "",
+            "2.g1#0bn.g2"
+          ],
+          [
+            "",
+            "2.g1#1.g2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.30700728295366203
+          },
+          {
+            "kind": "finite",
+            "value": 0.33968900644793126
+          },
+          {
+            "kind": "finite",
+            "value": 0.16185293201448409
+          },
+          {
+            "kind": "finite",
+            "value": 0.2857525734971997
+          }
+        ]
+      },
+      "lv_ol99_b": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "99.g1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      },
+      "lv_ol99_err": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "99.g1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 8.0
+          }
+        ]
+      },
+      "ts10_b": {
+        "rows": 1,
+        "cols": 6,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "0bnL.f#0bn.h"
+          ],
+          [
+            "",
+            "0bnL.f#1.h"
+          ],
+          [
+            "",
+            "1L.f#0bn.h"
+          ],
+          [
+            "",
+            "1L.f#1.h"
+          ],
+          [
+            "",
+            "2L.f#0bn.h"
+          ],
+          [
+            "",
+            "2L.f#1.h"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.3177932012065767
+          },
+          {
+            "kind": "finite",
+            "value": 0.7218582792912509
+          },
+          {
+            "kind": "finite",
+            "value": 1.7083251631214416
+          },
+          {
+            "kind": "finite",
+            "value": 1.5806953328995332
+          },
+          {
+            "kind": "finite",
+            "value": 2.380107986049881
+          },
+          {
+            "kind": "finite",
+            "value": 3.1054858704023953
+          }
+        ]
+      },
+      "ts11_b": {
+        "rows": 1,
+        "cols": 11,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "0bnL.f"
+          ],
+          [
+            "",
+            "1L.f"
+          ],
+          [
+            "",
+            "2L.f"
+          ],
+          [
+            "",
+            "0bn.h"
+          ],
+          [
+            "",
+            "1.h"
+          ],
+          [
+            "",
+            "0bnL.f#0bn.h"
+          ],
+          [
+            "",
+            "0bnL.f#1.h"
+          ],
+          [
+            "",
+            "1L.f#0bn.h"
+          ],
+          [
+            "",
+            "1L.f#1.h"
+          ],
+          [
+            "",
+            "2L.f#0bn.h"
+          ],
+          [
+            "",
+            "2L.f#1.h"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.036379488079895
+          },
+          {
+            "kind": "finite",
+            "value": 1.648055521072207
+          },
+          {
+            "kind": "finite",
+            "value": 2.7226475425496792
+          },
+          {
+            "kind": "finite",
+            "value": 1.759807820936992
+          },
+          {
+            "kind": "finite",
+            "value": 1.7073550327979548
+          },
+          {
+            "kind": "finite",
+            "value": 1.3177932012065767
+          },
+          {
+            "kind": "finite",
+            "value": 0.7218582792912509
+          },
+          {
+            "kind": "finite",
+            "value": 1.7083251631214416
+          },
+          {
+            "kind": "finite",
+            "value": 1.5806953328995332
+          },
+          {
+            "kind": "finite",
+            "value": 2.380107986049881
+          },
+          {
+            "kind": "finite",
+            "value": 3.1054858704023953
+          }
+        ]
+      },
+      "ts12_b": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "x",
+            "0bnL.f"
+          ],
+          [
+            "x",
+            "1L.f"
+          ],
+          [
+            "x",
+            "2L.f"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.7731448995312895
+          },
+          {
+            "kind": "finite",
+            "value": 0.7731448995312895
+          },
+          {
+            "kind": "finite",
+            "value": 0.7731448995312895
+          }
+        ]
+      },
+      "ts13_b": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "0bnL.f"
+          ],
+          [
+            "",
+            "1L.f"
+          ],
+          [
+            "",
+            "2L.f"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.9750293484382888
+          },
+          {
+            "kind": "finite",
+            "value": 1.5867053814306007
+          },
+          {
+            "kind": "finite",
+            "value": 2.661297402908073
+          }
+        ]
+      },
+      "ts14_b": {
+        "rows": 1,
+        "cols": 6,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "0bn.h#0bnL.f"
+          ],
+          [
+            "",
+            "0bn.h#1L.f"
+          ],
+          [
+            "",
+            "0bn.h#2L.f"
+          ],
+          [
+            "",
+            "1.h#0bnL.f"
+          ],
+          [
+            "",
+            "1.h#1L.f"
+          ],
+          [
+            "",
+            "1.h#2L.f"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.2588539426242413
+          },
+          {
+            "kind": "finite",
+            "value": 1.6493859045391062
+          },
+          {
+            "kind": "finite",
+            "value": 2.321168727467546
+          },
+          {
+            "kind": "finite",
+            "value": 0.7877315682950374
+          },
+          {
+            "kind": "finite",
+            "value": 1.6465686219033198
+          },
+          {
+            "kind": "finite",
+            "value": 3.1713591594061814
+          }
+        ]
+      },
+      "ts15_F": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 53.698236906701155
+          }
+        ]
+      },
+      "ts15_V": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "1bnL.f"
+          ],
+          [
+            "",
+            "2L.f"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "1bnL.f"
+          ],
+          [
+            "",
+            "2L.f"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.023314259873016586
+          },
+          {
+            "kind": "finite",
+            "value": 0.011926715306377967
+          },
+          {
+            "kind": "finite",
+            "value": 0.011926715306377967
+          },
+          {
+            "kind": "finite",
+            "value": 0.02674868620312186
+          }
+        ]
+      },
+      "ts15_b": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "1bnL.f"
+          ],
+          [
+            "",
+            "2L.f"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.6116760329923119
+          },
+          {
+            "kind": "finite",
+            "value": 1.6862680544697841
+          }
+        ]
+      },
+      "ts1_V": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "0bnL.f"
+          ],
+          [
+            "",
+            "1L.f"
+          ],
+          [
+            "",
+            "2L.f"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "0bnL.f"
+          ],
+          [
+            "",
+            "1L.f"
+          ],
+          [
+            "",
+            "2L.f"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.011800878155761627
+          },
+          {
+            "kind": "finite",
+            "value": -2.1494296652893596e-6
+          },
+          {
+            "kind": "finite",
+            "value": -0.00012122497175024415
+          },
+          {
+            "kind": "finite",
+            "value": -2.149429665288677e-6
+          },
+          {
+            "kind": "finite",
+            "value": 0.01150908285792438
+          },
+          {
+            "kind": "finite",
+            "value": 2.4627492008104334e-6
+          },
+          {
+            "kind": "finite",
+            "value": -0.00012122497175023992
+          },
+          {
+            "kind": "finite",
+            "value": 2.4627492008099023e-6
+          },
+          {
+            "kind": "finite",
+            "value": 0.014705358103859749
+          }
+        ]
+      },
+      "ts1_b": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "0bnL.f"
+          ],
+          [
+            "",
+            "1L.f"
+          ],
+          [
+            "",
+            "2L.f"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.036379488079895
+          },
+          {
+            "kind": "finite",
+            "value": 1.648055521072207
+          },
+          {
+            "kind": "finite",
+            "value": 2.7226475425496792
+          }
+        ]
+      },
+      "ts2_b": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "0bnL.f"
+          ],
+          [
+            "",
+            "1L.f"
+          ],
+          [
+            "",
+            "2L.f"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.036379488079895
+          },
+          {
+            "kind": "finite",
+            "value": 1.648055521072207
+          },
+          {
+            "kind": "finite",
+            "value": 2.7226475425496792
+          }
+        ]
+      },
+      "ts3_b": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "0bnL.f"
+          ],
+          [
+            "",
+            "1L.f"
+          ],
+          [
+            "",
+            "2L.f"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.036379488079895
+          },
+          {
+            "kind": "finite",
+            "value": 1.648055521072207
+          },
+          {
+            "kind": "finite",
+            "value": 2.7226475425496792
+          }
+        ]
+      },
+      "ts4_b": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "0bnL.f"
+          ],
+          [
+            "",
+            "1L.f"
+          ],
+          [
+            "",
+            "2L.f"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.036379488079895
+          },
+          {
+            "kind": "finite",
+            "value": 1.648055521072207
+          },
+          {
+            "kind": "finite",
+            "value": 2.7226475425496792
+          }
+        ]
+      },
+      "ts5_V": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "1L.f"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "1L.f"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.01150908285792438
+          }
+        ]
+      },
+      "ts5_b": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "1L.f"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.648055521072207
+          }
+        ]
+      },
+      "ts6_b": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "1L.f"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.648055521072207
+          }
+        ]
+      },
+      "ts7_b": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "1bnL.f"
+          ],
+          [
+            "",
+            "2L.f"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.648055521072207
+          },
+          {
+            "kind": "finite",
+            "value": 2.7226475425496792
+          }
+        ]
+      },
+      "ts8_F": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 16.048014021248946
+          },
+          {
+            "kind": "finite",
+            "value": 106.30428462663872
+          },
+          {
+            "kind": "finite",
+            "value": 53.698236906701155
+          }
+        ]
+      },
+      "ts8_V": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1vs0L.f"
+          ],
+          [
+            "",
+            "r2vs0L.f"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "r1vs0L.f"
+          ],
+          [
+            "",
+            "r2vs0L.f"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.023314259873016586
+          },
+          {
+            "kind": "finite",
+            "value": 0.011926715306377967
+          },
+          {
+            "kind": "finite",
+            "value": 0.011926715306377967
+          },
+          {
+            "kind": "finite",
+            "value": 0.02674868620312186
+          }
+        ]
+      },
+      "ts8_b": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "r1vs0L.f"
+          ],
+          [
+            "",
+            "r2vs0L.f"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.6116760329923119
+          },
+          {
+            "kind": "finite",
+            "value": 1.6862680544697841
+          }
+        ]
+      },
+      "ts9_b": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "r0vs1L.f"
+          ],
+          [
+            "",
+            "r2vs1L.f"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.6116760329923119
+          },
+          {
+            "kind": "finite",
+            "value": 1.0745920214774722
+          }
+        ]
+      },
+      "ts_clx_b": {
+        "rows": 1,
+        "cols": 6,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "1bn._at#0bnL.f"
+          ],
+          [
+            "",
+            "1bn._at#1L.f"
+          ],
+          [
+            "",
+            "1bn._at#2L.f"
+          ],
+          [
+            "",
+            "2._at#0bnL.f"
+          ],
+          [
+            "",
+            "2._at#1L.f"
+          ],
+          [
+            "",
+            "2._at#2L.f"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.8961897136292643
+          },
+          {
+            "kind": "finite",
+            "value": 1.6389157752568266
+          },
+          {
+            "kind": "finite",
+            "value": 2.8503947886670025
+          },
+          {
+            "kind": "finite",
+            "value": 0.8544339985632529
+          },
+          {
+            "kind": "finite",
+            "value": 1.8989767324242366
+          },
+          {
+            "kind": "finite",
+            "value": 3.055928172596595
+          }
+        ]
+      },
+      "ts_dclx_b": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "L.x",
+            "0bnL.f"
+          ],
+          [
+            "L.x",
+            "1L.f"
+          ],
+          [
+            "L.x",
+            "2L.f"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.041755715066011424
+          },
+          {
+            "kind": "finite",
+            "value": 0.26006095716740985
+          },
+          {
+            "kind": "finite",
+            "value": 0.2055333839295927
+          }
+        ]
+      },
+      "ts_dlf_b": {
+        "rows": 1,
+        "cols": 6,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "0bL.f",
+            "1bno._at"
+          ],
+          [
+            "0bL.f",
+            "2o._at"
+          ],
+          [
+            "1L.f",
+            "1bn._at"
+          ],
+          [
+            "1L.f",
+            "2._at"
+          ],
+          [
+            "2L.f",
+            "1bn._at"
+          ],
+          [
+            "2L.f",
+            "2._at"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7427260616275626
+          },
+          {
+            "kind": "finite",
+            "value": 1.0445427338609838
+          },
+          {
+            "kind": "finite",
+            "value": 1.9542050750377387
+          },
+          {
+            "kind": "finite",
+            "value": 2.201494174033342
+          }
+        ]
+      },
+      "ts_f_b": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "0bnF.h"
+          ],
+          [
+            "",
+            "1F.h"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.5617629927530499
+          },
+          {
+            "kind": "finite",
+            "value": 1.6489814355306047
+          }
+        ]
+      },
+      "ts_l2_b": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "0bnL2.f"
+          ],
+          [
+            "",
+            "1L2.f"
+          ],
+          [
+            "",
+            "2L2.f"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.677251732210579
+          },
+          {
+            "kind": "finite",
+            "value": 1.7042371957911395
+          },
+          {
+            "kind": "finite",
+            "value": 1.3449544591856024
+          }
+        ]
+      },
+      "ts_l2f_b": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "1L2.f#1F.h"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.7515843504418123
+          }
+        ]
+      },
+      "ts_ml_V": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "0bnL.f"
+          ],
+          [
+            "",
+            "1L.f"
+          ],
+          [
+            "",
+            "2L.f"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "0bnL.f"
+          ],
+          [
+            "",
+            "1L.f"
+          ],
+          [
+            "",
+            "2L.f"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0032624026265553868
+          },
+          {
+            "kind": "finite",
+            "value": -1.3650709411849177e-6
+          },
+          {
+            "kind": "finite",
+            "value": -8.210223218381961e-6
+          },
+          {
+            "kind": "finite",
+            "value": -1.3650709411848364e-6
+          },
+          {
+            "kind": "finite",
+            "value": 0.0032778887115184345
+          },
+          {
+            "kind": "finite",
+            "value": -8.15350841551081e-7
+          },
+          {
+            "kind": "finite",
+            "value": -8.21022321838112e-6
+          },
+          {
+            "kind": "finite",
+            "value": -8.153508415514334e-7
+          },
+          {
+            "kind": "finite",
+            "value": 0.0032019348959393683
+          }
+        ]
+      },
+      "ts_ml_b": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "0bnL.f"
+          ],
+          [
+            "",
+            "1L.f"
+          ],
+          [
+            "",
+            "2L.f"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.35157760696274765
+          },
+          {
+            "kind": "finite",
+            "value": 0.3696998912417934
+          },
+          {
+            "kind": "finite",
+            "value": 0.20462357266788492
+          }
+        ]
+      },
+      "ts_ol_V": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "0bnL.f"
+          ],
+          [
+            "",
+            "1L.f"
+          ],
+          [
+            "",
+            "2L.f"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "0bnL.f"
+          ],
+          [
+            "",
+            "1L.f"
+          ],
+          [
+            "",
+            "2L.f"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0012830884538614909
+          },
+          {
+            "kind": "finite",
+            "value": 0.001171550785195396
+          },
+          {
+            "kind": "finite",
+            "value": 0.0007113914855938909
+          },
+          {
+            "kind": "finite",
+            "value": 0.001171550785195396
+          },
+          {
+            "kind": "finite",
+            "value": 0.0014525789645171891
+          },
+          {
+            "kind": "finite",
+            "value": 0.000881278024713417
+          },
+          {
+            "kind": "finite",
+            "value": 0.0007113914855938909
+          },
+          {
+            "kind": "finite",
+            "value": 0.000881278024713417
+          },
+          {
+            "kind": "finite",
+            "value": 0.001377358566449109
+          }
+        ]
+      },
+      "ts_ol_b": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "0bnL.f"
+          ],
+          [
+            "",
+            "1L.f"
+          ],
+          [
+            "",
+            "2L.f"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.30441297852484217
+          },
+          {
+            "kind": "finite",
+            "value": 0.3572378638223375
+          },
+          {
+            "kind": "finite",
+            "value": 0.2763223668525661
+          }
+        ]
+      },
+      "tsc1_V": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "0bnL.f"
+          ],
+          [
+            "",
+            "1L.f"
+          ],
+          [
+            "",
+            "2L.f"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "0bnL.f"
+          ],
+          [
+            "",
+            "1L.f"
+          ],
+          [
+            "",
+            "2L.f"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.012535960895719539
+          },
+          {
+            "kind": "finite",
+            "value": -9.059252222434408e-6
+          },
+          {
+            "kind": "finite",
+            "value": -0.00011580752857054746
+          },
+          {
+            "kind": "finite",
+            "value": -9.05925222243598e-6
+          },
+          {
+            "kind": "finite",
+            "value": 0.012260385035830549
+          },
+          {
+            "kind": "finite",
+            "value": -0.000010564180632456112
+          },
+          {
+            "kind": "finite",
+            "value": -0.00011580752857054784
+          },
+          {
+            "kind": "finite",
+            "value": -0.000010564180632456654
+          },
+          {
+            "kind": "finite",
+            "value": 0.015762839520472922
+          }
+        ]
+      },
+      "tsc1_b": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "0bnL.f"
+          ],
+          [
+            "",
+            "1L.f"
+          ],
+          [
+            "",
+            "2L.f"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.009306885036028
+          },
+          {
+            "kind": "finite",
+            "value": 1.65746381995588
+          },
+          {
+            "kind": "finite",
+            "value": 2.717729419299249
+          }
+        ]
+      },
+      "tsc2_b": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "1L.f"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.65746381995588
+          }
+        ]
+      },
+      "tsc3_b": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "0bnL.f"
+          ],
+          [
+            "",
+            "1L.f"
+          ],
+          [
+            "",
+            "2L.f"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.0338209512408634
+          },
+          {
+            "kind": "finite",
+            "value": 1.6819778861607155
+          },
+          {
+            "kind": "finite",
+            "value": 2.7422434855040843
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 240.\n. quietly regress y x1 x2 x3 c.x1#c.x2 i.g1##i.g2 xi\n\nPredictive margins                                         Number of obs = 240\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\nAt: x1 = -.0354101 (mean)\n    x2 =         0\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   1.754136   .0660346    26.56   0.000     1.624023    1.884249\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 240\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n1._at: x1 = -.0354101 (mean)\n       x2 =         0\n2._at: x1 = -.0354101 (mean)\n       x2 =         1\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         _at |\n          1  |   1.754136   .0660346    26.56   0.000     1.624023    1.884249\n          2  |   1.403269    .096179    14.59   0.000      1.21376    1.592778\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 240\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n1._at: x1 = 0\n2._at: x1 = 1\n3._at: x1 = 2\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         _at |\n          1  |   1.785963   .0660446    27.04   0.000      1.65583    1.916096\n          2  |   2.381925   .0957892    24.87   0.000     2.193184    2.570666\n          3  |   2.977887   .1516601    19.64   0.000     2.679059    3.276714\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 240\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\nAt: x1 = 0\n    x2 = 1\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   1.431507    .096273    14.87   0.000     1.241813    1.621201\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 240\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\nAt: x1 = -.0354101 (mean)\n    x2 = -.0305633 (mean)\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |    1.76486   .0660048    26.74   0.000     1.634805    1.894914\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 240\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\nAt: x1 =         0\n    x2 = -.0305633 (mean)\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   1.785963   .0660446    27.04   0.000      1.65583    1.916096\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 240\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\nAt: x1 = -.0473031 (median)\n    x2 =         0\n    x3 =  .0620417 (median)\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |    1.76248   .0660579    26.68   0.000     1.632322    1.892639\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 240\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\nAt: x1 = 0\n    x2 = 2\n    x3 = 0\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   1.063668   .1528324     6.96   0.000     .7625306    1.364806\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 240\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\nAt: 0.g1 = .2958333 (mean)\n    1.g1 = .3541667 (mean)\n    2.g1 =      .35 (mean)\n    g2   =        1\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   1.558302   .0900689    17.30   0.000     1.380832    1.735772\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 240\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\nAt: x1 = 0\n    x2 = 1\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   1.431507    .096273    14.87   0.000     1.241813    1.621201\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 240\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\nAt: x1 = -.0354101 (mean)\n    x2 = -.0305633 (mean)\n    x3 =   .037628 (mean)\n    xi =         1 (mean)\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |    1.76486   .0660048    26.74   0.000     1.634805    1.894914\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 240\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\nAt: 0.g1 = .2958333 (mean)\n    1.g1 = .3541667 (mean)\n    2.g1 =      .35 (mean)\n    0.g2 =      .45 (mean)\n    1.g2 =      .55 (mean)\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |     1.7496   .0662142    26.42   0.000     1.619133    1.880067\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 240\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   1.756974   .0659511    26.64   0.000     1.627025    1.886922\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 240\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   1.756974   .0659511    26.64   0.000     1.627025    1.886922\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 240\nModel VCE: OIM\n\nExpression: Pr(yord==2), predict(outcome(2))\nAt: x1 = -.0354101 (mean)\n    x2 =         0\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   .3269898   .0313955    10.42   0.000     .2654558    .3885239\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 240\nModel VCE: OIM\n\nExpression: Pr(yord==2), predict(outcome(2))\nAt: x1 = -.0354101 (mean)\n    x2 =         0\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   .3193031   .0313197    10.19   0.000     .2579177    .3806885\n------------------------------------------------------------------------------\n. quietly regress y i.g1##i.g2 c.x1 xi\n\nPredictive margins                                         Number of obs = 240\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n        1.g1 |    1.68718   .1403255    12.02   0.000     1.410704    1.963655\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 240\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n        0.g1 |   1.037458   .1527127     6.79   0.000     .7365772    1.338339\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 240\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n        1.g1 |    1.68718   .1403255    12.02   0.000     1.410704    1.963655\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 240\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n        1.g1 |    1.68718   .1403255    12.02   0.000     1.410704    1.963655\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 240\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          g1 |\n          1  |    1.68718   .1403255    12.02   0.000     1.410704    1.963655\n          2  |   2.423511   .1414229    17.14   0.000     2.144874    2.702148\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 240\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          g1 |\n          0  |   1.037458   .1527127     6.79   0.000     .7365772    1.338339\n          1  |    1.68718   .1403255    12.02   0.000     1.410704    1.963655\n          2  |   2.423511   .1414229    17.14   0.000     2.144874    2.702148\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 240\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          g1 |\n          1  |    1.68718   .1403255    12.02   0.000     1.410704    1.963655\n          2  |   2.423511   .1414229    17.14   0.000     2.144874    2.702148\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 240\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n        1.g1 |    1.68718   .1403255    12.02   0.000     1.410704    1.963655\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 240\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n        1.g1 |    1.68718   .1403255    12.02   0.000     1.410704    1.963655\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 240\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          g1 |\n          1  |    1.68718   .1403255    12.02   0.000     1.410704    1.963655\n          2  |   2.423511   .1414229    17.14   0.000     2.144874    2.702148\n             |\n          g2 |\n          0  |   1.902829     .12461    15.27   0.000     1.657317     2.14834\n          1  |   1.629843   .1123965    14.50   0.000     1.408394    1.851291\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 240\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       g1#g2 |\n        1 0  |   1.921789   .1993968     9.64   0.000     1.528929    2.314649\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 240\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       g1#g2 |\n        1 0  |   1.921789   .1993968     9.64   0.000     1.528929    2.314649\n        1 1  |   1.495226    .196348     7.62   0.000     1.108373    1.882079\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 240\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       g1#g2 |\n        0 1  |   .9404188    .208739     4.51   0.000     .5291525    1.351685\n        1 1  |   1.495226    .196348     7.62   0.000     1.108373    1.882079\n        2 1  |   2.348789   .1817185    12.93   0.000     1.990759    2.706818\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 240\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n        1.g1 |    1.68718   .1403255    12.02   0.000     1.410704    1.963655\n             |\n          g2 |\n          0  |   1.902829     .12461    15.27   0.000     1.657317     2.14834\n          1  |   1.629843   .1123965    14.50   0.000     1.408394    1.851291\n             |\n       g1#g2 |\n        1 0  |   1.921789   .1993968     9.64   0.000     1.528929    2.314649\n        1 1  |   1.495226    .196348     7.62   0.000     1.108373    1.882079\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 240\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n        1.g1 |    1.68718   .1403255    12.02   0.000     1.410704    1.963655\n        1.g2 |   1.629843   .1123965    14.50   0.000     1.408394    1.851291\n             |\n       g1#g2 |\n        1 1  |   1.495226    .196348     7.62   0.000     1.108373    1.882079\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 240\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       g1#g2 |\n        1 0  |   1.921789   .1993968     9.64   0.000     1.528929    2.314649\n        2 1  |   2.348789   .1817185    12.93   0.000     1.990759    2.706818\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 240\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       g1#g2 |\n        1 0  |   1.921789   .1993968     9.64   0.000     1.528929    2.314649\n        1 1  |   1.495226    .196348     7.62   0.000     1.108373    1.882079\n        2 0  |   2.514838   .2238991    11.23   0.000     2.073703    2.955973\n        2 1  |   2.348789   .1817185    12.93   0.000     1.990759    2.706818\n------------------------------------------------------------------------------\n\nAverage marginal effects                                   Number of obs = 240\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\ndy/dx wrt:  x1\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nx1           |\n        1.g1 |   .6065416   .0843372     7.19   0.000     .4403769    .7727063\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 240\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\nOver:       ov\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       ov#g1 |\n        0 1  |   1.689946   .1414598    11.95   0.000     1.411236    1.968656\n        1 1  |   1.684548   .1402118    12.01   0.000     1.408297      1.9608\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 240\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n1._at: x1 = 0\n2._at: x1 = 1\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n      _at#g1 |\n        1 1  |   1.708657   .1401172    12.19   0.000     1.432593    1.984722\n        2 1  |   2.315199   .1592099    14.54   0.000     2.001517    2.628881\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 240\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n        1.g1 |    1.68718   .1403255    12.02   0.000     1.410704    1.963655\n       _cons |   1.756974   .0829158    21.19   0.000      1.59361    1.920338\n------------------------------------------------------------------------------\n\nPredictive margins                                          Number of obs = 71\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n        1.g1 |   1.687947   .1405117    12.01   0.000     1.411105    1.964789\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 240\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       99.g1 |          .  (not estimable)\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 240\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          g1 |\n          1  |    1.68718   .1403255    12.02   0.000     1.410704    1.963655\n         99  |          .  (not estimable)\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 240\nModel VCE: OIM\n\nExpression: Pr(yord==2), predict(outcome(2))\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n        1.g1 |   .3236886   .0324679     9.97   0.000     .2600528    .3873245\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 240\nModel VCE: OIM\n\nExpression: Pr(yord==2), predict(outcome(2))\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       g1#g2 |\n        1 0  |   .3070073    .036355     8.44   0.000     .2357527    .3782619\n        1 1  |    .339689   .0334119    10.17   0.000     .2742029    .4051751\n        2 0  |   .1618529   .0467432     3.46   0.001      .070238    .2534679\n        2 1  |   .2857526   .0364549     7.84   0.000     .2143023    .3572028\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 240\nModel VCE: OIM\n\nExpression: Pr(yord==2), predict(outcome(2))\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       99.g1 |          .  (not estimable)\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 240\nModel VCE: OIM\n\nExpression: Pr(yord==2), predict(outcome(2))\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n        1.g1 |   .3098925   .0500883     6.19   0.000     .2117213    .4080637\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 240\nModel VCE: OIM\n\nExpression: Pr(yord==2), predict(outcome(2))\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          g1 |\n          1  |   .3098925   .0500883     6.19   0.000     .2117213    .4080637\n          2  |   .2327914   .0439769     5.29   0.000     .1465983    .3189844\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 240\nModel VCE: OIM\n\nExpression: Pr(yord==2), predict(outcome(2))\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       99.g1 |          .  (not estimable)\n------------------------------------------------------------------------------\n. clear\nNumber of observations (_N) was 0, now 200.\n\nPanel variable: id (strongly balanced)\n Time variable: t, 1 to 10\n         Delta: 1 unit\n(20 missing values generated)\n\nPredictive margins                                         Number of obs = 180\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         L.f |\n          0  |   1.036379   .1086318     9.54   0.000     .8219651    1.250794\n          1  |   1.648056   .1072804    15.36   0.000     1.436309    1.859802\n          2  |   2.722648   .1212657    22.45   0.000     2.483297    2.961998\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 180\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         L.f |\n          0  |   1.036379   .1086318     9.54   0.000     .8219651    1.250794\n          1  |   1.648056   .1072804    15.36   0.000     1.436309    1.859802\n          2  |   2.722648   .1212657    22.45   0.000     2.483297    2.961998\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 180\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         L.f |\n          0  |   1.036379   .1086318     9.54   0.000     .8219651    1.250794\n          1  |   1.648056   .1072804    15.36   0.000     1.436309    1.859802\n          2  |   2.722648   .1212657    22.45   0.000     2.483297    2.961998\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 180\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         L.f |\n          0  |   1.036379   .1086318     9.54   0.000     .8219651    1.250794\n          1  |   1.648056   .1072804    15.36   0.000     1.436309    1.859802\n          2  |   2.722648   .1212657    22.45   0.000     2.483297    2.961998\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 180\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         L.f |\n          1  |   1.648056   .1072804    15.36   0.000     1.436309    1.859802\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 180\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         L.f |\n          1  |   1.648056   .1072804    15.36   0.000     1.436309    1.859802\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 180\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         L.f |\n          1  |   1.648056   .1072804    15.36   0.000     1.436309    1.859802\n          2  |   2.722648   .1212657    22.45   0.000     2.483297    2.961998\n------------------------------------------------------------------------------\n\nContrasts of predictive margins                            Number of obs = 180\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------\n             |         df           F        P>F\n-------------+----------------------------------\n         L.f |\n   (1 vs 0)  |          1       16.05     0.0001\n   (2 vs 0)  |          1      106.30     0.0000\n      Joint  |          2       53.70     0.0000\n             |\n Denominator |        173\n------------------------------------------------\n\n--------------------------------------------------------------\n             |            Delta-method\n             |   Contrast   std. err.     [95% conf. interval]\n-------------+------------------------------------------------\n         L.f |\n   (1 vs 0)  |    .611676   .1526901      .3103007    .9130513\n   (2 vs 0)  |   1.686268   .1635503      1.363457    2.009079\n--------------------------------------------------------------\n\nContrasts of predictive margins                            Number of obs = 180\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------\n             |         df           F        P>F\n-------------+----------------------------------\n         L.f |\n   (0 vs 1)  |          1       16.05     0.0001\n   (2 vs 1)  |          1       44.06     0.0000\n      Joint  |          2       53.70     0.0000\n             |\n Denominator |        173\n------------------------------------------------\n\n--------------------------------------------------------------\n             |            Delta-method\n             |   Contrast   std. err.     [95% conf. interval]\n-------------+------------------------------------------------\n         L.f |\n   (0 vs 1)  |   -.611676   .1526901     -.9130513   -.3103007\n   (2 vs 1)  |   1.074592   .1618935      .7550512    1.394133\n--------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 180\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       L.f#h |\n        0 0  |   1.317793   .1557173     8.46   0.000     1.010443    1.625144\n        0 1  |   .7218583   .1500675     4.81   0.000     .4256593    1.018057\n        1 0  |   1.708325   .1417041    12.06   0.000     1.428634    1.988017\n        1 1  |   1.580695   .1628893     9.70   0.000     1.259189    1.902202\n        2 0  |   2.380108   .1658744    14.35   0.000      2.05271    2.707506\n        2 1  |   3.105486   .1777655    17.47   0.000     2.754617    3.456354\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 180\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         L.f |\n          0  |   1.036379   .1086318     9.54   0.000     .8219651    1.250794\n          1  |   1.648056   .1072804    15.36   0.000     1.436309    1.859802\n          2  |   2.722648   .1212657    22.45   0.000     2.483297    2.961998\n             |\n           h |\n          0  |   1.759808   .0888123    19.81   0.000     1.584513    1.935103\n          1  |   1.707355   .0939324    18.18   0.000     1.521954    1.892756\n             |\n       L.f#h |\n        0 0  |   1.317793   .1557173     8.46   0.000     1.010443    1.625144\n        0 1  |   .7218583   .1500675     4.81   0.000     .4256593    1.018057\n        1 0  |   1.708325   .1417041    12.06   0.000     1.428634    1.988017\n        1 1  |   1.580695   .1628893     9.70   0.000     1.259189    1.902202\n        2 0  |   2.380108   .1658744    14.35   0.000      2.05271    2.707506\n        2 1  |   3.105486   .1777655    17.47   0.000     2.754617    3.456354\n------------------------------------------------------------------------------\n\nAverage marginal effects                                   Number of obs = 180\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\ndy/dx wrt:  x\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nx            |\n         L.f |\n          0  |   .7731449   .0662231    11.67   0.000     .6424357    .9038541\n          1  |   .7731449   .0662231    11.67   0.000     .6424357    .9038541\n          2  |   .7731449   .0662231    11.67   0.000     .6424357    .9038541\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 180\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\nAt: x = 0\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         L.f |\n          0  |   .9750293   .1082607     9.01   0.000     .7613474    1.188711\n          1  |   1.586705   .1074192    14.77   0.000     1.374684    1.798726\n          2  |   2.661297   .1218886    21.83   0.000     2.420717    2.901878\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 180\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\nOver:       h\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       h#L.f |\n        0 0  |   1.258854   .1552522     8.11   0.000     .9524217    1.565286\n        0 1  |   1.649386   .1418464    11.63   0.000     1.369414    1.929358\n        0 2  |   2.321169   .1659381    13.99   0.000     1.993645    2.648693\n        1 0  |   .7877316   .1502843     5.24   0.000     .4911048    1.084358\n        1 1  |   1.646569   .1630286    10.10   0.000     1.324787     1.96835\n        1 2  |   3.171359   .1770462    17.91   0.000     2.821911    3.520808\n------------------------------------------------------------------------------\n\nContrasts of predictive margins                            Number of obs = 180\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------\n             |         df           F        P>F\n-------------+----------------------------------\n         L.f |          2       53.70     0.0000\n             |\n Denominator |        173\n------------------------------------------------\n. quietly regress y i.f i.L.f c.x\n\nPredictive margins                                         Number of obs = 180\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         L.f |\n          0  |   1.009307   .1119641     9.01   0.000     .7883243    1.230289\n          1  |   1.657464   .1107266    14.97   0.000     1.438924    1.876004\n          2  |   2.717729   .1255501    21.65   0.000     2.469932    2.965527\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 180\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         L.f |\n          1  |   1.657464   .1107266    14.97   0.000     1.438924    1.876004\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 180\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\nAt: f = 0\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         L.f |\n          0  |   1.033821   .1435467     7.20   0.000     .7505041    1.317138\n          1  |   1.681978   .1455317    11.56   0.000     1.394743    1.969213\n          2  |   2.742243   .1527938    17.95   0.000     2.440676    3.043811\n------------------------------------------------------------------------------\n. quietly regress y i.L.f##c.L.x\n\nAdjusted predictions                                       Number of obs = 180\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n1._at: L.x = 0\n2._at: L.x = 1\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n     _at#L.f |\n        1 0  |   .8961897   .1469368     6.10   0.000     .6061819    1.186198\n        1 1  |   1.638916   .1460951    11.22   0.000     1.350569    1.927262\n        1 2  |   2.850395   .1646767    17.31   0.000     2.525374    3.175416\n        2 0  |    .854434   .2077856     4.11   0.000     .4443294    1.264539\n        2 1  |   1.898977   .1993747     9.52   0.000     1.505473    2.292481\n        2 2  |   3.055928   .2354719    12.98   0.000     2.591179    3.520677\n------------------------------------------------------------------------------\n\nAverage marginal effects                                   Number of obs = 180\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\ndy/dx wrt:  L.x\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nL.x          |\n         L.f |\n          0  |  -.0417557    .142605    -0.29   0.770     -.323214    .2397026\n          1  |    .260061    .146271     1.78   0.077    -.0286328    .5487548\n          2  |   .2055334    .175426     1.17   0.243    -.1407033    .5517701\n------------------------------------------------------------------------------\n\nConditional marginal effects                               Number of obs = 180\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\ndy/dx wrt:  1L.f 2L.f\n1._at: L.x = 0\n2._at: L.x = 1\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n0L.f         |  (base outcome)\n-------------+----------------------------------------------------------------\n1L.f         |\n         _at |\n          1  |   .7427261   .2072056     3.58   0.000     .3337661    1.151686\n          2  |   1.044543   .2879672     3.63   0.000     .4761843    1.612901\n-------------+----------------------------------------------------------------\n2L.f         |\n         _at |\n          1  |   1.954205   .2207007     8.85   0.000      1.51861      2.3898\n          2  |   2.201494   .3140412     7.01   0.000     1.581674    2.821315\n------------------------------------------------------------------------------\nNote: dy/dx for factor levels is the discrete change from the base level.\n. quietly regress y i.L2.f i.F.h c.x\n\nPredictive margins                                         Number of obs = 140\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n        L2.f |\n          0  |   1.677252   .1471917    11.40   0.000     1.386152    1.968352\n          1  |   1.704237   .1506278    11.31   0.000     1.406342    2.002133\n          2  |   1.344954   .1785261     7.53   0.000     .9918847    1.698024\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 140\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         F.h |\n          0  |   1.561763   .1231763    12.68   0.000     1.318158    1.805368\n          1  |   1.648981   .1343788    12.27   0.000     1.383222    1.914741\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 140\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n    L2.f#F.h |\n        1 1  |   1.751584   .1893627     9.25   0.000     1.377083    2.126086\n------------------------------------------------------------------------------\n. quietly ologit yord i.L.f c.x\n\nPredictive margins                                         Number of obs = 180\nModel VCE: OIM\n\nExpression: Pr(yord==2), predict(outcome(2))\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         L.f |\n          0  |    .304413   .0358202     8.50   0.000     .2342066    .3746193\n          1  |   .3572379   .0381127     9.37   0.000     .2825383    .4319374\n          2  |   .2763224   .0371128     7.45   0.000     .2035827    .3490621\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 180\nModel VCE: OIM\n\nExpression: Pr(yord==2), predict(outcome(2))\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         L.f |\n          0  |   .3515776   .0571174     6.16   0.000     .2396295    .4635257\n          1  |   .3696999   .0572528     6.46   0.000     .2574864    .4819134\n          2  |   .2046236   .0565856     3.62   0.000     .0937178    .3155294\n------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

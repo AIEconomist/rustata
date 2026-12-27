@@ -1,0 +1,142 @@
+{
+  "schema_version": 1,
+  "case_id": "regress_m3_fw_hc3",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "e(F)": {
+        "kind": "float",
+        "value": 47.68565856245802
+      },
+      "e(N)": {
+        "kind": "float",
+        "value": 18.0
+      },
+      "e(df_m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "e(df_r)": {
+        "kind": "float",
+        "value": 16.0
+      },
+      "e(mss)": {
+        "kind": "float",
+        "value": 230.99117341640712
+      },
+      "e(r2)": {
+        "kind": "float",
+        "value": 0.7641685575253313
+      },
+      "e(r2_a)": {
+        "kind": "float",
+        "value": 0.7494290923706647
+      },
+      "e(rank)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "e(rmse)": {
+        "kind": "float",
+        "value": 2.11078487122342
+      },
+      "e(rss)": {
+        "kind": "float",
+        "value": 71.2866043613707
+      }
+    },
+    "matrices": {
+      "e(V)": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.02263569465450381
+          },
+          {
+            "kind": "finite",
+            "value": -0.13971562529018303
+          },
+          {
+            "kind": "finite",
+            "value": -0.13971562529018303
+          },
+          {
+            "kind": "finite",
+            "value": 1.1385050104040828
+          }
+        ]
+      },
+      "e(b)": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.0389408099688475
+          },
+          {
+            "kind": "finite",
+            "value": 3.0311526479750768
+          }
+        ]
+      }
+    },
+    "sample": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 12.\n\nLinear regression                               Number of obs     =         18\n                                                F(1, 16)          =      47.69\n                                                Prob > F          =     0.0000\n                                                R-squared         =     0.7642\n                                                Root MSE          =     2.1108\n\n------------------------------------------------------------------------------\n             |             Robust HC3\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.038941   .1504516     6.91   0.000     .7199976    1.357884\n       _cons |   3.031153   1.067008     2.84   0.012     .7691978    5.293108\n------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

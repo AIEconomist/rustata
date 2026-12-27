@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "case_id": "control_flow_do_run_stdout",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "before\nin doq\nend of do-file\nhello[a][b c]\nzero=a \"b c\"\nend of do-file\ndone\n",
+    "output_files": {},
+    "completed": true
+  }
+}

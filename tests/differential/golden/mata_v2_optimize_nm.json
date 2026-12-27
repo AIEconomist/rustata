@@ -1,0 +1,185 @@
+{
+  "schema_version": 1,
+  "case_id": "mata_v2_optimize_nm",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(nm_d_it)": {
+        "kind": "float",
+        "value": 21.0
+      },
+      "scalar(nm_m_conv)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(nm_m_it)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(nm_m_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(nm_m_v)": {
+        "kind": "float",
+        "value": 5.53515625
+      },
+      "scalar(nm_maxiter)": {
+        "kind": "float",
+        "value": 300.0
+      },
+      "scalar(nm_q_conv)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(nm_q_ec)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(nm_q_it)": {
+        "kind": "float",
+        "value": 26.0
+      },
+      "scalar(nm_q_v)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(nm_r_it)": {
+        "kind": "float",
+        "value": 93.0
+      },
+      "scalar(nm_r_which)": {
+        "kind": "float",
+        "value": 1.0
+      }
+    },
+    "matrices": {
+      "nm_d_p": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 5.0
+          },
+          {
+            "kind": "finite",
+            "value": -1.0
+          }
+        ]
+      },
+      "nm_m_p": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 3.8125
+          },
+          {
+            "kind": "finite",
+            "value": -1.75
+          }
+        ]
+      },
+      "nm_q_p": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 5.0
+          },
+          {
+            "kind": "finite",
+            "value": -1.0
+          }
+        ]
+      },
+      "nm_r_p": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.000006807608257
+          },
+          {
+            "kind": "finite",
+            "value": 1.0000045366226717
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: void nm_quad(todo, p, a, v, g, H)\n> {\n>     v = (p[1] - a)^2 + 2 * (p[2] + 1)^2 + 3\n> }\nnote: argument todo unused.\nnote: argument g unused.\nnote: argument H unused.\n\n: void nm_ros(todo, p, v, g, H)\n> {\n>     v = -(100 * (p[2] - p[1]^2)^2 + (1 - p[1])^2)\n> }\nnote: argument todo unused.\nnote: argument g unused.\nnote: argument H unused.\n\n: S = optimize_init()\n\n: optimize_init_evaluator(S, &nm_quad())\n\n: optimize_init_which(S, \"min\")\n\n: optimize_init_technique(S, \"nm\")\n\n: optimize_init_argument(S, 1, 5)\n\n: optimize_init_nmsimplexdeltas(S, (1, 1))\n\n: optimize_init_params(S, (0, 0))\n\n: optimize_init_conv_ptol(S, 1e-8)\n\n: optimize_init_conv_vtol(S, 1e-10)\n\n: optimize_init_tracelevel(S, \"none\")\n\n: p = optimize(S)\n\n: st_matrix(\"nm_q_p\", p)\n\n: st_numscalar(\"nm_q_v\", optimize_result_value(S))\n\n: st_numscalar(\"nm_q_it\", optimize_result_iterations(S))\n\n: st_numscalar(\"nm_q_conv\", optimize_result_converged(S))\n\n: st_numscalar(\"nm_q_ec\", optimize_result_errorcode(S))\n\n: T = optimize_init()\n\n: optimize_init_evaluator(T, &nm_quad())\n\n: optimize_init_which(T, \"min\")\n\n: optimize_init_technique(T, \"nm\")\n\n: optimize_init_argument(T, 1, 5)\n\n: optimize_init_nmsimplexdeltas(T, (1, 1))\n\n: optimize_init_params(T, (0, 0))\n\n: optimize_init_tracelevel(T, \"none\")\n\n: nm_d_rc = _optimize(T)\n\n: st_numscalar(\"nm_d_it\", optimize_result_iterations(T))\n\n: st_matrix(\"nm_d_p\", optimize_result_params(T))\n\n: U = optimize_init()\n\n: optimize_init_evaluator(U, &nm_quad())\n\n: optimize_init_which(U, \"min\")\n\n: optimize_init_technique(U, \"nm\")\n\n: optimize_init_argument(U, 1, 5)\n\n: optimize_init_nmsimplexdeltas(U, (1, 1))\n\n: optimize_init_conv_maxiter(U, 5)\n\n: optimize_init_params(U, (0, 0))\n\n: optimize_init_tracelevel(U, \"none\")\n\n: st_numscalar(\"nm_m_rc\", _optimize(U))\nconvergence not achieved\n\n: st_matrix(\"nm_m_p\", optimize_result_params(U))\n\n: st_numscalar(\"nm_m_v\", optimize_result_value(U))\n\n: st_numscalar(\"nm_m_it\", optimize_result_iterations(U))\n\n: st_numscalar(\"nm_m_conv\", optimize_result_converged(U))\n\n: R = optimize_init()\n\n: optimize_init_evaluator(R, &nm_ros())\n\n: optimize_init_technique(R, \"nm\")\n\n: optimize_init_nmsimplexdeltas(R, (.1, .1))\n\n: optimize_init_params(R, (-1.2, 1))\n\n: optimize_init_tracelevel(R, \"none\")\n\n: st_matrix(\"nm_r_p\", optimize(R))\n\n: st_numscalar(\"nm_r_it\", optimize_result_iterations(R))\n\n: st_numscalar(\"nm_r_which\", optimize_init_which(R) == \"max\")\n\n: st_numscalar(\"nm_maxiter\", optimize_init_conv_maxiter(optimize_init()))\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

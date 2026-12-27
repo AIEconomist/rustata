@@ -1,0 +1,294 @@
+{
+  "schema_version": 1,
+  "case_id": "aie314_ppmlhdfe_output_names",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {
+      "PN": {
+        "rows": 16,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ],
+          [
+            "",
+            "r3"
+          ],
+          [
+            "",
+            "r4"
+          ],
+          [
+            "",
+            "r5"
+          ],
+          [
+            "",
+            "r6"
+          ],
+          [
+            "",
+            "r7"
+          ],
+          [
+            "",
+            "r8"
+          ],
+          [
+            "",
+            "r9"
+          ],
+          [
+            "",
+            "r10"
+          ],
+          [
+            "",
+            "r11"
+          ],
+          [
+            "",
+            "r12"
+          ],
+          [
+            "",
+            "r13"
+          ],
+          [
+            "",
+            "r14"
+          ],
+          [
+            "",
+            "r15"
+          ],
+          [
+            "",
+            "r16"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 110.0
+          },
+          {
+            "kind": "missing",
+            "value": ".z"
+          },
+          {
+            "kind": "finite",
+            "value": 80200.0
+          },
+          {
+            "kind": "finite",
+            "value": 110.0
+          },
+          {
+            "kind": "missing",
+            "value": ".z"
+          },
+          {
+            "kind": "finite",
+            "value": 80200.0
+          },
+          {
+            "kind": "finite",
+            "value": 110.0
+          },
+          {
+            "kind": "missing",
+            "value": ".z"
+          },
+          {
+            "kind": "finite",
+            "value": 80200.0
+          },
+          {
+            "kind": "finite",
+            "value": 110.0
+          },
+          {
+            "kind": "missing",
+            "value": ".z"
+          },
+          {
+            "kind": "finite",
+            "value": 80200.0
+          },
+          {
+            "kind": "finite",
+            "value": 110.0
+          },
+          {
+            "kind": "missing",
+            "value": ".z"
+          },
+          {
+            "kind": "finite",
+            "value": 80200.0
+          },
+          {
+            "kind": "finite",
+            "value": 3598.0
+          },
+          {
+            "kind": "missing",
+            "value": ".z"
+          },
+          {
+            "kind": "finite",
+            "value": 80200.0
+          },
+          {
+            "kind": "finite",
+            "value": 110.0
+          },
+          {
+            "kind": "missing",
+            "value": ".z"
+          },
+          {
+            "kind": "finite",
+            "value": 80200.0
+          },
+          {
+            "kind": "finite",
+            "value": 3598.0
+          },
+          {
+            "kind": "missing",
+            "value": ".z"
+          },
+          {
+            "kind": "finite",
+            "value": 80200.0
+          },
+          {
+            "kind": "finite",
+            "value": 110.0
+          },
+          {
+            "kind": "missing",
+            "value": ".z"
+          },
+          {
+            "kind": "finite",
+            "value": 80200.0
+          },
+          {
+            "kind": "finite",
+            "value": 110.0
+          },
+          {
+            "kind": "missing",
+            "value": ".z"
+          },
+          {
+            "kind": "finite",
+            "value": 80200.0
+          },
+          {
+            "kind": "finite",
+            "value": 110.0
+          },
+          {
+            "kind": "missing",
+            "value": ".z"
+          },
+          {
+            "kind": "finite",
+            "value": 80200.0
+          },
+          {
+            "kind": "finite",
+            "value": 110.0
+          },
+          {
+            "kind": "missing",
+            "value": ".z"
+          },
+          {
+            "kind": "finite",
+            "value": 80200.0
+          },
+          {
+            "kind": "finite",
+            "value": 110.0
+          },
+          {
+            "kind": "missing",
+            "value": ".z"
+          },
+          {
+            "kind": "finite",
+            "value": 80200.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 80200.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 2.0
+          },
+          {
+            "kind": "finite",
+            "value": 80200.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 4.0
+          },
+          {
+            "kind": "finite",
+            "value": 80200.0
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 400.\n  2.     local ++row\n  3.     quietly describe, short\n  4.     local before = r(k)\n  5.     capture ppmlhdfe y x, `c'\n  6.     matrix PN[`row', 1] = _rc\n  7.     if _rc == 0 {\n  8.         quietly describe, short\n  9.         matrix PN[`row', 2] = r(k) - `before'\n 10.     }\n 11.     quietly summarize old\n 12.     matrix PN[`row', 3] = r(sum)\n 13.     keep firm year t x y old\n 14. }\n",
+    "output_files": {},
+    "completed": true
+  }
+}

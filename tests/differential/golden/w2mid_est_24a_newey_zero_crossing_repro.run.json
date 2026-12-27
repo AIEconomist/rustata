@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "case_id": "w2mid_est_24a_newey_zero_crossing_repro",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(rc_a)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_a2)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(se_a)": {
+            "kind": "float",
+            "value": 0.40824829046386224
+          },
+          "scalar(se_a2)": {
+            "kind": "float",
+            "value": 0.40824829046386224
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 3.\n\nTime variable: t, -1 to 3\n        Delta: 2 units\n\nRegression with Newey–West standard errors      Number of obs     =          3\nMaximum lag = 1                                 F(  1,         1) =      96.00\n                                                Prob > F          =     0.0648\n\n------------------------------------------------------------------------------\n             |             Newey–West\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |          4   .4082483     9.80   0.065    -1.187286    9.187286\n       _cons |  -3.333333    .860663    -3.87   0.161    -14.26909    7.602427\n------------------------------------------------------------------------------\n\nRegression with Newey–West standard errors      Number of obs     =          3\nMaximum lag = 1                                 F(  1,         1) =      96.00\n                                                Prob > F          =     0.0648\n\n------------------------------------------------------------------------------\n             |             Newey–West\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |          4   .4082483     9.80   0.065    -1.187286    9.187286\n       _cons |  -3.333333    .860663    -3.87   0.161    -14.26909    7.602427\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

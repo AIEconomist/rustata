@@ -1,0 +1,184 @@
+{
+  "schema_version": 1,
+  "case_id": "aie279_m2_esize_noncentral_t",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(big_d)": {
+        "kind": "float",
+        "value": 5.120092141546569
+      },
+      "scalar(big_g)": {
+        "kind": "float",
+        "value": 5.116164519157172
+      },
+      "scalar(big_lb_d)": {
+        "kind": "float",
+        "value": 4.780107642592409
+      },
+      "scalar(big_lb_g)": {
+        "kind": "float",
+        "value": 4.776440822292744
+      },
+      "scalar(big_ub_d)": {
+        "kind": "float",
+        "value": 5.461229852091843
+      },
+      "scalar(big_ub_g)": {
+        "kind": "float",
+        "value": 5.457040542984167
+      },
+      "scalar(neg_d)": {
+        "kind": "float",
+        "value": -2.226852299033165
+      },
+      "scalar(neg_d2)": {
+        "kind": "float",
+        "value": -2.473684210526316
+      },
+      "scalar(neg_g)": {
+        "kind": "float",
+        "value": -2.166576117215747
+      },
+      "scalar(neg_lb_d)": {
+        "kind": "float",
+        "value": -2.9945724129398354
+      },
+      "scalar(neg_lb_d2)": {
+        "kind": "float",
+        "value": -3.374372118062828
+      },
+      "scalar(neg_lb_g)": {
+        "kind": "float",
+        "value": -2.9135156714100297
+      },
+      "scalar(neg_ub_d)": {
+        "kind": "float",
+        "value": -1.4284892565810605
+      },
+      "scalar(neg_ub_d2)": {
+        "kind": "float",
+        "value": -1.5248449088627136
+      },
+      "scalar(neg_ub_g)": {
+        "kind": "float",
+        "value": -1.3898230737402444
+      },
+      "scalar(tiny_d)": {
+        "kind": "float",
+        "value": 16.0
+      },
+      "scalar(tiny_g)": {
+        "kind": "float",
+        "value": 12.766152972845846
+      },
+      "scalar(tiny_lb_d)": {
+        "kind": "float",
+        "value": 5.418345803663414
+      },
+      "scalar(tiny_lb_g)": {
+        "kind": "float",
+        "value": 4.323214461834032
+      },
+      "scalar(tiny_ub_d)": {
+        "kind": "float",
+        "value": 26.806542246956667
+      },
+      "scalar(tiny_ub_g)": {
+        "kind": "float",
+        "value": 21.388526187356476
+      },
+      "scalar(ts_d)": {
+        "kind": "float",
+        "value": -3.1338562950903093
+      },
+      "scalar(ts_g)": {
+        "kind": "float",
+        "value": -3.09312738568129
+      },
+      "scalar(ts_lb_d)": {
+        "kind": "float",
+        "value": -3.8890297694969487
+      },
+      "scalar(ts_lb_g)": {
+        "kind": "float",
+        "value": -3.8384863092180033
+      },
+      "scalar(ts_lb_pb)": {
+        "kind": "float",
+        "value": -0.8924108547630051
+      },
+      "scalar(ts_pb)": {
+        "kind": "float",
+        "value": -0.8470586672837659
+      },
+      "scalar(ts_ub_d)": {
+        "kind": "float",
+        "value": -2.36615558524779
+      },
+      "scalar(ts_ub_g)": {
+        "kind": "float",
+        "value": -2.335404035908982
+      },
+      "scalar(ts_ub_pb)": {
+        "kind": "float",
+        "value": -0.7690857323405083
+      },
+      "scalar(uq_d)": {
+        "kind": "float",
+        "value": 1.22638740153017
+      },
+      "scalar(uq_lb_d)": {
+        "kind": "float",
+        "value": 0.5807986171207665
+      },
+      "scalar(uq_ub_d)": {
+        "kind": "float",
+        "value": 1.8613383107848755
+      },
+      "scalar(z_d)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(z_d1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(z_g)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(z_lb_d)": {
+        "kind": "float",
+        "value": -0.8765225405765817
+      },
+      "scalar(z_lb_d1)": {
+        "kind": "float",
+        "value": -0.8765225405765817
+      },
+      "scalar(z_lb_g)": {
+        "kind": "float",
+        "value": -0.8393986791889172
+      },
+      "scalar(z_ub_d)": {
+        "kind": "float",
+        "value": 0.8765225405765815
+      },
+      "scalar(z_ub_d1)": {
+        "kind": "float",
+        "value": 0.8765225405765815
+      },
+      "scalar(z_ub_g)": {
+        "kind": "float",
+        "value": 0.839398679188917
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": ". esizei 10 2.0 1.5 10 2.0 1.5, all\n\nEffect size based on mean comparison\n\n                               Obs per group:\n                                     Group 1 =         10\n                                     Group 2 =         10\n---------------------------------------------------------\n        Effect size |   Estimate     [95% conf. interval]\n--------------------+------------------------------------\n          Cohen's d |          0    -.8765225    .8765225\n         Hedges's g |          0    -.8393987    .8393987\n    Glass's Delta 1 |          0    -.8765225    .8765225\n    Glass's Delta 2 |          0    -.8765225    .8765225\n   Point-biserial r |          0    -.4193796    .4193796\n---------------------------------------------------------\n\nEffect size based on mean comparison\n\n                               Obs per group:\n                                     Group 1 =         12\n                                     Group 2 =         18\n---------------------------------------------------------\n        Effect size |   Estimate     [90% conf. interval]\n--------------------+------------------------------------\n          Cohen's d |  -2.226852    -2.994572   -1.428489\n         Hedges's g |  -2.166576    -2.913516   -1.389823\n    Glass's Delta 1 |  -1.958333     -2.84342   -1.014779\n    Glass's Delta 2 |  -2.473684    -3.374372   -1.524845\n   Point-biserial r |   -.748643     -.835172   -.5866364\n---------------------------------------------------------\n. esizei 500 18.5 1.2 480 12.1 1.3, all level(99)\n\nEffect size based on mean comparison\n\n                               Obs per group:\n                                     Group 1 =        500\n                                     Group 2 =        480\n---------------------------------------------------------\n        Effect size |   Estimate     [99% conf. interval]\n--------------------+------------------------------------\n          Cohen's d |   5.120092     4.780108     5.46123\n         Hedges's g |   5.116165     4.776441    5.457041\n    Glass's Delta 1 |   5.333333     4.870261    5.799853\n    Glass's Delta 2 |   4.923077     4.483304    5.366034\n   Point-biserial r |   .9315598     .9226197    .9391027\n---------------------------------------------------------\n. esizei 3 10.0 0.5 3 2.0 0.5, all\n\nEffect size based on mean comparison\n\n                               Obs per group:\n                                     Group 1 =          3\n                                     Group 2 =          3\n---------------------------------------------------------\n        Effect size |   Estimate     [95% conf. interval]\n--------------------+------------------------------------\n          Cohen's d |         16     5.418346    26.80654\n         Hedges's g |   12.76615     4.323214    21.38853\n    Glass's Delta 1 |         16     2.418032     30.7994\n    Glass's Delta 2 |         16     2.418032     30.7994\n   Point-biserial r |    .994832     .9574613    .9981497\n---------------------------------------------------------\n. esizei 40 5.4 3.1 15 2.1 0.8, unequal all\n\nEffect size based on mean comparison, unequal variances\n\n                               Obs per group:\n                                     Group 1 =         40\n                                     Group 2 =         15\n---------------------------------------------------------\n        Effect size |   Estimate     [95% conf. interval]\n--------------------+------------------------------------\n          Cohen's d |   1.226387     .5807986    1.861338\n         Hedges's g |   1.208937     .5725343    1.834853\n    Glass's Delta 1 |   1.064516     .4201866    1.697025\n    Glass's Delta 2 |      4.125     2.492348    5.737985\n   Point-biserial r |   .6605944     .4816041    .7692254\n---------------------------------------------------------\n            Satterthwaite's degrees of freedom =  49.7144\nNumber of observations (_N) was 0, now 60.\n\nEffect size based on mean comparison\n\n                               Obs per group:\n                                      grp==0 =         30\n                                      grp==1 =         30\n---------------------------------------------------------\n        Effect size |   Estimate     [95% conf. interval]\n--------------------+------------------------------------\n          Cohen's d |  -3.133856     -3.88903   -2.366156\n         Hedges's g |  -3.093127    -3.838486   -2.335404\n    Glass's Delta 1 |  -3.658977    -4.715912   -2.586462\n    Glass's Delta 2 |   -2.78476    -3.650719    -1.90187\n   Point-biserial r |  -.8470587    -.8924109   -.7690857\n---------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

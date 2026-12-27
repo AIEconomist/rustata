@@ -1,0 +1,1067 @@
+{
+  "schema_version": 1,
+  "case_id": "aie314_general_format_strings",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 24,
+      "variables": [
+        {
+          "name": "x",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 123456789.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 123456788.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 12345678.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1234567.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -987654321.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -1234567.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1234567.891
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 99999.95
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0000123456
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.000123456
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1234567890123.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.333333333333
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -0.05
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 10000000000.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 100000.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1e+300
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -1e-300
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 12345.6789
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.5
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.999999999999
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 9999999.9
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -1000000000000000.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4503599627370497.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "s1",
+          "storage_type": {
+            "kind": "str",
+            "width": 9
+          },
+          "label": "%9.0g",
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "1.23e+08"
+            },
+            {
+              "kind": "str",
+              "value": "1.23e+08"
+            },
+            {
+              "kind": "str",
+              "value": "1.23e+07"
+            },
+            {
+              "kind": "str",
+              "value": "1234567"
+            },
+            {
+              "kind": "str",
+              "value": "-9.88e+08"
+            },
+            {
+              "kind": "str",
+              "value": "-1234567"
+            },
+            {
+              "kind": "str",
+              "value": "1234568"
+            },
+            {
+              "kind": "str",
+              "value": "99999.95"
+            },
+            {
+              "kind": "str",
+              "value": ".0000123"
+            },
+            {
+              "kind": "str",
+              "value": ".0001235"
+            },
+            {
+              "kind": "str",
+              "value": "1.23e+12"
+            },
+            {
+              "kind": "str",
+              "value": ".3333333"
+            },
+            {
+              "kind": "str",
+              "value": "-.05"
+            },
+            {
+              "kind": "str",
+              "value": "0"
+            },
+            {
+              "kind": "str",
+              "value": "1.00e+10"
+            },
+            {
+              "kind": "str",
+              "value": "100000"
+            },
+            {
+              "kind": "str",
+              "value": "1.0e+300"
+            },
+            {
+              "kind": "str",
+              "value": "-1.0e-300"
+            },
+            {
+              "kind": "str",
+              "value": "12345.68"
+            },
+            {
+              "kind": "str",
+              "value": "1.5"
+            },
+            {
+              "kind": "str",
+              "value": "1"
+            },
+            {
+              "kind": "str",
+              "value": "1.00e+07"
+            },
+            {
+              "kind": "str",
+              "value": "-1.00e+15"
+            },
+            {
+              "kind": "str",
+              "value": "4.50e+15"
+            }
+          ]
+        },
+        {
+          "name": "s2",
+          "storage_type": {
+            "kind": "str",
+            "width": 10
+          },
+          "label": "%10.0g",
+          "display_format": "%10s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "1.235e+08"
+            },
+            {
+              "kind": "str",
+              "value": "1.235e+08"
+            },
+            {
+              "kind": "str",
+              "value": "12345678"
+            },
+            {
+              "kind": "str",
+              "value": "1234567"
+            },
+            {
+              "kind": "str",
+              "value": "-9.877e+08"
+            },
+            {
+              "kind": "str",
+              "value": "-1234567"
+            },
+            {
+              "kind": "str",
+              "value": "1234567.9"
+            },
+            {
+              "kind": "str",
+              "value": "99999.95"
+            },
+            {
+              "kind": "str",
+              "value": ".00001235"
+            },
+            {
+              "kind": "str",
+              "value": ".00012346"
+            },
+            {
+              "kind": "str",
+              "value": "1.235e+12"
+            },
+            {
+              "kind": "str",
+              "value": ".33333333"
+            },
+            {
+              "kind": "str",
+              "value": "-.05"
+            },
+            {
+              "kind": "str",
+              "value": "0"
+            },
+            {
+              "kind": "str",
+              "value": "1.000e+10"
+            },
+            {
+              "kind": "str",
+              "value": "100000"
+            },
+            {
+              "kind": "str",
+              "value": "1.00e+300"
+            },
+            {
+              "kind": "str",
+              "value": "-1.00e-300"
+            },
+            {
+              "kind": "str",
+              "value": "12345.679"
+            },
+            {
+              "kind": "str",
+              "value": "1.5"
+            },
+            {
+              "kind": "str",
+              "value": "1"
+            },
+            {
+              "kind": "str",
+              "value": "9999999.9"
+            },
+            {
+              "kind": "str",
+              "value": "-1.000e+15"
+            },
+            {
+              "kind": "str",
+              "value": "4.504e+15"
+            }
+          ]
+        },
+        {
+          "name": "s3",
+          "storage_type": {
+            "kind": "str",
+            "width": 8
+          },
+          "label": "%8.0g",
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "1.2e+08"
+            },
+            {
+              "kind": "str",
+              "value": "1.2e+08"
+            },
+            {
+              "kind": "str",
+              "value": "1.2e+07"
+            },
+            {
+              "kind": "str",
+              "value": "1.2e+06"
+            },
+            {
+              "kind": "str",
+              "value": "-9.9e+08"
+            },
+            {
+              "kind": "str",
+              "value": "-1.2e+06"
+            },
+            {
+              "kind": "str",
+              "value": "1.2e+06"
+            },
+            {
+              "kind": "str",
+              "value": "99999.9"
+            },
+            {
+              "kind": "str",
+              "value": ".000012"
+            },
+            {
+              "kind": "str",
+              "value": ".000123"
+            },
+            {
+              "kind": "str",
+              "value": "1.2e+12"
+            },
+            {
+              "kind": "str",
+              "value": ".333333"
+            },
+            {
+              "kind": "str",
+              "value": "-.05"
+            },
+            {
+              "kind": "str",
+              "value": "0"
+            },
+            {
+              "kind": "str",
+              "value": "1.0e+10"
+            },
+            {
+              "kind": "str",
+              "value": "100000"
+            },
+            {
+              "kind": "str",
+              "value": "1.e+300"
+            },
+            {
+              "kind": "str",
+              "value": "-1.e-300"
+            },
+            {
+              "kind": "str",
+              "value": "12345.7"
+            },
+            {
+              "kind": "str",
+              "value": "1.5"
+            },
+            {
+              "kind": "str",
+              "value": "1"
+            },
+            {
+              "kind": "str",
+              "value": "1.0e+07"
+            },
+            {
+              "kind": "str",
+              "value": "-1.0e+15"
+            },
+            {
+              "kind": "str",
+              "value": "4.5e+15"
+            }
+          ]
+        },
+        {
+          "name": "s4",
+          "storage_type": {
+            "kind": "str",
+            "width": 12
+          },
+          "label": "%12.0g",
+          "display_format": "%12s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "123456789"
+            },
+            {
+              "kind": "str",
+              "value": "123456788"
+            },
+            {
+              "kind": "str",
+              "value": "12345678"
+            },
+            {
+              "kind": "str",
+              "value": "1234567"
+            },
+            {
+              "kind": "str",
+              "value": "-987654321"
+            },
+            {
+              "kind": "str",
+              "value": "-1234567"
+            },
+            {
+              "kind": "str",
+              "value": "1234567.891"
+            },
+            {
+              "kind": "str",
+              "value": "99999.95"
+            },
+            {
+              "kind": "str",
+              "value": ".0000123456"
+            },
+            {
+              "kind": "str",
+              "value": ".000123456"
+            },
+            {
+              "kind": "str",
+              "value": "1.23457e+12"
+            },
+            {
+              "kind": "str",
+              "value": ".3333333333"
+            },
+            {
+              "kind": "str",
+              "value": "-.05"
+            },
+            {
+              "kind": "str",
+              "value": "0"
+            },
+            {
+              "kind": "str",
+              "value": "1.00000e+10"
+            },
+            {
+              "kind": "str",
+              "value": "100000"
+            },
+            {
+              "kind": "str",
+              "value": "1.0000e+300"
+            },
+            {
+              "kind": "str",
+              "value": "-1.0000e-300"
+            },
+            {
+              "kind": "str",
+              "value": "12345.6789"
+            },
+            {
+              "kind": "str",
+              "value": "1.5"
+            },
+            {
+              "kind": "str",
+              "value": "1"
+            },
+            {
+              "kind": "str",
+              "value": "9999999.9"
+            },
+            {
+              "kind": "str",
+              "value": "-1.00000e+15"
+            },
+            {
+              "kind": "str",
+              "value": "4.50360e+15"
+            }
+          ]
+        },
+        {
+          "name": "s5",
+          "storage_type": {
+            "kind": "str",
+            "width": 8
+          },
+          "label": "%5.0g",
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "1.2e+08"
+            },
+            {
+              "kind": "str",
+              "value": "1.2e+08"
+            },
+            {
+              "kind": "str",
+              "value": "1.2e+07"
+            },
+            {
+              "kind": "str",
+              "value": "1.2e+06"
+            },
+            {
+              "kind": "str",
+              "value": "-9.9e+08"
+            },
+            {
+              "kind": "str",
+              "value": "-1.2e+06"
+            },
+            {
+              "kind": "str",
+              "value": "1.2e+06"
+            },
+            {
+              "kind": "str",
+              "value": "1.0e+05"
+            },
+            {
+              "kind": "str",
+              "value": "1.2e-05"
+            },
+            {
+              "kind": "str",
+              "value": "1.2e-04"
+            },
+            {
+              "kind": "str",
+              "value": "1.2e+12"
+            },
+            {
+              "kind": "str",
+              "value": ".333"
+            },
+            {
+              "kind": "str",
+              "value": "-.05"
+            },
+            {
+              "kind": "str",
+              "value": "0"
+            },
+            {
+              "kind": "str",
+              "value": "1.0e+10"
+            },
+            {
+              "kind": "str",
+              "value": "1.0e+05"
+            },
+            {
+              "kind": "str",
+              "value": "1.e+300"
+            },
+            {
+              "kind": "str",
+              "value": "-1.e-300"
+            },
+            {
+              "kind": "str",
+              "value": "1.2e+04"
+            },
+            {
+              "kind": "str",
+              "value": "1.5"
+            },
+            {
+              "kind": "str",
+              "value": "1"
+            },
+            {
+              "kind": "str",
+              "value": "1.0e+07"
+            },
+            {
+              "kind": "str",
+              "value": "-1.0e+15"
+            },
+            {
+              "kind": "str",
+              "value": "4.5e+15"
+            }
+          ]
+        },
+        {
+          "name": "s6",
+          "storage_type": {
+            "kind": "str",
+            "width": 18
+          },
+          "label": "%18.0g",
+          "display_format": "%18s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "123456789"
+            },
+            {
+              "kind": "str",
+              "value": "123456788"
+            },
+            {
+              "kind": "str",
+              "value": "12345678"
+            },
+            {
+              "kind": "str",
+              "value": "1234567"
+            },
+            {
+              "kind": "str",
+              "value": "-987654321"
+            },
+            {
+              "kind": "str",
+              "value": "-1234567"
+            },
+            {
+              "kind": "str",
+              "value": "1234567.891"
+            },
+            {
+              "kind": "str",
+              "value": "99999.95"
+            },
+            {
+              "kind": "str",
+              "value": ".0000123456"
+            },
+            {
+              "kind": "str",
+              "value": ".000123456"
+            },
+            {
+              "kind": "str",
+              "value": "1234567890123"
+            },
+            {
+              "kind": "str",
+              "value": ".333333333333"
+            },
+            {
+              "kind": "str",
+              "value": "-.05"
+            },
+            {
+              "kind": "str",
+              "value": "0"
+            },
+            {
+              "kind": "str",
+              "value": "10000000000"
+            },
+            {
+              "kind": "str",
+              "value": "100000"
+            },
+            {
+              "kind": "str",
+              "value": "1.0000000000e+300"
+            },
+            {
+              "kind": "str",
+              "value": "-1.0000000000e-300"
+            },
+            {
+              "kind": "str",
+              "value": "12345.6789"
+            },
+            {
+              "kind": "str",
+              "value": "1.5"
+            },
+            {
+              "kind": "str",
+              "value": ".999999999999"
+            },
+            {
+              "kind": "str",
+              "value": "9999999.9"
+            },
+            {
+              "kind": "str",
+              "value": "-1000000000000000"
+            },
+            {
+              "kind": "str",
+              "value": "4503599627370497"
+            }
+          ]
+        },
+        {
+          "name": "s7",
+          "storage_type": {
+            "kind": "str",
+            "width": 9
+          },
+          "label": "%9.4g",
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "1.23e+08"
+            },
+            {
+              "kind": "str",
+              "value": "1.23e+08"
+            },
+            {
+              "kind": "str",
+              "value": "1.23e+07"
+            },
+            {
+              "kind": "str",
+              "value": "1234567"
+            },
+            {
+              "kind": "str",
+              "value": "-9.88e+08"
+            },
+            {
+              "kind": "str",
+              "value": "-1234567"
+            },
+            {
+              "kind": "str",
+              "value": "1234568"
+            },
+            {
+              "kind": "str",
+              "value": "1.0e+05"
+            },
+            {
+              "kind": "str",
+              "value": ".0000123"
+            },
+            {
+              "kind": "str",
+              "value": ".0001235"
+            },
+            {
+              "kind": "str",
+              "value": "1.23e+12"
+            },
+            {
+              "kind": "str",
+              "value": ".3333"
+            },
+            {
+              "kind": "str",
+              "value": "-.05"
+            },
+            {
+              "kind": "str",
+              "value": "0"
+            },
+            {
+              "kind": "str",
+              "value": "1.00e+10"
+            },
+            {
+              "kind": "str",
+              "value": "100000"
+            },
+            {
+              "kind": "str",
+              "value": "1.0e+300"
+            },
+            {
+              "kind": "str",
+              "value": "-1.0e-300"
+            },
+            {
+              "kind": "str",
+              "value": "12346"
+            },
+            {
+              "kind": "str",
+              "value": "1.5"
+            },
+            {
+              "kind": "str",
+              "value": "1"
+            },
+            {
+              "kind": "str",
+              "value": "1.00e+07"
+            },
+            {
+              "kind": "str",
+              "value": "-1.00e+15"
+            },
+            {
+              "kind": "str",
+              "value": "4.50e+15"
+            }
+          ]
+        },
+        {
+          "name": "s8",
+          "storage_type": {
+            "kind": "str",
+            "width": 10
+          },
+          "label": "%12.3g",
+          "display_format": "%10s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "123456789"
+            },
+            {
+              "kind": "str",
+              "value": "123456788"
+            },
+            {
+              "kind": "str",
+              "value": "12345678"
+            },
+            {
+              "kind": "str",
+              "value": "1234567"
+            },
+            {
+              "kind": "str",
+              "value": "-987654321"
+            },
+            {
+              "kind": "str",
+              "value": "-1234567"
+            },
+            {
+              "kind": "str",
+              "value": "1234568"
+            },
+            {
+              "kind": "str",
+              "value": "1.0e+05"
+            },
+            {
+              "kind": "str",
+              "value": ".0000123"
+            },
+            {
+              "kind": "str",
+              "value": ".000123"
+            },
+            {
+              "kind": "str",
+              "value": "1.23e+12"
+            },
+            {
+              "kind": "str",
+              "value": ".333"
+            },
+            {
+              "kind": "str",
+              "value": "-.05"
+            },
+            {
+              "kind": "str",
+              "value": "0"
+            },
+            {
+              "kind": "str",
+              "value": "1.00e+10"
+            },
+            {
+              "kind": "str",
+              "value": "100000"
+            },
+            {
+              "kind": "str",
+              "value": "1.00e+300"
+            },
+            {
+              "kind": "str",
+              "value": "-1.00e-300"
+            },
+            {
+              "kind": "str",
+              "value": "12346"
+            },
+            {
+              "kind": "str",
+              "value": "1.5"
+            },
+            {
+              "kind": "str",
+              "value": "1"
+            },
+            {
+              "kind": "str",
+              "value": "1.00e+07"
+            },
+            {
+              "kind": "str",
+              "value": "-1.00e+15"
+            },
+            {
+              "kind": "str",
+              "value": "4.50e+15"
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "Number of observations (_N) was 0, now 24.\n",
+    "output_files": {},
+    "completed": true
+  }
+}

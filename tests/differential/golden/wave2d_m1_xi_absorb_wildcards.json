@@ -1,0 +1,284 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2d_m1_xi_absorb_wildcards",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(b_named_hdfe)": {
+        "kind": "float",
+        "value": 2.873288966458483
+      },
+      "scalar(b_named_hdfe2)": {
+        "kind": "float",
+        "value": 1.4727302967894933
+      },
+      "scalar(b_named_iv)": {
+        "kind": "float",
+        "value": 1.2158513300975018
+      },
+      "scalar(b_named_ppml)": {
+        "kind": "float",
+        "value": 0.2718037765981425
+      },
+      "scalar(b_qxi_hdfe2)": {
+        "kind": "float",
+        "value": 1.4727302967894933
+      },
+      "scalar(b_xi_hdfe)": {
+        "kind": "float",
+        "value": 1.3616786281528137
+      },
+      "scalar(b_xi_iv)": {
+        "kind": "float",
+        "value": 1.3985013028530482
+      },
+      "scalar(b_xi_noomit)": {
+        "kind": "float",
+        "value": 1.3616786281528142
+      },
+      "scalar(b_xi_ppml)": {
+        "kind": "float",
+        "value": 0.10492779053960077
+      },
+      "scalar(dfa_abs_istar)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(dfa_abs_qmark)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(dfa_abs_range)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(dfa_abs_star)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(dfa_eststo_xi)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(dfa_named_hdfe)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(dfa_named_hdfe2)": {
+        "kind": "float",
+        "value": 15.0
+      },
+      "scalar(dfa_named_iv)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(dfa_named_ppml)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(dfa_named_range)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(dfa_qxi_hdfe2)": {
+        "kind": "float",
+        "value": 15.0
+      },
+      "scalar(dfa_xi_eststo)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(dfa_xi_hdfe)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(dfa_xi_iv)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(dfa_xi_noomit)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(dfa_xi_ppml)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(fe1_hdfe2_sd)": {
+        "kind": "float",
+        "value": 0.24904957491024277
+      },
+      "scalar(fe1_hdfe_mean)": {
+        "kind": "float",
+        "value": 1.7578531223231644e-16
+      },
+      "scalar(fe1_hdfe_n)": {
+        "kind": "float",
+        "value": 60.0
+      },
+      "scalar(fe1_hdfe_sd)": {
+        "kind": "float",
+        "value": 0.14481234753624864
+      },
+      "scalar(fe1_istar_sd)": {
+        "kind": "float",
+        "value": 0.14481234753624864
+      },
+      "scalar(fe1_iv_sd)": {
+        "kind": "float",
+        "value": 0.08422272638832413
+      },
+      "scalar(fe1_ppml_sd)": {
+        "kind": "float",
+        "value": 0.015365452710647895
+      },
+      "scalar(fe1_range_sd)": {
+        "kind": "float",
+        "value": 0.25375929197323516
+      },
+      "scalar(fe2_hdfe2_sd)": {
+        "kind": "float",
+        "value": 0.26861893512796603
+      },
+      "scalar(nhdfe_named_hdfe)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(nhdfe_named_hdfe2)": {
+        "kind": "float",
+        "value": 14.0
+      },
+      "scalar(nhdfe_named_iv)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(nhdfe_named_ppml)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(rc_abs_istar)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_abs_qmark)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_abs_range)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_abs_star)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_eststo_xi)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_named_hdfe)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_named_hdfe2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_named_istar)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_named_iv)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_named_ppml)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_named_range)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_qxi_hdfe2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_xi_eststo)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_xi_hdfe)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_xi_iv)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_xi_noomit)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_xi_ppml)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(se_abs_star)": {
+        "kind": "float",
+        "value": 0.2664156921488524
+      },
+      "scalar(se_eststo_xi)": {
+        "kind": "float",
+        "value": 0.2654362730792258
+      },
+      "scalar(se_named_hdfe)": {
+        "kind": "float",
+        "value": 0.09796529855021267
+      },
+      "scalar(se_named_hdfe2)": {
+        "kind": "float",
+        "value": 0.06008240149802155
+      },
+      "scalar(se_named_iv)": {
+        "kind": "float",
+        "value": 0.8183547939537333
+      },
+      "scalar(se_named_ppml)": {
+        "kind": "float",
+        "value": 0.01630904220947856
+      },
+      "scalar(se_qxi_hdfe2)": {
+        "kind": "float",
+        "value": 0.06008240149802155
+      },
+      "scalar(se_xi_eststo)": {
+        "kind": "float",
+        "value": 0.2654362730792258
+      },
+      "scalar(se_xi_hdfe)": {
+        "kind": "float",
+        "value": 0.2654362730792258
+      },
+      "scalar(se_xi_iv)": {
+        "kind": "float",
+        "value": 0.18935444310300883
+      },
+      "scalar(se_xi_noomit)": {
+        "kind": "float",
+        "value": 0.26830593780846546
+      },
+      "scalar(se_xi_ppml)": {
+        "kind": "float",
+        "value": 0.020490598369367397
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n. capture xi: reghdfe y x i.a, absorb(i.id) vce(cluster id)\n. capture quietly xi: reghdfe y x, absorb(i.id i.t) vce(cluster id)\n. capture xi, noomit: reghdfe y x i.a, absorb(i.id) vce(cluster id)\n. eststo clear\n. capture xi: ivreghdfe y (x = z) i.a, absorb(i.id)\n. capture reghdfe y x, absorb(_Iid_*) vce(cluster id)\n. capture xi: reghdfe y x, absorb(fe1=i.a)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

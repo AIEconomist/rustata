@@ -1,0 +1,462 @@
+/* Self-hosted variable fonts: bundled into dist/, never fetched from a network. */
+@import "@fontsource-variable/inter/wght.css";
+@import "@fontsource-variable/jetbrains-mono/wght.css";
+@import "@fontsource-variable/source-serif-4/wght.css";
+
+@import "tailwindcss";
+@import "./tokens.css";
+
+/* Tailwind theme: every utility resolves to a Rustata token, so the palette cannot drift. */
+@theme inline {
+  --color-*: initial;
+  --color-app: var(--rs-bg-app);
+  --color-panel: var(--rs-bg-panel);
+  --color-raised: var(--rs-bg-raised);
+  --color-sunken: var(--rs-bg-sunken);
+  --color-hover: var(--rs-bg-hover);
+  --color-selected: var(--rs-bg-selected);
+  --color-line: var(--rs-border);
+  --color-line-strong: var(--rs-border-strong);
+  --color-ink: var(--rs-ink);
+  --color-ink-2: var(--rs-ink-2);
+  --color-ink-3: var(--rs-ink-3);
+  --color-ink-disabled: var(--rs-ink-disabled);
+  --color-accent: var(--rs-accent);
+  --color-brand: var(--rs-brand);
+  --color-brand-strong: var(--rs-brand-strong);
+  --color-danger: var(--rs-danger);
+  --color-warn: var(--rs-warn);
+  --color-ok: var(--rs-ok);
+  --color-esample: var(--rs-esample);
+  --color-dropped: var(--rs-dropped);
+  --color-white: #ffffff;
+  --color-series-0: var(--rs-series-0);
+  --color-series-1: var(--rs-series-1);
+  --color-series-2: var(--rs-series-2);
+  --color-series-3: var(--rs-series-3);
+  --color-series-4: var(--rs-series-4);
+  --color-series-5: var(--rs-series-5);
+  --color-series-6: var(--rs-series-6);
+  --color-series-7: var(--rs-series-7);
+  --color-tint-0: var(--rs-tint-0);
+
+  --font-*: initial;
+  --font-ui: var(--rs-font-ui);
+  --font-mono: var(--rs-font-mono);
+  --font-serif: var(--rs-font-serif);
+
+  --text-*: initial;
+  --text-badge: 11px;
+  --text-badge--line-height: 14px;
+  --text-dense: 12px;
+  --text-dense--line-height: 16px;
+  --text-ui: 13px;
+  --text-ui--line-height: 20px;
+  --text-caption: 15px;
+  --text-caption--line-height: 22px;
+  --text-headline: 20px;
+  --text-headline--line-height: 28px;
+
+  --radius-*: initial;
+  --radius-badge: var(--rs-radius-badge);
+  --radius-control: var(--rs-radius-control);
+  --radius-card: var(--rs-radius-card);
+  --radius-full: 9999px;
+
+  --shadow-*: initial;
+  --shadow-popover: var(--rs-shadow-popover);
+
+  --animate-run: rs-run 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  --animate-pulse-soft: rs-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes rs-run {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(350%);
+  }
+}
+
+@keyframes rs-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: var(--rs-bg-app);
+    color: var(--rs-ink);
+    font-family: var(--rs-font-ui);
+    font-size: 13px;
+    line-height: 20px;
+    font-feature-settings: "cv11", "ss03";
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overflow: hidden;
+  }
+
+  /* Focus: a 2px accent ring with a 2px offset on every interactive element. */
+  :focus-visible {
+    outline: 2px solid var(--rs-accent);
+    outline-offset: 2px;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: default;
+  }
+
+  ::selection {
+    background: var(--rs-bg-selected);
+  }
+
+  /* Quiet, hairline-weight scrollbars that sit on the paper. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--rs-border-strong) transparent;
+  }
+}
+
+@layer components {
+  /* Code, cells and values: mono, tabular, ligatures off so `!=`, `>=` and `--` read as typed. */
+  .rs-mono {
+    font-family: var(--rs-font-mono);
+    font-variant-ligatures: none;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rs-num {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 32px toolbar control: neutral outlined button. */
+  .rs-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: var(--rs-control-h);
+    padding: 0 10px;
+    border: 1px solid var(--rs-border-strong);
+    border-radius: var(--rs-radius-control);
+    background: var(--rs-bg-raised);
+    color: var(--rs-ink);
+    font-size: 13px;
+    line-height: 20px;
+    font-weight: 500;
+    white-space: nowrap;
+    user-select: none;
+    transition:
+      background-color 120ms ease,
+      border-color 120ms ease;
+  }
+
+  .rs-btn:hover:not(:disabled, [aria-disabled="true"]) {
+    background: var(--rs-bg-hover);
+  }
+
+  /* Busy with what was clicked: keeps the focus and its words, but does not invite a click. */
+  .rs-btn[aria-disabled="true"] {
+    border-color: var(--rs-border);
+    color: var(--rs-ink-2);
+    cursor: default;
+  }
+
+  .rs-btn:disabled {
+    color: var(--rs-ink-disabled);
+    border-color: var(--rs-border);
+    background: transparent;
+  }
+
+  .rs-btn[aria-pressed="true"] {
+    background: var(--rs-bg-selected);
+    border-color: var(--rs-accent);
+    color: var(--rs-ink);
+  }
+
+  .rs-btn-sm {
+    height: 24px;
+    padding: 0 8px;
+    font-size: 12px;
+    line-height: 16px;
+    border-radius: var(--rs-radius-control);
+  }
+
+  .rs-btn-ghost {
+    border-color: transparent;
+    background: transparent;
+  }
+
+  /* 36px: the two open actions of the welcome. Neutral, like every control but Run. */
+  .rs-btn-lg {
+    height: 36px;
+    padding: 0 12px;
+    gap: 8px;
+  }
+
+  .rs-btn:disabled .rs-badge {
+    background: transparent;
+    color: inherit;
+  }
+
+  /* Run: the only vermilion-filled control in the product (matches rustata.org Run Race). */
+  .rs-btn-run {
+    border-color: var(--rs-brand-strong);
+    background: var(--rs-brand-strong);
+    color: #ffffff;
+    font-weight: 600;
+  }
+
+  .rs-btn-run:hover:not(:disabled) {
+    border-color: #9e2811;
+    background: #9e2811;
+  }
+
+  .rs-btn-run:disabled {
+    border-color: var(--rs-border);
+    background: var(--rs-bg-sunken);
+    color: var(--rs-ink-disabled);
+  }
+
+  .rs-input {
+    height: var(--rs-control-h);
+    padding: 0 10px;
+    border: 1px solid var(--rs-border-strong);
+    border-radius: var(--rs-radius-control);
+    background: var(--rs-bg-raised);
+    color: var(--rs-ink);
+    font-size: 13px;
+    line-height: 20px;
+  }
+
+  .rs-input::placeholder {
+    color: var(--rs-ink-3);
+  }
+
+  /* On and off, saved at once. The knob's side says which, not only the colour. */
+  .rs-switch {
+    position: relative;
+    flex-shrink: 0;
+    width: 36px;
+    height: 20px;
+    margin: 0;
+    border: 1px solid var(--rs-ink-3);
+    border-radius: 9999px;
+    background: var(--rs-bg-raised);
+    appearance: none;
+    cursor: pointer;
+    transition:
+      background-color 120ms ease,
+      border-color 120ms ease;
+  }
+
+  .rs-switch::before {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 12px;
+    height: 12px;
+    border-radius: 9999px;
+    background: var(--rs-ink-3);
+    content: "";
+    transition: transform 120ms ease;
+  }
+
+  .rs-switch:checked {
+    border-color: var(--rs-accent);
+    background: var(--rs-accent);
+  }
+
+  .rs-switch:checked::before {
+    background: var(--rs-bg-raised);
+    transform: translateX(16px);
+  }
+
+  .rs-switch:disabled {
+    border-color: var(--rs-border-strong);
+    background: var(--rs-bg-sunken);
+    cursor: default;
+  }
+
+  .rs-switch:disabled::before {
+    background: var(--rs-ink-disabled);
+  }
+
+  @media (forced-colors: active) {
+    .rs-switch {
+      appearance: auto;
+    }
+
+    .rs-switch::before {
+      content: none;
+    }
+  }
+
+  /* 11px sunken pill: storage types, counts, states. */
+  .rs-badge {
+    display: inline-flex;
+    align-items: center;
+    height: 16px;
+    padding: 0 5px;
+    border-radius: var(--rs-radius-badge);
+    background: var(--rs-bg-sunken);
+    color: var(--rs-ink-2);
+    font-family: var(--rs-font-mono);
+    font-variant-ligatures: none;
+    font-size: 11px;
+    line-height: 14px;
+    white-space: nowrap;
+  }
+
+  /* Stata missing values. System missing is a quiet pill; extended missing (.a-.z) is ringed. */
+  .rs-missing {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: var(--rs-radius-badge);
+    background: var(--rs-bg-sunken);
+    color: var(--rs-ink-3);
+    font-family: var(--rs-font-mono);
+    font-variant-ligatures: none;
+    font-size: 11px;
+    line-height: 14px;
+  }
+
+  .rs-missing[data-extended="true"] {
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--rs-border-strong);
+    color: var(--rs-ink-2);
+    font-weight: 600;
+  }
+
+  .rs-pane-title {
+    font-size: 11px;
+    line-height: 14px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--rs-ink-3);
+  }
+
+  /* 28px tabs on a sunken strip. */
+  .rs-tab {
+    display: inline-flex;
+    align-items: center;
+    height: var(--rs-tab-h);
+    padding: 0 10px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--rs-ink-2);
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  /* A strip of inspector tabs that stays legible at 1024px and scrolls cleanly if narrowed further. */
+  .rs-tabs-fit {
+    scrollbar-width: none;
+  }
+
+  .rs-tabs-fit::-webkit-scrollbar {
+    display: none;
+  }
+
+  .rs-tabs-fit > .rs-tab {
+    flex: 1 0 auto;
+    justify-content: center;
+    padding: 0 4.5px;
+    font-size: 11px;
+  }
+
+  .rs-tab:hover {
+    color: var(--rs-ink);
+  }
+
+  .rs-tab[aria-selected="true"] {
+    background: var(--rs-bg-panel);
+    color: var(--rs-ink);
+    border-bottom-color: var(--rs-accent);
+  }
+
+  .rs-skeleton {
+    display: inline-block;
+    height: 8px;
+    border-radius: 4px;
+    background: var(--rs-bg-sunken);
+    animation: rs-pulse 1.6s ease-in-out infinite;
+  }
+
+  .rs-popover {
+    border: 1px solid var(--rs-border);
+    border-radius: var(--rs-radius-control);
+    background: var(--rs-bg-raised);
+    color: var(--rs-ink);
+    box-shadow: var(--rs-shadow-popover);
+  }
+
+  .rs-menu-item {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    border: 0;
+    background: transparent;
+    padding: 5px 10px;
+    text-align: left;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--rs-ink);
+    white-space: nowrap;
+  }
+
+  .rs-menu-item:hover:not(:disabled),
+  .rs-menu-item[aria-selected="true"] {
+    background: var(--rs-bg-selected);
+  }
+
+  .rs-menu-item:disabled {
+    color: var(--rs-ink-disabled);
+    cursor: default;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

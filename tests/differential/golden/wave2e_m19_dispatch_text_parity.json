@@ -1,0 +1,184 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2e_m19_dispatch_text_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(dsp_0)": {
+        "kind": "string",
+        "value": "0|_b[x]: regress y x"
+      },
+      "scalar(dsp_1)": {
+        "kind": "string",
+        "value": "0|_b[x] M[1,1] r(N)"
+      },
+      "scalar(dsp_10)": {
+        "kind": "string",
+        "value": "0|_b[x] M[1,1]"
+      },
+      "scalar(dsp_11)": {
+        "kind": "string",
+        "value": "0|_b[x] M[1,1]"
+      },
+      "scalar(dsp_12)": {
+        "kind": "string",
+        "value": "0|_b[x] M[1,1]"
+      },
+      "scalar(dsp_13)": {
+        "kind": "string",
+        "value": "0|_b[x]"
+      },
+      "scalar(dsp_14)": {
+        "kind": "string",
+        "value": "0|_b[x]"
+      },
+      "scalar(dsp_15)": {
+        "kind": "string",
+        "value": "0|_b[x] M[1,1]"
+      },
+      "scalar(dsp_16)": {
+        "kind": "string",
+        "value": "0|_b[x]"
+      },
+      "scalar(dsp_17)": {
+        "kind": "string",
+        "value": "0|1"
+      },
+      "scalar(dsp_18)": {
+        "kind": "string",
+        "value": "0|_b[x] M[1,1]"
+      },
+      "scalar(dsp_19)": {
+        "kind": "string",
+        "value": "0|9"
+      },
+      "scalar(dsp_2)": {
+        "kind": "string",
+        "value": "0|"
+      },
+      "scalar(dsp_20)": {
+        "kind": "string",
+        "value": "0|  4.5"
+      },
+      "scalar(dsp_21)": {
+        "kind": "string",
+        "value": "0|51"
+      },
+      "scalar(dsp_22)": {
+        "kind": "string",
+        "value": "0|51"
+      },
+      "scalar(dsp_23)": {
+        "kind": "string",
+        "value": "0|49"
+      },
+      "scalar(dsp_24)": {
+        "kind": "string",
+        "value": "0|49"
+      },
+      "scalar(dsp_25)": {
+        "kind": "string",
+        "value": "0|_b[x] M[1,1]"
+      },
+      "scalar(dsp_26)": {
+        "kind": "string",
+        "value": "0|_b[x]: M[1,1]"
+      },
+      "scalar(dsp_27)": {
+        "kind": "string",
+        "value": "0|_b[x] M[1,1]"
+      },
+      "scalar(dsp_28)": {
+        "kind": "string",
+        "value": "0|_b[x] M[1,1]"
+      },
+      "scalar(dsp_29)": {
+        "kind": "string",
+        "value": "0|_b[x]: M[1,1]"
+      },
+      "scalar(dsp_3)": {
+        "kind": "string",
+        "value": "0|_b[x] M[1,1]: regress y x"
+      },
+      "scalar(dsp_30)": {
+        "kind": "string",
+        "value": "0|_b[x] M[1,1]"
+      },
+      "scalar(dsp_31)": {
+        "kind": "string",
+        "value": "0|_b[x] M[1,1]"
+      },
+      "scalar(dsp_32)": {
+        "kind": "string",
+        "value": "0|_b[x] M[1,1]"
+      },
+      "scalar(dsp_33)": {
+        "kind": "string",
+        "value": "0|_b[x]: M[1,1]"
+      },
+      "scalar(dsp_34)": {
+        "kind": "string",
+        "value": "0|_b[x]: M[1,1]"
+      },
+      "scalar(dsp_35)": {
+        "kind": "string",
+        "value": "0|_b[x] M[1,1]"
+      },
+      "scalar(dsp_36)": {
+        "kind": "string",
+        "value": "0|_b[x]: M[1,1]"
+      },
+      "scalar(dsp_37)": {
+        "kind": "string",
+        "value": "0|(_b[x])"
+      },
+      "scalar(dsp_38)": {
+        "kind": "string",
+        "value": "0|(_b[x] M[1,1]) if x > M[1,1]"
+      },
+      "scalar(dsp_39)": {
+        "kind": "string",
+        "value": "0|\"_b[x]\" M[1,1]"
+      },
+      "scalar(dsp_4)": {
+        "kind": "string",
+        "value": "0|"
+      },
+      "scalar(dsp_40)": {
+        "kind": "string",
+        "value": "0|"
+      },
+      "scalar(dsp_41)": {
+        "kind": "string",
+        "value": "0|foo _b[x] M[1,1]"
+      },
+      "scalar(dsp_5)": {
+        "kind": "string",
+        "value": "0|_b[x] M[1,1]: regress y x"
+      },
+      "scalar(dsp_6)": {
+        "kind": "string",
+        "value": "0|_b[x]: regress y x"
+      },
+      "scalar(dsp_7)": {
+        "kind": "string",
+        "value": "0|_b[x] M[1,1]"
+      },
+      "scalar(dsp_8)": {
+        "kind": "string",
+        "value": "0|_b[x] M[1,1]"
+      },
+      "scalar(dsp_9)": {
+        "kind": "string",
+        "value": "0|_b[x] M[1,1]"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n(5 missing values generated)\n. program define m19_ri, rclass\n  1.     return add\n  2.     matrix X = return(b)\n  3.     return scalar inner = X[1, 2] + return(s)\n  4. end\n",
+    "output_files": {},
+    "completed": true
+  }
+}

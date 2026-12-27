@@ -1,0 +1,234 @@
+{
+  "schema_version": 1,
+  "case_id": "fuzz_s4_merge_opts_force_float",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(f_m1)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(f_m2)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(f_m3)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(f_m4)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(f_x1_is_dot)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(keep_upd_n)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(rc_assert_fail)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(rc_noup_rep)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_rep_norep)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_upd_noup)": {
+        "kind": "float",
+        "value": 198.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 6,
+      "variables": [
+        {
+          "name": "id",
+          "storage_type": {
+            "kind": "int"
+          },
+          "label": null,
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 5.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 6.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "x",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.5
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.1
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": ".a"
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": ".c"
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": ".z"
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "_merge",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": "Matching result from merge",
+          "display_format": "%23.0g",
+          "value_label_name": "_merge",
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 5.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            }
+          ]
+        }
+      ],
+      "value_labels": {
+        "_merge": {
+          "1": "Master only (1)",
+          "2": "Using only (2)",
+          "3": "Matched (3)",
+          "4": "Missing updated (4)",
+          "5": "Nonmissing conflict (5)"
+        }
+      },
+      "characteristics": [],
+      "sort_keys": [
+        "id"
+      ],
+      "unordered_tie_keys": null
+    },
+    "stdout": ". clear\nNumber of observations (_N) was 0, now 5.\n(4 missing values generated)\n(2 missing values generated)\n(file mf.dta not found)\nfile mf.dta saved\nNumber of observations (_N) was 0, now 5.\n(1 missing value generated)\n(1 missing value generated)\n(file uf.dta not found)\nfile uf.dta saved\n(note: variable x was str4 in the using data, but will be double now)\n(note: variable s was double in the using data, but will be str4 now)\n. clear\nNumber of observations (_N) was 0, now 3.\n(2 missing values generated)\n(file ma.dta not found)\nfile ma.dta saved\nNumber of observations (_N) was 0, now 3.\n(2 missing values generated)\n(file ua.dta not found)\nfile ua.dta saved\n. clear\nNumber of observations (_N) was 0, now 6.\n(3 missing values generated)\n(file mfd.dta not found)\nfile mfd.dta saved\nNumber of observations (_N) was 0, now 6.\n(4 missing values generated)\n(file ufd.dta not found)\nfile ufd.dta saved\n(variable x was float, now double to accommodate using data's values)\n\n    Result                      Number of obs\n    -----------------------------------------\n    Not matched                             0\n\n    Matched                                 6\n        not updated                         3  (_merge==3)\n        missing updated                     2  (_merge==4)\n        nonmissing conflict                 1  (_merge==5)\n    -----------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

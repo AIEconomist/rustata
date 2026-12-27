@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "case_id": "w2mid_est_29a_hac_irregular_grid_repro",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(rc_a)": {
+            "kind": "float",
+            "value": 2001.0
+          },
+          "scalar(rc_b)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(se_b)": {
+            "kind": "float",
+            "value": 9.313968005098628
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 4.\n(4 missing values generated)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n\nTime variable: t, 1 to 11, but with gaps\n        Delta: 2 units\ninsufficient observations\n\nInstrumental-variables 2SLS regression            Number of obs   =          4\n                                                  Wald chi2(1)    =       1.15\n                                                  Prob > chi2     =     0.2830\n                                                  R-squared       =     0.5435\n                                                  Root MSE        =     4.5826\n\n------------------------------------------------------------------------------\n             |                 HAC\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |         10   9.313968     1.07   0.283    -8.255042    28.25504\n       _cons |        -15   21.98863    -0.68   0.495    -58.09693    28.09693\n------------------------------------------------------------------------------\nEndogenous: x\nExogenous:  z\nHAC VCE:    Bartlett kernel with 1 lag\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

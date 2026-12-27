@@ -1,0 +1,274 @@
+{
+  "schema_version": 1,
+  "case_id": "ado_and_postest_probit_perfect_prediction",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "e(N)": {
+        "kind": "float",
+        "value": 68.0
+      },
+      "e(chi2)": {
+        "kind": "float",
+        "value": 3.5358360285504915
+      },
+      "e(df_m)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "e(ll)": {
+        "kind": "float",
+        "value": -45.336674257176675
+      },
+      "e(ll_0)": {
+        "kind": "float",
+        "value": -47.10459227145192
+      },
+      "e(rank)": {
+        "kind": "float",
+        "value": 3.0
+      }
+    },
+    "matrices": {
+      "e(V)": {
+        "rows": 4,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "y_bin",
+            "x1"
+          ],
+          [
+            "y_bin",
+            "x2"
+          ],
+          [
+            "y_bin",
+            "o.sep"
+          ],
+          [
+            "y_bin",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y_bin",
+            "x1"
+          ],
+          [
+            "y_bin",
+            "x2"
+          ],
+          [
+            "y_bin",
+            "o.sep"
+          ],
+          [
+            "y_bin",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.05883053076487066
+          },
+          {
+            "kind": "finite",
+            "value": -0.0068744761623610075
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0014122038275007638
+          },
+          {
+            "kind": "finite",
+            "value": -0.0068744761623610075
+          },
+          {
+            "kind": "finite",
+            "value": 0.06194217110831975
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.0035724292402644618
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0014122038275007638
+          },
+          {
+            "kind": "finite",
+            "value": -0.0035724292402644618
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.024051824524540397
+          }
+        ]
+      },
+      "e(b)": {
+        "rows": 1,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y_bin",
+            "x1"
+          ],
+          [
+            "y_bin",
+            "x2"
+          ],
+          [
+            "y_bin",
+            "o.sep"
+          ],
+          [
+            "y_bin",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.30770860833888297
+          },
+          {
+            "kind": "finite",
+            "value": -0.37037714451351245
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.012732929247185297
+          }
+        ]
+      }
+    },
+    "sample": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 80.\n\nnote: sep != 0 predicts success perfectly;\n      sep omitted and 12 obs not used.\n\nIteration 0:  Log likelihood = -47.104592  \nIteration 1:  Log likelihood = -45.338561  \nIteration 2:  Log likelihood = -45.336674  \nIteration 3:  Log likelihood = -45.336674  \n\nProbit regression                                       Number of obs =     68\n                                                        LR chi2(2)    =   3.54\n                                                        Prob > chi2   = 0.1707\nLog likelihood = -45.336674                             Pseudo R2     = 0.0375\n\n------------------------------------------------------------------------------\n       y_bin | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3077086   .2425501     1.27   0.205    -.1676808     .783098\n          x2 |  -.3703771   .2488818    -1.49   0.137    -.8581766    .1174223\n         sep |          0  (omitted)\n       _cons |  -.0127329   .1550865    -0.08   0.935    -.3166969     .291231\n------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

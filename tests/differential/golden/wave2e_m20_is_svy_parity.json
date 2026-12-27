@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2e_m20_is_svy_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(svy_0)": {
+        "kind": "string",
+        "value": "0|0|0|0"
+      },
+      "scalar(svy_1)": {
+        "kind": "string",
+        "value": "0|0|0|1"
+      },
+      "scalar(svy_10)": {
+        "kind": "string",
+        "value": "0|0|198|"
+      },
+      "scalar(svy_11)": {
+        "kind": "string",
+        "value": "0|0|0|1"
+      },
+      "scalar(svy_12)": {
+        "kind": "string",
+        "value": "0|0|0|0"
+      },
+      "scalar(svy_13)": {
+        "kind": "string",
+        "value": "0|0|0|0"
+      },
+      "scalar(svy_14)": {
+        "kind": "string",
+        "value": "0|0|0|1"
+      },
+      "scalar(svy_15)": {
+        "kind": "string",
+        "value": "0|0|0|0"
+      },
+      "scalar(svy_16)": {
+        "kind": "string",
+        "value": "0|0|0|0"
+      },
+      "scalar(svy_17)": {
+        "kind": "string",
+        "value": "0|0|0|0"
+      },
+      "scalar(svy_18)": {
+        "kind": "string",
+        "value": "0|0|0|1"
+      },
+      "scalar(svy_19)": {
+        "kind": "string",
+        "value": "0|0|0|1"
+      },
+      "scalar(svy_2)": {
+        "kind": "string",
+        "value": "0|0|0|1"
+      },
+      "scalar(svy_20)": {
+        "kind": "string",
+        "value": "0|0|0|1"
+      },
+      "scalar(svy_21)": {
+        "kind": "string",
+        "value": "0|0|0|0"
+      },
+      "scalar(svy_22)": {
+        "kind": "string",
+        "value": "0|0|0|1"
+      },
+      "scalar(svy_23)": {
+        "kind": "string",
+        "value": "0|0|0|1"
+      },
+      "scalar(svy_24)": {
+        "kind": "string",
+        "value": "0|0|0|0"
+      },
+      "scalar(svy_3)": {
+        "kind": "string",
+        "value": "0|0|0|1"
+      },
+      "scalar(svy_4)": {
+        "kind": "string",
+        "value": "0|0|0|1"
+      },
+      "scalar(svy_5)": {
+        "kind": "string",
+        "value": "0|0|101|"
+      },
+      "scalar(svy_6)": {
+        "kind": "string",
+        "value": "0|0|101|"
+      },
+      "scalar(svy_7)": {
+        "kind": "string",
+        "value": "0|0|101|"
+      },
+      "scalar(svy_8)": {
+        "kind": "string",
+        "value": "0|0|101|"
+      },
+      "scalar(svy_9)": {
+        "kind": "string",
+        "value": "0|0|101|"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n(5 missing values generated)\n. program define m19_ri, rclass\n  1.     return add\n  2.     matrix X = return(b)\n  3.     return scalar inner = X[1, 2] + return(s)\n  4. end\n\nSampling weights: w\n             VCE: linearized\n      Subpop. df: off\n     Single unit: missing\n        Strata 1: b\n Sampling unit 1: pg\n           FPC 1: <zero>\n",
+    "output_files": {},
+    "completed": true
+  }
+}

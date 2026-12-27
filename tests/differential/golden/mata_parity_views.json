@@ -1,0 +1,139 @@
+{
+  "schema_version": 1,
+  "case_id": "mata_parity_views",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(rebind_rows)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(s1)": {
+        "kind": "string",
+        "value": "zz"
+      },
+      "scalar(s_view)": {
+        "kind": "string",
+        "value": "a2"
+      },
+      "scalar(v_after_copy)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(v_cols)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(v_rows)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(v_sum)": {
+        "kind": "float",
+        "value": 165.0
+      },
+      "scalar(vsub_rows)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(w_copy)": {
+        "kind": "float",
+        "value": -1.0
+      },
+      "scalar(x_sum)": {
+        "kind": "float",
+        "value": 243.0
+      },
+      "scalar(y_sum)": {
+        "kind": "float",
+        "value": 604.0
+      }
+    },
+    "matrices": {
+      "data_xy": {
+        "rows": 5,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ],
+          [
+            "",
+            "r3"
+          ],
+          [
+            "",
+            "r4"
+          ],
+          [
+            "",
+            "r5"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 11.0
+          },
+          {
+            "kind": "finite",
+            "value": 200.0
+          },
+          {
+            "kind": "finite",
+            "value": 21.0
+          },
+          {
+            "kind": "finite",
+            "value": 33.0
+          },
+          {
+            "kind": "finite",
+            "value": 31.0
+          },
+          {
+            "kind": "finite",
+            "value": 4.0
+          },
+          {
+            "kind": "finite",
+            "value": 41.0
+          },
+          {
+            "kind": "finite",
+            "value": 5.0
+          },
+          {
+            "kind": "finite",
+            "value": 51.0
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 5.\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: V = .\n\n: st_view(V, ., (\"x\", \"y\"))\n\n: st_numscalar(\"v_rows\", rows(V))\n\n: st_numscalar(\"v_cols\", cols(V))\n\n: st_numscalar(\"v_sum\", sum(V))\n\n: V[2, 1] = 200\n\n: V[., 2] = V[., 2] :+ 1\n\n: W = V\n\n: W[1, 1] = -1\n\n: st_numscalar(\"w_copy\", W[1, 1])\n\n: st_numscalar(\"v_after_copy\", V[1, 1])\n\n: Vsub = .\n\n: st_view(Vsub, (1 \\ 3), \"x\")\n\n: Vsub[2, 1] = 33\n\n: st_numscalar(\"vsub_rows\", rows(Vsub))\n\n: V = J(2, 2, 0)\n\n: st_numscalar(\"rebind_rows\", rows(V))\n\n: S = .\n\n: st_sview(S, ., \"s\")\n\n: S[1, 1] = \"zz\"\n\n: st_strscalar(\"s_view\", S[2, 1])\n\n: X = st_data(., (\"x\", \"y\"))\n\n: st_matrix(\"data_xy\", X)\n\n: st_store(5, \"y\", 500)\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

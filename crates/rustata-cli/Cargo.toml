@@ -1,0 +1,29 @@
+[package]
+name = "rustata-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+clap = { version = "4.5", features = ["derive"] }
+rustata-kernel = { path = "../rustata-kernel" }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+# `rustata-cli serve` (the browser workbench: Axum HTTP + WebSocket transport over
+# rustata-protocol; built UI assets are served from disk at runtime, never embedded).
+axum = { version = "0.8", features = ["ws", "json"] }
+# Compresses the UI files. The features `zip` (rustata-kernel) already selects, so nothing new is built.
+flate2 = { version = "1.1", default-features = false, features = ["zlib-rs"] }
+futures-util = { version = "0.3", default-features = false, features = ["std", "sink"] }
+getrandom = "0.3"
+http = "1"
+rustata-protocol = { path = "../rustata-protocol" }
+subtle = "2.6"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "sync", "time", "fs"] }
+
+[dev-dependencies]
+rustata-test-features = { path = "../rustata-test-features" }
+reqwest = { version = "0.12", default-features = false, features = ["json", "cookies", "rustls-tls"] }
+tempfile = "3.23"
+tokio-tungstenite = "0.29"

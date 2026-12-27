@@ -1,0 +1,148 @@
+{
+  "schema_version": 1,
+  "case_id": "data_glue_fn_rename_metadata",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 4,
+      "variables": [
+        {
+          "name": "k4",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": "first",
+          "display_format": "%9.0g",
+          "value_label_name": "yes",
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "k5",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": "second",
+          "display_format": "%9.3f",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 6.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 7.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 8.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 9.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "A",
+          "storage_type": {
+            "kind": "str",
+            "width": 3
+          },
+          "label": null,
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "x4"
+            },
+            {
+              "kind": "str",
+              "value": "x3"
+            },
+            {
+              "kind": "str",
+              "value": "x2"
+            },
+            {
+              "kind": "str",
+              "value": "x1"
+            }
+          ]
+        }
+      ],
+      "value_labels": {
+        "yes": {
+          "1": "one",
+          "2": "two"
+        }
+      },
+      "characteristics": [
+        {
+          "target": "k4",
+          "name": "note1",
+          "value": "kept"
+        },
+        {
+          "target": "k5",
+          "name": "src",
+          "value": "census"
+        }
+      ],
+      "sort_keys": [
+        "k5"
+      ],
+      "unordered_tie_keys": null
+    },
+    "stdout": "Number of observations (_N) was 0, now 4.\n",
+    "output_files": {},
+    "completed": true
+  }
+}

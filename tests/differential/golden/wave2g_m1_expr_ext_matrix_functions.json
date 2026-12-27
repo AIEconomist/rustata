@@ -1,0 +1,512 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2g_m1_expr_ext_matrix_functions",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(c_str_M)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(cn_abbrev)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(cn_factor_canon)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cn_factor_exact)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cn_nosuch)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cn_strvar)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(det_A)": {
+        "kind": "float",
+        "value": -2.0
+      },
+      "scalar(det_M1)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(det_MD)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(det_N3)": {
+        "kind": "float",
+        "value": 16.0
+      },
+      "scalar(det_NS)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(det_S)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(det_Sing)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(det_no)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(el_nested_eb)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(el_nested_str)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(el_str_extmiss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(el_str_miss_idx)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(el_str_neg)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(el_str_nosuch)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(el_str_oob)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(el_str_trunc)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(el_str_zero)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(el_strvar_concat)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(el_strvar_s)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(fv_B_1_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(fv_B_c_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(fv_B_czcx)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(fv_B_leadsp)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(fv_B_sp3)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(fv_B_trailsp_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(fv_el_1bg_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(fv_el_cx_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(fv_el_l1x)": {
+        "kind": "float",
+        "value": 2.1177085817786936
+      },
+      "scalar(fv_el_lx)": {
+        "kind": "float",
+        "value": 2.1177085817786936
+      },
+      "scalar(gen_el_row1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(gen_el_row2)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(gen_rowsof_str)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(mm_M)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(mm_MM)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(mm_no)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(nested_bare_el_cn)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(prec_scalar_vsboth)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(prec_strsca_concat_while)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(prec_vboth)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(prec_vsboth)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(r_e_mac)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(r_e_mac_no)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r_r_loc)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(r_str_M)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(r_str_concat_while)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(r_str_cond)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(r_str_eb)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r_str_empty)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r_str_lo)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r_str_nosuch)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r_str_rtab)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r_str_sca)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(r_str_sca_no)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r_str_spaces)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r_str_sub)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(r_str_up)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(rc_assert_mat)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_c_rnosuch)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(rc_cn_3arg)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_cn_num)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(rc_cn_numvar)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(rc_el_2arg)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_el_numvar)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(rc_el_stri)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(rc_el_strj)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(rc_mrel_enosuch)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(rc_mrel_str)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(rc_only_var)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_r_0arg)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_r_2arg)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_r_N)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(rc_r_enosuch)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(rc_r_esca)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(rc_r_n)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(rc_r_num)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(rc_r_onlysca)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(rc_r_pi)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(rc_r_rc)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(rc_r_rs)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(rc_rn_1arg)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_rn_num)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(rc_str_var)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_str_var_fn)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_str_var_sub)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_while_bare_arity)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_while_mat_op)": {
+        "kind": "float",
+        "value": 509.0
+      },
+      "scalar(rc_while_mrel_nosuch)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rn_abbrev)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rn_bare)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(rn_empty)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rn_eq_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rn_eq_only)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(rn_exact)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(rn_strvar)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(rn_wrong_eq)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sym_1m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sym_M)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(sym_S)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sym_SM1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sym_SM2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(sym_almost)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(sym_no)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(tr_MD)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(tr_MM)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(tr_NS)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(tr_S)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(tr_no)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(while_bare_colsof)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(while_bare_el_rc)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(while_bare_nested)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(while_bare_rowsof)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(while_bare_sq_fns)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(while_colsof_eb)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(while_mrel_eq)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(while_mrel_nonconf)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(while_rowsof_rR)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(while_temp_el)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(while_temp_rowsof)": {
+        "kind": "float",
+        "value": 3.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 6.\n. capture program drop post_both\n. scalar r_str_M = rowsof(\"M\")\n. local cnt = 0\n. scalar prec_vboth = colsof(vboth)\n. capture local v = rowsof(e(no_such))\n. scalar rn_exact = rownumb(\"M\", \"eq2:otherrow\")\n. scalar tr_S = trace(\"S\")\n. matrix BareM = (1, 2, 3 \\ 4, 5, 6)\n. gen str10 sv_bm = \"BareM\"\n(1 real change made)\n(4 missing values generated)\n. preserve\nNumber of observations (_N) was 0, now 20.\n\nTime variable: t, 1 to 20\n        Delta: 1 unit\n(1 missing value generated)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

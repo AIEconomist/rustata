@@ -1,0 +1,171 @@
+{
+  "schema_version": 1,
+  "case_id": "crater_m3b_r4_data_graphics_survival_wrangle_and_power_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(pw_n1_one_n2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pw_n1_one_p)": {
+        "kind": "float",
+        "value": 0.064866763349423
+      },
+      "scalar(rc_ap_badopt)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_ap_bcolor)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ap_cmiss)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ap_fw)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ap_mlabvp)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ap_mstyle)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ap_repop)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_gexp_ok_svg)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_gexp_uc_png)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_gexp_uc_svg)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_pw_bin_nf)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_pw_dir_2arg)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_pw_dir_lowe)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_pw_dir_uc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_pw_dir_upp)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_pw_dup_1s)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_pw_fish_nf)": {
+        "kind": "float",
+        "value": 184.0
+      },
+      "scalar(rc_pw_le_alpha)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(rc_pw_n1_zero)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(rc_pw_n2_zero)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(rc_pw_n_zero)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(rc_pw_om_n1)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_pw_tm_diff2)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_pw_tm_sd1only)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_stk_other)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_stk_self)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(rsh_v101_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sep_s_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sep_s_v1_sum)": {
+        "kind": "float",
+        "value": 22.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": ". set obs 20\nNumber of observations (_N) was 0, now 20.\n(file r4_fig.SVG not found)\n(file r4_img.PNG not found)\n. quietly stset t, failure(d)\n. program drop _all\nNumber of observations (_N) was 0, now 2.\n(note: j = 1 2)\n\nData                               wide   ->   long\n-----------------------------------------------------------------------------\nNumber of observations                2   ->       4\nNumber of variables                   6   ->       5\nj variable (2 values)                     ->   t\nxij variables:\n                                  p1 p2   ->   p\n                                  q1 q2   ->   q\n-----------------------------------------------------------------------------\n(j = 1 2)\n\nData                               Wide   ->   Long\n-----------------------------------------------------------------------------\nNumber of observations                2   ->   4           \nNumber of variables                   6   ->   5           \nj variable (2 values)                     ->   t\nxij variables:\n                                  p1 p2   ->   p\n                                  q1 q2   ->   q\n-----------------------------------------------------------------------------\n. clear\nNumber of observations (_N) was 0, now 6.\n(2 missing values generated)\n\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\nv1              byte    %10.0g                v, s == alpha\nv2              byte    %10.0g                v, s == beta\nv_              byte    %10.0g                v, s ==\n. clear\nNumber of observations (_N) was 0, now 5.\n. capture power twomeans 0 0.5, n1(4) nratio(0.2)\n\nEstimated power for a two-sample means test\nt test assuming sd1 = sd2 = sd\nH0: m2 = m1  versus  Ha: m2 != m1\n\nStudy parameters:\n\n        alpha =    0.0500\n            N =         6\n           N1 =         5\n           N2 =         1\n        N2/N1 =    0.2000\n        delta =    0.5000\n           m1 =    0.0000\n           m2 =    0.5000\n           sd =    1.0000\n\nEstimated power:\n\n        power =    0.0649\n",
+    "output_files": {
+      "r4_fig.SVG": [
+        83,
+        86,
+        71,
+        95,
+        83,
+        69,
+        78,
+        84,
+        73,
+        78,
+        69,
+        76,
+        10
+      ],
+      "r4_img.PNG": [
+        80,
+        78,
+        71,
+        95,
+        83,
+        69,
+        78,
+        84,
+        73,
+        78,
+        69,
+        76,
+        10
+      ]
+    },
+    "completed": true
+  }
+}

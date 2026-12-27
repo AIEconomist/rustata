@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "case_id": "w2mid_est_06_stcox_strata_exact_cells",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(a_b)": {
+            "kind": "float",
+            "value": -0.0178141478542669
+          },
+          "scalar(a_h0)": {
+            "kind": "float",
+            "value": 24.859867243475236
+          },
+          "scalar(a_ll)": {
+            "kind": "float",
+            "value": -52.948741871050245
+          },
+          "scalar(a_n)": {
+            "kind": "float",
+            "value": 36.0
+          },
+          "scalar(a_ns)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "scalar(a_rc)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(a_se)": {
+            "kind": "float",
+            "value": 0.1457277651828388
+          },
+          "scalar(b_b)": {
+            "kind": "float",
+            "value": -0.0178141478542669
+          },
+          "scalar(b_h0)": {
+            "kind": "float",
+            "value": 24.859867243475236
+          },
+          "scalar(b_ll)": {
+            "kind": "float",
+            "value": -52.948741871050245
+          },
+          "scalar(b_n)": {
+            "kind": "float",
+            "value": 36.0
+          },
+          "scalar(b_ns)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "scalar(b_rc)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(c_b)": {
+            "kind": "float",
+            "value": -0.04750660324408987
+          },
+          "scalar(c_n)": {
+            "kind": "float",
+            "value": 30.0
+          },
+          "scalar(c_ns)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "scalar(c_rc)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(d_b)": {
+            "kind": "float",
+            "value": -0.04750660324408987
+          },
+          "scalar(d_n)": {
+            "kind": "float",
+            "value": 30.0
+          },
+          "scalar(d_ns)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "scalar(d_rc)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(e_b)": {
+            "kind": "float",
+            "value": -0.03221016012842323
+          },
+          "scalar(e_h0)": {
+            "kind": "float",
+            "value": 18.87979543399549
+          },
+          "scalar(e_n)": {
+            "kind": "float",
+            "value": 36.0
+          },
+          "scalar(e_ns)": {
+            "kind": "float",
+            "value": 4.0
+          },
+          "scalar(e_rc)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(f_b)": {
+            "kind": "float",
+            "value": -0.03335328657522134
+          },
+          "scalar(f_ll)": {
+            "kind": "float",
+            "value": -36.1459299356638
+          },
+          "scalar(f_ns)": {
+            "kind": "float",
+            "value": 4.0
+          },
+          "scalar(f_rc)": {
+            "kind": "float",
+            "value": 0.0
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 36.\n(6 missing values generated)\n(6 missing values generated)\n\nSurvival-time data settings\n\n         Failure event: d!=0 & d<.\nObserved time interval: (0, t]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         36  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         36  observations remaining, representing\n         24  failures in single-record/single-failure data\n        142  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =         7\n\n        Failure _d: d\n  Analysis time _t: t\n\nIteration 0:  Log likelihood = -52.956214\nIteration 1:  Log likelihood = -52.948742\nRefining estimates:\nIteration 0:  Log likelihood = -52.948742\n\nStratified Cox regression with Breslow method for ties\nStrata variable: s\n\nNo. of subjects =  36                                   Number of obs =     36\nNo. of failures =  24\nTime at risk    = 142\n                                                        LR chi2(1)    =   0.01\nLog likelihood = -52.948742                             Prob > chi2   = 0.9027\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .9823436   .1431547    -0.12   0.903     .7382776    1.307095\n------------------------------------------------------------------------------\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n         h0a |         36    .6905519    .5265682   .1149878   1.740259\n\n        Failure _d: d\n  Analysis time _t: t\n\nIteration 0:  Log likelihood = -52.956214\nIteration 1:  Log likelihood = -52.948742\nRefining estimates:\nIteration 0:  Log likelihood = -52.948742\n\nStratified Cox regression with Breslow method for ties\nStrata variable: sd\n\nNo. of subjects =  36                                   Number of obs =     36\nNo. of failures =  24\nTime at risk    = 142\n                                                        LR chi2(1)    =   0.01\nLog likelihood = -52.948742                             Prob > chi2   = 0.9027\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .9823436   .1431547    -0.12   0.903     .7382776    1.307095\n------------------------------------------------------------------------------\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n         h0b |         36    .6905519    .5265682   .1149878   1.740259\n\n        Failure _d: d\n  Analysis time _t: t\n\nIteration 0:  Log likelihood = -40.245615\nIteration 1:  Log likelihood =  -40.20351\nIteration 2:  Log likelihood =  -40.20351\nRefining estimates:\nIteration 0:  Log likelihood =  -40.20351\n\nStratified Cox regression with Breslow method for ties\nStrata variable: sm\n\nNo. of subjects =  36                                   Number of obs =     30\nNo. of failures =  24\nTime at risk    = 142\n                                                        LR chi2(1)    =   0.08\nLog likelihood = -40.20351                              Prob > chi2   = 0.7717\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .9536042   .1561218    -0.29   0.772     .6918493    1.314392\n------------------------------------------------------------------------------\n\n        Failure _d: d\n  Analysis time _t: t\n\nIteration 0:  Log likelihood = -40.245615\nIteration 1:  Log likelihood =  -40.20351\nIteration 2:  Log likelihood =  -40.20351\nRefining estimates:\nIteration 0:  Log likelihood =  -40.20351\n\nStratified Cox regression with Breslow method for ties\nStrata variable: ss\n\nNo. of subjects =  36                                   Number of obs =     30\nNo. of failures =  24\nTime at risk    = 142\n                                                        LR chi2(1)    =   0.08\nLog likelihood = -40.20351                              Prob > chi2   = 0.7717\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .9536042   .1561218    -0.29   0.772     .6918493    1.314392\n------------------------------------------------------------------------------\n\n        Failure _d: d\n  Analysis time _t: t\n\nIteration 0:  Log likelihood = -37.019188\nIteration 1:  Log likelihood = -36.995075\nIteration 2:  Log likelihood = -36.995075\nRefining estimates:\nIteration 0:  Log likelihood = -36.995075\n\nStratified Cox regression with Breslow method for ties\nStrata variables: s s2\n\nNo. of subjects =  36                                   Number of obs =     36\nNo. of failures =  24\nTime at risk    = 142\n                                                        LR chi2(1)    =   0.05\nLog likelihood = -36.995075                             Prob > chi2   = 0.8262\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .9683031   .1421573    -0.22   0.826     .7261825     1.29115\n------------------------------------------------------------------------------\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n         h0e |         36    .5244388    .2752118          0   .8828926\n\n        Failure _d: d\n  Analysis time _t: t\n\nIteration 0:  Log likelihood =  -36.17189\nIteration 1:  Log likelihood =  -36.14593\nIteration 2:  Log likelihood =  -36.14593\nRefining estimates:\nIteration 0:  Log likelihood =  -36.14593\n\nStratified Cox regression with Efron method for ties\nStrata variables: sd s2\n\nNo. of subjects =  36                                   Number of obs =     36\nNo. of failures =  24\nTime at risk    = 142\n                                                        LR chi2(1)    =   0.05\nLog likelihood = -36.14593                              Prob > chi2   = 0.8198\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .9671968   .1417107    -0.23   0.820     .7257707    1.288933\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

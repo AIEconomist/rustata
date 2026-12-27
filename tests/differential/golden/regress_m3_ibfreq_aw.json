@@ -1,0 +1,222 @@
+{
+  "schema_version": 1,
+  "case_id": "regress_m3_ibfreq_aw",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "e(F)": {
+        "kind": "float",
+        "value": 3.6467378900240286
+      },
+      "e(N)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "e(df_m)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "e(df_r)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "e(mss)": {
+        "kind": "float",
+        "value": 23.18010838745085
+      },
+      "e(r2)": {
+        "kind": "float",
+        "value": 0.4476316704001966
+      },
+      "e(r2_a)": {
+        "kind": "float",
+        "value": 0.3248831527113514
+      },
+      "e(rank)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "e(rmse)": {
+        "kind": "float",
+        "value": 1.782750055418401
+      },
+      "e(rss)": {
+        "kind": "float",
+        "value": 28.60377984084881
+      }
+    },
+    "matrices": {
+      "e(V)": {
+        "rows": 4,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "0.z"
+          ],
+          [
+            "",
+            "1b.z"
+          ],
+          [
+            "",
+            "2.z"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "0.z"
+          ],
+          [
+            "",
+            "1b.z"
+          ],
+          [
+            "",
+            "2.z"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 5.415839131784644
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.2954094071882533
+          },
+          {
+            "kind": "finite",
+            "value": -0.29540940718825337
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.2954094071882533
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 5.415839131784643
+          },
+          {
+            "kind": "finite",
+            "value": -0.2954094071882533
+          },
+          {
+            "kind": "finite",
+            "value": -0.29540940718825337
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.2954094071882533
+          },
+          {
+            "kind": "finite",
+            "value": 0.29540940718825337
+          }
+        ]
+      },
+      "e(b)": {
+        "rows": 1,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "0.z"
+          ],
+          [
+            "",
+            "1b.z"
+          ],
+          [
+            "",
+            "2.z"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 3.227564102564102
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 5.560897435897436
+          },
+          {
+            "kind": "finite",
+            "value": 6.105769230769231
+          }
+        ]
+      }
+    },
+    "sample": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 12.\n(1 real change made)\n(sum of wgt is 116)\n\n      Source |       SS           df       MS      Number of obs   =        12\n-------------+----------------------------------   F(2, 9)         =      3.65\n       Model |  23.1801084         2  11.5900542   Prob > F        =    0.0692\n    Residual |  28.6037798         9  3.17819776   R-squared       =    0.4476\n-------------+----------------------------------   Adj R-squared   =    0.3249\n       Total |  51.7838882        11   4.7076262   Root MSE        =    1.7828\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           z |\n          0  |   3.227564   2.327196     1.39   0.199    -2.036918    8.492046\n          2  |   5.560897   2.327196     2.39   0.041     .2964154    10.82538\n             |\n       _cons |   6.105769   .5435158    11.23   0.000     4.876251    7.335287\n------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

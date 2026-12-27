@@ -1,0 +1,132 @@
+{
+  "schema_version": 1,
+  "case_id": "aie279_m11_cross_products_and_panels",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(m11_g1_b)": {
+        "kind": "float",
+        "value": 13.580979044149247
+      },
+      "scalar(m11_g1_s)": {
+        "kind": "float",
+        "value": 1.1722694070858914
+      },
+      "scalar(m11_g2_b)": {
+        "kind": "float",
+        "value": -0.9332934798163475
+      },
+      "scalar(m11_g2_s)": {
+        "kind": "float",
+        "value": 1.0744758967004868
+      },
+      "scalar(m11_g3_b)": {
+        "kind": "float",
+        "value": 1.6556371776547512
+      },
+      "scalar(m11_g3_s)": {
+        "kind": "float",
+        "value": 0.5593561895956805
+      },
+      "scalar(m11_g4_b)": {
+        "kind": "float",
+        "value": 2.6810538011015064
+      },
+      "scalar(m11_g4_s)": {
+        "kind": "float",
+        "value": 0.5492185759145002
+      },
+      "scalar(m11_g5_b)": {
+        "kind": "float",
+        "value": 52.59296183049878
+      },
+      "scalar(m11_g5_s)": {
+        "kind": "float",
+        "value": 17.557358531791756
+      },
+      "scalar(m11_g6_b)": {
+        "kind": "float",
+        "value": -18.450015571700643
+      },
+      "scalar(m11_g6_s)": {
+        "kind": "float",
+        "value": 5.353247127740127
+      },
+      "scalar(m11_g7_b)": {
+        "kind": "float",
+        "value": -9.563448148365545
+      },
+      "scalar(m11_g7_s)": {
+        "kind": "float",
+        "value": 4.357125163292684
+      },
+      "scalar(m11_i1_b)": {
+        "kind": "float",
+        "value": 27.348621769649288
+      },
+      "scalar(m11_i1_o)": {
+        "kind": "float",
+        "value": 27.823708793198534
+      },
+      "scalar(m11_i1_s)": {
+        "kind": "float",
+        "value": 4.821467960904143
+      },
+      "scalar(m11_i2_b)": {
+        "kind": "float",
+        "value": 27.77707189482497
+      },
+      "scalar(m11_i2_j)": {
+        "kind": "float",
+        "value": 27.823708793198435
+      },
+      "scalar(m11_i2_s)": {
+        "kind": "float",
+        "value": 4.803304120878217
+      },
+      "scalar(m11_i3_b)": {
+        "kind": "float",
+        "value": 23.990623261489187
+      },
+      "scalar(m11_i3_k)": {
+        "kind": "float",
+        "value": 1.049892282207656
+      },
+      "scalar(m11_i3_s)": {
+        "kind": "float",
+        "value": 5.236582599646578
+      },
+      "scalar(m11_i4_b)": {
+        "kind": "float",
+        "value": 74.36240182283245
+      },
+      "scalar(m11_i4_d)": {
+        "kind": "float",
+        "value": 0.6340321335887037
+      },
+      "scalar(m11_i4_f)": {
+        "kind": "float",
+        "value": 32860.98407627797
+      },
+      "scalar(m11_i4_s)": {
+        "kind": "float",
+        "value": 325.56461953118963
+      },
+      "scalar(m11_n1_b)": {
+        "kind": "float",
+        "value": 41.256182099851145
+      },
+      "scalar(m11_n1_s)": {
+        "kind": "float",
+        "value": 9.696980524285523
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 600.\n. gen double z1 = 0.8 * x1 + u2\n\n  Test of overidentifying restrictions:\n\n  Score chi2(2)          =  27.8237  (p = 0.0000)\n\n  Tests of endogeneity\n  H0: Variables are exogenous\n\n  Durbin (score) chi2(1)          =  .634032  (p = 0.4259)\n  Wu-Hausman F(1,551)             =  .582869  (p = 0.4455)\n\n  First-stage regression summary statistics\n  --------------------------------------------------------------------------\n               |            Adjusted      Partial\n      Variable |   R-sq.       R-sq.        R-sq.      F(3,550)   Prob > F\n  -------------+------------------------------------------------------------\n            en |  0.9981      0.9980       0.9945         32861    0.0000\n  --------------------------------------------------------------------------\n\n\n  Minimum eigenvalue statistic = 32861       \n\n  Critical Values                      # of endogenous regressors:    1\n  H0: Instruments are weak             # of excluded instruments:     3\n  ---------------------------------------------------------------------\n                                     |    5%     10%     20%     30%\n  2SLS relative bias                 |  13.91    9.08    6.46    5.39\n  -----------------------------------+---------------------------------\n                                     |   10%     15%     20%     25%\n  2SLS size of nominal 5% Wald test  |  22.30   12.83    9.54    7.80\n  LIML size of nominal 5% Wald test  |   6.46    4.36    3.69    3.32\n  ---------------------------------------------------------------------\n. gen int tt = _n - 15 * (top - 1)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -1,0 +1,320 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2c_m1_fracreg_allzero_sep",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(N)": {
+            "kind": "float",
+            "value": 200.0
+          },
+          "e(converged)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 4.0
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 5.0
+          },
+          "scalar(b_c)": {
+            "kind": "float",
+            "value": -0.19035341217683074
+          },
+          "scalar(b_g2)": {
+            "kind": "float",
+            "value": -0.043636591871613305
+          },
+          "scalar(b_x1)": {
+            "kind": "float",
+            "value": 0.5677404115879502
+          },
+          "scalar(b_x2)": {
+            "kind": "float",
+            "value": -0.14696681954320878
+          },
+          "scalar(has_f)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(pos_v)": {
+            "kind": "float",
+            "value": 1.0
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 200.\n\nPanel variable: id (strongly balanced)\n Time variable: t, 1 to 10\n         Delta: 1 unit\n(180 real changes made)\n(160 real changes made)\n(8 real changes made)\n(8 real changes made)\n(70 real changes made)\n(62 real changes made)\n\nIteration 0:  Log pseudolikelihood = -144.11145  \nIteration 1:  Log pseudolikelihood = -90.896494  \nIteration 2:  Log pseudolikelihood = -86.015568  \nIteration 3:  Log pseudolikelihood = -85.015512  \nIteration 4:  Log pseudolikelihood = -84.769995  \nIteration 5:  Log pseudolikelihood = -84.723727  \nIteration 6:  Log pseudolikelihood = -84.716078  \nIteration 7:  Log pseudolikelihood = -84.714252  \nIteration 8:  Log pseudolikelihood = -84.713853  \nIteration 9:  Log pseudolikelihood = -84.713762  \nIteration 10: Log pseudolikelihood = -84.713748  \nIteration 11: Log pseudolikelihood = -84.713747  \n\nFractional logistic regression                        Number of obs =      200\n                                                      Wald chi2(4)  = 15653.51\n                                                      Prob > chi2   =   0.0000\nLog pseudolikelihood = -84.713747                     Pseudo R2     =   0.2912\n\n------------------------------------------------------------------------------\n             |               Robust\n       y_sep | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .5677404   .0874898     6.49   0.000     .3962635    .7392173\n          x2 |  -.1469668   .1159779    -1.27   0.205    -.3742793    .0803457\n             |\n         grp |\n          2  |  -.0436366   .1232048    -0.35   0.723    -.2851136    .1978404\n          3  |  -19.28219    .166572  -115.76   0.000    -19.60867   -18.95572\n             |\n       _cons |  -.1903534   .0586577    -3.25   0.001    -.3053203   -.0753865\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(N)": {
+            "kind": "float",
+            "value": 200.0
+          },
+          "e(converged)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 4.0
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 5.0
+          },
+          "scalar(b_c)": {
+            "kind": "float",
+            "value": -0.18516872811133492
+          },
+          "scalar(b_g2)": {
+            "kind": "float",
+            "value": -0.026790171906314702
+          },
+          "scalar(b_x1)": {
+            "kind": "float",
+            "value": 0.5821925694375327
+          },
+          "scalar(b_x2)": {
+            "kind": "float",
+            "value": -0.14822789282402085
+          },
+          "scalar(has_f)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(pos_v)": {
+            "kind": "float",
+            "value": 1.0
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nSampling weights: pw\n             VCE: linearized\n      Subpop. df: off\n     Single unit: missing\n        Strata 1: <one>\n Sampling unit 1: cl\n           FPC 1: <zero>\n(running fracreg on estimation sample)\n\nSurvey: Fractional logistic regression\n\nNumber of strata =  1                                 Number of obs   =    200\nNumber of PSUs   = 10                                 Population size =    220\n                                                      Design df       =      9\n                                                      F(4, 6)         = 352.48\n                                                      Prob > F        = 0.0000\n\n------------------------------------------------------------------------------\n             |             Linearized\n       y_sep | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .5821926   .1355903     4.29   0.002      .275466    .8889191\n          x2 |  -.1482279   .1765101    -0.84   0.423    -.5475215    .2510657\n             |\n         grp |\n          2  |  -.0267902   .3094472    -0.09   0.933    -.7268084    .6732281\n          3  |  -19.28138   .4307047   -44.77   0.000     -20.2557   -18.30706\n             |\n       _cons |  -.1851687   .0759247    -2.44   0.037    -.3569223   -.0134152\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(N)": {
+            "kind": "float",
+            "value": 200.0
+          },
+          "e(converged)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 4.0
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 5.0
+          },
+          "scalar(b_c)": {
+            "kind": "float",
+            "value": -0.18516872811133492
+          },
+          "scalar(b_g2)": {
+            "kind": "float",
+            "value": -0.026790171906314702
+          },
+          "scalar(b_x1)": {
+            "kind": "float",
+            "value": 0.5821925694375327
+          },
+          "scalar(b_x2)": {
+            "kind": "float",
+            "value": -0.14822789282402085
+          },
+          "scalar(has_f)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(pos_v)": {
+            "kind": "float",
+            "value": 1.0
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nSampling weights: pw\n             VCE: linearized\n      Subpop. df: off\n     Single unit: missing\n        Strata 1: st2\n Sampling unit 1: cl\n           FPC 1: <zero>\n(running fracreg on estimation sample)\n\nSurvey: Fractional logistic regression\n\nNumber of strata =  2                                Number of obs   =     200\nNumber of PSUs   = 10                                Population size =     220\n                                                     Design df       =       8\n                                                     F(4, 5)         = 1032.90\n                                                     Prob > F        =  0.0000\n\n------------------------------------------------------------------------------\n             |             Linearized\n       y_sep | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .5821926   .1381701     4.21   0.003     .2635717    .9008134\n          x2 |  -.1482279   .1751208    -0.85   0.422    -.5520571    .2556013\n             |\n         grp |\n          2  |  -.0267902   .3240655    -0.08   0.936    -.7740866    .7205063\n          3  |  -19.28138   .2602771   -74.08   0.000    -19.88158   -18.68118\n             |\n       _cons |  -.1851687   .0710431    -2.61   0.031    -.3489944   -.0213431\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(N)": {
+            "kind": "float",
+            "value": 200.0
+          },
+          "e(converged)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 4.0
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 5.0
+          },
+          "scalar(b_c)": {
+            "kind": "float",
+            "value": -0.11448134947756987
+          },
+          "scalar(b_g2)": {
+            "kind": "float",
+            "value": -0.017021468434867158
+          },
+          "scalar(b_x1)": {
+            "kind": "float",
+            "value": 0.36121578171979407
+          },
+          "scalar(b_x2)": {
+            "kind": "float",
+            "value": -0.09350617076232402
+          },
+          "scalar(has_f)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(pos_v)": {
+            "kind": "float",
+            "value": 1.0
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nSampling weights: pw\n             VCE: linearized\n      Subpop. df: off\n     Single unit: missing\n        Strata 1: <one>\n Sampling unit 1: cl\n           FPC 1: <zero>\n(running fracreg on estimation sample)\n\nSurvey: Fractional probit regression\n\nNumber of strata =  1                                 Number of obs   =    200\nNumber of PSUs   = 10                                 Population size =    220\n                                                      Design df       =      9\n                                                      F(4, 6)         = 268.00\n                                                      Prob > F        = 0.0000\n\n------------------------------------------------------------------------------\n             |             Linearized\n       y_sep | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3612158   .0813972     4.44   0.002     .1770825    .5453491\n          x2 |  -.0935062   .1051722    -0.89   0.397    -.3314223      .14441\n             |\n         grp |\n          2  |  -.0170215   .1881777    -0.09   0.930    -.4427091    .4086662\n          3  |  -5.769644   .2309449   -24.98   0.000    -6.292077    -5.24721\n             |\n       _cons |  -.1144813   .0477217    -2.40   0.040    -.2224353   -.0065273\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(N)": {
+            "kind": "float",
+            "value": 200.0
+          },
+          "e(converged)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 4.0
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 5.0
+          },
+          "scalar(b_c)": {
+            "kind": "float",
+            "value": -0.11448134947756987
+          },
+          "scalar(b_g2)": {
+            "kind": "float",
+            "value": -0.017021468434867158
+          },
+          "scalar(b_x1)": {
+            "kind": "float",
+            "value": 0.36121578171979407
+          },
+          "scalar(b_x2)": {
+            "kind": "float",
+            "value": -0.09350617076232402
+          },
+          "scalar(has_f)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(pos_v)": {
+            "kind": "float",
+            "value": 1.0
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nSampling weights: pw\n             VCE: linearized\n      Subpop. df: off\n     Single unit: missing\n        Strata 1: st2\n Sampling unit 1: cl\n           FPC 1: <zero>\n(running fracreg on estimation sample)\n\nSurvey: Fractional probit regression\n\nNumber of strata =  2                                 Number of obs   =    200\nNumber of PSUs   = 10                                 Population size =    220\n                                                      Design df       =      8\n                                                      F(4, 5)         = 500.43\n                                                      Prob > F        = 0.0000\n\n------------------------------------------------------------------------------\n             |             Linearized\n       y_sep | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3612158   .0828068     4.36   0.002     .1702629    .5521687\n          x2 |  -.0935062   .1043712    -0.90   0.396    -.3341866    .1471742\n             |\n         grp |\n          2  |  -.0170215   .1971435    -0.09   0.933    -.4716352    .4375923\n          3  |  -5.769644   .2041572   -28.26   0.000    -6.240431   -5.298856\n             |\n       _cons |  -.1144813    .044484    -2.57   0.033    -.2170617    -.011901\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(N)": {
+            "kind": "float",
+            "value": 200.0
+          },
+          "e(converged)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 4.0
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 5.0
+          },
+          "scalar(b_c)": {
+            "kind": "float",
+            "value": -0.11450558595313809
+          },
+          "scalar(b_g2)": {
+            "kind": "float",
+            "value": -0.017022113030605114
+          },
+          "scalar(b_x1)": {
+            "kind": "float",
+            "value": 0.3612358118283016
+          },
+          "scalar(b_x2)": {
+            "kind": "float",
+            "value": -0.09351190721553074
+          },
+          "scalar(has_f)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(pos_v)": {
+            "kind": "float",
+            "value": 1.0
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nSampling weights: pw\n             VCE: linearized\n      Subpop. df: off\n     Single unit: missing\n        Strata 1: <one>\n Sampling unit 1: cl\n           FPC 1: <zero>\n(running fracreg on estimation sample)\n\nSurvey: Fractional probit regression\n\nNumber of strata =  1                                 Number of obs   =    200\nNumber of PSUs   = 10                                 Population size =    220\n                                                      Design df       =      9\n                                                      F(4, 6)         = 790.35\n                                                      Prob > F        = 0.0000\n\n------------------------------------------------------------------------------\n             |             Linearized\n      y_sep1 | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3612358   .0813969     4.44   0.002     .1771032    .5453684\n          x2 |  -.0935119   .1051721    -0.89   0.397    -.3314276    .1444038\n             |\n         grp |\n          2  |  -.0170221   .1881782    -0.09   0.930    -.4427107    .4086664\n          3  |   6.175248   .2096668    29.45   0.000     5.700949    6.649548\n             |\n       _cons |  -.1145056   .0477215    -2.40   0.040    -.2224591   -.0065521\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

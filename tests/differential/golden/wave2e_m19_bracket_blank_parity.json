@@ -1,0 +1,516 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2e_m19_bracket_blank_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(blk_0)": {
+        "kind": "string",
+        "value": "0|101 /198 /198"
+      },
+      "scalar(blk_1)": {
+        "kind": "string",
+        "value": "0|111 /111 /111"
+      },
+      "scalar(blk_10)": {
+        "kind": "string",
+        "value": "0|109 /109 /109"
+      },
+      "scalar(blk_11)": {
+        "kind": "string",
+        "value": "0|109 /109 /109"
+      },
+      "scalar(blk_12)": {
+        "kind": "string",
+        "value": "0|109 /109 /109"
+      },
+      "scalar(blk_13)": {
+        "kind": "string",
+        "value": "0|509 /509 /509"
+      },
+      "scalar(blk_14)": {
+        "kind": "string",
+        "value": "0|509 /509 /509"
+      },
+      "scalar(blk_15)": {
+        "kind": "string",
+        "value": "0|101 /0 if x > (M [1,1]) ||aweight|= x/0 56"
+      },
+      "scalar(blk_16)": {
+        "kind": "string",
+        "value": "0|101 /0 if x > M[1,1] ||aweight|= x/0 56"
+      },
+      "scalar(blk_17)": {
+        "kind": "string",
+        "value": "0|0 if x > (M [1,1]) |in 1/3/0 if x > (M [1,1]) |in 1/3||/0 0"
+      },
+      "scalar(blk_18)": {
+        "kind": "string",
+        "value": "0|509 /509 /509"
+      },
+      "scalar(blk_19)": {
+        "kind": "string",
+        "value": "0|0 if x > (x [2])|/0 if x > (x [2])|||/0 58"
+      },
+      "scalar(blk_2)": {
+        "kind": "string",
+        "value": "0|133 /133 /133"
+      },
+      "scalar(blk_20)": {
+        "kind": "string",
+        "value": "0|101 /198 /198"
+      },
+      "scalar(blk_21)": {
+        "kind": "string",
+        "value": "0|0 if x > x[x [2]]|/0 if x > x[x [2]]|||/0 58"
+      },
+      "scalar(blk_22)": {
+        "kind": "string",
+        "value": "0|101 /0 if x > (x [2]) ||aweight|= x/0 58"
+      },
+      "scalar(blk_23)": {
+        "kind": "string",
+        "value": "0|0 if x > M[x [1],1]|/0 if x > M[x [1],1]|||/0 56"
+      },
+      "scalar(blk_24)": {
+        "kind": "string",
+        "value": "0|0 if x > M[(x [1]),1]|/0 if x > M[(x [1]),1]|||/0 56"
+      },
+      "scalar(blk_25)": {
+        "kind": "string",
+        "value": "0|0 if x > e(b)[1,x [1]]|/0 if x > e(b)[1,x [1]]|||/0 60"
+      },
+      "scalar(blk_26)": {
+        "kind": "string",
+        "value": "0|101 /0 ||aweight|= (M [1,1])/0 60"
+      },
+      "scalar(blk_27)": {
+        "kind": "string",
+        "value": "0|101 /109 /109"
+      },
+      "scalar(blk_28)": {
+        "kind": "string",
+        "value": "0|101 /509 /509"
+      },
+      "scalar(blk_29)": {
+        "kind": "string",
+        "value": "0|101 /109 /109"
+      },
+      "scalar(blk_3)": {
+        "kind": "string",
+        "value": "0|509 /509 /509"
+      },
+      "scalar(blk_30)": {
+        "kind": "string",
+        "value": "0|101 /0 ||aweight|= M[1,1]/0 60"
+      },
+      "scalar(blk_31)": {
+        "kind": "string",
+        "value": "0|101 /198 /198"
+      },
+      "scalar(blk_32)": {
+        "kind": "string",
+        "value": "0|101 /0 ||aweight|= (x [2])/0 60"
+      },
+      "scalar(blk_33)": {
+        "kind": "string",
+        "value": "0|101 /109 /109"
+      },
+      "scalar(blk_34)": {
+        "kind": "string",
+        "value": "0|101 /198 /198"
+      },
+      "scalar(blk_35)": {
+        "kind": "string",
+        "value": "0|101 /509 /509"
+      },
+      "scalar(blk_36)": {
+        "kind": "string",
+        "value": "0|101 /198 /198"
+      },
+      "scalar(blk_37)": {
+        "kind": "string",
+        "value": "0|101 /198 /198"
+      },
+      "scalar(blk_38)": {
+        "kind": "string",
+        "value": "0|101 /198 /198"
+      },
+      "scalar(blk_39)": {
+        "kind": "string",
+        "value": "0|101 /109 /109"
+      },
+      "scalar(blk_4)": {
+        "kind": "string",
+        "value": "0|509 /509 /509"
+      },
+      "scalar(blk_40)": {
+        "kind": "string",
+        "value": "0|109 /109 /109"
+      },
+      "scalar(blk_41)": {
+        "kind": "string",
+        "value": "0|509 /509 /509"
+      },
+      "scalar(blk_42)": {
+        "kind": "string",
+        "value": "0|101 /198 /198"
+      },
+      "scalar(blk_43)": {
+        "kind": "string",
+        "value": "0|0 if x > return(q)|/0 if x > return(q)|||/0 0"
+      },
+      "scalar(blk_44)": {
+        "kind": "string",
+        "value": "0|0 if x > colsof(M)|/0 if x > colsof(M)|||/0 58"
+      },
+      "scalar(blk_45)": {
+        "kind": "string",
+        "value": "0|0 if x > (colsof (M))|/0 if x > (colsof (M))|||/0 58"
+      },
+      "scalar(blk_46)": {
+        "kind": "string",
+        "value": "0|0 if x > (abs (x))|/0 if x > (abs (x))|||/0 0"
+      },
+      "scalar(blk_47)": {
+        "kind": "string",
+        "value": "0|0 if x > (e (b)[1,1])|/0 if x > (e (b)[1,1])|||/0 60"
+      },
+      "scalar(blk_48)": {
+        "kind": "string",
+        "value": "0|0 if x > M[1 ,1]|/0 if x > M[1 ,1]|||/0 56"
+      },
+      "scalar(blk_49)": {
+        "kind": "string",
+        "value": "0|111 /111 /111"
+      },
+      "scalar(blk_5)": {
+        "kind": "string",
+        "value": "0|509 /509 /509"
+      },
+      "scalar(blk_50)": {
+        "kind": "string",
+        "value": "0|111 /111 /111"
+      },
+      "scalar(blk_51)": {
+        "kind": "string",
+        "value": "0|303 /303 /303"
+      },
+      "scalar(blk_52)": {
+        "kind": "string",
+        "value": "0|198 /198 /198"
+      },
+      "scalar(blk_53)": {
+        "kind": "string",
+        "value": "0|303 /303 /303"
+      },
+      "scalar(blk_54)": {
+        "kind": "string",
+        "value": "0|0 if x > (_b [x])|/0 if x > (_b [x])|||/0 60"
+      },
+      "scalar(blk_55)": {
+        "kind": "string",
+        "value": "0|111 /111 /111"
+      },
+      "scalar(blk_56)": {
+        "kind": "string",
+        "value": "0|0 if x > (_se [x])|/0 if x > (_se [x])|||/0 60"
+      },
+      "scalar(blk_57)": {
+        "kind": "string",
+        "value": "0|0 if x > (x[ 2 ])|/0 if x > (x[ 2 ])|||/0 58"
+      },
+      "scalar(blk_58)": {
+        "kind": "string",
+        "value": "0|0 if x > (e( b ) [1,1])|/0 if x > (e( b ) [1,1])|||/0 60"
+      },
+      "scalar(blk_59)": {
+        "kind": "string",
+        "value": "0|0 if inrange(x, M [1,1], 7)|/0 if inrange(x, M [1,1], 7)|||/0 3"
+      },
+      "scalar(blk_6)": {
+        "kind": "string",
+        "value": "0|509 /509 /509"
+      },
+      "scalar(blk_60)": {
+        "kind": "string",
+        "value": "0|0 if inlist(x, x [1], M [2,1])|/0 if inlist(x, x [1], M [2,1])|||/0 2"
+      },
+      "scalar(blk_61)": {
+        "kind": "string",
+        "value": "0|0 if (M [\"r1\",\"a\"]) < x|/0 if (M [\"r1\",\"a\"]) < x|||/0 56"
+      },
+      "scalar(blk_62)": {
+        "kind": "string",
+        "value": "0|0 if x>(M  [1,1])&x<(M [2,2])*3|/0 if x>(M  [1,1])&x<(M [2,2])*3|||/0 7"
+      },
+      "scalar(blk_63)": {
+        "kind": "string",
+        "value": "0|101 /198 /198"
+      },
+      "scalar(blk_64)": {
+        "kind": "string",
+        "value": "0|101 /198 /198"
+      },
+      "scalar(blk_65)": {
+        "kind": "string",
+        "value": "0|101 /198 /198"
+      },
+      "scalar(blk_66)": {
+        "kind": "string",
+        "value": "0|198 /198 /198"
+      },
+      "scalar(blk_7)": {
+        "kind": "string",
+        "value": "0|109 /109 /109"
+      },
+      "scalar(blk_8)": {
+        "kind": "string",
+        "value": "0|109 /109 /109"
+      },
+      "scalar(blk_9)": {
+        "kind": "string",
+        "value": "0|109 /109 /109"
+      },
+      "scalar(sub_0)": {
+        "kind": "string",
+        "value": "0|0        12/0 60       720/0 48"
+      },
+      "scalar(sub_1)": {
+        "kind": "string",
+        "value": "0|0         1/0 60        60/0 59"
+      },
+      "scalar(sub_10)": {
+        "kind": "string",
+        "value": "0|0         3/0 60       180/0 57"
+      },
+      "scalar(sub_11)": {
+        "kind": "string",
+        "value": "0|0         3/0 60       180/0 57"
+      },
+      "scalar(sub_12)": {
+        "kind": "string",
+        "value": "0|0         3/0 60       180/0 57"
+      },
+      "scalar(sub_13)": {
+        "kind": "string",
+        "value": "0|0         2/0 60       120/0 58"
+      },
+      "scalar(sub_14)": {
+        "kind": "string",
+        "value": "0|0         ./0 0         0/0 0"
+      },
+      "scalar(sub_15)": {
+        "kind": "string",
+        "value": "0|0         1/0 60        60/0 59"
+      },
+      "scalar(sub_16)": {
+        "kind": "string",
+        "value": "0|0         1/0 60        60/0 59"
+      },
+      "scalar(sub_17)": {
+        "kind": "string",
+        "value": "0|0         ./0 0         0/0 0"
+      },
+      "scalar(sub_18)": {
+        "kind": "string",
+        "value": "0|0         3/0 60       180/0 57"
+      },
+      "scalar(sub_19)": {
+        "kind": "string",
+        "value": "0|111 /111/111 60"
+      },
+      "scalar(sub_2)": {
+        "kind": "string",
+        "value": "0|0        12/0 60       720/0 48"
+      },
+      "scalar(sub_20)": {
+        "kind": "string",
+        "value": "0|0         1/0 0         0/109 0"
+      },
+      "scalar(sub_21)": {
+        "kind": "string",
+        "value": "0|0        60/0 60      3600/0 0"
+      },
+      "scalar(sub_22)": {
+        "kind": "string",
+        "value": "0|0        60/0 60      3600/0 0"
+      },
+      "scalar(sub_23)": {
+        "kind": "string",
+        "value": "0|0         2/0 60       120/0 58"
+      },
+      "scalar(sub_24)": {
+        "kind": "string",
+        "value": "0|0        13/0 60       780/0 47"
+      },
+      "scalar(sub_25)": {
+        "kind": "string",
+        "value": "0|0         ./0 0         0/0 0"
+      },
+      "scalar(sub_26)": {
+        "kind": "string",
+        "value": "0|0         ./0 0         0/0 0"
+      },
+      "scalar(sub_27)": {
+        "kind": "string",
+        "value": "0|0         ./0 0         0/0 0"
+      },
+      "scalar(sub_28)": {
+        "kind": "string",
+        "value": "0|0         ./0 0         0/0 0"
+      },
+      "scalar(sub_29)": {
+        "kind": "string",
+        "value": "0|303 /303/303 60"
+      },
+      "scalar(sub_3)": {
+        "kind": "string",
+        "value": "0|0         2/0 60       120/0 58"
+      },
+      "scalar(sub_30)": {
+        "kind": "string",
+        "value": "0|0         1/0 60        60/0 59"
+      },
+      "scalar(sub_31)": {
+        "kind": "string",
+        "value": "0|0  .1071846/0 60  6.431078/0 60"
+      },
+      "scalar(sub_32)": {
+        "kind": "string",
+        "value": "0|0  .1071846/0 60  6.431078/0 60"
+      },
+      "scalar(sub_33)": {
+        "kind": "string",
+        "value": "0|0  .1071846/0 60  6.431078/0 60"
+      },
+      "scalar(sub_34)": {
+        "kind": "string",
+        "value": "0|0       4.5/0 60       270/0 56"
+      },
+      "scalar(sub_35)": {
+        "kind": "string",
+        "value": "0|0         3/0 60       180/0 57"
+      },
+      "scalar(sub_36)": {
+        "kind": "string",
+        "value": "0|0  .1071846/0 60  6.431078/0 60"
+      },
+      "scalar(sub_37)": {
+        "kind": "string",
+        "value": "0|0         ./0 0         0/0 0"
+      },
+      "scalar(sub_38)": {
+        "kind": "string",
+        "value": "0|0 -.2856309/0 60 -17.13785/0 60"
+      },
+      "scalar(sub_39)": {
+        "kind": "string",
+        "value": "0|0 -.2856309/0 60 -17.13785/0 60"
+      },
+      "scalar(sub_4)": {
+        "kind": "string",
+        "value": "0|0        11/0 60       660/0 49"
+      },
+      "scalar(sub_40)": {
+        "kind": "string",
+        "value": "0|0 -.2856309/0 60 -17.13785/0 60"
+      },
+      "scalar(sub_41)": {
+        "kind": "string",
+        "value": "0|0 -.2856309/0 60 -17.13785/0 60"
+      },
+      "scalar(sub_42)": {
+        "kind": "string",
+        "value": "0|303 /303/303 60"
+      },
+      "scalar(sub_43)": {
+        "kind": "string",
+        "value": "0|0         ./0 0         0/0 0"
+      },
+      "scalar(sub_44)": {
+        "kind": "string",
+        "value": "0|0         ./0 0         0/0 0"
+      },
+      "scalar(sub_45)": {
+        "kind": "string",
+        "value": "0|0        12/0 60       720/0 48"
+      },
+      "scalar(sub_46)": {
+        "kind": "string",
+        "value": "0|0         ./0 59      1770/0 59"
+      },
+      "scalar(sub_47)": {
+        "kind": "string",
+        "value": "0|0         ./0 59      1770/0 59"
+      },
+      "scalar(sub_48)": {
+        "kind": "string",
+        "value": "0|0         ./0 59      1770/0 59"
+      },
+      "scalar(sub_49)": {
+        "kind": "string",
+        "value": "0|0         ./0 59      1770/0 59"
+      },
+      "scalar(sub_5)": {
+        "kind": "string",
+        "value": "0|0         1/0 60        60/0 59"
+      },
+      "scalar(sub_50)": {
+        "kind": "string",
+        "value": "0|0         ./0 59      1770/0 59"
+      },
+      "scalar(sub_51)": {
+        "kind": "string",
+        "value": "0|0         ./0 59      1770/0 59"
+      },
+      "scalar(sub_52)": {
+        "kind": "string",
+        "value": "0|0         ./0 57        57/0 57"
+      },
+      "scalar(sub_53)": {
+        "kind": "string",
+        "value": "0|0         ./0 59      1810/0 19"
+      },
+      "scalar(sub_54)": {
+        "kind": "string",
+        "value": "0|0        11/0 50      1775/0 0"
+      },
+      "scalar(sub_55)": {
+        "kind": "string",
+        "value": "0|0        60/0 60      1830/0 30"
+      },
+      "scalar(sub_56)": {
+        "kind": "string",
+        "value": "0|0         0/0 60         0/109 60"
+      },
+      "scalar(sub_57)": {
+        "kind": "string",
+        "value": "0|0         0/0 60         0/109 60"
+      },
+      "scalar(sub_6)": {
+        "kind": "string",
+        "value": "0|0         2/0 60       120/0 58"
+      },
+      "scalar(sub_7)": {
+        "kind": "string",
+        "value": "0|0         2/0 60       120/0 58"
+      },
+      "scalar(sub_8)": {
+        "kind": "string",
+        "value": "0|0         2/0 60       120/0 58"
+      },
+      "scalar(sub_9)": {
+        "kind": "string",
+        "value": "0|0         2/0 60       120/0 58"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n(5 missing values generated)\n. program define m19_ri, rclass\n  1.     return add\n  2.     matrix X = return(b)\n  3.     return scalar inner = X[1, 2] + return(s)\n  4. end\n",
+    "output_files": {},
+    "completed": true
+  }
+}

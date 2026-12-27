@@ -1,0 +1,136 @@
+{
+  "schema_version": 1,
+  "case_id": "data_glue_fn_centile",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(a_N)": {
+        "kind": "float",
+        "value": 19.0
+      },
+      "scalar(a_c)": {
+        "kind": "float",
+        "value": 7.099999904632568
+      },
+      "scalar(a_lb)": {
+        "kind": "float",
+        "value": 3.669411768632777
+      },
+      "scalar(a_list)": {
+        "kind": "string",
+        "value": "50"
+      },
+      "scalar(a_n)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(a_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(a_ub)": {
+        "kind": "float",
+        "value": 9.936470794677735
+      },
+      "scalar(b_c1)": {
+        "kind": "float",
+        "value": 1.299999952316284
+      },
+      "scalar(b_c3)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(b_lb1)": {
+        "kind": "float",
+        "value": 1.200000047683716
+      },
+      "scalar(b_lb3)": {
+        "kind": "float",
+        "value": 10.27845520295684
+      },
+      "scalar(b_ub1)": {
+        "kind": "float",
+        "value": 3.638322216324815
+      },
+      "scalar(b_ub3)": {
+        "kind": "float",
+        "value": 13.10000038146973
+      },
+      "scalar(c_N)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(c_c)": {
+        "kind": "float",
+        "value": -0.75
+      },
+      "scalar(d_c1)": {
+        "kind": "float",
+        "value": 2.5
+      },
+      "scalar(d_lb1)": {
+        "kind": "float",
+        "value": -0.7573545621678357
+      },
+      "scalar(d_ub2)": {
+        "kind": "float",
+        "value": 12.1772912260777
+      },
+      "scalar(e_c1)": {
+        "kind": "float",
+        "value": 3.590152577850766
+      },
+      "scalar(e_lb1)": {
+        "kind": "float",
+        "value": 2.269386267925328
+      },
+      "scalar(e_ub2)": {
+        "kind": "float",
+        "value": 10.03146327456633
+      },
+      "scalar(f_lb)": {
+        "kind": "float",
+        "value": 2.404343315414086
+      },
+      "scalar(f_ub)": {
+        "kind": "float",
+        "value": 6.726350515277048
+      },
+      "scalar(g_c1)": {
+        "kind": "float",
+        "value": 1.299999952316284
+      },
+      "scalar(g_c2)": {
+        "kind": "float",
+        "value": 13.10000038146973
+      },
+      "scalar(h_lb1)": {
+        "kind": "float",
+        "value": 1.200000047683716
+      },
+      "scalar(h_ub2)": {
+        "kind": "float",
+        "value": 13.10000038146973
+      },
+      "scalar(i_c)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(rc_range)": {
+        "kind": "float",
+        "value": 125.0
+      },
+      "scalar(rc_weight)": {
+        "kind": "float",
+        "value": 101.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 20.\n(1 real change made, 1 to missing)\n\n                                                          Binom. interp.   \n    Variable |       Obs  Percentile    Centile        [95% conf. interval]\n-------------+-------------------------------------------------------------\n           x |        19         50         7.1        3.669412    9.936471\n\n                                                          Binom. interp.   \n    Variable |       Obs  Percentile    Centile        [95% conf. interval]\n-------------+-------------------------------------------------------------\n           x |        19         10         1.3             1.2    3.638322*\n             |                   50         7.1        3.669412    9.936471\n             |                   90          12        10.27846        13.1*\n\n* Lower (upper) confidence limit held at minimum (maximum) of sample\n\n                                                          Binom. interp.   \n    Variable |       Obs  Percentile    Centile        [95% conf. interval]\n-------------+-------------------------------------------------------------\n           x |        19         25         3.6        1.277567    6.207745\n           y |        20         25        -.75              -2    1.588497\n\n                                   -- Normal, based on observed centiles --\n    Variable |       Obs  Percentile    Centile        [95% conf. interval]\n-------------+-------------------------------------------------------------\n           x |        19         20         2.5       -.7573546    5.757355\n             |                   70         9.6         7.02271    12.17729\n\n                                   -- Normal, based on mean and std. dev.--\n    Variable |       Obs  Percentile    Centile        [80% conf. interval]\n-------------+-------------------------------------------------------------\n           x |        19         20    3.590153        2.269386    4.910919\n             |                   70    8.825631          7.6198    10.03146\n\n                                                          Binom. interp.   \n    Variable |       Obs  Percentile    Centile        [90% conf. interval]\n-------------+-------------------------------------------------------------\n           x |        19         30         3.7        2.404343    6.726351\n\n                                                          Binom. interp.   \n    Variable |       Obs  Percentile    Centile        [95% conf. interval]\n-------------+-------------------------------------------------------------\n           x |         9          0         1.3             1.3         1.3*\n             |                  100        13.1            13.1        13.1*\n\n* Lower (upper) confidence limit held at minimum (maximum) of sample\n\n                                                          Binomial exact   \n    Variable |       Obs  Percentile    Centile        [95% conf. interval]\n-------------+-------------------------------------------------------------\n           x |        19         10         1.3             1.2         3.7*\n             |                   90          12             9.6        13.1*\n\n* Lower (upper) confidence limit held at minimum (maximum) of sample\n\n                                                          Binom. interp.   \n    Variable |       Obs  Percentile    Centile        [95% conf. interval]\n-------------+-------------------------------------------------------------\n           y |        20         50           2               0    4.883529\n           z |        20         50           7        4.116471          10\ncentile() invalid -- invalid numlist has elements outside of allowed range\nweights not allowed\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -1,0 +1,774 @@
+{
+  "schema_version": 1,
+  "case_id": "w3b_r1_18_tabstat_save_by",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(n_rm)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_nosave)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_s)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_st)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_sta)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_stat)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_statis)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_statistics)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_stats)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_t8)": {
+            "kind": "float",
+            "value": 0.0
+          }
+        },
+        "matrices": {
+          "T1": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "Mean"
+              ],
+              [
+                "",
+                "SD"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x"
+              ],
+              [
+                "",
+                "y"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 5.5
+              },
+              {
+                "kind": "finite",
+                "value": 3.2
+              },
+              {
+                "kind": "finite",
+                "value": 3.0276503540974917
+              },
+              {
+                "kind": "finite",
+                "value": 2.043961295567452
+              }
+            ]
+          },
+          "T2": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "Mean"
+              ],
+              [
+                "",
+                "N"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x"
+              ],
+              [
+                "",
+                "y"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 5.5
+              },
+              {
+                "kind": "finite",
+                "value": 3.2
+              },
+              {
+                "kind": "finite",
+                "value": 10.0
+              },
+              {
+                "kind": "finite",
+                "value": 10.0
+              }
+            ]
+          },
+          "T3": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "Max"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x"
+              ],
+              [
+                "",
+                "y"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 10.0
+              },
+              {
+                "kind": "finite",
+                "value": 6.0
+              }
+            ]
+          },
+          "T4": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "Min"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x"
+              ],
+              [
+                "",
+                "y"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 1.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "T5": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "Sum"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x"
+              ],
+              [
+                "",
+                "y"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 55.0
+              },
+              {
+                "kind": "finite",
+                "value": 32.0
+              }
+            ]
+          },
+          "T6": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "Range"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x"
+              ],
+              [
+                "",
+                "y"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 9.0
+              },
+              {
+                "kind": "finite",
+                "value": 6.0
+              }
+            ]
+          },
+          "T7": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "Variance"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x"
+              ],
+              [
+                "",
+                "y"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 9.166666666666666
+              },
+              {
+                "kind": "finite",
+                "value": 4.177777777777778
+              }
+            ]
+          },
+          "T8": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "c1"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "missing",
+                "value": "."
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 10.\n\n   Stats |         x         y\n---------+--------------------\n    Mean |       5.5       3.2\n      SD |   3.02765  2.043961\n------------------------------\n\n   Stats |         x         y\n---------+--------------------\n    Mean |       5.5       3.2\n       N |        10        10\n------------------------------\n\n   Stats |         x         y\n---------+--------------------\n     Max |        10         6\n------------------------------\n\n   Stats |         x         y\n---------+--------------------\n     Min |         1         0\n------------------------------\n\n   Stats |         x         y\n---------+--------------------\n     Sum |        55        32\n------------------------------\n\n   Stats |         x         y\n---------+--------------------\n   Range |         9         6\n------------------------------\n\n   Stats |         x         y\n---------+--------------------\nVariance |  9.166667  4.177778\n------------------------------\n\n   Stats |         x         y\n---------+--------------------\n    Mean |       5.5       3.2\n------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(n_rm)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(n_rm_by)": {
+            "kind": "float",
+            "value": 3.0
+          },
+          "scalar(n_rm_by_ns)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(n_rmac_by)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "scalar(rc_b3)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_by)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_by_nosave)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_nosave)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_s)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_st)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_sta)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_stat)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_statis)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_statistics)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_stats)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_t8)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(s_name1)": {
+            "kind": "string",
+            "value": "0"
+          },
+          "scalar(s_name2)": {
+            "kind": "string",
+            "value": "1"
+          }
+        },
+        "matrices": {
+          "B1": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "Mean"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x"
+              ],
+              [
+                "",
+                "y"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 6.0
+              },
+              {
+                "kind": "finite",
+                "value": 4.0
+              }
+            ]
+          },
+          "B2": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "Mean"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x"
+              ],
+              [
+                "",
+                "y"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 5.0
+              },
+              {
+                "kind": "finite",
+                "value": 2.4
+              }
+            ]
+          },
+          "B3": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "c1"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "missing",
+                "value": "."
+              }
+            ]
+          },
+          "BT": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "Mean"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x"
+              ],
+              [
+                "",
+                "y"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 5.5
+              },
+              {
+                "kind": "finite",
+                "value": 3.2
+              }
+            ]
+          },
+          "T1": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "Mean"
+              ],
+              [
+                "",
+                "SD"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x"
+              ],
+              [
+                "",
+                "y"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 5.5
+              },
+              {
+                "kind": "finite",
+                "value": 3.2
+              },
+              {
+                "kind": "finite",
+                "value": 3.0276503540974917
+              },
+              {
+                "kind": "finite",
+                "value": 2.043961295567452
+              }
+            ]
+          },
+          "T2": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "Mean"
+              ],
+              [
+                "",
+                "N"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x"
+              ],
+              [
+                "",
+                "y"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 5.5
+              },
+              {
+                "kind": "finite",
+                "value": 3.2
+              },
+              {
+                "kind": "finite",
+                "value": 10.0
+              },
+              {
+                "kind": "finite",
+                "value": 10.0
+              }
+            ]
+          },
+          "T3": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "Max"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x"
+              ],
+              [
+                "",
+                "y"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 10.0
+              },
+              {
+                "kind": "finite",
+                "value": 6.0
+              }
+            ]
+          },
+          "T4": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "Min"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x"
+              ],
+              [
+                "",
+                "y"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 1.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "T5": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "Sum"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x"
+              ],
+              [
+                "",
+                "y"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 55.0
+              },
+              {
+                "kind": "finite",
+                "value": 32.0
+              }
+            ]
+          },
+          "T6": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "Range"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x"
+              ],
+              [
+                "",
+                "y"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 9.0
+              },
+              {
+                "kind": "finite",
+                "value": 6.0
+              }
+            ]
+          },
+          "T7": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "Variance"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x"
+              ],
+              [
+                "",
+                "y"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 9.166666666666666
+              },
+              {
+                "kind": "finite",
+                "value": 4.177777777777778
+              }
+            ]
+          },
+          "T8": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "c1"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "missing",
+                "value": "."
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nSummary statistics: Mean\nGroup variable: g \n\n       g |         x         y\n---------+--------------------\n       0 |         6         4\n       1 |         5       2.4\n---------+--------------------\n   Total |       5.5       3.2\n------------------------------\n\nSummary statistics: Mean\nGroup variable: g \n\n       g |         x         y\n---------+--------------------\n       0 |         6         4\n       1 |         5       2.4\n---------+--------------------\n   Total |       5.5       3.2\n------------------------------\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

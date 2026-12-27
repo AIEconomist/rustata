@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "case_id": "fuzz_s5_p1_8_lfitci_rcs",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(rc_cl_f)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_cl_r)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_hc2_f)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_hc2_r)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_hc2cl_f)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_hc2cl_p)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_hc2cl_r)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_hc3_f)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_hc3_r)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_hc3cl_f)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_hc3cl_r)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_qcl_r)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_qhc2_f)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_qhc2cl_f)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_qhc3cl_r)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_rob_f)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_rob_r)": {
+            "kind": "float",
+            "value": 198.0
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 20.\n. capture twoway lfitci y x, estopts(vce(hc2)) stdf\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

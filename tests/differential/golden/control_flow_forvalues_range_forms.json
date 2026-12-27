@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "case_id": "control_flow_forvalues_range_forms",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(s_accum)": {
+        "kind": "string",
+        "value": " 1 1.1 1.2"
+      },
+      "scalar(s_accum2)": {
+        "kind": "string",
+        "value": " .1 .3 .5 .7 .8999999999999999"
+      },
+      "scalar(s_accum3)": {
+        "kind": "string",
+        "value": " 0 .7 1.4 2.1"
+      },
+      "scalar(s_big)": {
+        "kind": "string",
+        "value": " 999999999999999 1000000000000000 1000000000000001"
+      },
+      "scalar(s_cleared)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(s_colon)": {
+        "kind": "string",
+        "value": " 2 4 6 8 10"
+      },
+      "scalar(s_digits)": {
+        "kind": "string",
+        "value": " .1234567890123457"
+      },
+      "scalar(s_down)": {
+        "kind": "string",
+        "value": " 10 7 4 1"
+      },
+      "scalar(s_emptyrange)": {
+        "kind": "string",
+        "value": "none"
+      },
+      "scalar(s_frac)": {
+        "kind": "string",
+        "value": " 0 .1 .2"
+      },
+      "scalar(s_frac2)": {
+        "kind": "string",
+        "value": " 1 1.3 1.6 1.9 2.2 2.5"
+      },
+      "scalar(s_fracdown)": {
+        "kind": "string",
+        "value": " .3 .2 .1"
+      },
+      "scalar(s_macro_range)": {
+        "kind": "string",
+        "value": "234"
+      },
+      "scalar(s_slash)": {
+        "kind": "string",
+        "value": " 1 2 3 4"
+      },
+      "scalar(s_tiny)": {
+        "kind": "string",
+        "value": " 1.00000000000e-07 2.00000000000e-07 3.00000000000e-07"
+      },
+      "scalar(s_to)": {
+        "kind": "string",
+        "value": " 5 4 3 2 1"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "",
+    "output_files": {},
+    "completed": true
+  }
+}

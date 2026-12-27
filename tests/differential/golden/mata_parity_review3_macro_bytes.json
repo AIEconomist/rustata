@@ -1,0 +1,255 @@
+{
+  "schema_version": 1,
+  "case_id": "mata_parity_review3_macro_bytes",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(a1)": {
+        "kind": "float",
+        "value": 195.0
+      },
+      "scalar(a16)": {
+        "kind": "float",
+        "value": 195.0
+      },
+      "scalar(a2)": {
+        "kind": "float",
+        "value": 195.0
+      },
+      "scalar(e10)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(e13)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(e14)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(e15)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(e18)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(e19)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(e4)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(e7)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(e8)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(n1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(n10)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(n11)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(n12)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(n13)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(n14)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(n15)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(n16)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(n18)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(n2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(n3)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(n7)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(n8)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(n9)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(u16)": {
+        "kind": "float",
+        "value": 1.0
+      }
+    },
+    "matrices": {
+      "a10": {
+        "rows": 1,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ],
+          [
+            "",
+            "c4"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 244.0
+          },
+          {
+            "kind": "finite",
+            "value": 143.0
+          },
+          {
+            "kind": "finite",
+            "value": 189.0
+          },
+          {
+            "kind": "finite",
+            "value": 129.0
+          }
+        ]
+      },
+      "a11": {
+        "rows": 1,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ],
+          [
+            "",
+            "c4"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 244.0
+          },
+          {
+            "kind": "finite",
+            "value": 143.0
+          },
+          {
+            "kind": "finite",
+            "value": 189.0
+          },
+          {
+            "kind": "finite",
+            "value": 129.0
+          }
+        ]
+      },
+      "a6": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 120.0
+          },
+          {
+            "kind": "finite",
+            "value": 195.0
+          },
+          {
+            "kind": "finite",
+            "value": 121.0
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 1.\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: b = \"`lc'\"\n\n: st_numscalar(\"n16\", strlen(b))\n\n: st_numscalar(\"a16\", ascii(b))\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -1,0 +1,1224 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2c_m1_mfx_parity",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(Xmfx_method)": {
+            "kind": "string",
+            "value": "linear"
+          },
+          "e(Xmfx_y)": {
+            "kind": "float",
+            "value": 0.9160521115677999
+          }
+        },
+        "matrices": {
+          "e(Xmfx_X)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": -0.05124057917600434
+              },
+              {
+                "kind": "finite",
+                "value": 0.06604971480732122
+              }
+            ]
+          },
+          "e(Xmfx_dydx)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.9455989572677618
+              },
+              {
+                "kind": "finite",
+                "value": -0.5040640355303697
+              }
+            ]
+          },
+          "e(Xmfx_se_dydx)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.21864323385295006
+              },
+              {
+                "kind": "finite",
+                "value": 0.20243727187258823
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 200.\n\nPanel variable: id (strongly balanced)\n Time variable: t, 1 to 10\n         Delta: 1 unit\n(180 real changes made)\n(160 real changes made)\n(8 real changes made)\n(8 real changes made)\n\nFitting comparison model:\n\nIteration 0:  Log likelihood = -128.85928  \nIteration 1:  Log likelihood = -114.93719  \nIteration 2:  Log likelihood = -114.76745  \nIteration 3:  Log likelihood = -114.76737  \nIteration 4:  Log likelihood = -114.76737  \n\nFitting full model:\n\ntau =  0.0    Log likelihood = -114.76737\ntau =  0.1    Log likelihood = -111.73077\ntau =  0.2    Log likelihood = -109.53583\ntau =  0.3    Log likelihood = -107.97914\ntau =  0.4    Log likelihood = -106.94688\ntau =  0.5    Log likelihood =   -106.398\ntau =  0.6    Log likelihood = -106.36426\ntau =  0.7    Log likelihood = -106.99217\n\nIteration 0:  Log likelihood = -106.37214  \nIteration 1:  Log likelihood = -105.84888  \nIteration 2:  Log likelihood = -105.84451  \nIteration 3:  Log likelihood = -105.84451  \n\nRandom-effects logistic regression                   Number of obs    =    200\nGroup variable: id                                   Number of groups =     20\n\nRandom effects u_i ~ Gaussian                        Obs per group:\n                                                                  min =     10\n                                                                  avg =   10.0\n                                                                  max =     10\n\nIntegration method: mvaghermite                      Integration pts. =     12\n\n                                                     Wald chi2(2)     =  23.32\nLog likelihood = -105.84451                          Prob > chi2      = 0.0000\n\n------------------------------------------------------------------------------\n          yb | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    .945599   .2186432     4.32   0.000     .5170661    1.374132\n          x2 |   -.504064   .2024373    -2.49   0.013    -.9008338   -.1072943\n       _cons |   .9977984   .3343214     2.98   0.003     .3425405    1.653056\n-------------+----------------------------------------------------------------\n    /lnsig2u |    .345014   .5380397                     -.7095244    1.399552\n-------------+----------------------------------------------------------------\n     sigma_u |    1.18828   .3196709                      .7013402    2.013302\n         rho |   .3003076   .1130545                      .1300664    .5519877\n------------------------------------------------------------------------------\nLR test of rho=0: chibar2(01) = 17.85                  Prob >= chibar2 = 0.000\n\nMarginal effects after xtlogit\n      y  = Linear prediction (predict)\n         =  .91605211\n------------------------------------------------------------------------------\nvariable |      dy/dx    Std. err.     z    P>|z|  [    95% C.I.   ]      X\n---------+--------------------------------------------------------------------\n      x1 |    .945599      .21864    4.32   0.000   .517066  1.37413  -.051241\n      x2 |   -.504064      .20244   -2.49   0.013  -.900834 -.107294    .06605\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(Xmfx_method)": {
+            "kind": "string",
+            "value": "linear"
+          },
+          "e(Xmfx_y)": {
+            "kind": "float",
+            "value": 0.7142370137740407
+          }
+        },
+        "matrices": {
+          "e(Xmfx_X)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": -0.05124057917600434
+              },
+              {
+                "kind": "finite",
+                "value": 0.06604971480732122
+              }
+            ]
+          },
+          "e(Xmfx_dydx)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.19299911297288858
+              },
+              {
+                "kind": "finite",
+                "value": -0.10288073076982933
+              }
+            ]
+          },
+          "e(Xmfx_se_dydx)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.04862398867645513
+              },
+              {
+                "kind": "finite",
+                "value": 0.04257188166199006
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nFitting comparison model:\n\nIteration 0:  Log likelihood = -128.85928  \nIteration 1:  Log likelihood = -114.93719  \nIteration 2:  Log likelihood = -114.76745  \nIteration 3:  Log likelihood = -114.76737  \nIteration 4:  Log likelihood = -114.76737  \n\nFitting full model:\n\ntau =  0.0    Log likelihood = -114.76737\ntau =  0.1    Log likelihood = -111.73077\ntau =  0.2    Log likelihood = -109.53583\ntau =  0.3    Log likelihood = -107.97914\ntau =  0.4    Log likelihood = -106.94688\ntau =  0.5    Log likelihood =   -106.398\ntau =  0.6    Log likelihood = -106.36426\ntau =  0.7    Log likelihood = -106.99217\n\nIteration 0:  Log likelihood = -106.37214  \nIteration 1:  Log likelihood = -105.84888  \nIteration 2:  Log likelihood = -105.84451  \nIteration 3:  Log likelihood = -105.84451  \n\nRandom-effects logistic regression                   Number of obs    =    200\nGroup variable: id                                   Number of groups =     20\n\nRandom effects u_i ~ Gaussian                        Obs per group:\n                                                                  min =     10\n                                                                  avg =   10.0\n                                                                  max =     10\n\nIntegration method: mvaghermite                      Integration pts. =     12\n\n                                                     Wald chi2(2)     =  23.32\nLog likelihood = -105.84451                          Prob > chi2      = 0.0000\n\n------------------------------------------------------------------------------\n          yb | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    .945599   .2186432     4.32   0.000     .5170661    1.374132\n          x2 |   -.504064   .2024373    -2.49   0.013    -.9008338   -.1072943\n       _cons |   .9977984   .3343214     2.98   0.003     .3425405    1.653056\n-------------+----------------------------------------------------------------\n    /lnsig2u |    .345014   .5380397                     -.7095244    1.399552\n-------------+----------------------------------------------------------------\n     sigma_u |    1.18828   .3196709                      .7013402    2.013302\n         rho |   .3003076   .1130545                      .1300664    .5519877\n------------------------------------------------------------------------------\nLR test of rho=0: chibar2(01) = 17.85                  Prob >= chibar2 = 0.000\n\nMarginal effects after xtlogit\n      y  = Pr(yb=1 | u_i=0) (predict, pu0)\n         =  .71423701\n------------------------------------------------------------------------------\nvariable |      dy/dx    Std. err.     z    P>|z|  [    95% C.I.   ]      X\n---------+--------------------------------------------------------------------\n      x1 |   .1929991      .04862    3.97   0.000   .097698    .2883  -.051241\n      x2 |  -.1028807      .04257   -2.42   0.016   -.18632 -.019441    .06605\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(Xmfx_method)": {
+            "kind": "string",
+            "value": "linear"
+          },
+          "e(Xmfx_y)": {
+            "kind": "float",
+            "value": 0.5417163109666204
+          }
+        },
+        "matrices": {
+          "e(Xmfx_X)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": -0.05124057917600434
+              },
+              {
+                "kind": "finite",
+                "value": 0.06604971480732122
+              }
+            ]
+          },
+          "e(Xmfx_dydx)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.5371001286426637
+              },
+              {
+                "kind": "finite",
+                "value": -0.30002538908286047
+              }
+            ]
+          },
+          "e(Xmfx_se_dydx)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.11759607999851385
+              },
+              {
+                "kind": "finite",
+                "value": 0.11624022883081232
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nFitting comparison model:\n\nIteration 0:  Log likelihood = -128.85928  \nIteration 1:  Log likelihood = -114.79545  \nIteration 2:  Log likelihood = -114.77043  \nIteration 3:  Log likelihood = -114.77043  \n\nFitting full model:\n\nrho =  0.0    Log likelihood = -114.77043\nrho =  0.1    Log likelihood = -108.98526\nrho =  0.2    Log likelihood = -106.85964\nrho =  0.3    Log likelihood = -106.23789\nrho =  0.4    Log likelihood = -106.47582\n\nIteration 0:  Log likelihood = -106.23952  \nIteration 1:  Log likelihood =  -105.8871  \nIteration 2:  Log likelihood =  -105.8859  \nIteration 3:  Log likelihood =  -105.8859  \n\nRandom-effects probit regression                     Number of obs    =    200\nGroup variable: id                                   Number of groups =     20\n\nRandom effects u_i ~ Gaussian                        Obs per group:\n                                                                  min =     10\n                                                                  avg =   10.0\n                                                                  max =     10\n\nIntegration method: mvaghermite                      Integration pts. =     12\n\n                                                     Wald chi2(2)     =  26.18\nLog likelihood = -105.8859                           Prob > chi2      = 0.0000\n\n------------------------------------------------------------------------------\n          yb | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .5371001   .1175961     4.57   0.000      .306616    .7675842\n          x2 |  -.3000254   .1162402    -2.58   0.010    -.5278521   -.0721987\n       _cons |   .5890542   .1953285     3.02   0.003     .2062174    .9718911\n-------------+----------------------------------------------------------------\n    /lnsig2u |  -.6953861   .5232497                     -1.720937    .3301646\n-------------+----------------------------------------------------------------\n     sigma_u |   .7063157   .1847897                      .4229639     1.17949\n         rho |    .332836   .1161908                      .1517506    .5817994\n------------------------------------------------------------------------------\nLR test of rho=0: chibar2(01) = 17.77                  Prob >= chibar2 = 0.000\n\nMarginal effects after xtprobit\n      y  = Linear prediction (predict)\n         =  .54171631\n------------------------------------------------------------------------------\nvariable |      dy/dx    Std. err.     z    P>|z|  [    95% C.I.   ]      X\n---------+--------------------------------------------------------------------\n      x1 |   .5371001       .1176    4.57   0.000   .306616  .767584  -.051241\n      x2 |  -.3000254      .11624   -2.58   0.010  -.527852 -.072199    .06605\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(Xmfx_method)": {
+            "kind": "string",
+            "value": "linear"
+          },
+          "e(Xmfx_y)": {
+            "kind": "float",
+            "value": 0.7059930242466376
+          }
+        },
+        "matrices": {
+          "e(Xmfx_X)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": -0.05124057917600434
+              },
+              {
+                "kind": "finite",
+                "value": 0.06604971480732122
+              }
+            ]
+          },
+          "e(Xmfx_dydx)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.1850299532018672
+              },
+              {
+                "kind": "finite",
+                "value": -0.10335816496947313
+              }
+            ]
+          },
+          "e(Xmfx_se_dydx)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.04285493226416124
+              },
+              {
+                "kind": "finite",
+                "value": 0.040679548358010846
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nFitting comparison model:\n\nIteration 0:  Log likelihood = -128.85928  \nIteration 1:  Log likelihood = -114.79545  \nIteration 2:  Log likelihood = -114.77043  \nIteration 3:  Log likelihood = -114.77043  \n\nFitting full model:\n\nrho =  0.0    Log likelihood = -114.77043\nrho =  0.1    Log likelihood = -108.98526\nrho =  0.2    Log likelihood = -106.85964\nrho =  0.3    Log likelihood = -106.23789\nrho =  0.4    Log likelihood = -106.47582\n\nIteration 0:  Log likelihood = -106.23952  \nIteration 1:  Log likelihood =  -105.8871  \nIteration 2:  Log likelihood =  -105.8859  \nIteration 3:  Log likelihood =  -105.8859  \n\nRandom-effects probit regression                     Number of obs    =    200\nGroup variable: id                                   Number of groups =     20\n\nRandom effects u_i ~ Gaussian                        Obs per group:\n                                                                  min =     10\n                                                                  avg =   10.0\n                                                                  max =     10\n\nIntegration method: mvaghermite                      Integration pts. =     12\n\n                                                     Wald chi2(2)     =  26.18\nLog likelihood = -105.8859                           Prob > chi2      = 0.0000\n\n------------------------------------------------------------------------------\n          yb | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .5371001   .1175961     4.57   0.000      .306616    .7675842\n          x2 |  -.3000254   .1162402    -2.58   0.010    -.5278521   -.0721987\n       _cons |   .5890542   .1953285     3.02   0.003     .2062174    .9718911\n-------------+----------------------------------------------------------------\n    /lnsig2u |  -.6953861   .5232497                     -1.720937    .3301646\n-------------+----------------------------------------------------------------\n     sigma_u |   .7063157   .1847897                      .4229639     1.17949\n         rho |    .332836   .1161908                      .1517506    .5817994\n------------------------------------------------------------------------------\nLR test of rho=0: chibar2(01) = 17.77                  Prob >= chibar2 = 0.000\n\nMarginal effects after xtprobit\n      y  = Pr(yb=1 | u_i=0) (predict, pu0)\n         =  .70599302\n------------------------------------------------------------------------------\nvariable |      dy/dx    Std. err.     z    P>|z|  [    95% C.I.   ]      X\n---------+--------------------------------------------------------------------\n      x1 |     .18503      .04285    4.32   0.000   .101036  .269024  -.051241\n      x2 |  -.1033582      .04068   -2.54   0.011  -.183089 -.023628    .06605\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(Xmfx_method)": {
+            "kind": "string",
+            "value": "linear"
+          },
+          "e(Xmfx_y)": {
+            "kind": "float",
+            "value": 0.6783783731069057
+          }
+        },
+        "matrices": {
+          "e(Xmfx_X)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": -0.05124057917600434
+              },
+              {
+                "kind": "finite",
+                "value": 0.06604971480732122
+              }
+            ]
+          },
+          "e(Xmfx_dydx)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.16674293236678944
+              },
+              {
+                "kind": "finite",
+                "value": -0.09005574088286511
+              }
+            ]
+          },
+          "e(Xmfx_se_dydx)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.03721631370122946
+              },
+              {
+                "kind": "finite",
+                "value": 0.03619963014354133
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nIteration 1:  Tolerance = .01226908\nIteration 2:  Tolerance = .00020951\nIteration 3:  Tolerance = 3.877e-06\nIteration 4:  Tolerance = 5.194e-08\n\nGEE population-averaged model                        Number of obs    =    200\nGroup variable: id                                   Number of groups =     20\nFamily: Binomial                                     Obs per group:  \nLink:   Logit                                                     min =     10\nCorrelation: exchangeable                                         avg =   10.0\n                                                                  max =     10\n                                                     Wald chi2(2)     =  25.35\nScale parameter = 1                                  Prob > chi2      = 0.0000\n\n------------------------------------------------------------------------------\n          yb | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .7642408   .1698308     4.50   0.000     .4313785    1.097103\n          x2 |  -.4127567   .1651489    -2.50   0.012    -.7364427   -.0890708\n       _cons |    .812752   .2659516     3.06   0.002     .2914964    1.334008\n------------------------------------------------------------------------------\n\nMarginal effects after xtlogit\n      y  = Pr(yb != 0) (predict)\n         =  .67837837\n------------------------------------------------------------------------------\nvariable |      dy/dx    Std. err.     z    P>|z|  [    95% C.I.   ]      X\n---------+--------------------------------------------------------------------\n      x1 |   .1667429      .03722    4.48   0.000     .0938  .239686  -.051241\n      x2 |  -.0900557       .0362   -2.49   0.013  -.161006 -.019106    .06605\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(Xmfx_method)": {
+            "kind": "string",
+            "value": "linear"
+          },
+          "e(Xmfx_y)": {
+            "kind": "float",
+            "value": 0.6783783731069057
+          }
+        },
+        "matrices": {
+          "e(Xmfx_X)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": -0.05124057917600434
+              },
+              {
+                "kind": "finite",
+                "value": 0.06604971480732122
+              }
+            ]
+          },
+          "e(Xmfx_dydx)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.16674293255700243
+              },
+              {
+                "kind": "finite",
+                "value": -0.09005574098559671
+              }
+            ]
+          },
+          "e(Xmfx_se_dydx)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0372165895235426
+              },
+              {
+                "kind": "finite",
+                "value": 0.03619972235407016
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nIteration 1:  Tolerance = .01226908\nIteration 2:  Tolerance = .00020951\nIteration 3:  Tolerance = 3.877e-06\nIteration 4:  Tolerance = 5.194e-08\n\nGEE population-averaged model                        Number of obs    =    200\nGroup variable: id                                   Number of groups =     20\nFamily: Binomial                                     Obs per group:  \nLink:   Logit                                                     min =     10\nCorrelation: exchangeable                                         avg =   10.0\n                                                                  max =     10\n                                                     Wald chi2(2)     =  25.35\nScale parameter = 1                                  Prob > chi2      = 0.0000\n\n------------------------------------------------------------------------------\n          yb | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .7642408   .1698308     4.50   0.000     .4313785    1.097103\n          x2 |  -.4127567   .1651489    -2.50   0.012    -.7364427   -.0890708\n       _cons |    .812752   .2659516     3.06   0.002     .2914964    1.334008\n------------------------------------------------------------------------------\n\nMarginal effects after xtgee\n      y  = Pr(yb != 0) (predict)\n         =  .67837837\n------------------------------------------------------------------------------\nvariable |      dy/dx    Std. err.     z    P>|z|  [    95% C.I.   ]      X\n---------+--------------------------------------------------------------------\n      x1 |   .1667429      .03722    4.48   0.000     .0938  .239686  -.051241\n      x2 |  -.0900557       .0362   -2.49   0.013  -.161006 -.019106    .06605\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(Xmfx_method)": {
+            "kind": "string",
+            "value": "linear"
+          },
+          "e(Xmfx_y)": {
+            "kind": "float",
+            "value": 1.7630688690523248
+          }
+        },
+        "matrices": {
+          "e(Xmfx_X)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": -0.05124057917600434
+              },
+              {
+                "kind": "finite",
+                "value": 0.06604971480732122
+              }
+            ]
+          },
+          "e(Xmfx_dydx)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.822125400032577
+              },
+              {
+                "kind": "finite",
+                "value": -0.511706062531706
+              }
+            ]
+          },
+          "e(Xmfx_se_dydx)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.04874805041087237
+              },
+              {
+                "kind": "finite",
+                "value": 0.05050640516530978
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nPerforming EM optimization ...\n\nPerforming gradient-based optimization: \nIteration 0:  Log likelihood = -228.18456  \nIteration 1:  Log likelihood = -228.18456  \n\nComputing standard errors ...\n\nMixed-effects ML regression                          Number of obs    =    200\nGroup variable: id                                   Number of groups =     20\n                                                     Obs per group:\n                                                                  min =     10\n                                                                  avg =   10.0\n                                                                  max =     10\n                                                     Wald chi2(2)     = 398.75\nLog likelihood = -228.18456                          Prob > chi2      = 0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .8221254   .0487481    16.86   0.000      .726581    .9176698\n          x2 |  -.5117061   .0505064   -10.13   0.000    -.6106968   -.4127153\n       _cons |   1.838993   .2321536     7.92   0.000      1.38398    2.294006\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n  Random-effects parameters  |   Estimate   Std. err.     [95% conf. interval]\n-----------------------------+------------------------------------------------\nid: Identity                 |\n                  var(_cons) |   1.036172   .3408616      .5437743    1.974445\n-----------------------------+------------------------------------------------\n               var(Residual) |   .4139722   .0436376       .336701    .5089767\n------------------------------------------------------------------------------\nLR test vs. linear model: chibar2(01) = 184.82        Prob >= chibar2 = 0.0000\n\nMarginal effects after mixed\n      y  = Linear prediction, fixed portion (predict)\n         =  1.7630689\n------------------------------------------------------------------------------\nvariable |      dy/dx    Std. err.     z    P>|z|  [    95% C.I.   ]      X\n---------+--------------------------------------------------------------------\n      x1 |   .8221254      .04875   16.86   0.000   .726581   .91767  -.051241\n      x2 |  -.5117061      .05051  -10.13   0.000  -.610697 -.412715    .06605\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(Xmfx_method)": {
+            "kind": "string",
+            "value": "linear"
+          },
+          "e(Xmfx_y)": {
+            "kind": "float",
+            "value": 1.763068869052327
+          }
+        },
+        "matrices": {
+          "e(Xmfx_X)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": -0.05124057917600434
+              },
+              {
+                "kind": "finite",
+                "value": 0.06604971480732122
+              }
+            ]
+          },
+          "e(Xmfx_dydx)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.7669410371702428
+              },
+              {
+                "kind": "finite",
+                "value": -0.463961180826128
+              }
+            ]
+          },
+          "e(Xmfx_se_dydx)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.07349564691379537
+              },
+              {
+                "kind": "finite",
+                "value": 0.08911396697000633
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nLinear regression, correlated panels corrected standard errors (PCSEs)\n\nGroup variable:   id                            Number of obs     =        200\nTime variable:    t                             Number of groups  =         20\nPanels:           correlated (balanced)         Obs per group:\nAutocorrelation:  no autocorrelation                          min =         10\n                                                              avg =         10\n                                                              max =         10\nEstimated covariances      =       210          R-squared         =     0.3513\nEstimated autocorrelations =         0          Wald chi2(2)      =     154.38\nEstimated coefficients     =         3          Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n             |           Panel-corrected\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    .766941   .0734956    10.44   0.000     .6228922    .9109899\n          x2 |  -.4639612    .089114    -5.21   0.000    -.6386213    -.289301\n       _cons |   1.833012   .0315984    58.01   0.000      1.77108    1.894944\n------------------------------------------------------------------------------\n\nMarginal effects after xtpcse\n      y  = Fitted values (predict)\n         =  1.7630689\n------------------------------------------------------------------------------\nvariable |      dy/dx    Std. err.     z    P>|z|  [    95% C.I.   ]      X\n---------+--------------------------------------------------------------------\n      x1 |    .766941       .0735   10.44   0.000   .622892   .91099  -.051241\n      x2 |  -.4639612      .08911   -5.21   0.000  -.638621 -.289301    .06605\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(Xmfx_method)": {
+            "kind": "string",
+            "value": "linear"
+          },
+          "e(Xmfx_y)": {
+            "kind": "float",
+            "value": 0.421389686001013
+          }
+        },
+        "matrices": {
+          "e(Xmfx_X)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": -0.05124057917600434
+              },
+              {
+                "kind": "finite",
+                "value": 0.06604971480732122
+              }
+            ]
+          },
+          "e(Xmfx_dydx)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.16081909311143758
+              },
+              {
+                "kind": "finite",
+                "value": -0.07942495378787265
+              }
+            ]
+          },
+          "e(Xmfx_se_dydx)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.016501549257532725
+              },
+              {
+                "kind": "finite",
+                "value": 0.026636196355025767
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nIteration 0:  Log pseudolikelihood = -144.87719  \nIteration 1:  Log pseudolikelihood = -126.12151  \nIteration 2:  Log pseudolikelihood = -126.01307  \nIteration 3:  Log pseudolikelihood = -126.01306  \n\nFractional logistic regression                          Number of obs =    200\n                                                        Wald chi2(2)  = 100.71\n                                                        Prob > chi2   = 0.0000\nLog pseudolikelihood = -126.01306                       Pseudo R2     = 0.0782\n\n------------------------------------------------------------------------------\n             |               Robust\n      y_frac | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .6595801   .0661633     9.97   0.000     .5299024    .7892578\n          x2 |  -.3257519   .1084822    -3.00   0.003     -.538373   -.1131307\n       _cons |  -.2617581   .0594746    -4.40   0.000    -.3783262     -.14519\n------------------------------------------------------------------------------\n\nMarginal effects after fracreg\n      y  = Conditional mean of y_frac (predict)\n         =  .42138969\n------------------------------------------------------------------------------\nvariable |      dy/dx    Std. err.     z    P>|z|  [    95% C.I.   ]      X\n---------+--------------------------------------------------------------------\n      x1 |   .1608191       .0165    9.75   0.000   .128477  .193162  -.051241\n      x2 |   -.079425      .02664   -2.98   0.003  -.131631 -.027219    .06605\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(Xmfx_method)": {
+            "kind": "string",
+            "value": "linear"
+          },
+          "e(Xmfx_y)": {
+            "kind": "float",
+            "value": 0.4225708342494159
+          }
+        },
+        "matrices": {
+          "e(Xmfx_X)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": -0.05124057917600434
+              },
+              {
+                "kind": "finite",
+                "value": 0.06604971480732122
+              }
+            ]
+          },
+          "e(Xmfx_dydx)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.15867776268470182
+              },
+              {
+                "kind": "finite",
+                "value": -0.07757971808292034
+              }
+            ]
+          },
+          "e(Xmfx_se_dydx)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.01548505385623772
+              },
+              {
+                "kind": "finite",
+                "value": 0.024882640964119768
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nIteration 0:  Log pseudolikelihood = -153.53742  \nIteration 1:  Log pseudolikelihood = -126.14308  \nIteration 2:  Log pseudolikelihood = -125.96143  \nIteration 3:  Log pseudolikelihood = -125.96142  \n\nFractional probit regression                            Number of obs =    200\n                                                        Wald chi2(2)  = 111.82\n                                                        Prob > chi2   = 0.0000\nLog pseudolikelihood = -125.96142                       Pseudo R2     = 0.0786\n\n------------------------------------------------------------------------------\n             |               Robust\n      y_frac | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .4054061   .0387624    10.46   0.000     .3294331     .481379\n          x2 |  -.1982085   .0632101    -3.14   0.002     -.322098   -.0743191\n       _cons |  -.1614561   .0367848    -4.39   0.000     -.233553   -.0893593\n------------------------------------------------------------------------------\n\nMarginal effects after fracreg\n      y  = Conditional mean of y_frac (predict)\n         =  .42257083\n------------------------------------------------------------------------------\nvariable |      dy/dx    Std. err.     z    P>|z|  [    95% C.I.   ]      X\n---------+--------------------------------------------------------------------\n      x1 |   .1586778      .01549   10.25   0.000   .128328  .189028  -.051241\n      x2 |  -.0775797      .02488   -3.12   0.002  -.126349 -.028811    .06605\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(Xmfx_method)": {
+            "kind": "string",
+            "value": "linear"
+          },
+          "e(Xmfx_y)": {
+            "kind": "float",
+            "value": 0.6759846185637043
+          }
+        },
+        "matrices": {
+          "e(Xmfx_X)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": -0.05124057917600434
+              },
+              {
+                "kind": "finite",
+                "value": 0.06604971480732122
+              }
+            ]
+          },
+          "e(Xmfx_dydx)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.17217553573603636
+              },
+              {
+                "kind": "finite",
+                "value": -0.0893126781295407
+              }
+            ]
+          },
+          "e(Xmfx_se_dydx)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.03943435465116113
+              },
+              {
+                "kind": "finite",
+                "value": 0.038597738799640555
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nIteration 0:  Log likelihood = -114.79319  \nIteration 1:  Log likelihood = -114.76738  \nIteration 2:  Log likelihood = -114.76737  \n\nLogistic regression                             Number of obs     =        200\n\n                                                Wald chi2(2)      =      22.81\nLog likelihood = -114.76737                     Prob > chi2       =     0.0000\n------------------------------------------------------------------------------\n          yb | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .7860841   .1829392     4.30   0.000     .4275299    1.144638\n          x2 |  -.4077657   .1768582    -2.31   0.021    -.7544013     -.06113\n       _cons |   .8025915   .1670645     4.80   0.000     .4751511    1.130032\n------------------------------------------------------------------------------\n\nMarginal effects after melogit\n      y  = Predicted mean (predict)\n         =  .67598462\n------------------------------------------------------------------------------\nvariable |      dy/dx    Std. err.     z    P>|z|  [    95% C.I.   ]      X\n---------+--------------------------------------------------------------------\n      x1 |   .1721755      .03943    4.37   0.000   .094886  .249465  -.051241\n      x2 |  -.0893127       .0386   -2.31   0.021  -.164963 -.013663    .06605\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

@@ -1,0 +1,176 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2e_m2_r2_ado_loader_braces_version_private_programs_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(cls_mod_val)": {
+        "kind": "float",
+        "value": 15.0
+      },
+      "scalar(fmt_d_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(fmt_tg_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ms_after_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rc_badmata)": {
+        "kind": "float",
+        "value": 3499.0
+      },
+      "scalar(rc_cls_super)": {
+        "kind": "float",
+        "value": 3000.0
+      },
+      "scalar(rc_cls_this)": {
+        "kind": "float",
+        "value": 3000.0
+      },
+      "scalar(rc_dupopt)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_exit7)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(rc_fmt_11f)": {
+        "kind": "float",
+        "value": 3300.0
+      },
+      "scalar(rc_fmt_99f)": {
+        "kind": "float",
+        "value": 3300.0
+      },
+      "scalar(rc_fmt_99g)": {
+        "kind": "float",
+        "value": 3300.0
+      },
+      "scalar(rc_pdup)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(rc_ver_fail)": {
+        "kind": "float",
+        "value": 3499.0
+      },
+      "scalar(v_cap)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(v_capnoi)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(v_cmsg_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(v_dead_rc)": {
+        "kind": "float",
+        "value": 3499.0
+      },
+      "scalar(v_elif)": {
+        "kind": "float",
+        "value": 8.0
+      },
+      "scalar(v_else)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(v_g5)": {
+        "kind": "float",
+        "value": 65.0
+      },
+      "scalar(v_if)": {
+        "kind": "float",
+        "value": 14.0
+      },
+      "scalar(v_ifexit)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(v_mabbr)": {
+        "kind": "float",
+        "value": 15.0
+      },
+      "scalar(v_mc5)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(v_mh5)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(v_mv5)": {
+        "kind": "float",
+        "value": 13.0
+      },
+      "scalar(v_nest)": {
+        "kind": "float",
+        "value": 13.0
+      },
+      "scalar(v_pa)": {
+        "kind": "float",
+        "value": 42.0
+      },
+      "scalar(v_pa_after_discard)": {
+        "kind": "float",
+        "value": 42.0
+      },
+      "scalar(v_pa_after_drop)": {
+        "kind": "float",
+        "value": 42.0
+      },
+      "scalar(v_pb)": {
+        "kind": "float",
+        "value": 42.0
+      },
+      "scalar(v_posth_ado)": {
+        "kind": "float",
+        "value": 77.0
+      },
+      "scalar(v_posth_user)": {
+        "kind": "float",
+        "value": 888.0
+      },
+      "scalar(v_qui)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(v_url_len)": {
+        "kind": "float",
+        "value": 24.0
+      },
+      "scalar(v_user_kept)": {
+        "kind": "float",
+        "value": 999.0
+      },
+      "scalar(v_vok)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(ver_after_fail)": {
+        "kind": "float",
+        "value": 19.5
+      },
+      "scalar(ver_after_ok)": {
+        "kind": "float",
+        "value": 19.5
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "  [1]              \"w2e_r2_ado\"\n  [2]  (BASE)      \"/usr/local/stata19/ado/base/\"\n  [3]  (SITE)      \"/usr/local/ado/\"\n  [4]              \".\"\n  [5]  (PERSONAL)  \"~/ado/personal/\"\n  [6]  (PLUS)      \"~/ado/plus/\"\n  [7]  (OLDPLACE)  \"~/ado/\"\n. w2e_r2_braces\n(1 line skipped)\n. mata:\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: real scalar f_r2_capnoi(real scalar x) return(x + 7)\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. }\n. mata: mata set matastrict off\n                 <istmt>:  3499  nonexistent_r2_vfail_fn() not found\n. //    (two `.ado`s share helper, user collision, post-load user define, discard/drop reload, dup r(110))\n. program define w2e_r2_hprog\n  1.     scalar v_hprog = 999\n  2. end\nprogram w2e_r2_hprog already defined\n. w2e_r2_ppost\n. w2e_r2_slash\n. //    `mata <hdr> { ... }`, `/////` banners, `e` (`exit`) and `m:` (`mata:`) abbreviations,\n. //    `exit 7`, `if 1 exit`, bare `mata bad_fn(1)` -> r(3499), duplicate `ado` option -> r(198)\n. w2e_r2_shapes\n                 <istmt>:  3499  nonexistent_r2_bare() not found\noption ado not allowed\n. //    and `st_varformat` width/decimal & `%dD_m_Y` / `%tg` rules\n. mata:\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: class W2eR2Mod {\n>     real scalar a, final\n>     real scalar final f_final()\n>     void virtual f_virt()\n> }\n\n: real scalar W2eR2Mod::f_final() return(a + final)\n\n: void W2eR2Mod::f_virt() {\n>     a = 10\n>     final = 5\n> }\n\n: o = W2eR2Mod()\n\n: o.f_virt()\n\n: st_numscalar(\"cls_mod_val\", o.f_final())\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\nNumber of observations (_N) was 0, now 1.\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: st_varformat(\"x\", \"%dD_m_Y\")\n\n: st_numscalar(\"fmt_d_ok\", st_varformat(\"x\") == \"%dD_m_Y\")\n\n: st_varformat(\"x\", \"%tg\")\n\n: st_numscalar(\"fmt_tg_ok\", st_varformat(\"x\") == \"%tg\")\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

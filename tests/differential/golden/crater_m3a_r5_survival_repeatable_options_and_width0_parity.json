@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "case_id": "crater_m3a_r5_survival_repeatable_options_and_width0_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(sc_rep_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(sc_w0_N)": {
+        "kind": "float",
+        "value": 61.0
+      },
+      "scalar(sc_w0_mean)": {
+        "kind": "float",
+        "value": 0.15500936046486996
+      },
+      "scalar(sc_w0_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(sc_wdef_N)": {
+        "kind": "float",
+        "value": 61.0
+      },
+      "scalar(sc_wdef_mean)": {
+        "kind": "float",
+        "value": 0.15500936046486996
+      },
+      "scalar(sc_wdef_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(sc_wdup_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(sc_xs2_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(sg_ap602_kept)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sg_ap602_rc)": {
+        "kind": "float",
+        "value": 602.0
+      },
+      "scalar(sg_as2_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(sg_nd2_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(sg_rep_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(sg_sc2_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(sg_sl2_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(sg_xs2_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(sg_ys2_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(sgb_rep_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(sgh_w0_rc)": {
+        "kind": "float",
+        "value": 0.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n\nSurvival-time data settings\n\n         Failure event: fail!=0 & fail<.\nObserved time interval: (0, dur]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         60  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         60  observations remaining, representing\n         40  failures in single-record/single-failure data\n        330  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        10\n. capture sts graph, title(\"a\") title(, size(small)) subtitle(\"s1\") subtitle(\"s2\") note(\"n1\") note(\"n2\") caption(\"c1\") caption(\"c2\") xtitle(\"x1\") xtitle(\"x2\") ytitle(\"y1\") ytitle(, size(small)) xlabel(0(2)10) xlabel(, grid) ylabel(0(.25)1) ylabel(, angle(\n> 0)) xscale(range(0 12)) xscale(noline) yscale(range(0 1)) yscale(log) legend(order(1 \"A\")) legend(pos(6)) xtick(0(2)10) xtick(0(5)10) xmtick(0(1)10) xmtick(0(5)10) graphregion(color(white)) graphregion(margin(zero)) plotregion(color(white)) plotregion(m\n> argin(zero)) t1title(\"t1\") t1title(\"t2\")\n. capture sts graph, xsize(4) xsize(5)\n. file open fh using \"r5_sg_exist.gph\", write text replace\n(file r5_sg_exist.gph not found)\n. quietly stcox x\n",
+    "output_files": {},
+    "completed": true
+  }
+}

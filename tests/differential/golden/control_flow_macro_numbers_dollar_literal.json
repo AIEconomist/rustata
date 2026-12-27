@@ -1,0 +1,136 @@
+{
+  "schema_version": 1,
+  "case_id": "control_flow_macro_numbers_dollar_literal",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(mn_a)": {
+        "kind": "string",
+        "value": ".6666666666666666"
+      },
+      "scalar(mn_b)": {
+        "kind": "string",
+        "value": "1.00000000000e+20"
+      },
+      "scalar(mn_c)": {
+        "kind": "string",
+        "value": "1.00000000000e-20"
+      },
+      "scalar(mn_cnt)": {
+        "kind": "string",
+        "value": "6"
+      },
+      "scalar(mn_cnt2)": {
+        "kind": "string",
+        "value": "--"
+      },
+      "scalar(mn_d)": {
+        "kind": "string",
+        "value": "1.23456789012e+17"
+      },
+      "scalar(mn_e)": {
+        "kind": "string",
+        "value": "1000000000000000"
+      },
+      "scalar(mn_f)": {
+        "kind": "string",
+        "value": "1.00000000000e+16"
+      },
+      "scalar(mn_g)": {
+        "kind": "string",
+        "value": "-.3333333333333333"
+      },
+      "scalar(mn_h)": {
+        "kind": "string",
+        "value": "100000.5"
+      },
+      "scalar(mn_i)": {
+        "kind": "string",
+        "value": "1234567.1234567"
+      },
+      "scalar(mn_inl)": {
+        "kind": "string",
+        "value": "v=.25"
+      },
+      "scalar(mn_j)": {
+        "kind": "string",
+        "value": "1.00000000000e-06"
+      },
+      "scalar(mn_k)": {
+        "kind": "string",
+        "value": ".00001"
+      },
+      "scalar(mn_m)": {
+        "kind": "string",
+        "value": "12345678901234.5"
+      },
+      "scalar(mn_n)": {
+        "kind": "string",
+        "value": "999999999999999"
+      },
+      "scalar(mn_p)": {
+        "kind": "string",
+        "value": ".a"
+      },
+      "scalar(mn_q)": {
+        "kind": "string",
+        "value": "9007199254740994"
+      },
+      "scalar(mn_t)": {
+        "kind": "string",
+        "value": ".0333333333333333"
+      },
+      "scalar(mn_u)": {
+        "kind": "string",
+        "value": ".1"
+      },
+      "scalar(mn_w)": {
+        "kind": "string",
+        "value": "-.0123456789012346"
+      },
+      "scalar(mn_z)": {
+        "kind": "string",
+        "value": ".3"
+      },
+      "scalar(s_g1)": {
+        "kind": "string",
+        "value": "$1"
+      },
+      "scalar(s_g2)": {
+        "kind": "string",
+        "value": "bar"
+      },
+      "scalar(s_g3)": {
+        "kind": "string",
+        "value": "barx"
+      },
+      "scalar(s_g4)": {
+        "kind": "string",
+        "value": "$100"
+      },
+      "scalar(s_g6)": {
+        "kind": "string",
+        "value": "a$9b"
+      },
+      "scalar(s_g7)": {
+        "kind": "string",
+        "value": "cost $2 and bar"
+      },
+      "scalar(s_rN)": {
+        "kind": "string",
+        "value": "3"
+      },
+      "scalar(s_rmean)": {
+        "kind": "string",
+        "value": ".6666666766007742"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 3.\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           x |          3    .6666667    .3333333   .3333333          1\n",
+    "output_files": {},
+    "completed": true
+  }
+}

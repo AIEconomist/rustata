@@ -1,0 +1,925 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2i_r2_ranktest_regressions_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(chi2_aw_ac)": {
+        "kind": "float",
+        "value": 31.74174693099416
+      },
+      "scalar(chi2_aw_cl12_c)": {
+        "kind": "float",
+        "value": 3.3922889096894435
+      },
+      "scalar(chi2_aw_cl1_c)": {
+        "kind": "float",
+        "value": 650.6740128003354
+      },
+      "scalar(chi2_aw_hac_c)": {
+        "kind": "float",
+        "value": 20.12719352899177
+      },
+      "scalar(chi2_aw_rob_c)": {
+        "kind": "float",
+        "value": 42.241638055584325
+      },
+      "scalar(chi2_aw_thomp_c)": {
+        "kind": "float",
+        "value": 3.28719731675719
+      },
+      "scalar(chi2_cl12_c)": {
+        "kind": "float",
+        "value": 3.429074423406215
+      },
+      "scalar(chi2_cl21_c)": {
+        "kind": "float",
+        "value": 4.223783251773206
+      },
+      "scalar(chi2_dk_c)": {
+        "kind": "float",
+        "value": 3.8140449433962775
+      },
+      "scalar(chi2_fw_ac)": {
+        "kind": "float",
+        "value": 29.22393926158624
+      },
+      "scalar(chi2_fw_cl12_c)": {
+        "kind": "float",
+        "value": 2.592956274504691
+      },
+      "scalar(chi2_fw_cl1_c)": {
+        "kind": "float",
+        "value": 11.711414492450173
+      },
+      "scalar(chi2_fw_hac_c)": {
+        "kind": "float",
+        "value": 29.31027208816282
+      },
+      "scalar(chi2_fw_rob_c)": {
+        "kind": "float",
+        "value": 89.31638804843476
+      },
+      "scalar(chi2_fw_thomp_c)": {
+        "kind": "float",
+        "value": 2.495519510237289
+      },
+      "scalar(chi2_pw_rob_c)": {
+        "kind": "float",
+        "value": 42.241638055584325
+      },
+      "scalar(chi2_thomp_c)": {
+        "kind": "float",
+        "value": 3.3869821398654762
+      },
+      "scalar(cl3_chi2)": {
+        "kind": "float",
+        "value": 1.5961581465489556
+      },
+      "scalar(cl3_nc1)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(cl3_nc2)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(collin_meta_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(dof2_chi2)": {
+        "kind": "float",
+        "value": 58.64740543701016
+      },
+      "scalar(dof2_small_chi2)": {
+        "kind": "float",
+        "value": 57.895515623715156
+      },
+      "scalar(ovlp_partial_chi2)": {
+        "kind": "float",
+        "value": 52.648288069592645
+      },
+      "scalar(ovlp_partial_df)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ovlp_partial_rank)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rc_all_unity)": {
+        "kind": "float",
+        "value": 3000.0
+      },
+      "scalar(rc_bad_tvar)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(rc_dup_partial)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_notable)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_opt_cl)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_opt_clust)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_opt_kern)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_opt_r)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_opt_ro)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_opt_upper)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_rob_norob)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_rr_oob)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_smalln_3_noc)": {
+        "kind": "float",
+        "value": 3000.0
+      },
+      "scalar(rc_smalln_4)": {
+        "kind": "float",
+        "value": 3000.0
+      },
+      "scalar(rr_scalar)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rr_wins_rank)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(small_macro_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(smalln_4_noc_chi2)": {
+        "kind": "float",
+        "value": 3.7765798694878754
+      },
+      "scalar(smalln_5_chi2)": {
+        "kind": "float",
+        "value": 4.7533879535704955
+      },
+      "scalar(sp_all_chi2)": {
+        "kind": "float",
+        "value": 65.76397447046222
+      },
+      "scalar(sp_fullrank)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sp_noc_norob_chi2)": {
+        "kind": "float",
+        "value": 64.20676656729508
+      },
+      "scalar(sp_nullrank)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(sp_qs_space_chi2)": {
+        "kind": "float",
+        "value": 29.282254419726303
+      },
+      "scalar(sp_qua_chi2)": {
+        "kind": "float",
+        "value": 29.282254419726303
+      },
+      "scalar(sp_qua_v2_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(stale_cleared)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(tid_nc1)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(tid_nc2)": {
+        "kind": "float",
+        "value": 8.0
+      },
+      "scalar(tid_vdesc_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(xcoll_chi2)": {
+        "kind": "float",
+        "value": 55.71464542533522
+      },
+      "scalar(xcoll_df)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(xcoll_rank)": {
+        "kind": "float",
+        "value": 1.0
+      }
+    },
+    "matrices": {
+      "S_aw_ac": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "y1",
+            "z1"
+          ],
+          [
+            "y1",
+            "z2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y1",
+            "z1"
+          ],
+          [
+            "y1",
+            "z2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.7452516777500533
+          },
+          {
+            "kind": "finite",
+            "value": -0.08898345392644019
+          },
+          {
+            "kind": "finite",
+            "value": -0.08898345392644019
+          },
+          {
+            "kind": "finite",
+            "value": 0.7491800768747324
+          }
+        ]
+      },
+      "S_aw_cl12_c": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "y1",
+            "z1"
+          ],
+          [
+            "y1",
+            "z2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y1",
+            "z1"
+          ],
+          [
+            "y1",
+            "z2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 4.790993262266238
+          },
+          {
+            "kind": "finite",
+            "value": -3.6004702175190744
+          },
+          {
+            "kind": "finite",
+            "value": -3.6004702175190744
+          },
+          {
+            "kind": "finite",
+            "value": 2.661582573428297
+          }
+        ]
+      },
+      "S_aw_cl1_c": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "y1",
+            "z1"
+          ],
+          [
+            "y1",
+            "z2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y1",
+            "z1"
+          ],
+          [
+            "y1",
+            "z2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0446535701596954
+          },
+          {
+            "kind": "finite",
+            "value": -0.07935392686175573
+          },
+          {
+            "kind": "finite",
+            "value": -0.07935392686175573
+          },
+          {
+            "kind": "finite",
+            "value": 0.19611085738278933
+          }
+        ]
+      },
+      "S_aw_hac_c": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "y1",
+            "z1"
+          ],
+          [
+            "y1",
+            "z2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y1",
+            "z1"
+          ],
+          [
+            "y1",
+            "z2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.8091708953271362
+          },
+          {
+            "kind": "finite",
+            "value": -0.6129725818355974
+          },
+          {
+            "kind": "finite",
+            "value": -0.6129725818355974
+          },
+          {
+            "kind": "finite",
+            "value": 0.9060256440009241
+          }
+        ]
+      },
+      "S_aw_rob_c": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "y1",
+            "z1"
+          ],
+          [
+            "y1",
+            "z2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y1",
+            "z1"
+          ],
+          [
+            "y1",
+            "z2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.38634656952887364
+          },
+          {
+            "kind": "finite",
+            "value": -0.2841695725992274
+          },
+          {
+            "kind": "finite",
+            "value": -0.2841695725992274
+          },
+          {
+            "kind": "finite",
+            "value": 0.49819432826253446
+          }
+        ]
+      },
+      "S_aw_thomp_c": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "y1",
+            "z1"
+          ],
+          [
+            "y1",
+            "z2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y1",
+            "z1"
+          ],
+          [
+            "y1",
+            "z2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 6.388776019137303
+          },
+          {
+            "kind": "finite",
+            "value": -4.285304857062279
+          },
+          {
+            "kind": "finite",
+            "value": -4.285304857062279
+          },
+          {
+            "kind": "finite",
+            "value": 3.1919963239698146
+          }
+        ]
+      },
+      "S_cl12_c": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "y1",
+            "z1"
+          ],
+          [
+            "y1",
+            "z2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y1",
+            "z1"
+          ],
+          [
+            "y1",
+            "z2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 4.773019203407266
+          },
+          {
+            "kind": "finite",
+            "value": -3.5393879028098327
+          },
+          {
+            "kind": "finite",
+            "value": -3.5393879028098327
+          },
+          {
+            "kind": "finite",
+            "value": 2.5402891457974075
+          }
+        ]
+      },
+      "S_cl21_c": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "y1",
+            "z1"
+          ],
+          [
+            "y1",
+            "z2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y1",
+            "z1"
+          ],
+          [
+            "y1",
+            "z2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 3.8749711093625456
+          },
+          {
+            "kind": "finite",
+            "value": -2.898234486823935
+          },
+          {
+            "kind": "finite",
+            "value": -2.898234486823935
+          },
+          {
+            "kind": "finite",
+            "value": 2.0864339189364447
+          }
+        ]
+      },
+      "S_dk_c": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "y1",
+            "z1"
+          ],
+          [
+            "y1",
+            "z2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y1",
+            "z1"
+          ],
+          [
+            "y1",
+            "z2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 6.213312564515991
+          },
+          {
+            "kind": "finite",
+            "value": -4.113489602960397
+          },
+          {
+            "kind": "finite",
+            "value": -4.113489602960397
+          },
+          {
+            "kind": "finite",
+            "value": 2.915539317501079
+          }
+        ]
+      },
+      "S_fw_ac": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "y1",
+            "z1"
+          ],
+          [
+            "y1",
+            "z2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y1",
+            "z1"
+          ],
+          [
+            "y1",
+            "z2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.787120418289618
+          },
+          {
+            "kind": "finite",
+            "value": -0.23017081225990874
+          },
+          {
+            "kind": "finite",
+            "value": -0.23017081225990874
+          },
+          {
+            "kind": "finite",
+            "value": 1.6446669433890402
+          }
+        ]
+      },
+      "S_fw_cl12_c": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "y1",
+            "z1"
+          ],
+          [
+            "y1",
+            "z2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y1",
+            "z1"
+          ],
+          [
+            "y1",
+            "z2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 14.286563071955621
+          },
+          {
+            "kind": "finite",
+            "value": -9.843738606198198
+          },
+          {
+            "kind": "finite",
+            "value": -9.843738606198198
+          },
+          {
+            "kind": "finite",
+            "value": 6.650805817873661
+          }
+        ]
+      },
+      "S_fw_cl1_c": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "y1",
+            "z1"
+          ],
+          [
+            "y1",
+            "z2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y1",
+            "z1"
+          ],
+          [
+            "y1",
+            "z2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 3.164979365561269
+          },
+          {
+            "kind": "finite",
+            "value": -2.3139760864710754
+          },
+          {
+            "kind": "finite",
+            "value": -2.3139760864710754
+          },
+          {
+            "kind": "finite",
+            "value": 1.9009227849304935
+          }
+        ]
+      },
+      "S_fw_hac_c": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "y1",
+            "z1"
+          ],
+          [
+            "y1",
+            "z2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y1",
+            "z1"
+          ],
+          [
+            "y1",
+            "z2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.2638953797632337
+          },
+          {
+            "kind": "finite",
+            "value": -0.9358334499253076
+          },
+          {
+            "kind": "finite",
+            "value": -0.9358334499253076
+          },
+          {
+            "kind": "finite",
+            "value": 1.3335691126799096
+          }
+        ]
+      },
+      "S_fw_rob_c": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "y1",
+            "z1"
+          ],
+          [
+            "y1",
+            "z2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y1",
+            "z1"
+          ],
+          [
+            "y1",
+            "z2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.4150997207213315
+          },
+          {
+            "kind": "finite",
+            "value": -0.2960412334781956
+          },
+          {
+            "kind": "finite",
+            "value": -0.2960412334781956
+          },
+          {
+            "kind": "finite",
+            "value": 0.5036463708727532
+          }
+        ]
+      },
+      "S_fw_thomp_c": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "y1",
+            "z1"
+          ],
+          [
+            "y1",
+            "z2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y1",
+            "z1"
+          ],
+          [
+            "y1",
+            "z2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 17.925550788140164
+          },
+          {
+            "kind": "finite",
+            "value": -11.38234509341287
+          },
+          {
+            "kind": "finite",
+            "value": -11.38234509341287
+          },
+          {
+            "kind": "finite",
+            "value": 8.133065899788422
+          }
+        ]
+      },
+      "S_thomp_c": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "y1",
+            "z1"
+          ],
+          [
+            "y1",
+            "z2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y1",
+            "z1"
+          ],
+          [
+            "y1",
+            "z2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 6.4356897069897645
+          },
+          {
+            "kind": "finite",
+            "value": -4.27561818226
+          },
+          {
+            "kind": "finite",
+            "value": -4.27561818226
+          },
+          {
+            "kind": "finite",
+            "value": 3.09885822157074
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 80.\n\nPanel variable: id (strongly balanced)\n Time variable: t, 1 to 8\n         Delta: 1 unit\n. ranktest (y1) (z1 z2), cluster(cl1 cl2) center\n\nwarning - avar rank reduction=1 in test of rank=0; adjusting df of test\n\nKleibergen-Paap robust LIML-based (LM version) test of rank of matrix\n  Test statistic robust to heteroskedasticity and clustering on cl1 cl2\nTest of rank=  0  rk=    3.43  Chi-sq(  1) p-value=0.0641\n\nwarning - avar rank reduction=1 in test of rank=0; adjusting df of test\n\nKleibergen-Paap robust LIML-based (LM version) test of rank of matrix\n  Test statistic robust to heteroskedasticity and clustering on cl2 cl1\nTest of rank=  0  rk=    4.22  Chi-sq(  1) p-value=0.0399\n\nKleibergen-Paap robust LIML-based (LM version) test of rank of matrix\n  Test statistic robust to heteroskedasticity and clustering on t\n  and kernel-robust to common correlated disturbances\n  Kernel: Bartlett   Bandwidth: 3\nTest of rank=  0  rk=    3.81  Chi-sq(  2) p-value=0.1485\n\nKleibergen-Paap robust LIML-based (LM version) test of rank of matrix\n  Test statistic robust to heteroskedasticity and clustering on id t\n  and kernel-robust to common correlated disturbances\n  Kernel: Bartlett   Bandwidth: 3\nTest of rank=  0  rk=    3.39  Chi-sq(  2) p-value=0.1839\n(sum of wgt is     1.0067e+02)\n\nKleibergen-Paap robust LIML-based (LM version) test of rank of matrix\n  Test statistic robust to heteroskedasticity\nTest of rank=  0  rk=   42.24  Chi-sq(  2) p-value=0.0000\n(sum of wgt is     1.0067e+02)\n\nKleibergen-Paap robust LIML-based (LM version) test of rank of matrix\n  Test statistic robust to heteroskedasticity and clustering on cl1\nTest of rank=  0  rk=  650.67  Chi-sq(  2) p-value=0.0000\n(sum of wgt is     1.0067e+02)\n\nwarning - avar rank reduction=1 in test of rank=0; adjusting df of test\n\nKleibergen-Paap robust LIML-based (LM version) test of rank of matrix\n  Test statistic robust to heteroskedasticity and clustering on cl1 cl2\nTest of rank=  0  rk=    3.39  Chi-sq(  1) p-value=0.0655\n(sum of wgt is     1.0067e+02)\n\nKleibergen-Paap robust LIML-based (LM version) test of rank of matrix\n  Test statistic robust to heteroskedasticity and autocorrelation\n  Kernel: Bartlett   Bandwidth: 3\nTest of rank=  0  rk=   20.13  Chi-sq(  2) p-value=0.0000\n(sum of wgt is     1.0067e+02)\n\nKleibergen-Paap robust LIML-based (LM version) test of rank of matrix\n  Test statistic robust to heteroskedasticity and clustering on id t\n  and kernel-robust to common correlated disturbances\n  Kernel: Bartlett   Bandwidth: 3\nTest of rank=  0  rk=    3.29  Chi-sq(  2) p-value=0.1933\n(sum of wgt is     1.0067e+02)\n\nKleibergen-Paap robust LIML-based (LM version) test of rank of matrix\n  Test statistic robust to heteroskedasticity\nTest of rank=  0  rk=   42.24  Chi-sq(  2) p-value=0.0000\n(sum of wgt is     1.6100e+02)\n\nKleibergen-Paap robust LIML-based (LM version) test of rank of matrix\n  Test statistic robust to heteroskedasticity\nTest of rank=  0  rk=   89.32  Chi-sq(  2) p-value=0.0000\n(sum of wgt is     1.6100e+02)\n\nKleibergen-Paap robust LIML-based (LM version) test of rank of matrix\n  Test statistic robust to heteroskedasticity and clustering on cl1\nTest of rank=  0  rk=   11.71  Chi-sq(  2) p-value=0.0029\n(sum of wgt is     1.6100e+02)\n\nwarning - avar rank reduction=1 in test of rank=0; adjusting df of test\n\nKleibergen-Paap robust LIML-based (LM version) test of rank of matrix\n  Test statistic robust to heteroskedasticity and clustering on cl1 cl2\nTest of rank=  0  rk=    2.59  Chi-sq(  1) p-value=0.1073\n(sum of wgt is     1.6100e+02)\n\nKleibergen-Paap robust LIML-based (LM version) test of rank of matrix\n  Test statistic robust to heteroskedasticity and autocorrelation\n  Kernel: Bartlett   Bandwidth: 3\nTest of rank=  0  rk=   29.31  Chi-sq(  2) p-value=0.0000\n(sum of wgt is     1.6100e+02)\n\nKleibergen-Paap robust LIML-based (LM version) test of rank of matrix\n  Test statistic robust to heteroskedasticity and clustering on id t\n  and kernel-robust to common correlated disturbances\n  Kernel: Bartlett   Bandwidth: 3\nTest of rank=  0  rk=    2.50  Chi-sq(  2) p-value=0.2871\n. ranktest (y1) (z1 z2) [aw=aw], bw(3)\n(sum of wgt is     1.0067e+02)\n\nKleibergen-Paap robust LIML-based (LM version) test of rank of matrix\n  Test statistic robust to autocorrelation\n  Kernel: Bartlett   Bandwidth: 3\nTest of rank=  0  rk=   31.74  Chi-sq(  2) p-value=0.0000\n(sum of wgt is     1.6100e+02)\n\nKleibergen-Paap robust LIML-based (LM version) test of rank of matrix\n  Test statistic robust to autocorrelation\n  Kernel: Bartlett   Bandwidth: 3\nTest of rank=  0  rk=   29.22  Chi-sq(  2) p-value=0.0000\n. ranktest (y1 y2) (y1 z1)\ncollinearities detected between varlists, including: y1\nimplies minimum matrix rank = 1\n\nAnderson canonical correlations LM test of rank of matrix\n  Test consistent for homoskedasticity only\nTest of rank=  1  rk=   52.65  Chi-sq(  1) p-value=0.0000\ncollinearities detected between varlists, including: y1\nimplies minimum matrix rank = 1\n\nAnderson canonical correlations LM test of rank of matrix\n  Test consistent for homoskedasticity only\nTest of rank=  1  rk=   55.71  Chi-sq(  2) p-value=0.0000\ncollinearities detected between varlists, including: z3\nimplies minimum matrix rank = 1\n\nAnderson canonical correlations LM test of rank of matrix\n  Test consistent for homoskedasticity only\nTest of rank=  1  rk=    4.75  Chi-sq(  2) p-value=0.0929\ncollinearities detected between varlists, including: z2\nimplies minimum matrix rank = 1\n\nAnderson canonical correlations LM test of rank of matrix\n  Test consistent for homoskedasticity only\nTest of rank=  1  rk=    3.78  Chi-sq(  2) p-value=0.1513\n. ranktest (y1 y2) (z1 z2 z3), nullrank\n\nAnderson canonical correlations LM test of rank of matrix\n  Test consistent for homoskedasticity only\nTest of rank=  0  rk=  140.62  Chi-sq(  6) p-value=0.0000\n\nAnderson canonical correlations LM test of rank of matrix\n  Test consistent for homoskedasticity only\nTest of rank=  1  rk=   65.76  Chi-sq(  2) p-value=0.0000\n\nAnderson canonical correlations LM test of rank of matrix\n  Test consistent for homoskedasticity only\nTest of rank=  0  rk=  140.62  Chi-sq(  6) p-value=0.0000\nTest of rank=  1  rk=   65.76  Chi-sq(  2) p-value=0.0000\n\nAnderson canonical correlations LM test of rank of matrix\n  Test consistent for homoskedasticity only\nTest of rank=  0  rk=   64.21  Chi-sq(  2) p-value=0.0000\n\nKleibergen-Paap robust LIML-based (LM version) test of rank of matrix\n  Test statistic robust to autocorrelation\n  Kernel: Quadratic Spectral   Bandwidth: 2.5\nTest of rank=  0  rk=   29.28  Chi-sq(  2) p-value=0.0000\n\nKleibergen-Paap robust LIML-based (LM version) test of rank of matrix\n  Test statistic robust to autocorrelation\n  Kernel: Quadratic Spectral   Bandwidth: 2.5\nTest of rank=  0  rk=   29.28  Chi-sq(  2) p-value=0.0000\n\nAnderson canonical correlations LM test of rank of matrix\n  Test consistent for homoskedasticity only\nTest of rank=  0  rk=   58.65  Chi-sq(  2) p-value=0.0000\n\nAnderson canonical correlations LM test of rank of matrix\n  Test consistent for homoskedasticity only\nTest of rank=  0  rk=   57.90  Chi-sq(  2) p-value=0.0000\n\nAnderson canonical correlations LM test of rank of matrix\n  Test consistent for homoskedasticity only\nTest of rank=  1  rk=   65.76  Chi-sq(  2) p-value=0.0000\n\nKleibergen-Paap robust LIML-based (LM version) test of rank of matrix\n  Test statistic robust to heteroskedasticity and clustering on t id\n  and kernel-robust to common correlated disturbances\n  Kernel: Bartlett   Bandwidth: 3\nTest of rank=  0  rk=    2.35  Chi-sq(  2) p-value=0.3086\n\nwarning - avar rank reduction=1 in test of rank=0; adjusting df of test\n\nKleibergen-Paap robust LIML-based (LM version) test of rank of matrix\n  Test statistic robust to heteroskedasticity and clustering on cl1 cl2 cl3\nTest of rank=  0  rk=    1.60  Chi-sq(  1) p-value=0.2064\ncollinearities detected - dropping zdup\n\nAnderson canonical correlations LM test of rank of matrix\n  Test consistent for homoskedasticity only\nTest of rank=  0  rk=   60.15  Chi-sq(  2) p-value=0.0000\n. capture ranktest (y1) (z1 z2), notable\n",
+    "output_files": {},
+    "completed": true
+  }
+}

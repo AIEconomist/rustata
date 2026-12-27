@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "case_id": "aie314_ivreghdfe_bw_delta",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(se)": {
+        "kind": "float",
+        "value": 0.08343479996662023
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 160.\n\nPanel variable: id (strongly balanced)\n Time variable: tc, 86400000 to 1.382e+09\n         Delta: 8.64e+07 units\n(MWFE estimator converged in 1 iterations)\n\nIV (2SLS) estimation\n--------------------\n\nEstimates efficient for homoskedasticity only\nStatistics robust to heteroskedasticity and autocorrelation\n  kernel=Bartlett; bandwidth=4\n  time variable (t):  tc\n  group variable (i): id\n\n                                                      Number of obs =      160\n                                                      F(  1,   149) =   573.45\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  547.9904518                Centered R2   =   0.8369\nTotal (uncentered) SS   =  547.9904518                Uncentered R2 =   0.8369\nResidual SS             =    89.351449                Root MSE      =    .7744\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.997997   .0834348    23.95   0.000     1.833129    2.162865\n------------------------------------------------------------------------------\nUnderidentification test (Kleibergen-Paap rk LM statistic):             32.586\n                                                   Chi-sq(2) P-val =    0.0000\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):              200.119\n                         (Kleibergen-Paap rk Wald F statistic):        320.009\nStock-Yogo weak ID test critical values: 10% maximal IV size             19.93\n                                         15% maximal IV size             11.59\n                                         20% maximal IV size              8.75\n                                         25% maximal IV size              7.25\nSource: Stock-Yogo (2005).  Reproduced by permission.\nNB: Critical values are for Cragg-Donald F statistic and i.i.d. errors.\n------------------------------------------------------------------------------\nHansen J statistic (overidentification test of all instruments):         0.000\n                                                   Chi-sq(1) P-val =    0.9837\n------------------------------------------------------------------------------\nInstrumented:         x\nExcluded instruments: z z2\nPartialled-out:       _cons\n                      nb: total SS, model F and R2s are after partialling-out;\n                          any small-sample adjustments include partialled-out\n                          variables in regressor count K\n------------------------------------------------------------------------------\n\nAbsorbed degrees of freedom:\n-----------------------------------------------------+\n Absorbed FE | Categories  - Redundant  = Num. Coefs |\n-------------+---------------------------------------|\n          id |        10           0          10     |\n-----------------------------------------------------+\n",
+    "output_files": {},
+    "completed": true
+  }
+}

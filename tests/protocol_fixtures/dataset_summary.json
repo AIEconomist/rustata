@@ -1,0 +1,118 @@
+{
+  "fixture_version": 1,
+  "protocol_version": "1.0",
+  "name": "dataset_summary",
+  "description": "dataset.summary returns per-column ColumnSummary values cached on dataset_revision: the first call builds (histogram_build_count 1), repeat calls and dataset.page reuse the cache, and a data change rebuilds once.",
+  "setup": {
+    "eval": [
+      "set obs 4",
+      "generate byte x = _n",
+      "generate e = _n",
+      "replace e = . in 2",
+      "replace e = .a in 3",
+      "generate str1 s = \"a\"",
+      "replace s = \"b\" in 2",
+      "replace s = \"\" in 4",
+      "label variable x \"The x\""
+    ]
+  },
+  "steps": [
+    {
+      "name": "first_call_builds",
+      "request": { "jsonrpc": "2.0", "id": 1, "method": "dataset.summary" },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 1,
+        "result": {
+          "dataset_revision": "$number",
+          "cached": false,
+          "histogram_build_count": 1,
+          "columns": [
+            {
+              "index": 0, "name": "x", "storage_type": "byte", "is_numeric": true, "format": "%8.0g",
+              "label": "The x", "value_label": null, "n_obs": 4,
+              "non_missing_count": 4, "missing_count": 0, "extended_missing_count": 0, "missing_tags": [],
+              "min": 1, "max": 4, "mean": 2.5, "sd": 1.2909944487358056,
+              "histogram": { "min": 1, "max": 4, "bin_width": 0.15, "counts": [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1] },
+              "top_values": []
+            },
+            {
+              "index": 1, "name": "e", "storage_type": "float", "is_numeric": true, "format": "%9.0g",
+              "label": null, "value_label": null, "n_obs": 4,
+              "non_missing_count": 2, "missing_count": 1, "extended_missing_count": 1,
+              "missing_tags": [{ "tag": ".", "count": 1 }, { "tag": ".a", "count": 1 }],
+              "min": 1, "max": 4, "mean": 2.5, "sd": 2.1213203435596424,
+              "histogram": { "min": 1, "max": 4, "bin_width": 0.15, "counts": [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1] },
+              "top_values": []
+            },
+            {
+              "index": 2, "name": "s", "storage_type": "str1", "is_numeric": false, "format": "%9s",
+              "label": null, "value_label": null, "n_obs": 4,
+              "non_missing_count": 3, "missing_count": 1, "extended_missing_count": 0, "missing_tags": [],
+              "min": null, "max": null, "mean": null, "sd": null, "histogram": null,
+              "top_values": [{ "value": "a", "count": 2 }, { "value": "b", "count": 1 }]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "page_does_not_rescan",
+      "request": { "jsonrpc": "2.0", "id": 2, "method": "dataset.page", "params": { "limit": 1, "vars": ["x"] } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 2,
+        "result": {
+          "offset": 0, "limit": 1, "n_obs": 4, "dataset_revision": "$number", "structural_revision": "$number",
+          "columns": "$array", "rows": [[1]], "esample": null
+        }
+      }
+    },
+    {
+      "name": "second_call_cached",
+      "request": { "jsonrpc": "2.0", "id": 3, "method": "dataset.summary", "params": { "vars": ["s"] } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 3,
+        "result": { "dataset_revision": "$number", "cached": true, "histogram_build_count": 1, "columns": ["$object"] }
+      }
+    },
+    {
+      "name": "data_change",
+      "request": { "jsonrpc": "2.0", "id": 4, "method": "session.eval", "params": { "code": "replace x = 10 in 1" } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 4,
+        "result": {
+          "rc": 0, "ok": true, "cancelled": false, "output": "$string", "output_truncated": false, "error": null,
+          "dataset_revision": "$number", "structural_revision": "$number", "n_obs": 4, "n_vars": 3,
+          "estimation_changed": false, "estimation_card": null, "plots_added": [], "duration_ms": "$number"
+        }
+      }
+    },
+    {
+      "name": "rebuilds_once_after_change",
+      "request": { "jsonrpc": "2.0", "id": 5, "method": "dataset.summary", "params": { "vars": ["x"] } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 5,
+        "result": {
+          "dataset_revision": "$number", "cached": false, "histogram_build_count": 2,
+          "columns": [
+            {
+              "index": 0, "name": "x", "storage_type": "byte", "is_numeric": true, "format": "%8.0g",
+              "label": "The x", "value_label": null, "n_obs": 4,
+              "non_missing_count": 4, "missing_count": 0, "extended_missing_count": 0, "missing_tags": [],
+              "min": 2, "max": 10, "mean": 4.75, "sd": 3.593976442141304,
+              "histogram": { "min": 2, "max": 10, "bin_width": 0.4, "counts": [1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1] },
+              "top_values": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "unknown_variable",
+      "request": { "jsonrpc": "2.0", "id": 6, "method": "dataset.summary", "params": { "vars": ["nope"] } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 6,
+        "error": { "code": -32602, "message": "variable nope not found", "data": { "variable": "nope" } }
+      }
+    }
+  ]
+}

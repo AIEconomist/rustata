@@ -1,0 +1,368 @@
+{
+  "schema_version": 1,
+  "case_id": "gtools_gcollapse_wildparse",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(wp_rc)": {
+        "kind": "float",
+        "value": 0.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": "gtools data",
+      "n_obs": 3,
+      "variables": [
+        {
+          "name": "g",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": "group",
+          "display_format": "%8.0g",
+          "value_label_name": "gl",
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "mean_x",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": "(mean) X label",
+          "display_format": "%6.0f",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 16.5
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 19.5
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 22.5
+              }
+            }
+          ]
+        },
+        {
+          "name": "mean_x1",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": "(mean) x1",
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.8333332538604736
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.1666667461395264
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.5
+              }
+            }
+          ]
+        },
+        {
+          "name": "mean_x2",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": "(mean) second",
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 11.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 13.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 15.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "mg",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": "(max) group",
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "mx",
+          "storage_type": {
+            "kind": "int"
+          },
+          "label": "(max) X label",
+          "display_format": "%6.0f",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 30.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 33.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 36.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "my",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": "(max) y",
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.5
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.75
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "mb",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": "(max) Bee",
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 7.5
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.5
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 10.5
+              }
+            }
+          ]
+        },
+        {
+          "name": "ml",
+          "storage_type": {
+            "kind": "long"
+          },
+          "label": "(max) l",
+          "display_format": "%12.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 10000.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 11000.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 12000.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "mw",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": "(max) w",
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            }
+          ]
+        }
+      ],
+      "value_labels": {
+        "gl": {
+          "1": "one",
+          "2": "two",
+          "3": "three"
+        }
+      },
+      "characteristics": [
+        {
+          "target": "_dta",
+          "name": "note1",
+          "value": "kept"
+        },
+        {
+          "target": "g",
+          "name": "note",
+          "value": "gchar"
+        }
+      ],
+      "sort_keys": [
+        "g"
+      ],
+      "unordered_tie_keys": null
+    },
+    "stdout": "Number of observations (_N) was 0, now 12.\n(1 real change made, 1 to missing)\n(1 real change made, 1 to missing)\n(1 real change made, 1 to missing)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

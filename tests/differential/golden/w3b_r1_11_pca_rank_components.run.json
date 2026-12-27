@@ -1,0 +1,448 @@
+{
+  "schema_version": 1,
+  "case_id": "w3b_r1_11_pca_rank_components",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(N2)": {
+            "kind": "float",
+            "value": 20.0
+          },
+          "scalar(b2v)": {
+            "kind": "float",
+            "value": 1.3326634168624878
+          },
+          "scalar(f1)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "scalar(f1c)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "scalar(f2)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "scalar(f3)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "scalar(f4)": {
+            "kind": "float",
+            "value": 3.0
+          },
+          "scalar(f5)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(rc_c0)": {
+            "kind": "float",
+            "value": 125.0
+          },
+          "scalar(rc_c2)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_c2of3)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_c3)": {
+            "kind": "float",
+            "value": 125.0
+          },
+          "scalar(rc_c3_rank2)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_c4of3)": {
+            "kind": "float",
+            "value": 125.0
+          },
+          "scalar(rc_cfrac)": {
+            "kind": "float",
+            "value": 126.0
+          },
+          "scalar(rc_cneg)": {
+            "kind": "float",
+            "value": 125.0
+          },
+          "scalar(rc_const)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_const2)": {
+            "kind": "float",
+            "value": 102.0
+          },
+          "scalar(rc_const3)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_pred2)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_pred3)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_pred_const)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rho1)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(rho2)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(rho5)": {
+            "kind": "float",
+            "value": 0.6687401500725323
+          },
+          "scalar(tr1)": {
+            "kind": "float",
+            "value": 3.0
+          },
+          "scalar(tr2)": {
+            "kind": "float",
+            "value": 2.0
+          }
+        },
+        "matrices": {
+          "C2": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "x"
+              ],
+              [
+                "",
+                "z"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x"
+              ],
+              [
+                "",
+                "z"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 1.0
+              },
+              {
+                "kind": "finite",
+                "value": -0.055942578678975466
+              },
+              {
+                "kind": "finite",
+                "value": -0.055942578678975466
+              },
+              {
+                "kind": "finite",
+                "value": 1.0
+              }
+            ]
+          },
+          "Ev1": {
+            "rows": 1,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "Eigenvalues",
+                "Comp1"
+              ],
+              [
+                "Eigenvalues",
+                "Comp2"
+              ],
+              [
+                "Eigenvalues",
+                "Comp3"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 2.006220450217597
+              },
+              {
+                "kind": "finite",
+                "value": 0.9937795497824031
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "Ev2": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "Eigenvalues",
+                "Comp1"
+              ],
+              [
+                "Eigenvalues",
+                "Comp2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 1.0559425786789756
+              },
+              {
+                "kind": "finite",
+                "value": 0.9440574213210247
+              }
+            ]
+          },
+          "Ev4": {
+            "rows": 1,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "Eigenvalues",
+                "Comp1"
+              ],
+              [
+                "Eigenvalues",
+                "Comp2"
+              ],
+              [
+                "Eigenvalues",
+                "Comp3"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 1.1296570724419799
+              },
+              {
+                "kind": "finite",
+                "value": 0.9867037005458
+              },
+              {
+                "kind": "finite",
+                "value": 0.8836392270122189
+              }
+            ]
+          },
+          "L1": {
+            "rows": 3,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "x"
+              ],
+              [
+                "",
+                "y"
+              ],
+              [
+                "",
+                "z"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "Comp1"
+              ],
+              [
+                "",
+                "Comp2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.7049311976492524
+              },
+              {
+                "kind": "finite",
+                "value": 0.055425685208129655
+              },
+              {
+                "kind": "finite",
+                "value": 0.7049311976492522
+              },
+              {
+                "kind": "finite",
+                "value": 0.05542568520812964
+              },
+              {
+                "kind": "finite",
+                "value": -0.07838375572515881
+              },
+              {
+                "kind": "finite",
+                "value": 0.9969232602554817
+              }
+            ]
+          },
+          "L2": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "x"
+              ],
+              [
+                "",
+                "z"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "Comp1"
+              ],
+              [
+                "",
+                "Comp2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": -0.7071067811865477
+              },
+              {
+                "kind": "finite",
+                "value": 0.7071067811865477
+              },
+              {
+                "kind": "finite",
+                "value": 0.7071067811865477
+              },
+              {
+                "kind": "finite",
+                "value": 0.7071067811865477
+              }
+            ]
+          },
+          "L4": {
+            "rows": 3,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "x"
+              ],
+              [
+                "",
+                "z"
+              ],
+              [
+                "",
+                "q"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "Comp1"
+              ],
+              [
+                "",
+                "Comp2"
+              ],
+              [
+                "",
+                "Comp3"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": -0.685783589660809
+              },
+              {
+                "kind": "finite",
+                "value": 0.07995033316324204
+              },
+              {
+                "kind": "finite",
+                "value": 0.7234008656194862
+              },
+              {
+                "kind": "finite",
+                "value": 0.37507794758841356
+              },
+              {
+                "kind": "finite",
+                "value": 0.8906144359967533
+              },
+              {
+                "kind": "finite",
+                "value": 0.25714287784624273
+              },
+              {
+                "kind": "finite",
+                "value": 0.6237125951789001
+              },
+              {
+                "kind": "finite",
+                "value": -0.44767607778534596
+              },
+              {
+                "kind": "finite",
+                "value": 0.6407563717934691
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 20.\n\nPrincipal components/correlation                 Number of obs    =         20\n                                                 Number of comp.  =          2\n                                                 Trace            =          3\n    Rotation: (unrotated = principal)            Rho              =     1.0000\n\n    --------------------------------------------------------------------------\n       Component |   Eigenvalue   Difference         Proportion   Cumulative\n    -------------+------------------------------------------------------------\n           Comp1 |      2.00622      1.01244             0.6687       0.6687\n           Comp2 |       .99378       .99378             0.3313       1.0000\n           Comp3 |            0            .             0.0000       1.0000\n    --------------------------------------------------------------------------\n\nPrincipal components (eigenvectors) \n\n    ------------------------------------------------\n        Variable |    Comp1     Comp2 | Unexplained \n    -------------+--------------------+-------------\n               x |   0.7049    0.0554 |           0 \n               y |   0.7049    0.0554 |           0 \n               z |  -0.0784    0.9969 |           0 \n    ------------------------------------------------\n(score assumed)\n(extra variables dropped)\n\nScoring coefficients \n    sum of squares(column-loading) = 1\n\n    ----------------------------------\n        Variable |    Comp1     Comp2 \n    -------------+--------------------\n               x |   0.7049    0.0554 \n               y |   0.7049    0.0554 \n               z |  -0.0784    0.9969 \n    ----------------------------------\n(score assumed)\n\nScoring coefficients \n    sum of squares(column-loading) = 1\n\n    ----------------------------------\n        Variable |    Comp1     Comp2 \n    -------------+--------------------\n               x |   0.7049    0.0554 \n               y |   0.7049    0.0554 \n               z |  -0.0784    0.9969 \n    ----------------------------------\n\nPrincipal components/correlation                 Number of obs    =         20\n                                                 Number of comp.  =          2\n                                                 Trace            =          3\n    Rotation: (unrotated = principal)            Rho              =     1.0000\n\n    --------------------------------------------------------------------------\n       Component |   Eigenvalue   Difference         Proportion   Cumulative\n    -------------+------------------------------------------------------------\n           Comp1 |      2.00622      1.01244             0.6687       0.6687\n           Comp2 |       .99378       .99378             0.3313       1.0000\n           Comp3 |            0            .             0.0000       1.0000\n    --------------------------------------------------------------------------\n\nPrincipal components (eigenvectors) \n\n    ------------------------------------------------\n        Variable |    Comp1     Comp2 | Unexplained \n    -------------+--------------------+-------------\n               x |   0.7049    0.0554 |           0 \n               y |   0.7049    0.0554 |           0 \n               z |  -0.0784    0.9969 |           0 \n    ------------------------------------------------\n(k dropped because of zero variance)\n\nPrincipal components/correlation                 Number of obs    =         20\n                                                 Number of comp.  =          2\n                                                 Trace            =          2\n    Rotation: (unrotated = principal)            Rho              =     1.0000\n\n    --------------------------------------------------------------------------\n       Component |   Eigenvalue   Difference         Proportion   Cumulative\n    -------------+------------------------------------------------------------\n           Comp1 |      1.05594      .111885             0.5280       0.5280\n           Comp2 |      .944057            .             0.4720       1.0000\n    --------------------------------------------------------------------------\n\nPrincipal components (eigenvectors) \n\n    ------------------------------------------------\n        Variable |    Comp1     Comp2 | Unexplained \n    -------------+--------------------+-------------\n               x |  -0.7071    0.7071 |           0 \n               z |   0.7071    0.7071 |           0 \n    ------------------------------------------------\n(score assumed)\n(extra variables dropped)\n\nScoring coefficients \n    sum of squares(column-loading) = 1\n\n    ----------------------------------\n        Variable |    Comp1     Comp2 \n    -------------+--------------------\n               x |  -0.7071           \n               z |   0.7071    0.7071 \n    ----------------------------------\ncomponents() invalid -- invalid number, outside of allowed range\ncomponents() should be between 1 and 2\ncomponents() invalid -- invalid number, outside of allowed range\ncomponents() invalid -- invalid number, noninteger value\n\nPrincipal components/correlation                 Number of obs    =         20\n                                                 Number of comp.  =          2\n                                                 Trace            =          2\n    Rotation: (unrotated = principal)            Rho              =     1.0000\n\n    --------------------------------------------------------------------------\n       Component |   Eigenvalue   Difference         Proportion   Cumulative\n    -------------+------------------------------------------------------------\n           Comp1 |      1.05594      .111885             0.5280       0.5280\n           Comp2 |      .944057            .             0.4720       1.0000\n    --------------------------------------------------------------------------\n\nPrincipal components (eigenvectors) \n\n    ------------------------------------------------\n        Variable |    Comp1     Comp2 | Unexplained \n    -------------+--------------------+-------------\n               x |  -0.7071    0.7071 |           0 \n               z |   0.7071    0.7071 |           0 \n    ------------------------------------------------\n\nPrincipal components/correlation                 Number of obs    =         20\n                                                 Number of comp.  =          2\n                                                 Trace            =          3\n    Rotation: (unrotated = principal)            Rho              =     0.7055\n\n    --------------------------------------------------------------------------\n       Component |   Eigenvalue   Difference         Proportion   Cumulative\n    -------------+------------------------------------------------------------\n           Comp1 |      1.12966      .142953             0.3766       0.3766\n           Comp2 |      .986704      .103064             0.3289       0.7055\n           Comp3 |      .883639            .             0.2945       1.0000\n    --------------------------------------------------------------------------\n\nPrincipal components (eigenvectors) \n\n    ------------------------------------------------\n        Variable |    Comp1     Comp2 | Unexplained \n    -------------+--------------------+-------------\n               x |  -0.6858    0.0800 |       .4624 \n               z |   0.3751    0.8906 |      .05843 \n               q |   0.6237   -0.4477 |       .3628 \n    ------------------------------------------------\ncomponents() should be between 1 and 3\n(k dropped because of zero variance)\ntoo few variables specified\n(k dropped because of zero variance)\n\nPrincipal components/correlation                 Number of obs    =         20\n                                                 Number of comp.  =          3\n                                                 Trace            =          3\n    Rotation: (unrotated = principal)            Rho              =     1.0000\n\n    --------------------------------------------------------------------------\n       Component |   Eigenvalue   Difference         Proportion   Cumulative\n    -------------+------------------------------------------------------------\n           Comp1 |      1.12966      .142953             0.3766       0.3766\n           Comp2 |      .986704      .103064             0.3289       0.7055\n           Comp3 |      .883639            .             0.2945       1.0000\n    --------------------------------------------------------------------------\n\nPrincipal components (eigenvectors) \n\n    ----------------------------------------------------------\n        Variable |    Comp1     Comp2     Comp3 | Unexplained \n    -------------+------------------------------+-------------\n               x |  -0.6858    0.0800    0.7234 |           0 \n               z |   0.3751    0.8906    0.2571 |           0 \n               q |   0.6237   -0.4477    0.6408 |           0 \n    ----------------------------------------------------------\n\nPrincipal components/correlation                 Number of obs    =         20\n                                                 Number of comp.  =          1\n                                                 Trace            =          3\n    Rotation: (unrotated = principal)            Rho              =     0.6687\n\n    --------------------------------------------------------------------------\n       Component |   Eigenvalue   Difference         Proportion   Cumulative\n    -------------+------------------------------------------------------------\n           Comp1 |      2.00622      1.01244             0.6687       0.6687\n           Comp2 |       .99378       .99378             0.3313       1.0000\n           Comp3 |            0            .             0.0000       1.0000\n    --------------------------------------------------------------------------\n\nPrincipal components (eigenvectors) \n\n    --------------------------------------\n        Variable |    Comp1 | Unexplained \n    -------------+----------+-------------\n               x |   0.7049 |     .003053 \n               y |   0.7049 |     .003053 \n               z |  -0.0784 |       .9877 \n    --------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

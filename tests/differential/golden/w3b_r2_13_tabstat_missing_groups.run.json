@@ -1,0 +1,386 @@
+{
+  "schema_version": 1,
+  "case_id": "w3b_r2_13_tabstat_missing_groups",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(f1)": {
+            "kind": "string",
+            "value": "1.5"
+          },
+          "scalar(m1)": {
+            "kind": "string",
+            "value": ""
+          },
+          "scalar(nl1)": {
+            "kind": "string",
+            "value": ""
+          },
+          "scalar(rc_nolabel)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(s1)": {
+            "kind": "string",
+            "value": "a"
+          },
+          "scalar(s3)": {
+            "kind": "string",
+            "value": ""
+          },
+          "scalar(t1)": {
+            "kind": "string",
+            "value": "treated arm"
+          },
+          "scalar(t2)": {
+            "kind": "string",
+            "value": "a very long label text exceeding sixteen characters"
+          },
+          "scalar(t3)": {
+            "kind": "string",
+            "value": ""
+          },
+          "scalar(u3)": {
+            "kind": "string",
+            "value": "."
+          },
+          "scalar(u4)": {
+            "kind": "string",
+            "value": ".b"
+          }
+        },
+        "matrices": {
+          "S1": {
+            "rows": 3,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "N"
+              ],
+              [
+                "",
+                "Sum"
+              ],
+              [
+                "",
+                "Mean"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x"
+              ],
+              [
+                "",
+                "z"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 2.0
+              },
+              {
+                "kind": "finite",
+                "value": 2.0
+              },
+              {
+                "kind": "finite",
+                "value": 3.0
+              },
+              {
+                "kind": "finite",
+                "value": 3.0
+              },
+              {
+                "kind": "finite",
+                "value": 1.5
+              },
+              {
+                "kind": "finite",
+                "value": 1.5
+              }
+            ]
+          },
+          "T": {
+            "rows": 3,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "N"
+              ],
+              [
+                "",
+                "Sum"
+              ],
+              [
+                "",
+                "Mean"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x"
+              ],
+              [
+                "",
+                "z"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 4.0
+              },
+              {
+                "kind": "finite",
+                "value": 3.0
+              },
+              {
+                "kind": "finite",
+                "value": 10.0
+              },
+              {
+                "kind": "finite",
+                "value": 3.0
+              },
+              {
+                "kind": "finite",
+                "value": 2.5
+              },
+              {
+                "kind": "finite",
+                "value": 1.0
+              }
+            ]
+          },
+          "U": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "N"
+              ],
+              [
+                "",
+                "Sum"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x"
+              ],
+              [
+                "",
+                "z"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 6.0
+              },
+              {
+                "kind": "finite",
+                "value": 5.0
+              },
+              {
+                "kind": "finite",
+                "value": 21.0
+              },
+              {
+                "kind": "finite",
+                "value": 6.0
+              }
+            ]
+          },
+          "U3": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "N"
+              ],
+              [
+                "",
+                "Sum"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x"
+              ],
+              [
+                "",
+                "z"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 1.0
+              },
+              {
+                "kind": "finite",
+                "value": 1.0
+              },
+              {
+                "kind": "finite",
+                "value": 5.0
+              },
+              {
+                "kind": "finite",
+                "value": 1.0
+              }
+            ]
+          },
+          "U4": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "N"
+              ],
+              [
+                "",
+                "Sum"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x"
+              ],
+              [
+                "",
+                "z"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 1.0
+              },
+              {
+                "kind": "finite",
+                "value": 1.0
+              },
+              {
+                "kind": "finite",
+                "value": 6.0
+              },
+              {
+                "kind": "finite",
+                "value": 2.0
+              }
+            ]
+          },
+          "V": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "N"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 4.0
+              }
+            ]
+          },
+          "W": {
+            "rows": 2,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "N"
+              ],
+              [
+                "",
+                "Sum"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 4.0
+              },
+              {
+                "kind": "finite",
+                "value": 10.0
+              }
+            ]
+          },
+          "W1": {
+            "rows": 2,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "N"
+              ],
+              [
+                "",
+                "Sum"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 2.0
+              },
+              {
+                "kind": "finite",
+                "value": 11.0
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 6.\n(1 real change made, 1 to missing)\n(2 missing values generated)\n(1 real change made, 1 to missing)\n\nSummary statistics: N, Sum, Mean\nGroup variable: g \n\n               g |         x         z\n-----------------+--------------------\n     treated arm |         2         2\n                 |         3         3\n                 |       1.5       1.5\n-----------------+--------------------\na very long labe |         2         1\n                 |         7         0\n                 |       3.5         0\n-----------------+--------------------\n           Total |         4         3\n                 |        10         3\n                 |       2.5         1\n--------------------------------------\n\nSummary statistics: N, Sum\nGroup variable: g \n\n               g |         x         z\n-----------------+--------------------\n     treated arm |         2         2\n                 |         3         3\n-----------------+--------------------\na very long labe |         2         1\n                 |         7         0\n-----------------+--------------------\n               . |         1         1\n                 |         5         1\n-----------------+--------------------\n              .b |         1         1\n                 |         6         2\n-----------------+--------------------\n           Total |         6         5\n                 |        21         6\n--------------------------------------\n\nSummary for variables: x\nGroup variable: g \n\n               g |         N\n-----------------+----------\n     treated arm |         2\na very long labe |         2\n-----------------+----------\n           Total |         4\n----------------------------\n(2 missing values generated)\n\nSummary for variables: x\nGroup variable: sg \n\n    sg |         N       Sum\n-------+--------------------\n     a |         2         7\n     b |         2         3\n-------+--------------------\n Total |         4        10\n----------------------------\n\nSummary for variables: x\nGroup variable: sg \n\n    sg |         N       Sum\n-------+--------------------\n       |         2        11\n     a |         2         7\n     b |         2         3\n-------+--------------------\n Total |         6        21\n----------------------------\n\nSummary for variables: x\nGroup variable: g2 \n\n      g2 |         N\n---------+----------\n     1.5 |         2\n       2 |         4\n---------+----------\n   Total |         6\n--------------------\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

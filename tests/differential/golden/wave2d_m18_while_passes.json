@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2d_m18_while_passes",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(m18_capblock)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(m18_capif)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_capprog)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_captop)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_chain)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_cont)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_count)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_else)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_elsebrk)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_flip)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_macro)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_name)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_nest)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_plain)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_plainbrk)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_top)": {
+        "kind": "float",
+        "value": 1.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": ". program define m18_prog\n  1.     local ok 1\n  2.     local w 3\n  3.     local out\n  4.     if `ok' while `w' > 0 {\n  5.         local out `out' `w'\n  6.         local --w\n  7.         local ok 0\n  8.     }\n  9.     else local out `out' E\n 10.     m18_same flip \"`out'\" \"3 E\"\n 11. \n.     local n 0\n 12.     local m 0\n 13.     local out\n 14.     if `++n' < 3 while `++m' < 9 {\n 15.         local out `out' x\n 16.     }\n 17.     else local out `out' E\n 18.     m18_same count \"`out' `n' `m'\" \"x x E 3 3\"\n 19. \n.     local wh while\n 20.     local n 0\n 21.     local w 3\n 22.     local out\n 23.     if `++n' == 1 `wh' `w' > 0 {\n 24.         local out `out' `w'\n 25.         local --w\n 26.     }\n 27.     m18_same macro \"`out' `n'\" \"3 2\"\n 28. \n.     local a 1\n 29.     local b 1\n 30.     local w 3\n 31.     local out\n 32.     if `a' if `b' quietly:while `w' > 0 {\n 33.         local out `out' `w'\n 34.         local --w\n 35.         local b = `w' > 1\n 36.     }\n 37.     else local out `out' E\n 38.     m18_same chain \"`out'\" \"3 2\"\n 39. \n.     local w 3\n 40.     local out\n 41.     if `w' while `w' > 0 {\n 42.         local --w\n 43.         if `w' == 1 {\n 44.             continue\n 45.         }\n 46.         local out `out' `w'\n 47.     }\n 48.     else {\n 49.         local out `out' E\n 50.     }\n 51.     m18_same cont \"`out'\" \"2 0 E\"\n 52. \n.     * `else while` runs once, and `continue` works in it.\n.     local out\n 53.     if 0 {\n 54.     }\n 55.     else while 1 {\n 56.         local out `out' a\n 57.         continue, break\n 58.         local out `out' b\n 59.     }\n 60.     else local out `out' E\n 61.     m18_same elsebrk \"`out'\" \"a\"\n 62.     local m 0\n 63.     local out\n 64.     if 0 {\n 65.     }\n 66.     else while `++m' < 9 {\n 67.         local out `out' a\n 68.         if 0 {\n 69.         }\n 70.     }\n 71.     else local out `out' E\n 72.     m18_same else \"`out' `m'\" \"a 2\"\n 73. end\n. local out\n. scalar sk = 1\n. local w 2\n. }\n. }\n. program define m18_cap\n  1.     local w 3\n  2.     local out\n  3.     capture while `w' > 0 {\n  4.         local out `out' `w':`=_rc'\n  5.         local --w\n  6.         error 7\n  7.     }\n  8.     m18_same capprog \"`out' `=_rc'\" \"3:0 2:7 1:7 0\"\n  9.     local w 3\n 10.     local out\n 11.     if `w' > 1 capture noisily while `w' > 0 {\n 12.         local out `out' `w'\n 13.         local --w\n 14.         if `w' == 1 exit 5\n 15.     }\n 16.     m18_same capif \"`out' `=_rc'\" \"3 2 5\"\n 17. end\n. quietly set obs 2\n",
+    "output_files": {},
+    "completed": true
+  }
+}

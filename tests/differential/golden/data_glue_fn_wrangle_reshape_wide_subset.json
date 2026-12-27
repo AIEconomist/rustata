@@ -1,0 +1,172 @@
+{
+  "schema_version": 1,
+  "case_id": "data_glue_fn_wrangle_reshape_wide_subset",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 2,
+      "variables": [
+        {
+          "name": "id",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "y1",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": "1 y",
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "y3",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 6.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "y10",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 10.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 20.0
+              }
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [
+        {
+          "target": "_dta",
+          "name": "ReS_Xij",
+          "value": "y"
+        },
+        {
+          "target": "_dta",
+          "name": "ReS_Xij_long1",
+          "value": "y"
+        },
+        {
+          "target": "_dta",
+          "name": "ReS_Xij_n",
+          "value": "1"
+        },
+        {
+          "target": "_dta",
+          "name": "ReS_Xij_wide1",
+          "value": "y1"
+        },
+        {
+          "target": "_dta",
+          "name": "ReS_i",
+          "value": "id"
+        },
+        {
+          "target": "_dta",
+          "name": "ReS_j",
+          "value": "t"
+        },
+        {
+          "target": "_dta",
+          "name": "ReS_jv",
+          "value": "1"
+        },
+        {
+          "target": "_dta",
+          "name": "ReS_str",
+          "value": "0"
+        },
+        {
+          "target": "_dta",
+          "name": "ReS_ver",
+          "value": "v.2"
+        }
+      ],
+      "sort_keys": [
+        "id"
+      ],
+      "unordered_tie_keys": null
+    },
+    "stdout": "Number of observations (_N) was 0, now 2.\n\nData                               Wide   ->   Long\n-----------------------------------------------------------------------------\nNumber of observations                2   ->   4           \nNumber of variables                   5   ->   5           \nj variable (2 values)                     ->   t\nxij variables:\n                                  y1 y2   ->   y\n-----------------------------------------------------------------------------\n\nData                               Long   ->   Wide\n-----------------------------------------------------------------------------\nNumber of observations                4   ->   2           \nNumber of variables                   5   ->   4           \nj variable (1 values)                 t   ->   (dropped)\nxij variables:\n                                      y   ->   y1\n-----------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

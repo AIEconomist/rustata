@@ -1,0 +1,241 @@
+{
+  "schema_version": 1,
+  "case_id": "data_glue_fn_wrangle_isid",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(n10)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc11)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(rc3)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(rc4)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc6)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(rc7)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc8)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(rc9)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(so1)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(so2)": {
+        "kind": "string",
+        "value": "id"
+      },
+      "scalar(so5)": {
+        "kind": "string",
+        "value": "x"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 5,
+      "variables": [
+        {
+          "name": "id",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 5.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "x",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 5.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            }
+          ]
+        },
+        {
+          "name": "s",
+          "storage_type": {
+            "kind": "str",
+            "width": 2
+          },
+          "label": null,
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "s1"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "s4"
+            },
+            {
+              "kind": "str",
+              "value": "s5"
+            },
+            {
+              "kind": "str",
+              "value": "s2"
+            }
+          ]
+        },
+        {
+          "name": "g",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [
+        "x"
+      ],
+      "unordered_tie_keys": null
+    },
+    "stdout": "Number of observations (_N) was 0, now 5.\n(1 missing value generated)\n(1 missing value generated)\n(file iddata.dta not found)\nfile iddata.dta saved\n(data now sorted by id)\n(data now sorted by x)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

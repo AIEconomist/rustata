@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "case_id": "aie314_stcurve_after_sort",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(n11)": {
+        "kind": "float",
+        "value": 44.0
+      },
+      "scalar(n21)": {
+        "kind": "float",
+        "value": 44.0
+      },
+      "scalar(n31)": {
+        "kind": "float",
+        "value": 44.0
+      },
+      "scalar(n41)": {
+        "kind": "float",
+        "value": 71.0
+      },
+      "scalar(n51)": {
+        "kind": "float",
+        "value": 44.0
+      },
+      "scalar(rc_in)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(rc_out)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(s11)": {
+        "kind": "float",
+        "value": 24.815187260508537
+      },
+      "scalar(s12)": {
+        "kind": "float",
+        "value": 726.0
+      },
+      "scalar(s21)": {
+        "kind": "float",
+        "value": 24.815187260508537
+      },
+      "scalar(s22)": {
+        "kind": "float",
+        "value": 726.0
+      },
+      "scalar(s31)": {
+        "kind": "float",
+        "value": 34.49808230437338
+      },
+      "scalar(s32)": {
+        "kind": "float",
+        "value": 726.0
+      },
+      "scalar(s41)": {
+        "kind": "float",
+        "value": 5.236786166206002
+      },
+      "scalar(s42)": {
+        "kind": "float",
+        "value": 1171.5000019073486
+      },
+      "scalar(s51)": {
+        "kind": "float",
+        "value": 24.815187260508537
+      },
+      "scalar(s52)": {
+        "kind": "float",
+        "value": 726.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n(7 real changes made, 7 to missing)\n\nSurvival-time data settings\n\n         Failure event: d!=0 & d<.\nObserved time interval: (0, t]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         60  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         60  observations remaining, representing\n         45  failures in single-record/single-failure data\n        972  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        31\n\n        Failure _d: d\n  Analysis time _t: t\n\nIteration 0:  Log likelihood = -93.863323\nIteration 1:  Log likelihood =  -93.36902\nIteration 2:  Log likelihood = -93.368526\nRefining estimates:\nIteration 0:  Log likelihood = -93.368526\n\nCox regression with Breslow method for ties\n\nNo. of subjects =  44                                   Number of obs =     44\nNo. of failures =  34\nTime at risk    = 726\n                                                        LR chi2(2)    =   0.99\nLog likelihood = -93.368526                             Prob > chi2   = 0.6097\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.137997   .2924205     0.50   0.615     .6877263     1.88307\n           z |   1.269255   .3409468     0.89   0.375     .7497209    2.148812\n------------------------------------------------------------------------------\nnote: function evaluated at overall means of covariates.\nnote: function evaluated at overall means of covariates.\nnote: function evaluated at overall means of covariates.\nnote: function evaluated at overall means of covariates.\n(10 observations deleted)\n(1 observation deleted)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

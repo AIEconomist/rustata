@@ -1,0 +1,192 @@
+{
+  "schema_version": 1,
+  "case_id": "data_glue_fn_session",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(c_logtype0)": {
+        "kind": "string",
+        "value": "smcl"
+      },
+      "scalar(c_logtype1)": {
+        "kind": "string",
+        "value": "text"
+      },
+      "scalar(c_matadebug0)": {
+        "kind": "string",
+        "value": "off"
+      },
+      "scalar(c_matastrict0)": {
+        "kind": "string",
+        "value": "off"
+      },
+      "scalar(c_matastrict1)": {
+        "kind": "string",
+        "value": "on"
+      },
+      "scalar(c_maxmem0)": {
+        "kind": "string",
+        "value": "."
+      },
+      "scalar(c_maxmem1)": {
+        "kind": "string",
+        "value": "2147483648"
+      },
+      "scalar(c_maxvar0)": {
+        "kind": "float",
+        "value": 5000.0
+      },
+      "scalar(c_maxvar1)": {
+        "kind": "float",
+        "value": 6000.0
+      },
+      "scalar(c_niceness0)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(c_niceness1)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(c_rmsg0)": {
+        "kind": "string",
+        "value": "off"
+      },
+      "scalar(c_rmsg1)": {
+        "kind": "string",
+        "value": "on"
+      },
+      "scalar(c_segsize0)": {
+        "kind": "string",
+        "value": "33554432"
+      },
+      "scalar(c_segsize1)": {
+        "kind": "string",
+        "value": "67108864"
+      },
+      "scalar(rc_logtype_bad)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_matadebug)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_maxvar)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_maxvar_bad)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_maxvar_lo)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_maxvar_opt)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_mem)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_memory)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_niceness_hi)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_pause)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_pause_off)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_pause_text)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_rmsg_bad)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_segsize_bad)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_sleep)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_sleep_bad)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_sleep_none)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_timer_0)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_timer_101)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_timer_bogus)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_timer_clear)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_timer_off2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_timer_on2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(t_nt1)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(t_nt1_cleared)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(t_nt2)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(t_nt3)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(t_nt3_a)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(t_t1_ok)": {
+        "kind": "float",
+        "value": 1.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "\nmaxvar must be between 2,048 and 32,767\n    maxvar specifies the maximum number of variables allowed in your data; see help memory.  maxvar is currently set to 6,000.  When Stata ships from the factory, maxvar is set to 5,000.  Increasing maxvar allows you to have more variables, but\n    increases Stata's memory usage slightly.\n'abc' found where number expected\noption bogus not allowed\nr; t=0.00 4:11:33\nr; t=0.00 4:11:33\n'maybe' found where on or off expected\nniceness out of range\n    niceness must be between 0 and 10\ninvalid syntax\nsyntax error:  the valid default logtypes are text and smcl\nset memory ignored.\n    Memory no longer needs to be set in modern Statas; memory adjustments are performed on the fly automatically.\nset memory ignored.\n    Memory no longer needs to be set in modern Statas; memory adjustments are performed on the fly automatically.\n not found\nabc not found\n   1:      0.00 /        2 =       0.0000\n   1:      0.00 /        2 =       0.0000\n   3:      0.00 /        1 =       0.0000\ninvalid syntax\ninvalid syntax\ninvalid syntax\n",
+    "output_files": {},
+    "completed": true
+  }
+}

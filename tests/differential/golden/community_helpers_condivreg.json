@@ -1,0 +1,693 @@
+{
+  "schema_version": 1,
+  "case_id": "community_helpers_condivreg",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(ca_F)": {
+        "kind": "float",
+        "value": 72.97640944257088
+      },
+      "scalar(ca_F_first)": {
+        "kind": "float",
+        "value": 29.272056393425807
+      },
+      "scalar(ca_LR_x1)": {
+        "kind": "float",
+        "value": 2.0313141137293633
+      },
+      "scalar(ca_LR_x2)": {
+        "kind": "float",
+        "value": 3.0957416035701995
+      },
+      "scalar(ca_LRtype)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(ca_N)": {
+        "kind": "float",
+        "value": 60.0
+      },
+      "scalar(ca_b_instd_liml)": {
+        "kind": "float",
+        "value": 2.6616404923477255
+      },
+      "scalar(ca_df_m)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(ca_df_r)": {
+        "kind": "float",
+        "value": 57.0
+      },
+      "scalar(ca_p_LR)": {
+        "kind": "float",
+        "value": 3.101527720317243e-6
+      },
+      "scalar(ca_r2)": {
+        "kind": "float",
+        "value": 0.8667408526913709
+      },
+      "scalar(ca_r2_first)": {
+        "kind": "float",
+        "value": 0.511192256625189
+      },
+      "scalar(ca_rmse)": {
+        "kind": "float",
+        "value": 1.253464573143525
+      },
+      "scalar(cb_AR_x1)": {
+        "kind": "float",
+        "value": 1.9975392900410978
+      },
+      "scalar(cb_AR_x2)": {
+        "kind": "float",
+        "value": 3.08716960351735
+      },
+      "scalar(cb_ARtype)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(cb_LM_x1)": {
+        "kind": "float",
+        "value": 2.007164183376462
+      },
+      "scalar(cb_LM_x2)": {
+        "kind": "float",
+        "value": 3.082699071416891
+      },
+      "scalar(cb_LM_x3)": {
+        "kind": "float",
+        "value": 5.303990723548233
+      },
+      "scalar(cb_LM_x4)": {
+        "kind": "float",
+        "value": 5.506685849235616
+      },
+      "scalar(cb_LMtype)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(cb_LR_x1)": {
+        "kind": "float",
+        "value": 2.013953128185592
+      },
+      "scalar(cb_LR_x2)": {
+        "kind": "float",
+        "value": 3.0795200184427607
+      },
+      "scalar(cb_LRtype)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(cb_p_AR)": {
+        "kind": "float",
+        "value": 9.575083382840077e-6
+      },
+      "scalar(cb_p_LM)": {
+        "kind": "float",
+        "value": 3.8701551539066514e-6
+      },
+      "scalar(cb_p_LR)": {
+        "kind": "float",
+        "value": 3.0213750263907713e-6
+      },
+      "scalar(cc_F)": {
+        "kind": "float",
+        "value": 90.95826378986207
+      },
+      "scalar(cc_LR_x1)": {
+        "kind": "float",
+        "value": 3.038893082494513
+      },
+      "scalar(cc_LR_x2)": {
+        "kind": "float",
+        "value": 4.41531540805664
+      },
+      "scalar(cc_LRtype)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(cc_N)": {
+        "kind": "float",
+        "value": 60.0
+      },
+      "scalar(cc_p_LR)": {
+        "kind": "float",
+        "value": 6.288348353589157e-6
+      },
+      "scalar(cd_H0_b)": {
+        "kind": "float",
+        "value": 1.5
+      },
+      "scalar(cd_LRtype)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(cd_p_LR)": {
+        "kind": "float",
+        "value": 0.002408811463042393
+      },
+      "scalar(ce_LR_x1)": {
+        "kind": "float",
+        "value": 2.0313141137293633
+      },
+      "scalar(ce_LR_x2)": {
+        "kind": "float",
+        "value": 3.0957416035701995
+      },
+      "scalar(ce_LRtype)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(ce_N)": {
+        "kind": "float",
+        "value": 60.0
+      },
+      "scalar(ce_p_LR)": {
+        "kind": "float",
+        "value": 3.101527720317243e-6
+      },
+      "scalar(ce_wald)": {
+        "kind": "float",
+        "value": 130.133350829798
+      },
+      "scalar(cf_rc)": {
+        "kind": "float",
+        "value": 503.0
+      }
+    },
+    "matrices": {
+      "ca_V": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "w"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "w"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.05957003291634081
+          },
+          {
+            "kind": "finite",
+            "value": -0.001562330950784202
+          },
+          {
+            "kind": "finite",
+            "value": -0.10048100486625564
+          },
+          {
+            "kind": "finite",
+            "value": -0.001562330950784202
+          },
+          {
+            "kind": "finite",
+            "value": 0.1178789826406317
+          },
+          {
+            "kind": "finite",
+            "value": -0.07592337724318844
+          },
+          {
+            "kind": "finite",
+            "value": -0.10048100486625564
+          },
+          {
+            "kind": "finite",
+            "value": -0.07592337724318844
+          },
+          {
+            "kind": "finite",
+            "value": 0.24804711833966675
+          }
+        ]
+      },
+      "ca_b": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "w"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 2.7434198051195144
+          },
+          {
+            "kind": "finite",
+            "value": -1.5920145773076289
+          },
+          {
+            "kind": "finite",
+            "value": 2.5245022093964047
+          }
+        ]
+      },
+      "cb_V": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "w"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "w"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.05839237730798991
+          },
+          {
+            "kind": "finite",
+            "value": -0.001531444820355587
+          },
+          {
+            "kind": "finite",
+            "value": -0.09849456952082511
+          },
+          {
+            "kind": "finite",
+            "value": -0.001531444820355587
+          },
+          {
+            "kind": "finite",
+            "value": 0.11901036473663588
+          },
+          {
+            "kind": "finite",
+            "value": -0.07673026983286295
+          },
+          {
+            "kind": "finite",
+            "value": -0.09849456952082511
+          },
+          {
+            "kind": "finite",
+            "value": -0.07673026983286295
+          },
+          {
+            "kind": "finite",
+            "value": 0.24545125153658964
+          }
+        ]
+      },
+      "cb_b": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "w"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 2.7291403045795386
+          },
+          {
+            "kind": "finite",
+            "value": -1.591640071795996
+          },
+          {
+            "kind": "finite",
+            "value": 2.5485884570112094
+          }
+        ]
+      },
+      "cc_V": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.14674562310394984
+          },
+          {
+            "kind": "finite",
+            "value": -0.2500920416821627
+          },
+          {
+            "kind": "finite",
+            "value": -0.2500920416821627
+          },
+          {
+            "kind": "finite",
+            "value": 0.4586750389363818
+          }
+        ]
+      },
+      "cc_b": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 3.653454132228393
+          },
+          {
+            "kind": "finite",
+            "value": -0.08777188903459177
+          }
+        ]
+      },
+      "cd_V": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "w"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "w"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.05957003291634081
+          },
+          {
+            "kind": "finite",
+            "value": -0.001562330950784202
+          },
+          {
+            "kind": "finite",
+            "value": -0.10048100486625564
+          },
+          {
+            "kind": "finite",
+            "value": -0.001562330950784202
+          },
+          {
+            "kind": "finite",
+            "value": 0.1178789826406317
+          },
+          {
+            "kind": "finite",
+            "value": -0.07592337724318844
+          },
+          {
+            "kind": "finite",
+            "value": -0.10048100486625564
+          },
+          {
+            "kind": "finite",
+            "value": -0.07592337724318844
+          },
+          {
+            "kind": "finite",
+            "value": 0.24804711833966675
+          }
+        ]
+      },
+      "cd_b": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "w"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 2.7434198051195144
+          },
+          {
+            "kind": "finite",
+            "value": -1.5920145773076289
+          },
+          {
+            "kind": "finite",
+            "value": 2.5245022093964047
+          }
+        ]
+      },
+      "ce_V": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "w"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "w"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.06403715385403884
+          },
+          {
+            "kind": "finite",
+            "value": -0.0016794892090592323
+          },
+          {
+            "kind": "finite",
+            "value": -0.10801601498299268
+          },
+          {
+            "kind": "finite",
+            "value": -0.0016794892090592323
+          },
+          {
+            "kind": "finite",
+            "value": 0.11850613055780358
+          },
+          {
+            "kind": "finite",
+            "value": -0.07614180824348607
+          },
+          {
+            "kind": "finite",
+            "value": -0.10801601498299268
+          },
+          {
+            "kind": "finite",
+            "value": -0.07614180824348607
+          },
+          {
+            "kind": "finite",
+            "value": 0.2611730051543135
+          }
+        ]
+      },
+      "ce_b": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "w"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 2.6616404923477255
+          },
+          {
+            "kind": "finite",
+            "value": -1.589869768160785
+          },
+          {
+            "kind": "finite",
+            "value": 2.662445183779546
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n\nInstrumental variables (2SLS) regression\n\nFirst-stage results                                    Number of obs =      60\n-----------------------                                F(  2,    57) =   72.98\nF(  2,    56) =   29.27                                Prob > F      =  0.0000\nProb > F      =  0.0000                                R-squared     =  0.8667\nR-squared     =  0.5112                                Adj R-squared =  0.8621\nAdj R-squared =  0.4850                                Root MSE      =   1.253\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |    2.74342   .2440697    11.24   0.000     2.254679    3.232161\n           w |  -1.592015   .3433351    -4.64   0.000    -2.279531   -.9044979\n       _cons |   2.524502   .4980433     5.07   0.000     1.527188    3.521817\n------------------------------------------------------------------------------\nInstrumented:  x\nInstruments:   w z1 z2\nConfidence set and p-value for x are based on normal approximation\n------------------------------------------------------------------------------\n\n\n\n------------------------------------------------------------------------------\n                Coverage-corrected confidence set and p-value\n                          for Ho: _b[x] = 0        \n                      LIML estimate of _b[x] = 2.66164  \n\n------------------------------------------------------------------------------\n Test                             Confidence Set                      p-value\n------------------------------------------------------------------------------\n Conditional LR               [ 2.031314,  3.095742]                   0.0000\n------------------------------------------------------------------------------\n.     exit `aie82_rc'\n. }\n.     global AIE82_FALLBACK 1\n. }\n. scalar ca_N = e(N)\n. scalar ca_df_m = e(df_m)\n. scalar ca_df_r = e(df_r)\n. scalar ca_F = e(F)\n. scalar ca_r2 = e(r2)\n. scalar ca_rmse = e(rmse)\n. scalar ca_F_first = e(F_first)\n. scalar ca_r2_first = e(r2_first)\n. scalar ca_b_instd_liml = e(b_instd_liml)\n. scalar ca_p_LR = e(p_LR)\n. scalar ca_LR_x1 = e(LR_x1)\n. scalar ca_LR_x2 = e(LR_x2)\n. scalar ca_LRtype = real(\"`e(LR_type)'\")\n. matrix ca_b = e(b)\n. matrix ca_V = e(V)\n. condivreg y w (x = z1 z2 z3), ar lm\n\nInstrumental variables (2SLS) regression\n\nFirst-stage results                                    Number of obs =      60\n-----------------------                                F(  2,    57) =   73.49\nF(  3,    55) =   20.38                                Prob > F      =  0.0000\nProb > F      =  0.0000                                R-squared     =  0.8655\nR-squared     =  0.5265                                Adj R-squared =  0.8607\nAdj R-squared =  0.4921                                Root MSE      =   1.259\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |    2.72914   .2416451    11.29   0.000     2.245254    3.213026\n           w |   -1.59164   .3449788    -4.61   0.000    -2.282448    -.900832\n       _cons |   2.548588   .4954304     5.14   0.000     1.556506    3.540671\n------------------------------------------------------------------------------\nInstrumented:  x\nInstruments:   w z1 z2 z3\nConfidence set and p-value for x are based on normal approximation\n------------------------------------------------------------------------------\n\n\n\n------------------------------------------------------------------------------\n               Coverage-corrected confidence sets and p-values\n                          for Ho: _b[x] = 0        \n                      LIML estimate of _b[x] = 2.646166 \n\n------------------------------------------------------------------------------\n Test                             Confidence Set                      p-value\n------------------------------------------------------------------------------\n Conditional LR               [ 2.013953,   3.07952]                   0.0000\n Anderson-Rubin               [ 1.997539,   3.08717]                   0.0000\n Score (LM)       [ 2.007164,  3.082699] U [ 5.303991,  5.506686]      0.0000\n------------------------------------------------------------------------------\n. scalar cb_p_AR = e(p_AR)\n. scalar cb_p_LM = e(p_LM)\n. scalar cb_p_LR = e(p_LR)\n. scalar cb_AR_x1 = e(AR_x1)\n. scalar cb_AR_x2 = e(AR_x2)\n. scalar cb_LM_x1 = e(LM_x1)\n. scalar cb_LM_x2 = e(LM_x2)\n. scalar cb_LM_x3 = e(LM_x3)\n. scalar cb_LM_x4 = e(LM_x4)\n. scalar cb_LR_x1 = e(LR_x1)\n. scalar cb_LR_x2 = e(LR_x2)\n. scalar cb_ARtype = real(\"`e(AR_type)'\")\n. scalar cb_LMtype = real(\"`e(LM_type)'\")\n. scalar cb_LRtype = real(\"`e(LR_type)'\")\n. matrix cb_b = e(b)\n. matrix cb_V = e(V)\n. condivreg y (x = z1), level(90)\n\nInstrumental variables (2SLS) regression\n\nFirst-stage results                                    Number of obs =      60\n-----------------------                                F(  1,    58) =   90.96\nF(  1,    58) =   20.07                                Prob > F      =  0.0000\nProb > F      =  0.0000                                R-squared     =  0.8319\nR-squared     =  0.2571                                Adj R-squared =  0.8290\nAdj R-squared =  0.2443                                Root MSE      =   1.395\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [90% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   3.653454   .3830739     9.54   0.000     3.013126    4.293782\n       _cons |  -.0877719   .6772555    -0.13   0.897     -1.21984    1.044296\n------------------------------------------------------------------------------\nInstrumented:  x\nInstruments:   z1\nConfidence set and p-value for x are based on normal approximation\n------------------------------------------------------------------------------\n\n\n\n------------------------------------------------------------------------------\n                Coverage-corrected confidence set and p-value\n                          for Ho: _b[x] = 0        \n                      LIML estimate of _b[x] = 3.653454 \n\n------------------------------------------------------------------------------\n Test                             Confidence Set                      p-value\n------------------------------------------------------------------------------\n Conditional LR               [ 3.038893,  4.415315]                   0.0000\n------------------------------------------------------------------------------\n. scalar cc_N = e(N)\n. scalar cc_F = e(F)\n. scalar cc_p_LR = e(p_LR)\n. scalar cc_LR_x1 = e(LR_x1)\n. scalar cc_LR_x2 = e(LR_x2)\n. scalar cc_LRtype = real(\"`e(LR_type)'\")\n. matrix cc_b = e(b)\n. matrix cc_V = e(V)\n. condivreg y w (x = z1 z2), test(1.5)\n\nInstrumental variables (2SLS) regression\n\nFirst-stage results                                    Number of obs =      60\n-----------------------                                F(  2,    57) =   72.98\nF(  2,    56) =   29.27                                Prob > F      =  0.0000\nProb > F      =  0.0000                                R-squared     =  0.8667\nR-squared     =  0.5112                                Adj R-squared =  0.8621\nAdj R-squared =  0.4850                                Root MSE      =   1.253\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |    2.74342   .2440697    11.24   0.000     2.254679    3.232161\n           w |  -1.592015   .3433351    -4.64   0.000    -2.279531   -.9044979\n       _cons |   2.524502   .4980433     5.07   0.000     1.527188    3.521817\n------------------------------------------------------------------------------\nInstrumented:  x\nInstruments:   w z1 z2\nConfidence set and p-value for x are based on normal approximation\n------------------------------------------------------------------------------\n\n\n\n------------------------------------------------------------------------------\n                Coverage-corrected confidence set and p-value\n                          for Ho: _b[x] = 1.5      \n                      LIML estimate of _b[x] = 2.66164  \n\n------------------------------------------------------------------------------\n Test                             Confidence Set                      p-value\n------------------------------------------------------------------------------\n Conditional LR               [ 2.031314,  3.095742]                   0.0024\n------------------------------------------------------------------------------\n. scalar cd_H0_b = e(H0_b)\n. scalar cd_p_LR = e(p_LR)\n. scalar cd_LRtype = real(\"`e(LR_type)'\")\n. matrix cd_b = e(b)\n. matrix cd_V = e(V)\n. condivreg y w (x = z1 z2), liml\n\nInstrumental variables (LIML) regression\n\nFirst-stage results                                    Number of obs =      60\n-----------------------                                Wald chi2( 2) =  130.13\nF(  2,    56) =   29.27                                Prob > w      =  0.0000\nProb > F      =  0.0000                                R-squared     =  0.8590\nR-squared     =  0.5112                                Adj R-squared =  0.8540\nAdj R-squared =  0.4850                                Root MSE      =   1.289\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |    2.66164   .2530556    10.52   0.000     2.154905    3.168376\n           w |   -1.58987   .3442472    -4.62   0.000    -2.279213   -.9005267\n       _cons |   2.662445   .5110509     5.21   0.000     1.639083    3.685807\n------------------------------------------------------------------------------\nInstrumented:  x\nInstruments:   w z1 z2\nConfidence set and p-value for x are based on normal approximation\n------------------------------------------------------------------------------\n\n\n\n------------------------------------------------------------------------------\n                Coverage-corrected confidence set and p-value\n                          for Ho: _b[x] = 0        \n                      LIML estimate of _b[x] = 2.66164  \n\n------------------------------------------------------------------------------\n Test                             Confidence Set                      p-value\n------------------------------------------------------------------------------\n Conditional LR               [ 2.031314,  3.095742]                   0.0000\n------------------------------------------------------------------------------\n. scalar ce_N = e(N)\n. scalar ce_wald = e(wald)\n. scalar ce_p_LR = e(p_LR)\n. scalar ce_LR_x1 = e(LR_x1)\n. scalar ce_LR_x2 = e(LR_x2)\n. scalar ce_LRtype = real(\"`e(LR_type)'\")\n. matrix ce_b = e(b)\n. matrix ce_V = e(V)\n. capture condivreg y w (x = z1 z2), nocons\n. scalar cf_rc = _rc\n. }\n. scalar ca_N =                       60\n. scalar ca_df_m =                        2\n. scalar ca_df_r =                       57\n. scalar ca_F =       72.976409442570883\n. scalar ca_r2 =       .86674085269137091\n. scalar ca_rmse =        1.253464573143525\n. scalar ca_F_first =       29.272056393425807\n. scalar ca_r2_first =       .51119225662518897\n. scalar ca_b_instd_liml =       2.6616404923477255\n. scalar ca_p_LR =   3.1015277203172431e-06\n. scalar ca_LR_x1 =       2.0313141137293633\n. scalar ca_LR_x2 =       3.0957416035701995\n. scalar ca_LRtype =                        2\n. scalar cb_p_AR =   9.5750833828400772e-06\n. scalar cb_p_LM =   3.8701551539066514e-06\n. scalar cb_p_LR =   3.0213750263907713e-06\n. scalar cb_AR_x1 =       1.9975392900410978\n. scalar cb_AR_x2 =       3.0871696035173501\n. scalar cb_LM_x1 =        2.007164183376462\n. scalar cb_LM_x2 =       3.0826990714168909\n. scalar cb_LM_x3 =       5.3039907235482326\n. scalar cb_LM_x4 =       5.5066858492356161\n. scalar cb_LR_x1 =       2.0139531281855918\n. scalar cb_LR_x2 =       3.0795200184427607\n. scalar cb_ARtype =                        2\n. scalar cb_LMtype =                        6\n. scalar cb_LRtype =                        2\n. scalar cc_N =                       60\n. scalar cc_F =       90.958263789862073\n. scalar cc_p_LR =   6.2883483535891571e-06\n. scalar cc_LR_x1 =       3.0388930824945128\n. scalar cc_LR_x2 =       4.4153154080566397\n. scalar cc_LRtype =                        2\n. scalar cd_H0_b =                      1.5\n. scalar cd_p_LR =     .0024088114630423929\n. scalar cd_LRtype =                        2\n. scalar ce_N =                       60\n. scalar ce_wald =       130.13335082979799\n. scalar ce_p_LR =   3.1015277203172431e-06\n. scalar ce_LR_x1 =       2.0313141137293633\n. scalar ce_LR_x2 =       3.0957416035701995\n. scalar ce_LRtype =                        2\n. scalar cf_rc =                      503\n. matrix ca_b = (      2.7434198051195144,      -1.5920145773076289,       2.5245022093964047)\n. matrix rownames ca_b = y1\n. matrix colnames ca_b = x w _cons\n. matrix ca_V = (     .059570032916340811,     -.001562330950784202,      -.10048100486625564 \\     -.001562330950784202,       .11787898264063169,     -.075923377243188442 \\      -.10048100486625564,     -.075923377243188442,       .24804711833966675)\n. matrix rownames ca_V = x w _cons\n. matrix colnames ca_V = x w _cons\n. matrix cb_b = (      2.7291403045795386,       -1.591640071795996,       2.5485884570112094)\n. matrix rownames cb_b = y1\n. matrix colnames cb_b = x w _cons\n. matrix cb_V = (     .058392377307989907,    -.0015314448203555869,     -.098494569520825109 \\    -.0015314448203555869,       .11901036473663588,     -.076730269832862949 \\     -.098494569520825109,     -.076730269832862949,       .24545125153658964)\n. matrix rownames cb_V = x w _cons\n. matrix colnames cb_V = x w _cons\n. matrix cc_b = (      3.6534541322283931,     -.087771889034591766)\n. matrix rownames cc_b = y1\n. matrix colnames cc_b = x _cons\n. matrix cc_V = (      .14674562310394984,       -.2500920416821627 \\       -.2500920416821627,       .45867503893638178)\n. matrix rownames cc_V = x _cons\n. matrix colnames cc_V = x _cons\n. matrix cd_b = (      2.7434198051195144,      -1.5920145773076289,       2.5245022093964047)\n. matrix rownames cd_b = y1\n. matrix colnames cd_b = x w _cons\n. matrix cd_V = (     .059570032916340811,     -.001562330950784202,      -.10048100486625564 \\     -.001562330950784202,       .11787898264063169,     -.075923377243188442 \\      -.10048100486625564,     -.075923377243188442,       .24804711833966675)\n. matrix rownames cd_V = x w _cons\n. matrix colnames cd_V = x w _cons\n. matrix ce_b = (      2.6616404923477255,       -1.589869768160785,       2.6624451837795462)\n. matrix rownames ce_b = y1\n. matrix colnames ce_b = x w _cons\n. matrix ce_V = (     .064037153854038839,    -.0016794892090592323,      -.10801601498299268 \\    -.0016794892090592323,       .11850613055780358,      -.07614180824348607 \\      -.10801601498299268,      -.07614180824348607,       .26117300515431352)\n. matrix rownames ce_V = x w _cons\n. matrix colnames ce_V = x w _cons\n. }\n",
+    "output_files": {},
+    "completed": true
+  }
+}

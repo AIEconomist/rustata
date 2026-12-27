@@ -1,0 +1,32 @@
+[package]
+name = "rustata-mata"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+# Safe zero-copy `&[MataReal]` -> `&[f64]` view via Miri-audited `NoUninit`.
+bytemuck = "1"
+# 100% safe portable SIMD (x86-64, ARM64, WASM +simd128), matching `faer`'s feature set.
+pulp = { version = "0.22", default-features = false, features = ["std", "x86-v3"] }
+# Same requirement as `rustata-kernel`: special functions for the distribution built-ins.
+statrs = "0.19"
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# Same requirement as `rustata-kernel`, so the workspace resolves a single `faer` build.
+faer = { version = "0.24", default-features = false, features = ["std", "rayon", "sparse-linalg"] }
+# Grows the native stack on demand for deeply recursive Mata functions.
+stacker = "0.1"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+# Disable `rayon` / `rand` on wasm32-unknown-unknown (no `atomic-wait` / OS threads).
+faer = { version = "0.24", default-features = false, features = ["std", "sparse-linalg"] }
+getrandom = { version = "0.4", features = ["wasm_js"] }
+web-time = "1"
+
+[dev-dependencies]
+rustata-test-features = { path = "../rustata-test-features" }

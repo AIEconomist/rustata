@@ -1,0 +1,202 @@
+{
+  "schema_version": 1,
+  "case_id": "ivreg2_nocons_robust",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "e(F)": {
+        "kind": "float",
+        "value": 3628.037529756516
+      },
+      "e(N)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "e(df_m)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "e(endog_ct)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "e(exexog_ct)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "e(idp)": {
+        "kind": "float",
+        "value": 0.00041258676228511
+      },
+      "e(idstat)": {
+        "kind": "float",
+        "value": 15.58612808298799
+      },
+      "e(inexog_ct)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "e(j)": {
+        "kind": "float",
+        "value": 0.4744474661891048
+      },
+      "e(jdf)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "e(jp)": {
+        "kind": "float",
+        "value": 0.4909482099467361
+      },
+      "e(mss)": {
+        "kind": "float",
+        "value": 10731.037797138117
+      },
+      "e(r2)": {
+        "kind": "float",
+        "value": 0.9946033202207413
+      },
+      "e(r2_a)": {
+        "kind": "float",
+        "value": 0.9943192844428856
+      },
+      "e(rkf)": {
+        "kind": "float",
+        "value": 26607.185102828447
+      },
+      "e(rmse)": {
+        "kind": "float",
+        "value": 1.2065053135179695
+      },
+      "e(rss)": {
+        "kind": "float",
+        "value": 58.226202861883785
+      },
+      "e(widstat)": {
+        "kind": "float",
+        "value": 26607.185102828447
+      }
+    },
+    "matrices": {
+      "e(V)": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "x_endog"
+          ],
+          [
+            "",
+            "x1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x_endog"
+          ],
+          [
+            "",
+            "x1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0017447379667447857
+          },
+          {
+            "kind": "finite",
+            "value": -0.001721473881276894
+          },
+          {
+            "kind": "finite",
+            "value": -0.001721473881276894
+          },
+          {
+            "kind": "finite",
+            "value": 0.0021158634644263073
+          }
+        ]
+      },
+      "e(b)": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x_endog"
+          ],
+          [
+            "",
+            "x1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 2.239028328569682
+          },
+          {
+            "kind": "finite",
+            "value": -0.7990374952857041
+          }
+        ]
+      }
+    },
+    "sample": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 40.\n\nPanel variable: firm (strongly balanced)\n Time variable: year, 1 to 8\n         Delta: 1 unit\n\nIV (2SLS) estimation\n--------------------\n\nEstimates efficient for homoskedasticity only\nStatistics robust to heteroskedasticity\n\n                                                      Number of obs =       40\n                                                      F(  2,    38) =  3628.04\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =     1693.008                Centered R2   =   0.9656\nTotal (uncentered) SS   =    10789.264                Uncentered R2 =   0.9946\nResidual SS             =  58.22620286                Root MSE      =    1.207\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n     x_endog |   2.239028   .0417701    53.60   0.000     2.157161    2.320896\n          x1 |  -.7990375   .0459985   -17.37   0.000    -.8891929   -.7088821\n------------------------------------------------------------------------------\nUnderidentification test (Kleibergen-Paap rk LM statistic):             15.586\n                                                   Chi-sq(2) P-val =    0.0004\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):              2.5e+04\n                         (Kleibergen-Paap rk Wald F statistic):        2.7e+04\nStock-Yogo weak ID test critical values: 10% maximal IV size             19.93\n                                         15% maximal IV size             11.59\n                                         20% maximal IV size              8.75\n                                         25% maximal IV size              7.25\nSource: Stock-Yogo (2005).  Reproduced by permission.\nNB: Critical values are for Cragg-Donald F statistic and i.i.d. errors.\n------------------------------------------------------------------------------\nHansen J statistic (overidentification test of all instruments):         0.474\n                                                   Chi-sq(1) P-val =    0.4909\n------------------------------------------------------------------------------\nInstrumented:         x_endog\nIncluded instruments: x1\nExcluded instruments: z1 z2\n------------------------------------------------------------------------------\n\n. local __rustata_obs_rc = 0\n\n. qui noi di \"__RSE_7e5e3306__\"\n",
+    "output_files": {},
+    "completed": true
+  }
+}

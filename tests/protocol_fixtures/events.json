@@ -1,0 +1,97 @@
+{
+  "fixture_version": 1,
+  "protocol_version": "1.0",
+  "name": "events",
+  "description": "Event ring envelopes: output streams per write with the producing request id, state_changed follows dataset/estimation changes, error follows a non-zero rc; events.poll pages by cursor and validates its window.",
+  "steps": [
+    {
+      "name": "no_events_yet",
+      "request": { "jsonrpc": "2.0", "id": "p0", "method": "events.poll" },
+      "response": { "jsonrpc": "2.0", "protocol_version": "1.0", "id": "p0", "result": { "events": [], "next_after": 0, "oldest_seq": 0, "dropped": false } }
+    },
+    {
+      "name": "display_streams_output",
+      "request": { "jsonrpc": "2.0", "id": "e1", "method": "session.eval", "params": { "code": "display \"hello\"\ndisplay 42" } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": "e1",
+        "result": {
+          "rc": 0, "ok": true, "cancelled": false, "output": "hello\n42\n", "output_truncated": false, "error": null,
+          "dataset_revision": "$number", "structural_revision": "$number", "n_obs": 0, "n_vars": 0,
+          "estimation_changed": false, "estimation_card": null, "plots_added": [], "duration_ms": "$number"
+        }
+      }
+    },
+    {
+      "name": "dataset_change",
+      "request": { "jsonrpc": "2.0", "id": "e2", "method": "session.eval", "params": { "code": "set obs 2" } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": "e2",
+        "result": {
+          "rc": 0, "ok": true, "cancelled": false, "output": "Number of observations (_N) was 0, now 2.\n", "output_truncated": false, "error": null,
+          "dataset_revision": "$number", "structural_revision": "$number", "n_obs": 2, "n_vars": 0,
+          "estimation_changed": false, "estimation_card": null, "plots_added": [], "duration_ms": "$number"
+        }
+      }
+    },
+    {
+      "name": "failing_command",
+      "request": { "jsonrpc": "2.0", "id": "e3", "method": "session.eval", "params": { "code": "nosuchcommand" } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": "e3",
+        "result": {
+          "rc": 199, "ok": false, "cancelled": false, "output": "", "output_truncated": false,
+          "error": { "rc": 199, "message": "$nonempty_string" },
+          "dataset_revision": "$number", "structural_revision": "$number", "n_obs": 2, "n_vars": 0,
+          "estimation_changed": false, "estimation_card": null, "plots_added": [], "duration_ms": "$number"
+        }
+      }
+    },
+    {
+      "name": "poll_first_page",
+      "request": { "jsonrpc": "2.0", "id": "p1", "method": "events.poll", "params": { "after": 0, "max": 2 } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": "p1",
+        "result": {
+          "events": [
+            { "seq": 1, "request_id": "e1", "kind": "output", "data": { "text": "hello\n" } },
+            { "seq": 2, "request_id": "e1", "kind": "output", "data": { "text": "42\n" } }
+          ],
+          "next_after": 2, "oldest_seq": 1, "dropped": false
+        }
+      }
+    },
+    {
+      "name": "poll_rest",
+      "request": { "jsonrpc": "2.0", "id": "p2", "method": "events.poll", "params": { "after": 2, "timeout_ms": 10 } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": "p2",
+        "result": {
+          "events": [
+            { "seq": 3, "request_id": "e2", "kind": "output", "data": { "text": "Number of observations (_N) was 0, now 2.\n" } },
+            {
+              "seq": 4, "request_id": "e2", "kind": "state_changed",
+              "data": { "changes": ["dataset", "structure"], "dataset_revision": "$number", "structural_revision": "$number", "n_obs": 2, "n_vars": 0, "estimation_generation": "$number", "working_directory": "." }
+            },
+            { "seq": 5, "request_id": "e3", "kind": "error", "data": { "rc": 199, "message": "not implemented: nosuchcommand" } }
+          ],
+          "next_after": 5, "oldest_seq": 1, "dropped": false
+        }
+      }
+    },
+    {
+      "name": "poll_caught_up_times_out_empty",
+      "request": { "jsonrpc": "2.0", "id": "p3", "method": "events.poll", "params": { "after": 5, "timeout_ms": 20 } },
+      "response": { "jsonrpc": "2.0", "protocol_version": "1.0", "id": "p3", "result": { "events": [], "next_after": 5, "oldest_seq": 1, "dropped": false } }
+    },
+    {
+      "name": "poll_max_over_limit",
+      "request": { "jsonrpc": "2.0", "id": "p4", "method": "events.poll", "params": { "max": 1025 } },
+      "response": { "jsonrpc": "2.0", "protocol_version": "1.0", "id": "p4", "error": { "code": -32602, "message": "params.max must be between 1 and 1024" } }
+    },
+    {
+      "name": "poll_timeout_over_limit",
+      "request": { "jsonrpc": "2.0", "id": "p5", "method": "events.poll", "params": { "timeout_ms": 30001 } },
+      "response": { "jsonrpc": "2.0", "protocol_version": "1.0", "id": "p5", "error": { "code": -32602, "message": "params.timeout_ms must be at most 30000" } }
+    }
+  ]
+}

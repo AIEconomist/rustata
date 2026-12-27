@@ -1,0 +1,168 @@
+{
+  "schema_version": "1.0",
+  "command": "reghdfe",
+  "safe_name": "reghdfe",
+  "manual": "ssc",
+  "toc_title": "reghdfe",
+  "page_range": [],
+  "min_abbrev": "reghdfe",
+  "aliases": [],
+  "syntax_flags": {
+    "allows_by": false,
+    "allows_if": true,
+    "allows_in": true,
+    "allowed_weights": [
+      "fw",
+      "aw",
+      "pw"
+    ],
+    "allows_factor_vars": true,
+    "allows_ts_ops": true,
+    "allowed_prefixes": []
+  },
+  "subcommands": [],
+  "options": [
+    {
+      "name": "absorb",
+      "min_abbrev": "a",
+      "arg_kind": "varlist",
+      "group": "HDFE"
+    },
+    {
+      "name": "noabsorb",
+      "min_abbrev": "noa",
+      "arg_kind": "flag",
+      "group": "HDFE"
+    },
+    {
+      "name": "vce",
+      "min_abbrev": "vce",
+      "arg_kind": "subopts",
+      "group": "SE/Robust"
+    },
+    {
+      "name": "noconstant",
+      "min_abbrev": "nocons",
+      "arg_kind": "flag",
+      "group": "Model"
+    },
+    {
+      "name": "keepsingletons",
+      "min_abbrev": "keepsingletons",
+      "arg_kind": "flag",
+      "group": "HDFE"
+    },
+    {
+      "name": "residuals",
+      "min_abbrev": "resid",
+      "arg_kind": "varname",
+      "group": "HDFE",
+      "arg_optional": true
+    },
+    {
+      "name": "tolerance",
+      "min_abbrev": "tol",
+      "arg_kind": "num",
+      "group": "HDFE"
+    },
+    {
+      "name": "maxiterations",
+      "min_abbrev": "maxiter",
+      "arg_kind": "num",
+      "group": "HDFE"
+    },
+    {
+      "name": "dofadjustments",
+      "min_abbrev": "dof",
+      "arg_kind": "string",
+      "group": "HDFE",
+      "keywords": [
+        "all",
+        "none",
+        "firstpair",
+        "pairwise",
+        "clusters",
+        "continuous"
+      ]
+    },
+    {
+      "name": "level",
+      "min_abbrev": "l",
+      "arg_kind": "num",
+      "group": "Reporting"
+    }
+  ],
+  "option_groups_referenced": [],
+  "stored_results": {
+    "result_class": "e",
+    "scalars": [
+      "N",
+      "N_full",
+      "num_singletons",
+      "df_a",
+      "df_a_initial",
+      "df_a_redundant",
+      "df_a_nested",
+      "df_m",
+      "df_r",
+      "rank",
+      "r2",
+      "r2_a",
+      "r2_within",
+      "r2_a_within",
+      "F",
+      "rmse",
+      "rss",
+      "mss",
+      "tss",
+      "tss_within",
+      "N_clust",
+      "N_clust1",
+      "N_clust2",
+      "N_hdfe",
+      "N_hdfe_extended",
+      "ic",
+      "sumweights",
+      "ll",
+      "ll_0"
+    ],
+    "macros": [
+      "cmd",
+      "cmdline",
+      "depvar",
+      "absvars",
+      "vce",
+      "vcetype",
+      "clustvar",
+      "wtype",
+      "wexp",
+      "resid",
+      "predict",
+      "properties"
+    ],
+    "matrices": [
+      "b",
+      "V",
+      "dof_table"
+    ],
+    "functions": [
+      "sample"
+    ]
+  },
+  "postestimation_commands": [
+    "estimates",
+    "lincom",
+    "margins",
+    "nlcom",
+    "predict",
+    "test",
+    "testparm"
+  ],
+  "boundary_tags": [
+    "multiway_absorb_and_redundant_fe",
+    "interacted_and_varying_slope_fe",
+    "iterative_singleton_drop",
+    "savefe_and_resid_predict",
+    "weights_x_vce_1way_2way_cluster"
+  ]
+}

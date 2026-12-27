@@ -1,0 +1,178 @@
+{
+  "schema_version": 1,
+  "case_id": "regress_m3_scaled_robust_f",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "e(F)": {
+        "kind": "float",
+        "value": 21.313799157697023
+      },
+      "e(N)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "e(df_m)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "e(df_r)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "e(mss)": {
+        "kind": "float",
+        "value": 153.177304964539
+      },
+      "e(r2)": {
+        "kind": "float",
+        "value": 0.8076132071944059
+      },
+      "e(r2_a)": {
+        "kind": "float",
+        "value": 0.7648605865709407
+      },
+      "e(rank)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "e(rmse)": {
+        "kind": "float",
+        "value": 2.01354749694628
+      },
+      "e(rss)": {
+        "kind": "float",
+        "value": 36.489361702127674
+      }
+    },
+    "matrices": {
+      "e(V)": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "zs"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "zs"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.026050617592359777
+          },
+          {
+            "kind": "finite",
+            "value": 1.3025308796179847e-9
+          },
+          {
+            "kind": "finite",
+            "value": -0.18174252693066523
+          },
+          {
+            "kind": "finite",
+            "value": 1.3025308796179847e-9
+          },
+          {
+            "kind": "finite",
+            "value": 1.7657452251337565e-15
+          },
+          {
+            "kind": "finite",
+            "value": -2.6093313158061822e-8
+          },
+          {
+            "kind": "finite",
+            "value": -0.18174252693066523
+          },
+          {
+            "kind": "finite",
+            "value": -2.6093313158061822e-8
+          },
+          {
+            "kind": "finite",
+            "value": 1.7758414433238563
+          }
+        ]
+      },
+      "e(b)": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "zs"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.0354609929078016
+          },
+          {
+            "kind": "finite",
+            "value": 1.0177304964539008e-7
+          },
+          {
+            "kind": "finite",
+            "value": 2.085106382978723
+          }
+        ]
+      }
+    },
+    "sample": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 12.\n\nLinear regression                               Number of obs     =         12\n                                                F(2, 9)           =      21.31\n                                                Prob > F          =     0.0004\n                                                R-squared         =     0.8076\n                                                Root MSE          =     2.0135\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.035461    .161402     6.42   0.000     .6703442    1.400578\n          zs |   1.02e-07   4.20e-08     2.42   0.038     6.72e-09    1.97e-07\n       _cons |   2.085106   1.332607     1.56   0.152    -.9294601    5.099673\n------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

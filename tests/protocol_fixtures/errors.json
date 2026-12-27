@@ -1,0 +1,63 @@
+{
+  "fixture_version": 1,
+  "protocol_version": "1.0",
+  "name": "errors",
+  "description": "JSON-RPC envelope errors: parse errors, batches, wrong jsonrpc, missing id (notifications unsupported), non-object params, unsupported protocol_version, unknown methods and invalid params. Every response carries protocol_version 1.0.",
+  "steps": [
+    {
+      "name": "parse_error",
+      "raw": "{\"jsonrpc\": \"2.0\", ",
+      "response": { "jsonrpc": "2.0", "protocol_version": "1.0", "id": null, "error": { "code": -32700, "message": "$contains:parse error:" } }
+    },
+    {
+      "name": "batch_rejected",
+      "raw": "[{\"jsonrpc\": \"2.0\", \"id\": 1, \"method\": \"session.info\"}]",
+      "response": { "jsonrpc": "2.0", "protocol_version": "1.0", "id": null, "error": { "code": -32600, "message": "invalid request: batch requests are not supported" } }
+    },
+    {
+      "name": "wrong_jsonrpc_version",
+      "request": { "jsonrpc": "1.0", "id": 3, "method": "session.info" },
+      "response": { "jsonrpc": "2.0", "protocol_version": "1.0", "id": 3, "error": { "code": -32600, "message": "invalid request: \"jsonrpc\" must be \"2.0\"" } }
+    },
+    {
+      "name": "missing_id",
+      "request": { "jsonrpc": "2.0", "method": "session.info" },
+      "response": { "jsonrpc": "2.0", "protocol_version": "1.0", "id": null, "error": { "code": -32600, "message": "invalid request: \"id\" is required (notifications are not supported)" } }
+    },
+    {
+      "name": "params_not_object",
+      "request": { "jsonrpc": "2.0", "id": 5, "method": "session.eval", "params": ["display 1"] },
+      "response": { "jsonrpc": "2.0", "protocol_version": "1.0", "id": 5, "error": { "code": -32600, "message": "invalid request: \"params\" must be an object when present" } }
+    },
+    {
+      "name": "unsupported_protocol_version",
+      "request": { "jsonrpc": "2.0", "protocol_version": "2.0", "id": 6, "method": "session.info" },
+      "response": { "jsonrpc": "2.0", "protocol_version": "1.0", "id": 6, "error": { "code": -32003, "message": "unsupported protocol_version \"2.0\"", "data": { "supported": ["1.0"] } } }
+    },
+    {
+      "name": "method_not_found",
+      "request": { "jsonrpc": "2.0", "id": 7, "method": "session.explode" },
+      "response": { "jsonrpc": "2.0", "protocol_version": "1.0", "id": 7, "error": { "code": -32601, "message": "method not found: session.explode" } }
+    },
+    {
+      "name": "eval_missing_code",
+      "request": { "jsonrpc": "2.0", "id": 8, "method": "session.eval", "params": {} },
+      "response": { "jsonrpc": "2.0", "protocol_version": "1.0", "id": 8, "error": { "code": -32602, "message": "params.code is required" } }
+    },
+    {
+      "name": "eval_code_wrong_type",
+      "request": { "jsonrpc": "2.0", "id": 9, "method": "session.eval", "params": { "code": 5 } },
+      "response": { "jsonrpc": "2.0", "protocol_version": "1.0", "id": 9, "error": { "code": -32602, "message": "params.code must be a string" } }
+    },
+    {
+      "name": "card_without_estimates",
+      "request": { "jsonrpc": "2.0", "id": 10, "method": "estimation.card" },
+      "response": { "jsonrpc": "2.0", "protocol_version": "1.0", "id": 10, "error": { "code": -32005, "message": "no estimation results with e(b) are active", "data": { "rc": 301 } } }
+    },
+    {
+      "name": "string_id_echoed",
+      "request": { "jsonrpc": "2.0", "id": "abc", "method": "session.cancel" },
+      "response": { "jsonrpc": "2.0", "protocol_version": "1.0", "id": "abc", "result": { "requested": false, "request_id": null } }
+    }
+  ]
+}

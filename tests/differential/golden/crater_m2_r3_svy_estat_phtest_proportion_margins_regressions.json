@@ -1,0 +1,731 @@
+{
+  "schema_version": 1,
+  "case_id": "crater_m2_r3_svy_estat_phtest_proportion_margins_regressions",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(fpc_cnt_N)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(fpc_cnt_dfr)": {
+        "kind": "float",
+        "value": 28.0
+      },
+      "scalar(fpc_cnt_se)": {
+        "kind": "float",
+        "value": 1.1938657543657847
+      },
+      "scalar(fpc_rate_se)": {
+        "kind": "float",
+        "value": 1.286547716353741
+      },
+      "scalar(ht_both_F)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(ht_both_c2)": {
+        "kind": "float",
+        "value": 0.22002109684013726
+      },
+      "scalar(ht_iw_c2)": {
+        "kind": "float",
+        "value": 0.9142547335948166
+      },
+      "scalar(ht_miss_c2)": {
+        "kind": "float",
+        "value": 0.023240883391505207
+      },
+      "scalar(ht_miss_df)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ht_vrhs_c2)": {
+        "kind": "float",
+        "value": 0.39557341521111056
+      },
+      "scalar(ht_vrhs_df)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(htf_iw_F)": {
+        "kind": "float",
+        "value": 2.3220342612136036
+      },
+      "scalar(htf_iw_dfm)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(htf_iw_dfr)": {
+        "kind": "float",
+        "value": 182.0
+      },
+      "scalar(htf_iw_p)": {
+        "kind": "float",
+        "value": 0.12928883253940512
+      },
+      "scalar(htf_wfe_F)": {
+        "kind": "float",
+        "value": 0.03597774347475572
+      },
+      "scalar(htf_wfe_dfr)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(htiid_iw_c2)": {
+        "kind": "float",
+        "value": 2.3117065331044495
+      },
+      "scalar(im_rob_dfh)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(im_rob_h)": {
+        "kind": "float",
+        "value": 0.7356555099011786
+      },
+      "scalar(im_rob_t)": {
+        "kind": "float",
+        "value": 15.825468396183664
+      },
+      "scalar(imw_rob_c2)": {
+        "kind": "float",
+        "value": 0.7356557519479912
+      },
+      "scalar(imw_rob_df)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(imw_rob_h)": {
+        "kind": "float",
+        "value": 0.7356555099011786
+      },
+      "scalar(imw_rob_p)": {
+        "kind": "float",
+        "value": 0.9809546462199641
+      },
+      "scalar(mg_aw0_N)": {
+        "kind": "float",
+        "value": 90.0
+      },
+      "scalar(mg_fw0_N)": {
+        "kind": "float",
+        "value": 150.0
+      },
+      "scalar(mg_noes_N)": {
+        "kind": "float",
+        "value": 75.0
+      },
+      "scalar(mg_pwnoes_N)": {
+        "kind": "float",
+        "value": 75.0
+      },
+      "scalar(ov_iw_F)": {
+        "kind": "float",
+        "value": 0.4689018552745821
+      },
+      "scalar(ov_iw_dfr)": {
+        "kind": "float",
+        "value": 178.0
+      },
+      "scalar(ov_pw_F)": {
+        "kind": "float",
+        "value": 0.5046760374741931
+      },
+      "scalar(ov_pw_p)": {
+        "kind": "float",
+        "value": 0.6800979509242733
+      },
+      "scalar(ph_efr_c2)": {
+        "kind": "float",
+        "value": 0.3584384734001839
+      },
+      "scalar(ph_efr_p)": {
+        "kind": "float",
+        "value": 0.8359226143908584
+      },
+      "scalar(ph_str_c2)": {
+        "kind": "float",
+        "value": 0.7640720569314311
+      },
+      "scalar(ph_str_p)": {
+        "kind": "float",
+        "value": 0.6824704643987158
+      },
+      "scalar(prop_con_ll)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(prop_con_se)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(prop_fw_N)": {
+        "kind": "float",
+        "value": 180.0
+      },
+      "scalar(prop_fw_obs1)": {
+        "kind": "float",
+        "value": 90.0
+      },
+      "scalar(prop_iw_N)": {
+        "kind": "float",
+        "value": 180.0
+      },
+      "scalar(prop_iw_dfr)": {
+        "kind": "float",
+        "value": 179.0
+      },
+      "scalar(prop_iw_obs1)": {
+        "kind": "float",
+        "value": 90.0
+      },
+      "scalar(prop_iwf_N)": {
+        "kind": "float",
+        "value": 184.5
+      },
+      "scalar(prop_iwf_dfr)": {
+        "kind": "float",
+        "value": 183.5
+      },
+      "scalar(prop_iwf_obs1)": {
+        "kind": "float",
+        "value": 90.0
+      },
+      "scalar(rc_im_aw)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(rc_lr_depvar)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(rc_ov_nc)": {
+        "kind": "float",
+        "value": 301.0
+      },
+      "scalar(rc_prop_oneg)": {
+        "kind": "float",
+        "value": 452.0
+      },
+      "scalar(rc_prop_ostr)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(rc_prop_str)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(rc_svy_badw)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_svy_over_neg)": {
+        "kind": "float",
+        "value": 452.0
+      },
+      "scalar(rc_svy_over_str)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(rc_svy_prop_str)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(rc_vif_nc)": {
+        "kind": "float",
+        "value": 301.0
+      },
+      "scalar(reg_wfe_N)": {
+        "kind": "float",
+        "value": 102.0
+      },
+      "scalar(svy_bigx_b)": {
+        "kind": "float",
+        "value": 0.7909867103838648
+      },
+      "scalar(svy_bigx_cons)": {
+        "kind": "float",
+        "value": -79098669.5689495
+      },
+      "scalar(svy_df10_F)": {
+        "kind": "float",
+        "value": 86.23149471545295
+      },
+      "scalar(svy_df10_dfr)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(svy_df10_p)": {
+        "kind": "float",
+        "value": 1.347550399450839e-6
+      },
+      "scalar(svy_dof1_F)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(svy_dof1_p)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(svy_dof1_t_F)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(svy_dof1_t_dfr)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(svy_kept_psu)": {
+        "kind": "float",
+        "value": 18.0
+      },
+      "scalar(svy_kept_str)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(svy_log_xs_b)": {
+        "kind": "float",
+        "value": 6494.8441375829
+      },
+      "scalar(svy_log_xs_se)": {
+        "kind": "float",
+        "value": 1470.5553144020782
+      },
+      "scalar(svy_prb_xs_b)": {
+        "kind": "float",
+        "value": 3999.7815266512207
+      },
+      "scalar(svy_prb_xs_se)": {
+        "kind": "float",
+        "value": 855.218862080389
+      },
+      "scalar(svytab_emp_F)": {
+        "kind": "float",
+        "value": 11.639021890978517
+      },
+      "scalar(svytab_emp_df1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(svytab_emp_df2)": {
+        "kind": "float",
+        "value": 15.0
+      },
+      "scalar(svytab_emp_p)": {
+        "kind": "float",
+        "value": 0.0038646807568805267
+      }
+    },
+    "matrices": {
+      "mg_aw0_b": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 4.441843028036724
+          }
+        ]
+      },
+      "mg_fw0_b": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 4.441843028036724
+          }
+        ]
+      },
+      "mg_noes_b": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 4.509512054676672
+          }
+        ]
+      },
+      "mg_pwnoes_b": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 4.509512054676672
+          }
+        ]
+      },
+      "svy_log_dup_b": {
+        "rows": 1,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "ybin",
+            "x1"
+          ],
+          [
+            "ybin",
+            "o.x1_dup"
+          ],
+          [
+            "ybin",
+            "x2"
+          ],
+          [
+            "ybin",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.7058761705211426
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -1.0124232060425107
+          },
+          {
+            "kind": "finite",
+            "value": -2.369131786463551
+          }
+        ]
+      },
+      "svy_log_trap_b": {
+        "rows": 1,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "ybin",
+            "d1"
+          ],
+          [
+            "ybin",
+            "d2"
+          ],
+          [
+            "ybin",
+            "o.d3"
+          ],
+          [
+            "ybin",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -1.0366913349280045
+          },
+          {
+            "kind": "finite",
+            "value": -0.5935717561526784
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.2565327867308239
+          }
+        ]
+      },
+      "svy_poi_dup_b": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "g",
+            "x1"
+          ],
+          [
+            "g",
+            "o.x1_dup"
+          ],
+          [
+            "g",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.13224102036169452
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.3425006539224085
+          }
+        ]
+      },
+      "svy_reg_dup_b": {
+        "rows": 1,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "o.x1_dup"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.7909867105147226
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.3235372726616517
+          },
+          {
+            "kind": "finite",
+            "value": 1.4694369660530224
+          }
+        ]
+      },
+      "svy_reg_ibn_b": {
+        "rows": 1,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "1bn.g"
+          ],
+          [
+            "",
+            "2.g"
+          ],
+          [
+            "",
+            "3o.g"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -2.301020917445834
+          },
+          {
+            "kind": "finite",
+            "value": -1.3806006410768243
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 5.066628391939323
+          }
+        ]
+      },
+      "svy_reg_lc_b": {
+        "rows": 1,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "o.x2"
+          ],
+          [
+            "",
+            "x_lc"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.5752951954069537
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.10784575755388447
+          },
+          {
+            "kind": "finite",
+            "value": 1.4694369660530233
+          }
+        ]
+      },
+      "svy_reg_trap_b": {
+        "rows": 1,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "d1"
+          ],
+          [
+            "",
+            "o.d2"
+          ],
+          [
+            "",
+            "d3"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.9204202763690087
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.380600641076824
+          },
+          {
+            "kind": "finite",
+            "value": 3.6860277508624995
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 90.\n. svyset psu [pw=pw], strata(strt)\n\nSampling weights: pw\n             VCE: linearized\n      Subpop. df: off\n     Single unit: missing\n        Strata 1: strt\n Sampling unit 1: psu\n           FPC 1: <zero>\n(running regress on estimation sample)\n\nSurvey: Linear regression\n\nNumber of strata =  3                                 Number of obs   =     90\nNumber of PSUs   = 18                                 Population size =  184.5\n                                                      Design df       =     15\n                                                      F(2, 14)        =  31.32\n                                                      Prob > F        = 0.0000\n                                                      R-squared       = 0.3898\n\n------------------------------------------------------------------------------\n             |             Linearized\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          d1 |  -.9204203   .2824883    -3.26   0.005     -1.52253   -.3183107\n          d2 |          0  (omitted)\n          d3 |   1.380601   .3110948     4.44   0.000     .7175178    2.043684\n       _cons |   3.686028   .2287221    16.12   0.000     3.198518    4.173537\n------------------------------------------------------------------------------\n(running regress on estimation sample)\n\nSurvey: Linear regression\n\nNumber of strata =  3                                 Number of obs   =     90\nNumber of PSUs   = 18                                 Population size =  184.5\n                                                      Design df       =     15\n                                                      F(2, 14)        =  31.32\n                                                      Prob > F        = 0.0000\n                                                      R-squared       = 0.3898\n\n------------------------------------------------------------------------------\n             |             Linearized\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           g |\n          1  |  -2.301021   .2808988    -8.19   0.000    -2.899742   -1.702299\n          2  |  -1.380601   .3110948    -4.44   0.000    -2.043684   -.7175178\n          3  |          0  (omitted)\n             |\n       _cons |   5.066628    .226756    22.34   0.000     4.583309    5.549947\n------------------------------------------------------------------------------\n(running regress on estimation sample)\n\nSurvey: Linear regression\n\nNumber of strata =  3                                 Number of obs   =     90\nNumber of PSUs   = 18                                 Population size =  184.5\n                                                      Design df       =     15\n                                                      F(2, 14)        =  89.43\n                                                      Prob > F        = 0.0000\n                                                      R-squared       = 0.7676\n\n------------------------------------------------------------------------------\n             |             Linearized\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .7909867   .0572953    13.81   0.000     .6688647    .9131087\n      x1_dup |          0  (omitted)\n          x2 |  -.3235373   .0896732    -3.61   0.003    -.5146711   -.1324035\n       _cons |   1.469437   .2336728     6.29   0.000     .9713751    1.967499\n------------------------------------------------------------------------------\n(running regress on estimation sample)\n\nSurvey: Linear regression\n\nNumber of strata =  3                                 Number of obs   =     90\nNumber of PSUs   = 18                                 Population size =  184.5\n                                                      Design df       =     15\n                                                      F(2, 14)        =  89.43\n                                                      Prob > F        = 0.0000\n                                                      R-squared       = 0.7676\n\n------------------------------------------------------------------------------\n             |             Linearized\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .5752952   .0677488     8.49   0.000     .4308921    .7196983\n          x2 |          0  (omitted)\n        x_lc |   .1078458   .0298911     3.61   0.003     .0441345     .171557\n       _cons |   1.469437   .2336728     6.29   0.000     .9713751    1.967499\n------------------------------------------------------------------------------\n(running regress on estimation sample)\n\nSurvey: Linear regression\n\nNumber of strata =  3                                 Number of obs   =     90\nNumber of PSUs   = 18                                 Population size =  184.5\n                                                      Design df       =     15\n                                                      F(2, 14)        =  26.60\n                                                      Prob > F        = 0.0000\n                                                      R-squared       = 0.7676\n\n------------------------------------------------------------------------------\n             |             Linearized\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n        bigx |   .7909867   .1205836     6.56   0.000     .5339689    1.048005\n          x2 |  -.3235373   .0917402    -3.53   0.003    -.5190769   -.1279976\n       _cons |  -7.91e+07   1.02e+07    -7.73   0.000    -1.01e+08   -5.73e+07\n------------------------------------------------------------------------------\n(running logit on estimation sample)\n\nnote: d3 omitted because of collinearity.\n\nSurvey: Logistic regression\n\nNumber of strata =  3                                 Number of obs   =     90\nNumber of PSUs   = 18                                 Population size =  184.5\n                                                      Design df       =     15\n                                                      F(2, 14)        =   7.11\n                                                      Prob > F        = 0.0074\n\n------------------------------------------------------------------------------\n             |             Linearized\n        ybin | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          d1 |  -1.036691   .2675574    -3.87   0.001    -1.606976   -.4664062\n          d2 |  -.5935718     .45002    -1.32   0.207    -1.552767    .3656232\n          d3 |          0  (omitted)\n       _cons |   .2565328   .2423857     1.06   0.307       -.2601    .7731656\n------------------------------------------------------------------------------\n(running logit on estimation sample)\n\nnote: x1_dup omitted because of collinearity.\n\nSurvey: Logistic regression\n\nNumber of strata =  3                                 Number of obs   =     90\nNumber of PSUs   = 18                                 Population size =  184.5\n                                                      Design df       =     15\n                                                      F(2, 14)        =  10.05\n                                                      Prob > F        = 0.0020\n\n------------------------------------------------------------------------------\n             |             Linearized\n        ybin | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .7058762   .1573236     4.49   0.000     .3705489    1.041203\n      x1_dup |          0  (omitted)\n          x2 |  -1.012423   .4190577    -2.42   0.029    -1.905623   -.1192229\n       _cons |  -2.369132   .6980593    -3.39   0.004     -3.85701   -.8812536\n------------------------------------------------------------------------------\n(running logit on estimation sample)\n\nSurvey: Logistic regression\n\nNumber of strata =  3                                 Number of obs   =     90\nNumber of PSUs   = 18                                 Population size =  184.5\n                                                      Design df       =     15\n                                                      F(1, 15)        =  19.51\n                                                      Prob > F        = 0.0005\n\n------------------------------------------------------------------------------\n             |             Linearized\n        ybin | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          xs |   6494.844   1470.555     4.42   0.001      3360.43    9629.259\n       _cons |  -2.499781   .5979597    -4.18   0.001    -3.774302    -1.22526\n------------------------------------------------------------------------------\n(running probit on estimation sample)\n\nSurvey: Probit regression\n\nNumber of strata =  3                                 Number of obs   =     90\nNumber of PSUs   = 18                                 Population size =  184.5\n                                                      Design df       =     15\n                                                      F(1, 15)        =  21.87\n                                                      Prob > F        = 0.0003\n\n------------------------------------------------------------------------------\n             |             Linearized\n        ybin | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          xs |   3999.782   855.2189     4.68   0.000     2176.926    5822.637\n       _cons |  -1.544903   .3554221    -4.35   0.001    -2.302467   -.7873388\n------------------------------------------------------------------------------\n(running poisson on estimation sample)\n\nSurvey: Poisson regression\n\nNumber of strata =  3                                 Number of obs   =     90\nNumber of PSUs   = 18                                 Population size =  184.5\n                                                      Design df       =     15\n                                                      F(1, 15)        =  35.12\n                                                      Prob > F        = 0.0000\n\n------------------------------------------------------------------------------\n             |             Linearized\n           g | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    .132241   .0223132     5.93   0.000     .0846815    .1798005\n      x1_dup |          0  (omitted)\n       _cons |   .3425007   .1205445     2.84   0.012     .0855662    .5994351\n------------------------------------------------------------------------------\n. gen byte a_emp = (g == 1)\n(45 real changes made)\n(running tabulate on estimation sample)\n\nNumber of strata =  3                                  Number of obs   =    90\nNumber of PSUs   = 18                                  Population size = 184.5\n                                                       Design df       =    15\n\n-------------------------------\n          |        b_emp       \n    a_emp |     0      1  Total\n----------+--------------------\n        0 | .3279      0  .3279\n        1 | .1707  .5014  .6721\n          | \n    Total | .4986  .5014      1\n-------------------------------\nKey: Cell proportion\n\n  Pearson:\n    Uncorrected   chi2(1)         =   44.1499\n    Design-based  F(1, 15)        =   11.6390     P = 0.0039\n(running regress on estimation sample)\n\nSurvey: Linear regression\n\nNumber of strata =  3                                 Number of obs   =     90\nNumber of PSUs   = 18                                 Population size =  184.5\n                                                      Design df       =      1\n                                                      F(2, 0)         =   0.00\n                                                      Prob > F        =      .\n                                                      R-squared       = 0.7676\n\n------------------------------------------------------------------------------\n             |             Linearized\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .7909867   .0572953    13.81   0.046     .0629814    1.518992\n          x2 |  -.3235373   .0896732    -3.61   0.172    -1.462943    .8158683\n       _cons |   1.469437   .2336728     6.29   0.100    -1.499658    4.438532\n------------------------------------------------------------------------------\n\nAdjusted Wald test\n\n ( 1)  x1 = 0\n ( 2)  x2 = 0\n\n       F(  2,     0) =    0.00\n            Prob > F =         .\n(running regress on estimation sample)\n\nSurvey: Linear regression\n\nNumber of strata =  3                                 Number of obs   =     90\nNumber of PSUs   = 18                                 Population size =  184.5\n                                                      Design df       =     15\n                                                      F(2, 14)        =  89.43\n                                                      Prob > F        = 0.0000\n                                                      R-squared       = 0.7676\n\n------------------------------------------------------------------------------\n             |             Linearized\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .7909867   .0572953    13.81   0.000     .6688647    .9131087\n          x2 |  -.3235373   .0896732    -3.61   0.003    -.5146711   -.1324035\n       _cons |   1.469437   .2336728     6.29   0.000     .9713751    1.967499\n------------------------------------------------------------------------------\n\nAdjusted Wald test\n\n ( 1)  x1 = 0\n ( 2)  x2 = 0\n\n       F(  2,     9) =   86.23\n            Prob > F =    0.0000\n. capture svyset psu [pw=nonexistent_w]\n(running mean on estimation sample)\n\nSurvey: Mean estimation\n\nNumber of strata =  3                  Number of obs   =    90\nNumber of PSUs   = 18                  Population size = 184.5\n                                       Design df       =    15\n\n--------------------------------------------------------------\n             |             Linearized\n             |       Mean   std. err.     [95% conf. interval]\n-------------+------------------------------------------------\n          x1 |   3.647425   .1267957      3.377167    3.917684\n--------------------------------------------------------------\nNumber of observations (_N) was 0, now 30.\n\nSampling weights: w\n             VCE: linearized\n      Subpop. df: off\n     Single unit: missing\n        Strata 1: st\n Sampling unit 1: <observations>\n           FPC 1: pop\n(running mean on estimation sample)\n\nSurvey: Mean estimation\n\nNumber of strata =  2                     Number of obs   = 30\nNumber of PSUs   = 30                     Population size = 60\n                                          Design df       = 28\n\n--------------------------------------------------------------\n             |             Linearized\n             |       Mean   std. err.     [95% conf. interval]\n-------------+------------------------------------------------\n           x |   15.33333   1.193866      12.88781    17.77886\n--------------------------------------------------------------\n(29 real changes made)\n(running mean on estimation sample)\n\nSurvey: Mean estimation\n\nNumber of strata =  2                     Number of obs   = 30\nNumber of PSUs   = 30                     Population size = 60\n                                          Design df       = 28\n\n--------------------------------------------------------------\n             |             Linearized\n             |       Mean   std. err.     [95% conf. interval]\n-------------+------------------------------------------------\n           x |   15.33333   1.286548      12.69796    17.96871\n--------------------------------------------------------------\n. *    ovtest after [pw], hettest missing aux var & iid+fstat, fractional [iw]\n. quietly regress y x1 x2, vce(robust)\n\nCameron & Trivedi's decomposition of IM-test\n\n--------------------------------------------------\n              Source |       chi2     df         p\n---------------------+----------------------------\n  Heteroskedasticity |       0.74      5    0.9810\n            Skewness |       0.56      2    0.7567\n            Kurtosis |      14.53      1    0.0001\n---------------------+----------------------------\n               Total |      15.83      8    0.0449\n--------------------------------------------------\n\nWhite's test\nH0: Homoskedasticity\nHa: Unrestricted heteroskedasticity\n\n    chi2(5) =   0.74\nProb > chi2 = 0.9810\n\nCameron & Trivedi's decomposition of IM-test\n\n--------------------------------------------------\n              Source |       chi2     df         p\n---------------------+----------------------------\n  Heteroskedasticity |       0.74      5    0.9810\n            Skewness |       0.56      2    0.7567\n            Kurtosis |      14.53      1    0.0001\n---------------------+----------------------------\n               Total |      15.83      8    0.0449\n--------------------------------------------------\n\nRamsey RESET test for omitted variables\nOmitted: Powers of fitted values of y\n\nH0: Model has no omitted variables\n\nF(3, 84) =   0.50\nProb > F = 0.6801\n\nBreusch–Pagan/Cook–Weisberg test for heteroskedasticity \nAssumption: Normal error terms\nVariable: Fitted values of y\n\nH0: Constant variance\n\n    chi2(1) =   0.91\nProb > chi2 = 0.3390\n\nBreusch–Pagan/Cook–Weisberg test for heteroskedasticity \nAssumption: i.i.d. error terms\nVariable: Fitted values of y\n\nH0: Constant variance\n\n    chi2(1) =   2.31\nProb > chi2 = 0.1284\n\nBreusch–Pagan/Cook–Weisberg test for heteroskedasticity \nAssumption: i.i.d. error terms\nVariable: Fitted values of y\n\nH0: Constant variance\n\nF(1, 182) =   2.32\n Prob > F = 0.1293\n\nRamsey RESET test for omitted variables\nOmitted: Powers of fitted values of y\n\nH0: Model has no omitted variables\n\nF(3, 178) =   0.47\n Prob > F = 0.7043\n. gen double wf_exact = 0.4 + mod(_n, 5) * 0.37\n\nBreusch–Pagan/Cook–Weisberg test for heteroskedasticity \nAssumption: i.i.d. error terms\nVariable: Fitted values of y\n\nH0: Constant variance\n\nF(1, 100) =   0.04\n Prob > F = 0.8499\n(3 real changes made, 3 to missing)\n\nBreusch–Pagan/Cook–Weisberg test for heteroskedasticity \nAssumption: Normal error terms\nVariable: aux_m\n\nH0: Constant variance\n\n    chi2(1) =   0.02\nProb > chi2 = 0.8788\n\nBreusch–Pagan/Cook–Weisberg test for heteroskedasticity \nAssumption: Normal error terms\nVariables: All independent variables\n\nH0: Constant variance\n\n    chi2(3) =   0.40\nProb > chi2 = 0.9412\n\nBreusch–Pagan/Cook–Weisberg test for heteroskedasticity \nAssumption: i.i.d. error terms\nVariable: Fitted values of y\n\nH0: Constant variance\n\nF(.63902384, ) = \n      Prob > F = \n. preserve\nNumber of observations (_N) was 0, now 60.\n\nSurvival-time data settings\n\n         Failure event: d!=0 & d<.\nObserved time interval: (0, t]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         60  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         60  observations remaining, representing\n         48  failures in single-record/single-failure data\n        363  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        11\n\n        Failure _d: d\n  Analysis time _t: t\n\nIteration 0:  Log likelihood = -124.22188\nIteration 1:  Log likelihood = -124.16029\nIteration 2:  Log likelihood = -124.16029\nRefining estimates:\nIteration 0:  Log likelihood = -124.16029\n\nStratified Cox regression with Breslow method for ties\nStrata variable: grp\n\nNo. of subjects =  60                                   Number of obs =     60\nNo. of failures =  48\nTime at risk    = 363\n                                                        LR chi2(2)    =   0.12\nLog likelihood = -124.16029                             Prob > chi2   = 0.9403\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.006881   .2131765     0.03   0.974      .664909    1.524735\n           z |   .9268049   .2040499    -0.35   0.730     .6019823    1.426898\n------------------------------------------------------------------------------\n\nTest of proportional-hazards assumption\n\nTime function: Analysis time\n------------------------------------------------\n             |     chi2       df       Prob>chi2\n-------------+----------------------------------\n Global test |     0.76        2          0.6825\n------------------------------------------------\n\n        Failure _d: d\n  Analysis time _t: t\n\nIteration 0:  Log likelihood = -152.07895\nIteration 1:  Log likelihood = -152.05593\nIteration 2:  Log likelihood = -152.05593\nRefining estimates:\nIteration 0:  Log likelihood = -152.05593\n\nCox regression with Efron method for ties\n\nNo. of subjects =  60                                   Number of obs =     60\nNo. of failures =  48\nTime at risk    = 363\n                                                        LR chi2(2)    =   0.05\nLog likelihood = -152.05593                             Prob > chi2   = 0.9772\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.011044   .1753272     0.06   0.949     .7197167    1.420295\n           z |   .9581234   .1974011    -0.21   0.836     .6398075    1.434807\n------------------------------------------------------------------------------\n\nTest of proportional-hazards assumption\n\nTime function: Analysis time\n------------------------------------------------\n             |     chi2       df       Prob>chi2\n-------------+----------------------------------\n Global test |     0.36        2          0.8359\n------------------------------------------------\n. quietly regress y x1\n. gen byte con1 = 1\n\nProportion estimation                       Number of obs = 90\n\n--------------------------------------------------------------\n             |                                   Logit\n             | Proportion   Std. err.     [95% conf. interval]\n-------------+------------------------------------------------\n      1.con1 |          1          0             .           .\n--------------------------------------------------------------\n\nProportion estimation                      Number of obs = 180\n\n--------------------------------------------------------------\n             |                                   Logit\n             | Proportion   Std. err.     [95% conf. interval]\n-------------+------------------------------------------------\n          d1 |\n          0  |   .8333333   .0277778      .7711431    .8812268\n          1  |   .1666667   .0277778      .1187732    .2288569\n--------------------------------------------------------------\n\nProportion estimation                      Number of obs = 180\n\n--------------------------------------------------------------\n             |                                   Logit\n             | Proportion   Std. err.     [95% conf. interval]\n-------------+------------------------------------------------\n          d1 |\n          0  |   .8333333   .0277778      .7711431    .8812268\n          1  |   .1666667   .0277778      .1187732    .2288569\n--------------------------------------------------------------\n\nProportion estimation                      Number of obs = 184\n\n--------------------------------------------------------------\n             |                                   Logit\n             | Proportion   Std. err.     [95% conf. interval]\n-------------+------------------------------------------------\n          d1 |\n          0  |   .8292683   .0277017       .767531    .8772324\n          1  |   .1707317   .0277017      .1227676     .232469\n--------------------------------------------------------------\n. gen double wz = w_int\n(15 real changes made)\n\nPredictive margins                                         Number of obs = 150\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   4.441843   .0571809    77.68   0.000     4.329003    4.554683\n------------------------------------------------------------------------------\n(15 real changes made)\n(15 real changes made)\n\nPredictive margins                                          Number of obs = 90\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   4.441843   .0813241    54.62   0.000     4.280228    4.603458\n------------------------------------------------------------------------------\n\nPredictive margins                                          Number of obs = 75\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   4.509512   .0843019    53.49   0.000     4.341499    4.677525\n------------------------------------------------------------------------------\n\nPredictive margins                                          Number of obs = 75\nModel VCE: Robust\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   4.509512   .0881537    51.16   0.000     4.333822    4.685202\n------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "case_id": "gauntlet_w2_temp_cleanup_scope",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(probe_text)": {
+        "kind": "string",
+        "value": "m1:__000005=0 m2:__000005=111 m3=[__0000001] m4=111 m5=[__000009 __00000A __00000B __00000C] m6=[__0000001] m7=[] m8=111|"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 3.\nNumber of observations (_N) was 0, now 3.\nNumber of observations (_N) was 0, now 3.\nNumber of observations (_N) was 0, now 3.\nNumber of observations (_N) was 0, now 3.\nNumber of observations (_N) was 0, now 3.\n(file __probe.txt not found)\n.     tempname zzin\n.     file open `zzin' using \"__probe.txt\", read text\n.     file read `zzin' zzline\n.     while r(eof) == 0 {\n  2.         local zzall `\"`macval(zzall)'`macval(zzline)'|\"'\n  3.         file read `zzin' zzline\n  4.     }\n.     file close `zzin'\n. }\n",
+    "output_files": {},
+    "completed": true
+  }
+}

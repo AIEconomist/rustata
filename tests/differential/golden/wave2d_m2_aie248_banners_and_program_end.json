@@ -1,0 +1,160 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2d_m2_aie248_banners_and_program_end",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(after_end_delimit_cr)": {
+        "kind": "float",
+        "value": 94.0
+      },
+      "scalar(after_end_mc_cr)": {
+        "kind": "float",
+        "value": 95.0
+      },
+      "scalar(after_end_mc_semi)": {
+        "kind": "float",
+        "value": 92.0
+      },
+      "scalar(after_end_semi_mc)": {
+        "kind": "float",
+        "value": 93.0
+      },
+      "scalar(after_end_stmt)": {
+        "kind": "float",
+        "value": 91.0
+      },
+      "scalar(after_top_star_cq)": {
+        "kind": "float",
+        "value": 78.0
+      },
+      "scalar(aie248_delim)": {
+        "kind": "float",
+        "value": 33.0
+      },
+      "scalar(aie248_input_b2)": {
+        "kind": "float",
+        "value": 200.0
+      },
+      "scalar(aie248_input_n)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(aie248_mata)": {
+        "kind": "float",
+        "value": 22.0
+      },
+      "scalar(aie248_mata_brace)": {
+        "kind": "float",
+        "value": 24.0
+      },
+      "scalar(aie248_mata_brace_cont)": {
+        "kind": "float",
+        "value": 96.0
+      },
+      "scalar(aie248_mata_colon)": {
+        "kind": "float",
+        "value": 23.0
+      },
+      "scalar(aie248_prog)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(aie248_prog2)": {
+        "kind": "float",
+        "value": 44.0
+      },
+      "scalar(cont_sum)": {
+        "kind": "float",
+        "value": 15.0
+      },
+      "scalar(do_semi_persist)": {
+        "kind": "float",
+        "value": 55.0
+      },
+      "scalar(r_end_delimit_cr)": {
+        "kind": "float",
+        "value": 68.0
+      },
+      "scalar(r_end_mc_cr)": {
+        "kind": "float",
+        "value": 69.0
+      },
+      "scalar(r_end_mc_semi)": {
+        "kind": "float",
+        "value": 65.0
+      },
+      "scalar(r_end_nextline)": {
+        "kind": "float",
+        "value": 61.0
+      },
+      "scalar(r_end_semi_mc)": {
+        "kind": "float",
+        "value": 66.0
+      },
+      "scalar(r_end_then_stmt)": {
+        "kind": "float",
+        "value": 63.0
+      },
+      "scalar(r_hdr_banner)": {
+        "kind": "float",
+        "value": 75.0
+      },
+      "scalar(r_hdr_block)": {
+        "kind": "float",
+        "value": 76.0
+      },
+      "scalar(r_hdr_cont)": {
+        "kind": "float",
+        "value": 74.0
+      },
+      "scalar(r_oneline)": {
+        "kind": "float",
+        "value": 67.0
+      },
+      "scalar(r_star_unclosed_cq)": {
+        "kind": "float",
+        "value": 77.0
+      },
+      "scalar(r_stmt_cont_end)": {
+        "kind": "float",
+        "value": 64.0
+      },
+      "scalar(r_stmt_end_nextline)": {
+        "kind": "float",
+        "value": 62.0
+      },
+      "scalar(r_wrap_delimit)": {
+        "kind": "float",
+        "value": 73.0
+      },
+      "scalar(r_wrap_last)": {
+        "kind": "float",
+        "value": 71.0
+      },
+      "scalar(r_wrap_lit)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r_wrap_split_end)": {
+        "kind": "float",
+        "value": 72.0
+      },
+      "scalar(semi_var_end_dur1)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(semi_var_end_ran)": {
+        "kind": "float",
+        "value": 1.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": ". ////////// banner above program define\n> program define _w2d_p1, rclass\n  1.     return scalar v = 11\n  2.     /// banner before end\n> end\n>    /// indented banner 2\n> /* leading block comment */ program define _w2d_p2, rclass\n  1.     /* outer\n>     /* inner */\n>     end\n>     */\n.     local s `\"a \" /* not comment\"'\n  2.     if 1 {\n  3.         * note ///\n>         end\n.         mata: ///\n>             st_numscalar(\"_w2d_mcont\", 44)\n  4.     }\n  5.     return scalar v = _w2d_mcont\n  6. end * trailing comment on end\n> mata\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: st_numscalar(\"aie248_mata\", 22)\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n> mata:\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: st_numscalar(\"aie248_mata_colon\", 23)\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n> mata {\n>     st_numscalar(\"aie248_mata_brace\", 24)\n> }\n> input a ///\n>     b\n\n             a          b\n  1. 10 100\n  2. 20 200\n  3. end\n> #delimit ;\ndelimiter now ;\n. local dx = 30 + ///\n>     3;\n> #delimit cr\ndelimiter now cr\n. \n. * 2. #delimit ; inside program define persists after end;\n. program define _w2d_p_semi, rclass\n  1.     #delimit ;\ndelimiter now ;\n.     return scalar s = 55;\n  2.  end;\ndelimiter now cr\n. \n. * 3. #delimit ; variable named `end` on continuation line, `end\\n;`, `end; stmt;`,\n. *    `end; #delimit cr`, `stmt; triple-slash note`, and multiline comment after `end`\n. clear\nNumber of observations (_N) was 0, now 3.\ndelimiter now ;\n. program define _w2d_var_end, rclass;\n  1.     gen dur =\n>         end - start;\n  2.     * star comment spanning\n>     end;\n.     return scalar ran = 1;\n  3. end;\ndelimiter now cr\n. _w2d_var_end\ndelimiter now ;\n. program define _w2d_end_nextline, rclass;\n  1.     return scalar v = 61;\n  2. end\n> ;\n> ;\n\n.  scalar after_end_stmt = 91;\n  2.  /// note after semicolon\n> end;\n> comment */ ;\n\n.  /* multi-line\n> comment */ scalar after_end_semi_mc = 93;\n  1.  return scalar v = 67;\n  2.  end;\ndelimiter now cr\n. scalar after_end_delimit_cr = 94\n> comment */\n>     st_numscalar(\"aie248_mata_brace_cont\", 96)\n> }\n. *    `program define ...; triple-slash` / `////////` / `/* ... */` headers\n. #delimit ;\ndelimiter now ;\n. program define _w2d_wrap_last, rclass;\n  1.     return scalar q = 71;\n  2.     twoway scatter end start, title(\"First\n>         second\") note(\"a\n>         b\") nodraw;\n  3. end;\n>         beta // literal\n>         /* block literal */\n>         end;\n>         #delimit cr\n>         omega\";\n  2.     return scalar lit_ok = (strpos(`\"`s'\"', \"// literal\") > 0) & (strpos(`\"`s'\"', \"/* block literal */\") > 0) & (strpos(`\"`s'\"', \"end;\") > 0) & (strpos(`\"`s'\"', \"#delimit cr\") > 0);\n  3.     local c `\"compound\n>         wrapped\n>         done\"';\n  4. end;\n>         line2\";\n  3. end\n> ;\n>         line2\";\n  2.     #delimit cr\ndelimiter now cr\n.     return scalar q = 73\n  3. end\ndelimiter now ;\n. program define _w2d_hdr_cont, rclass;\n  1.  /// returns q\n> return scalar q = 74;\n  2. end;\n  1.  //////// banner\n> return scalar q = 75;\n  2. end;\n> comment */ return scalar q = 76;\n  2. end;\n. end;\n. scalar after_top_star_cq = 78;\ndelimiter now cr\n. \n. _w2d_wrap_last\n. local csum = 10 + ///\n>     /// mid-continuation banner\n>     5\n",
+    "output_files": {},
+    "completed": true
+  }
+}

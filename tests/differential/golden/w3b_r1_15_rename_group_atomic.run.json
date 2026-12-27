@@ -1,0 +1,382 @@
+{
+  "schema_version": 1,
+  "case_id": "w3b_r1_15_rename_group_atomic",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(rc_badname)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_collide)": {
+            "kind": "float",
+            "value": 110.0
+          },
+          "scalar(rc_dup_new)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_dup_old)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_len)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_nosuch)": {
+            "kind": "float",
+            "value": 111.0
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": {
+          "dataset_label": null,
+          "n_obs": 3,
+          "variables": [
+            {
+              "name": "x",
+              "storage_type": {
+                "kind": "float"
+              },
+              "label": null,
+              "display_format": "%9.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 3.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "y",
+              "storage_type": {
+                "kind": "float"
+              },
+              "label": null,
+              "display_format": "%9.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 4.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 6.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "z",
+              "storage_type": {
+                "kind": "float"
+              },
+              "label": null,
+              "display_format": "%9.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 3.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 6.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 9.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "__rename_tmp_0",
+              "storage_type": {
+                "kind": "float"
+              },
+              "label": null,
+              "display_format": "%9.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 9.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 9.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 9.0
+                  }
+                }
+              ]
+            }
+          ],
+          "value_labels": {},
+          "characteristics": [],
+          "sort_keys": [],
+          "unordered_tie_keys": null
+        },
+        "stdout": "Number of observations (_N) was 0, now 3.\n1 existing variable specified repeatedly in oldname\n    You requested x be renamed to 2 different names:  foo and bar.\n1 new name specified repeatedly in newname\n    You requested the name foo be assigned to 2 existing variables:  x and y.\n1 variable already exists\n    You requested that variable x be renamed z.  z is already an existing variable in the data.\noldnames and newnames do not match\n    You specified 1 pattern or name for oldname and 2 patterns or names for newnames.\nvariable nosuch not found\n1 new name specified repeatedly in newname\n    You requested the name a be assigned to 2 existing variables:  x and y.\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(rc_badname)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_collide)": {
+            "kind": "float",
+            "value": 110.0
+          },
+          "scalar(rc_dup_new)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_dup_new2)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_dup_old)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_len)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_nosuch)": {
+            "kind": "float",
+            "value": 111.0
+          },
+          "scalar(rc_same)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_same2)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(s_q1)": {
+            "kind": "float",
+            "value": 9.0
+          },
+          "scalar(s_x1)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "scalar(s_y1)": {
+            "kind": "float",
+            "value": 1.0
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": {
+          "dataset_label": null,
+          "n_obs": 3,
+          "variables": [
+            {
+              "name": "y",
+              "storage_type": {
+                "kind": "float"
+              },
+              "label": null,
+              "display_format": "%9.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 3.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "x",
+              "storage_type": {
+                "kind": "float"
+              },
+              "label": null,
+              "display_format": "%9.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 4.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 6.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "z",
+              "storage_type": {
+                "kind": "float"
+              },
+              "label": null,
+              "display_format": "%9.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 3.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 6.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 9.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "q",
+              "storage_type": {
+                "kind": "float"
+              },
+              "label": null,
+              "display_format": "%9.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 9.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 9.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 9.0
+                  }
+                }
+              ]
+            }
+          ],
+          "value_labels": {},
+          "characteristics": [],
+          "sort_keys": [],
+          "unordered_tie_keys": null
+        },
+        "stdout": "1 new name specified repeatedly in newname\n    You requested the name y be assigned to 2 existing variables:  x and y.\n  (all newnames==oldnames)\n  (all newnames==oldnames)\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

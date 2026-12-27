@@ -1,0 +1,174 @@
+{
+  "schema_version": 1,
+  "case_id": "data_commands_count_sum_desc_list_disp_assert",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(c_gt4)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(d_N)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(d_k)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(s0_N)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(s1_N)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(s1_Var)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(s1_mean)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(s1_sd)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(s_N)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(s_Var)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(s_max)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(s_mean)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(s_min)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(s_sd)": {
+        "kind": "float",
+        "value": 3.1622776601683795
+      },
+      "scalar(s_sum)": {
+        "kind": "float",
+        "value": 30.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 6,
+      "variables": [
+        {
+          "name": "x",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 6.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 8.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 10.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            }
+          ]
+        },
+        {
+          "name": "tag",
+          "storage_type": {
+            "kind": "str",
+            "width": 6
+          },
+          "label": null,
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "ok"
+            },
+            {
+              "kind": "str",
+              "value": "ok"
+            },
+            {
+              "kind": "str",
+              "value": "ok"
+            },
+            {
+              "kind": "str",
+              "value": "ok"
+            },
+            {
+              "kind": "str",
+              "value": "ok"
+            },
+            {
+              "kind": "str",
+              "value": "ok"
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "Number of observations (_N) was 0, now 6.\n(1 real change made, 1 to missing)\n  4\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           x |          5           6    3.162278          2         10\n. summarize x in 1\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           x |          1           2           .          2          2\n. summarize x in 6\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           x |          0\n\nContains data\n Observations:             6                  \n    Variables:             2                  \n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\nx               double  %10.0g                \ntag             str6    %9s                   \n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\nSorted by: \n     Note: Dataset has changed since last saved.\nsummary_done=6\n",
+    "output_files": {},
+    "completed": true
+  }
+}

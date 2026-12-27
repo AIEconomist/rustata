@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "case_id": "mata_parity_review1_p_vm2",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(rc1)": {
+        "kind": "float",
+        "value": 3203.0
+      },
+      "scalar(rc10)": {
+        "kind": "float",
+        "value": 3201.0
+      },
+      "scalar(rc11)": {
+        "kind": "float",
+        "value": 3201.0
+      },
+      "scalar(rc12)": {
+        "kind": "float",
+        "value": 3201.0
+      },
+      "scalar(rc13)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc14)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc15)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc16)": {
+        "kind": "float",
+        "value": 3254.0
+      },
+      "scalar(rc17)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc18)": {
+        "kind": "float",
+        "value": 3203.0
+      },
+      "scalar(rc19)": {
+        "kind": "float",
+        "value": 3203.0
+      },
+      "scalar(rc2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc20)": {
+        "kind": "float",
+        "value": 3202.0
+      },
+      "scalar(rc21)": {
+        "kind": "float",
+        "value": 3253.0
+      },
+      "scalar(rc22)": {
+        "kind": "float",
+        "value": 3253.0
+      },
+      "scalar(rc23)": {
+        "kind": "float",
+        "value": 3202.0
+      },
+      "scalar(rc24)": {
+        "kind": "float",
+        "value": 3203.0
+      },
+      "scalar(rc3)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc4)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc5)": {
+        "kind": "float",
+        "value": 3203.0
+      },
+      "scalar(rc6)": {
+        "kind": "float",
+        "value": 3203.0
+      },
+      "scalar(rc7)": {
+        "kind": "float",
+        "value": 3202.0
+      },
+      "scalar(rc8)": {
+        "kind": "float",
+        "value": 3202.0
+      },
+      "scalar(rc9)": {
+        "kind": "float",
+        "value": 3202.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: real matrix takecol(real colvector c) return(c)\n\n: real matrix takerow(real rowvector c) return(c)\n\n: real matrix takevec(real vector c) return(c)\n\n: real matrix takesc(real scalar c) return(c)\n\n: real matrix takemat(real matrix c) return(c)\n\n: real matrix takestr(string scalar c) return(1)\nnote: argument c unused.\n\n: real matrix takestrv(string colvector c) return(1)\nnote: argument c unused.\n\n: real matrix taketm(transmorphic colvector c) return(1)\nnote: argument c unused.\n\n: real matrix takenum(numeric rowvector c) return(1)\nnote: argument c unused.\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

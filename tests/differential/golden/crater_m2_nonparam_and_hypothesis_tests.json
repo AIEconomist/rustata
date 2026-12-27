@@ -1,0 +1,585 @@
+{
+  "schema_version": 1,
+  "case_id": "crater_m2_nonparam_and_hypothesis_tests",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(am_N)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "scalar(am_lb)": {
+        "kind": "float",
+        "value": 6.21396767284356
+      },
+      "scalar(am_lbg)": {
+        "kind": "float",
+        "value": 6.069908140850082
+      },
+      "scalar(am_lbh)": {
+        "kind": "float",
+        "value": 5.920422255840013
+      },
+      "scalar(am_m)": {
+        "kind": "float",
+        "value": 6.68180051445961
+      },
+      "scalar(am_mg)": {
+        "kind": "float",
+        "value": 6.522612600150991
+      },
+      "scalar(am_mh)": {
+        "kind": "float",
+        "value": 6.360944388508512
+      },
+      "scalar(am_ub)": {
+        "kind": "float",
+        "value": 7.14963335607566
+      },
+      "scalar(am_ubg)": {
+        "kind": "float",
+        "value": 7.009080556808917
+      },
+      "scalar(am_ubh)": {
+        "kind": "float",
+        "value": 6.872292538078391
+      },
+      "scalar(bt_N)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "scalar(bt_eq_p)": {
+        "kind": "float",
+        "value": 0.03847730828420031
+      },
+      "scalar(bt_k)": {
+        "kind": "float",
+        "value": 27.0
+      },
+      "scalar(bt_p)": {
+        "kind": "float",
+        "value": 0.03847730828420031
+      },
+      "scalar(bt_pl)": {
+        "kind": "float",
+        "value": 0.9917054983125126
+      },
+      "scalar(bt_pu)": {
+        "kind": "float",
+        "value": 0.019238654142100155
+      },
+      "scalar(bti_p)": {
+        "kind": "float",
+        "value": 0.11531829833984372
+      },
+      "scalar(bti_pl)": {
+        "kind": "float",
+        "value": 0.9793052673339844
+      },
+      "scalar(bti_pu)": {
+        "kind": "float",
+        "value": 0.05765914916992186
+      },
+      "scalar(cim_N)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "scalar(cim_lb)": {
+        "kind": "float",
+        "value": 12.213967723467112
+      },
+      "scalar(cim_m)": {
+        "kind": "float",
+        "value": 12.681800571495089
+      },
+      "scalar(cim_se)": {
+        "kind": "float",
+        "value": 0.2312923063991773
+      },
+      "scalar(cim_ub)": {
+        "kind": "float",
+        "value": 13.149633419523065
+      },
+      "scalar(cip_lb)": {
+        "kind": "float",
+        "value": 0.5087051245215521
+      },
+      "scalar(cip_p)": {
+        "kind": "float",
+        "value": 0.675
+      },
+      "scalar(cip_ub)": {
+        "kind": "float",
+        "value": 0.8142710332366496
+      },
+      "scalar(civ_lb)": {
+        "kind": "float",
+        "value": 1.4358891704534442
+      },
+      "scalar(civ_sd)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(civ_ub)": {
+        "kind": "float",
+        "value": 3.528063722806866
+      },
+      "scalar(kw_c2)": {
+        "kind": "float",
+        "value": 0.744855182926841
+      },
+      "scalar(kw_c2a)": {
+        "kind": "float",
+        "value": 0.7451347832207325
+      },
+      "scalar(kw_df)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(med_N)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "scalar(med_c2)": {
+        "kind": "float",
+        "value": 3.6
+      },
+      "scalar(med_c2c)": {
+        "kind": "float",
+        "value": 2.5
+      },
+      "scalar(med_p)": {
+        "kind": "float",
+        "value": 0.05777957112359724
+      },
+      "scalar(med_p50)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(med_pc)": {
+        "kind": "float",
+        "value": 0.11384629800665813
+      },
+      "scalar(ow_F)": {
+        "kind": "float",
+        "value": 0.5154440090986233
+      },
+      "scalar(ow_N)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "scalar(ow_bart)": {
+        "kind": "float",
+        "value": 1.2127572156656192
+      },
+      "scalar(ow_dfm)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(ow_dfr)": {
+        "kind": "float",
+        "value": 37.0
+      },
+      "scalar(ow_mss)": {
+        "kind": "float",
+        "value": 2.262153118479276
+      },
+      "scalar(ow_rss)": {
+        "kind": "float",
+        "value": 81.19181124066415
+      },
+      "scalar(pc_N)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "scalar(pc_df)": {
+        "kind": "float",
+        "value": 37.0
+      },
+      "scalar(pr1_N)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "scalar(pr1_P)": {
+        "kind": "float",
+        "value": 0.675
+      },
+      "scalar(pr1_p)": {
+        "kind": "float",
+        "value": 0.33292160806556553
+      },
+      "scalar(pr1_z)": {
+        "kind": "float",
+        "value": 0.968245836551855
+      },
+      "scalar(pr2_N1)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(pr2_N2)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(pr2_P1)": {
+        "kind": "float",
+        "value": 0.7
+      },
+      "scalar(pr2_P2)": {
+        "kind": "float",
+        "value": 0.65
+      },
+      "scalar(pr2_p)": {
+        "kind": "float",
+        "value": 0.7356798749767302
+      },
+      "scalar(pr2_z)": {
+        "kind": "float",
+        "value": 0.33757978902788843
+      },
+      "scalar(pr3_p)": {
+        "kind": "float",
+        "value": 0.4586451324580893
+      },
+      "scalar(pr3_z)": {
+        "kind": "float",
+        "value": -0.7410796749798173
+      },
+      "scalar(pri_p)": {
+        "kind": "float",
+        "value": 0.11694281106368827
+      },
+      "scalar(pri_z)": {
+        "kind": "float",
+        "value": -1.5677357659938005
+      },
+      "scalar(rs_N1)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(rs_N2)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(rs_exp)": {
+        "kind": "float",
+        "value": 410.0
+      },
+      "scalar(rs_p)": {
+        "kind": "float",
+        "value": 0.003187905215720181
+      },
+      "scalar(rs_porder)": {
+        "kind": "float",
+        "value": 0.2275
+      },
+      "scalar(rs_sum)": {
+        "kind": "float",
+        "value": 301.0
+      },
+      "scalar(rs_var)": {
+        "kind": "float",
+        "value": 1366.1538461538462
+      },
+      "scalar(rs_z)": {
+        "kind": "float",
+        "value": -2.949013043024382
+      },
+      "scalar(sd1_c2)": {
+        "kind": "float",
+        "value": 57.954141916071855
+      },
+      "scalar(sd1_p)": {
+        "kind": "float",
+        "value": 0.051713760377704136
+      },
+      "scalar(sd2_F)": {
+        "kind": "float",
+        "value": 1.2949089816167811
+      },
+      "scalar(sd2_p)": {
+        "kind": "float",
+        "value": 0.4232939173836526
+      },
+      "scalar(sdby_F)": {
+        "kind": "float",
+        "value": 0.8489894138776465
+      },
+      "scalar(sdby_p)": {
+        "kind": "float",
+        "value": 0.7248839433163883
+      },
+      "scalar(sdi_F)": {
+        "kind": "float",
+        "value": 1.8595041322314048
+      },
+      "scalar(sdi_p)": {
+        "kind": "float",
+        "value": 0.15142899197324358
+      },
+      "scalar(sp_N)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "scalar(sp_k)": {
+        "kind": "float",
+        "value": 2.8853186716091503
+      },
+      "scalar(sp_p)": {
+        "kind": "float",
+        "value": 6.209499192073187e-13
+      },
+      "scalar(sp_pt)": {
+        "kind": "float",
+        "value": 7.297069758487102e-17
+      },
+      "scalar(sp_rho)": {
+        "kind": "float",
+        "value": 0.9181835402795467
+      },
+      "scalar(st_neg)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(st_p2)": {
+        "kind": "float",
+        "value": 0.00004227702265779968
+      },
+      "scalar(st_pos)": {
+        "kind": "float",
+        "value": 33.0
+      },
+      "scalar(st_tie)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(sw_N)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "scalar(sw_V)": {
+        "kind": "float",
+        "value": 0.7075404962086838
+      },
+      "scalar(sw_W)": {
+        "kind": "float",
+        "value": 0.9821001558741944
+      },
+      "scalar(sw_p)": {
+        "kind": "float",
+        "value": 0.766708949969493
+      },
+      "scalar(sw_z)": {
+        "kind": "float",
+        "value": -0.7280514367260306
+      }
+    },
+    "matrices": {
+      "pc_mat": {
+        "rows": 2,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "y"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "Partial Correlation"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.4093641919543309
+          },
+          {
+            "kind": "finite",
+            "value": 0.2130285986355278
+          }
+        ]
+      },
+      "psp_mat": {
+        "rows": 2,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "y"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "Semipartial Correlation"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.3711889777272058
+          },
+          {
+            "kind": "finite",
+            "value": 0.1803763683542085
+          }
+        ]
+      },
+      "sp_P": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "y"
+          ],
+          [
+            "",
+            "z"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "y"
+          ],
+          [
+            "",
+            "z"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 6.209499192073187e-13
+          },
+          {
+            "kind": "finite",
+            "value": 0.0004630284327007406
+          },
+          {
+            "kind": "finite",
+            "value": 6.209499192073187e-13
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 0.004930655454615403
+          },
+          {
+            "kind": "finite",
+            "value": 0.0004630284327007406
+          },
+          {
+            "kind": "finite",
+            "value": 0.004930655454615403
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          }
+        ]
+      },
+      "sp_Rho": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "y"
+          ],
+          [
+            "",
+            "z"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "y"
+          ],
+          [
+            "",
+            "z"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.9181835402795467
+          },
+          {
+            "kind": "finite",
+            "value": -0.5352099513484848
+          },
+          {
+            "kind": "finite",
+            "value": 0.9181835402795467
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.4391387968619183
+          },
+          {
+            "kind": "finite",
+            "value": -0.5352099513484848
+          },
+          {
+            "kind": "finite",
+            "value": -0.4391387968619183
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 40.\n. replace x = 11.5 if _n == 3 | _n == 4 | _n == 23\n(3 real changes made)\n. ranksum x, by(grp2) porder\n\nTwo-sample Wilcoxon rank-sum (Mann–Whitney) test\n\n        grp2 |      Obs    Rank sum    Expected\n-------------+---------------------------------\n           0 |       20         301         410\n           1 |       20         519         410\n-------------+---------------------------------\n    Combined |       40         820         820\n\nUnadjusted variance     1366.67\nAdjustment for ties       -0.51\n                     ----------\nAdjusted variance       1366.15\n\nH0: x(grp2==0) = x(grp2==1)\n         z = -2.949\nProb > |z| = 0.0032\nExact prob = 0.0026\n\nP{x(grp2==0) > x(grp2==1)} = 0.228\n. kwallis x, by(grp3)\n\nKruskal–Wallis equality-of-populations rank test\n\n  +-----------------------+\n  | grp3 | Obs | Rank sum |\n  |------+-----+----------|\n  |    1 |  14 |   291.00 |\n  |    2 |  13 |   239.00 |\n  |    3 |  13 |   290.00 |\n  +-----------------------+\n\n  chi2(2) =  0.745\n     Prob = 0.6891\n\n  chi2(2) with ties =  0.745\n               Prob = 0.6890\n. median x, by(grp2)\n\nMedian test\n\n   Greater |\n  than the |         grp2\n    median |         0          1 |     Total\n-----------+----------------------+----------\n        no |        13          7 |        20 \n       yes |         7         13 |        20 \n-----------+----------------------+----------\n     Total |        20         20 |        40 \n\n          Pearson chi2(1) =   3.6000   Pr = 0.058\n\n   Continuity corrected:\n          Pearson chi2(1) =   2.5000   Pr = 0.114\n. spearman x y\n\nNumber of observations =     40\n        Spearman's rho = 0.9182\n\nTest of H0: x and y are independent\n                  Prob = 0.0000\n\nNumber of observations = 40\n\n+-----------------+\n|  Key            |\n|-----------------|\n|   rho           |\n|   p-value       |\n+-----------------+\n\n             |        x        y        z\n-------------+---------------------------\n           x |   1.0000 \n             |        . \n             |\n           y |   0.9182   1.0000 \n             |   0.0000        . \n             |\n           z |  -0.5352  -0.4391   1.0000 \n             |   0.0005   0.0049        . \n             |\n. prtest b1 == 0.6\n\nOne-sample test of proportion                   Number of obs      =        40\n\n------------------------------------------------------------------------------\n    Variable |       Mean   Std. err.                     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          b1 |       .675   .0740566                      .5298518    .8201482\n------------------------------------------------------------------------------\n    p = proportion(b1)                                            z =   0.9682\nH0: p = 0.6\n\n     Ha: p < 0.6                 Ha: p != 0.6                   Ha: p > 0.6\n Pr(Z < z) = 0.8335         Pr(|Z| > |z|) = 0.3329          Pr(Z > z) = 0.1665\n\nTwo-sample test of proportions                     0: Number of obs =       20\n                                                   1: Number of obs =       20\n------------------------------------------------------------------------------\n       Group |       Mean   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           0 |         .7   .1024695                      .4991635    .9008365\n           1 |        .65   .1066536                      .4409627    .8590373\n-------------+----------------------------------------------------------------\n        diff |        .05    .147902                     -.2398826    .3398826\n             |  under H0:   .1481131     0.34   0.736\n------------------------------------------------------------------------------\n        diff = prop(0) - prop(1)                                  z =   0.3376\n    H0: diff = 0\n\n    Ha: diff < 0                 Ha: diff != 0                 Ha: diff > 0\n Pr(Z < z) = 0.6322         Pr(|Z| > |z|) = 0.7357          Pr(Z > z) = 0.3678\n\nTwo-sample test of proportions                    b1: Number of obs =       40\n                                                  b2: Number of obs =       40\n------------------------------------------------------------------------------\n    Variable |       Mean   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          b1 |       .675   .0740566                      .5298518    .8201482\n          b2 |        .75   .0684653                      .6158104    .8841896\n-------------+----------------------------------------------------------------\n        diff |      -.075   .1008557                     -.2726736    .1226736\n             |  under H0:   .1012037    -0.74   0.459\n------------------------------------------------------------------------------\n        diff = prop(b1) - prop(b2)                                z =  -0.7411\n    H0: diff = 0\n\n    Ha: diff < 0                 Ha: diff != 0                 Ha: diff > 0\n Pr(Z < z) = 0.2293         Pr(|Z| > |z|) = 0.4586          Pr(Z > z) = 0.7707\n\nTwo-sample test of proportions                     x: Number of obs =       50\n                                                   y: Number of obs =       60\n------------------------------------------------------------------------------\n             |       Mean   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |         .4    .069282                      .2642097    .5357903\n           y |        .55   .0642262                       .424119     .675881\n-------------+----------------------------------------------------------------\n        diff |       -.15   .0944722                     -.3351621    .0351621\n             |  under H0:   .0956794    -1.57   0.117\n------------------------------------------------------------------------------\n        diff = prop(x) - prop(y)                                  z =  -1.5677\n    H0: diff = 0\n\n    Ha: diff < 0                 Ha: diff != 0                 Ha: diff > 0\n Pr(Z < z) = 0.0585         Pr(|Z| > |z|) = 0.1169          Pr(Z > z) = 0.9415\n. bitest b1 == 0.5\n\nBinomial probability test\n\n    Variable |            N   Observed k   Expected k   Assumed p   Observed p\n-------------+----------------------------------------------------------------\n          b1 |           40           27           20     0.50000      0.67500\n\n  Pr(k >= 27)            = 0.019239  (one-sided test)\n  Pr(k <= 27)            = 0.991705  (one-sided test)\n  Pr(k <= 13 or k >= 27) = 0.038477  (two-sided test)\n\nBinomial probability test\n\n            N   Observed k   Expected k   Assumed p   Observed p\n----------------------------------------------------------------\n           20           14           10     0.50000      0.70000\n\n  Pr(k >= 14)           = 0.057659  (one-sided test)\n  Pr(k <= 14)           = 0.979305  (one-sided test)\n  Pr(k <= 6 or k >= 14) = 0.115318  (two-sided test)\n. ci means x\n\n    Variable |        Obs        Mean    Std. err.       [95% conf. interval]\n-------------+---------------------------------------------------------------\n           x |         40     12.6818    .2312923        12.21397    13.14963\n\n                                                            Binomial exact   \n    Variable |        Obs  Proportion    Std. err.       [95% conf. interval]\n-------------+---------------------------------------------------------------\n          b1 |         40        .675    .0740566        .5087051     .814271\n\n    Variable |        Obs      Variance       [95% conf. interval]\n-------------+----------------------------------------------------\n           x |         40      2.139845       1.435889    3.528064\n. ameans pos\n\n    Variable |       Type          Obs        Mean       [95% conf. interval]\n-------------+---------------------------------------------------------------\n         pos | Arithmetic           40    6.681801        6.213968   7.149633\n             |  Geometric           40    6.522613        6.069908   7.009081\n             |   Harmonic           40    6.360944        5.920422   6.872293\n-----------------------------------------------------------------------------\n. swilk y\n\n                   Shapiro–Wilk W test for normal data\n\n    Variable |        Obs       W           V         z       Prob>z\n-------------+------------------------------------------------------\n           y |         40    0.98210      0.708    -0.728    0.76671\n. bitest b1 = 0.5\n\nBinomial probability test\n\n    Variable |            N   Observed k   Expected k   Assumed p   Observed p\n-------------+----------------------------------------------------------------\n          b1 |           40           27           20     0.50000      0.67500\n\n  Pr(k >= 27)            = 0.019239  (one-sided test)\n  Pr(k <= 27)            = 0.991705  (one-sided test)\n  Pr(k <= 13 or k >= 27) = 0.038477  (two-sided test)\n. sdtest x == 1.2\n\nOne-sample test of variance\n------------------------------------------------------------------------------\nVariable |     Obs        Mean    Std. err.   Std. dev.   [95% conf. interval]\n---------+--------------------------------------------------------------------\n       x |      40     12.6818    .2312923    1.462821    12.21397    13.14963\n------------------------------------------------------------------------------\n    sd = sd(x)                                             c = chi2 =  57.9541\nH0: sd = 1.2                                     Degrees of freedom =       39\n\n    Ha: sd < 1.2                 Ha: sd != 1.2                 Ha: sd > 1.2\n  Pr(C < c) = 0.9741         2*Pr(C > c) = 0.0517           Pr(C > c) = 0.0259\n\nVariance ratio test\n------------------------------------------------------------------------------\n   Group |     Obs        Mean    Std. err.   Std. dev.   [95% conf. interval]\n---------+--------------------------------------------------------------------\n       0 |      20    11.96614    .2758348    1.233571    11.38881    12.54347\n       1 |      20    13.39746    .2993628    1.338791    12.77089    14.02404\n---------+--------------------------------------------------------------------\nCombined |      40     12.6818    .2312923    1.462821    12.21397    13.14963\n------------------------------------------------------------------------------\n    ratio = sd(0) / sd(1)                                         f =   0.8490\nH0: ratio = 1                                    Degrees of freedom =   19, 19\n\n    Ha: ratio < 1               Ha: ratio != 1                 Ha: ratio > 1\n  Pr(F < f) = 0.3624         2*Pr(F < f) = 0.7249           Pr(F > f) = 0.6376\n\nVariance ratio test\n------------------------------------------------------------------------------\nVariable |     Obs        Mean    Std. err.   Std. dev.   [95% conf. interval]\n---------+--------------------------------------------------------------------\n       x |      40     12.6818    .2312923    1.462821    12.21397    13.14963\n       y |      40    12.14662    .2032552    1.285498     11.7355    12.55774\n---------+--------------------------------------------------------------------\nCombined |      80    12.41421     .155912    1.394519    12.10388    12.72455\n------------------------------------------------------------------------------\n    ratio = sd(x) / sd(y)                                         f =   1.2949\nH0: ratio = 1                                    Degrees of freedom =   39, 39\n\n    Ha: ratio < 1               Ha: ratio != 1                 Ha: ratio > 1\n  Pr(F < f) = 0.7884         2*Pr(F > f) = 0.4233           Pr(F > f) = 0.2116\n\nVariance ratio test\n------------------------------------------------------------------------------\n         |     Obs        Mean    Std. err.   Std. dev.   [95% conf. interval]\n---------+--------------------------------------------------------------------\n       x |      20           .    .3354102         1.5           .           .\n       y |      25           .         .22         1.1           .           .\n---------+--------------------------------------------------------------------\nCombined |      45           .           .           .           .           .\n------------------------------------------------------------------------------\n    ratio = sd(x) / sd(y)                                         f =   1.8595\nH0: ratio = 1                                    Degrees of freedom =   19, 24\n\n    Ha: ratio < 1               Ha: ratio != 1                 Ha: ratio > 1\n  Pr(F < f) = 0.9243         2*Pr(F > f) = 0.1514           Pr(F > f) = 0.0757\n. oneway x grp3\n\n                        Analysis of variance\n    Source              SS         df      MS            F     Prob > F\n------------------------------------------------------------------------\nBetween groups      2.26215312      2   1.13107656      0.52     0.6015\n Within groups      81.1918112     37   2.19437328\n------------------------------------------------------------------------\n    Total           83.4539644     39   2.13984524\n\nBartlett's equal-variances test: chi2(2) =   1.2128    Prob>chi2 = 0.545\n. signtest x = y\n\nSign test\n\n        Sign |    Observed    Expected\n-------------+------------------------\n    Positive |          33          20\n    Negative |           7          20\n        Zero |           0           0\n-------------+------------------------\n         All |          40          40\n\nOne-sided tests:\n  H0: median of x - y = 0 vs.\n  Ha: median of x - y > 0\n      Pr(#positive >= 33) =\n         Binomial(n = 40, x >= 33, p = 0.5) = 0.0000\n\n  H0: median of x - y = 0 vs.\n  Ha: median of x - y < 0\n      Pr(#negative >= 7) =\n         Binomial(n = 40, x >= 7, p = 0.5) = 1.0000\n\nTwo-sided test:\n  H0: median of x - y = 0 vs.\n  Ha: median of x - y != 0\n      Pr(#positive >= 33 or #negative >= 33) =\n         min(1, 2*Binomial(n = 40, x >= 33, p = 0.5)) = 0.0000\n. pcorr z x y\n(obs=40)\n\nPartial and semipartial correlations of z with\n\n               Partial   Semipartial      Partial   Semipartial   Significance\n   Variable |    corr.         corr.      corr.^2       corr.^2          value\n------------+-----------------------------------------------------------------\n          x |  -0.4094       -0.3712       0.1676        0.1378         0.0097\n          y |   0.2130        0.1804       0.0454        0.0325         0.1929\n",
+    "output_files": {},
+    "completed": true
+  }
+}

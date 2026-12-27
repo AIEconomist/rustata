@@ -1,0 +1,299 @@
+{
+  "schema_version": 1,
+  "case_id": "mata_parity_asarray_strings_empty_missing",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(aa_alpha)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(aa_has)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(aa_n)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(aa_n2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(aa_notfound)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(aa_realkey)": {
+        "kind": "string",
+        "value": "one-two"
+      },
+      "scalar(em_cols)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(em_max)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(em_rows)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(em_str)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(em_sum)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(mi_count)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(mi_ext)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(mi_hasmiss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(mi_mean)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(mi_sum)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(s_invtokens)": {
+        "kind": "string",
+        "value": "x,y,z"
+      },
+      "scalar(s_ntokens)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(s_reverse)": {
+        "kind": "string",
+        "value": "cba"
+      },
+      "scalar(s_sprintf)": {
+        "kind": "string",
+        "value": " 3.14|.5|ok"
+      },
+      "scalar(s_strofreal)": {
+        "kind": "string",
+        "value": "1234.5"
+      },
+      "scalar(s_strpos)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(s_strtoreal)": {
+        "kind": "float",
+        "value": 151.0
+      },
+      "scalar(s_subinstr)": {
+        "kind": "string",
+        "value": "a+b+c"
+      },
+      "scalar(s_substr)": {
+        "kind": "string",
+        "value": "bcd"
+      },
+      "scalar(s_trim)": {
+        "kind": "string",
+        "value": "x y|"
+      },
+      "scalar(s_upper)": {
+        "kind": "string",
+        "value": "ABCdef"
+      }
+    },
+    "matrices": {
+      "aa_beta": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 2.0
+          },
+          {
+            "kind": "finite",
+            "value": 3.0
+          }
+        ]
+      },
+      "em_colsum": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      },
+      "em_join": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 2.0
+          },
+          {
+            "kind": "finite",
+            "value": 3.0
+          }
+        ]
+      },
+      "mi_edit": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      },
+      "mi_rowmissing": {
+        "rows": 2,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 2.0
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: h = asarray_create()\n\n: asarray(h, \"alpha\", 1)\n\n: asarray(h, \"beta\", (2, 3))\n\n: asarray(h, \"alpha\", 10)\n\n: st_numscalar(\"aa_n\", asarray_elements(h))\n\n: st_numscalar(\"aa_alpha\", asarray(h, \"alpha\"))\n\n: st_matrix(\"aa_beta\", asarray(h, \"beta\"))\n\n: st_numscalar(\"aa_has\", asarray_contains(h, \"beta\") + 2 * asarray_contains(h, \"gamma\"))\n\n: asarray_remove(h, \"beta\")\n\n: st_numscalar(\"aa_n2\", asarray_elements(h))\n\n: st_numscalar(\"aa_notfound\", rows(asarray(h, \"gamma\")))\n\n: h2 = asarray_create(\"real\", 2)\n\n: asarray(h2, (1, 2), \"one-two\")\n\n: st_strscalar(\"aa_realkey\", asarray(h2, (1, 2)))\n\n: st_strscalar(\"s_upper\", strupper(\"abc\") + strlower(\"DEF\"))\n\n: st_strscalar(\"s_substr\", substr(\"abcdef\", 2, 3))\n\n: st_numscalar(\"s_strpos\", strpos(\"abcabc\", \"ca\"))\n\n: st_strscalar(\"s_subinstr\", subinstr(\"a-b-c\", \"-\", \"+\"))\n\n: st_strscalar(\"s_trim\", strtrim(\"  x y  \") + \"|\")\n\n: st_numscalar(\"s_strtoreal\", strtoreal(\"1.5e2\") + missing(strtoreal(\"abc\")))\n\n: st_strscalar(\"s_strofreal\", strofreal(1234.5))\n\n: st_numscalar(\"s_ntokens\", cols(tokens(\"a bb  ccc\")))\n\n: st_strscalar(\"s_sprintf\", sprintf(\"%5.2f|%g|%s\", 3.14159, 0.5, \"ok\"))\n\n: st_strscalar(\"s_invtokens\", invtokens((\"x\", \"y\", \"z\"), \",\"))\n\n: st_strscalar(\"s_reverse\", strreverse(\"abc\"))\n\n: E = J(0, 3, .)\n\n: st_numscalar(\"em_rows\", rows(E))\n\n: st_numscalar(\"em_cols\", cols(E))\n\n: st_numscalar(\"em_sum\", sum(E))\n\n: st_matrix(\"em_colsum\", colsum(E))\n\n: st_matrix(\"em_join\", (E \\ (1, 2, 3)))\n\n: st_numscalar(\"em_max\", max(E))\n\n: st_numscalar(\"em_str\", rows(J(0, 1, \"\")))\n\n: st_numscalar(\"mi_count\", missing((1, ., .a, .z, 2)))\n\n: st_numscalar(\"mi_sum\", sum((1, ., 3)))\n\n: st_numscalar(\"mi_mean\", mean((1 \\ . \\ 3)))\n\n: st_matrix(\"mi_edit\", editmissing((1, ., .b), 0))\n\n: st_numscalar(\"mi_hasmiss\", hasmissing((1, 2, .c)))\n\n: st_matrix(\"mi_rowmissing\", rowmissing((1, . \\ ., .)))\n\n: st_numscalar(\"mi_ext\", (.b > .a) + 2 * missing(.c))\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

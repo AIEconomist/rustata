@@ -1,0 +1,281 @@
+{
+  "schema_version": 1,
+  "case_id": "crater_m3b_r3_data_runtime_wrangle_power_and_export_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(col_leadsp_exists)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pw_fish_a)": {
+        "kind": "float",
+        "value": 0.6233554622271577
+      },
+      "scalar(pw_fish_b)": {
+        "kind": "float",
+        "value": 0.16638361978748614
+      },
+      "scalar(pw_n1_one_p)": {
+        "kind": "float",
+        "value": 0.08553133613653356
+      },
+      "scalar(pw_nfrac_N)": {
+        "kind": "float",
+        "value": 89.17157868224906
+      },
+      "scalar(pw_nr_N1)": {
+        "kind": "float",
+        "value": 17.0
+      },
+      "scalar(pw_nr_N2)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(pw_nr_p)": {
+        "kind": "float",
+        "value": 0.3933513848949215
+      },
+      "scalar(pw_onesid_p)": {
+        "kind": "float",
+        "value": 0.5865078660619965
+      },
+      "scalar(pw_op_fallback_d)": {
+        "kind": "float",
+        "value": 0.4524293103815192
+      },
+      "scalar(pw_op_lower_d)": {
+        "kind": "float",
+        "value": -0.2498935795798476
+      },
+      "scalar(pw_pr_N2)": {
+        "kind": "float",
+        "value": 26.0
+      },
+      "scalar(pw_pr_p)": {
+        "kind": "float",
+        "value": 0.5725735677171853
+      },
+      "scalar(rc_col_leadsp)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_col_md_ext)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_col_uc_as)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_col_uc_ext)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_col_uc_rep)": {
+        "kind": "float",
+        "value": 602.0
+      },
+      "scalar(rc_gexp_uc_as)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_gexp_uc_rep)": {
+        "kind": "float",
+        "value": 602.0
+      },
+      "scalar(rc_pw_3n)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_pw_dup_n)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_pw_infeas_op1)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(rc_pw_infeas_tp)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(rc_pw_infeas_tp_lo)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(rc_pw_n_n1_nr)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_pw_no_pow)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_pw_uc_alpha)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_pw_uc_test)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_sc_tt_bare)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_sc_tt_ok)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_stc_cumhaz_w0)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_stc_haz_w0)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_stc_surv_w0)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_stk_1grp)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_stk_1grp_clr)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_stk_uc_into)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_sts_add_if)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_sts_add_opt)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rsh_nested_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rsh_unbal_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sep_neg_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(stk_sentinel_kept)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(uv_after_do)": {
+        "kind": "float",
+        "value": 19.0
+      },
+      "scalar(uv_after_run)": {
+        "kind": "float",
+        "value": 19.0
+      },
+      "scalar(v_after_do)": {
+        "kind": "float",
+        "value": 19.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": ". clear\nNumber of observations (_N) was 0, now 3.\nend of do-file\n(j = 1 2)\n\nData                               Wide   ->   Long\n-----------------------------------------------------------------------------\nNumber of observations                3   ->   6           \nNumber of variables                   6   ->   5           \nj variable (2 values)                     ->   t\nxij variables:\n                                  p1 p2   ->   p\n                                  q1 q2   ->   q\n-----------------------------------------------------------------------------\n(j = 1 2)\n\nData                               Wide   ->   Long\n-----------------------------------------------------------------------------\nNumber of observations                3   ->   6           \nNumber of variables                   6   ->   5           \nj variable (2 values)                     ->   t\nxij variables:\n                                  p1 p2   ->   p\n                                  q1 q2   ->   q\n-----------------------------------------------------------------------------\n(note: j = 1 2)\n\nData                               wide   ->   long\n-----------------------------------------------------------------------------\nNumber of observations                3   ->       6\nNumber of variables                   6   ->       5\nj variable (2 values)                     ->   t\nxij variables:\n                                  p1 p2   ->   p\n                                  q1 q2   ->   q\n-----------------------------------------------------------------------------\n(j = 1 2)\n\nData                               Wide   ->   Long\n-----------------------------------------------------------------------------\nNumber of observations                3   ->   6           \nNumber of variables                   6   ->   5           \nj variable (2 values)                     ->   t\nxij variables:\n                                  p1 p2   ->   p\n                                  q1 q2   ->   q\n-----------------------------------------------------------------------------\n. clear\nNumber of observations (_N) was 0, now 2.\n(j = 1 2 3)\n(variable w2 not found)\n(variable v3 not found)\n(variable w3 not found)\n\nData                               Wide   ->   Long\n-----------------------------------------------------------------------------\nNumber of observations                2   ->   6           \nNumber of variables                   8   ->   6           \nj variable (3 values)                     ->   t\nxij variables:\n                               u1 u2 u3   ->   u\n                               v1 v2 v3   ->   v\n                               w1 w2 w3   ->   w\n-----------------------------------------------------------------------------\n(j = 1 2 3)\n(variable w2 not found)\n(variable v3 not found)\n(variable w3 not found)\n\nData                               Wide   ->   Long\n-----------------------------------------------------------------------------\nNumber of observations                2   ->   6           \nNumber of variables                   8   ->   6           \nj variable (3 values)                     ->   t\nxij variables:\n                               u1 u2 u3   ->   u\n                               v1 v2 v3   ->   v\n                               w1 w2 w3   ->   w\n-----------------------------------------------------------------------------\n. clear\nNumber of observations (_N) was 0, now 6.\n. clear\nNumber of observations (_N) was 0, now 6.\n(3 missing values generated)\n\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\nsn1             byte    %10.0g                val, grp == -7\nsn2             byte    %10.0g                val, grp == -1\nsn3             byte    %10.0g                val, grp == 4\nsn_             byte    %10.0g                val, grp == .\nsn_a            byte    %10.0g                val, grp == .a\nsn_m            byte    %10.0g                val, grp == .m\n\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\nsq1             byte    %10.0g                val, grp == -7\nsq2             byte    %10.0g                val, grp == -1\nsq3             byte    %10.0g                val, grp == 4\nsq_             byte    %10.0g                val, grp == .\nsq_a            byte    %10.0g                val, grp == .a\nsq_m            byte    %10.0g                val, grp == .m\n. file open fh using \"r3_memo.md\", write replace text\n(file r3_memo.md not found)\n(file r3_old.md not found)\n(file r3_uc.MD not found)\n(file r3_g1.svg not found)\n(file r3_g2.svg not found)\nNumber of observations (_N) was 0, now 10.\n\n--------------------\n        |  Frequency\n--------+-----------\na       |           \n  0     |          5\n  1     |          5\n  Total |         10\n--------------------\n. power twoproportions 0.08 0.48, n1(11) n2(29) test(fisher)\n\nEstimated power for a two-sample proportions test\nFisher's exact test\nH0: p2 = p1  versus  Ha: p2 != p1\n\nStudy parameters:\n\n        alpha =    0.0500\n            N =        40\n           N1 =        11\n           N2 =        29\n        N2/N1 =    2.6364\n        delta =    0.4000  (difference)\n           p1 =    0.0800\n           p2 =    0.4800\n\nEstimated power and alpha:\n\n        power =    0.6234\n actual alpha =    0.0071\n\nEstimated power for a two-sample proportions test\nFisher's exact test\nH0: p2 = p1  versus  Ha: p2 != p1\n\nStudy parameters:\n\n        alpha =    0.0500\n            N =        42\n           N1 =        15\n           N2 =        27\n        N2/N1 =    1.8000\n        delta =    0.2000  (difference)\n           p1 =    0.2200\n           p2 =    0.4200\n\nEstimated power and alpha:\n\n        power =    0.1664\n actual alpha =    0.0191\n\nEstimated power for a two-sample means test\nt test assuming sd1 = sd2 = sd\nH0: m2 = m1  versus  Ha: m2 != m1\n\nStudy parameters:\n\n        alpha =    0.0500\n           N1 =        17\n        N2/N1 =    0.6000\n        delta =    0.7000\n           m1 =    2.0000\n           m2 =    2.7000\n           sd =    1.0000\n\nActual sample sizes:\n\n            N =        27\n           N1 =        17\n           N2 =        10\n        N2/N1 =    0.5882\n\nEstimated power:\n\n        power =    0.3934\n\nEstimated power for a two-sample proportions test\nPearson's chi-squared test \nH0: p2 = p1  versus  Ha: p2 != p1\n\nStudy parameters:\n\n        alpha =    0.0500\n           N1 =        19\n        N2/N1 =    1.4000\n        delta =    0.3000  (difference)\n           p1 =    0.1500\n           p2 =    0.4500\n\nActual sample sizes:\n\n            N =        45\n           N1 =        19\n           N2 =        26\n        N2/N1 =    1.3684\n\nEstimated power:\n\n        power =    0.5726\n\nEstimated power for a two-sample means test\nt test assuming sd1 = sd2 = sd\nH0: m2 = m1  versus  Ha: m2 != m1\n\nStudy parameters:\n\n        alpha =    0.0500\n            N =        19\n           N1 =         1\n           N2 =        18\n        N2/N1 =   18.0000\n        delta =    0.6000\n           m1 =    0.0000\n           m2 =    0.6000\n           sd =    1.0000\n\nEstimated power:\n\n        power =    0.0855\n\nEstimated power for a two-sample means test\nt test assuming sd1 = sd2 = sd\nH0: m2 = m1  versus  Ha: m2 > m1\n\nStudy parameters:\n\n        alpha =    0.0500\n            N =        40\n  N per group =        20\n        delta =    0.6000\n           m1 =    0.0000\n           m2 =    0.6000\n           sd =    1.0000\n\nEstimated power:\n\n        power =    0.5865\n\nPerforming iteration ...\n\nEstimated sample sizes for a two-sample means test\nt test assuming sd1 = sd2 = sd\nH0: m2 = m1  versus  Ha: m2 != m1\n\nStudy parameters:\n\n        alpha =    0.0500\n        power =    0.8000\n        delta =    0.6000\n           m1 =    0.0000\n           m2 =    0.6000\n           sd =    1.0000\n\nEstimated sample sizes:\n\n            N =   89.1716\n  N per group =   44.5858\n\nPerforming iteration ...\n\nEstimated target proportion for a one-sample proportion test\nScore z test\nH0: p = p0  versus  Ha: p != p0; pa < p0\n\nStudy parameters:\n\n        alpha =    0.0500\n        power =    0.9500\n            N =        12\n           p0 =    0.2500\n\nEstimated effect size and target proportion:\n\n        delta =   -0.2499\n           pa =    0.0001\n\nPerforming iteration ...\n\nEstimated target proportion for a one-sample proportion test\nScore z test\nH0: p = p0  versus  Ha: p != p0; pa < p0\n\nStudy parameters:\n\n        alpha =    0.0500\n        power =    0.9500\n            N =        12\n           p0 =    0.2000\n\nEstimated effect size and target proportion:\n\n        delta =    0.4524\n           pa =    0.6524\n. clear\nNumber of observations (_N) was 0, now 24.\n\nSurvival-time data settings\n\n         Failure event: fl!=0 & fl<.\nObserved time interval: (0, tm]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         24  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         24  observations remaining, representing\n         16  failures in single-record/single-failure data\n        232  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        19\n",
+    "output_files": {
+      "r3_g1.svg": [
+        83,
+        86,
+        71,
+        49,
+        95,
+        83,
+        69,
+        78,
+        84,
+        73,
+        78,
+        69,
+        76,
+        10
+      ],
+      "r3_g2.svg": [
+        83,
+        86,
+        71,
+        50,
+        95,
+        83,
+        69,
+        78,
+        84,
+        73,
+        78,
+        69,
+        76,
+        10
+      ],
+      "r3_memo.md": [
+        77,
+        69,
+        77,
+        79,
+        95,
+        83,
+        69,
+        78,
+        84,
+        73,
+        78,
+        69,
+        76,
+        10
+      ],
+      "r3_old.md": [
+        79,
+        76,
+        68,
+        95,
+        83,
+        69,
+        78,
+        84,
+        73,
+        78,
+        69,
+        76,
+        10
+      ],
+      "r3_uc.MD": [
+        85,
+        67,
+        95,
+        77,
+        68,
+        95,
+        83,
+        69,
+        78,
+        84,
+        73,
+        78,
+        69,
+        76,
+        10
+      ]
+    },
+    "completed": true
+  }
+}

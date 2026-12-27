@@ -1,0 +1,524 @@
+{
+  "schema_version": 1,
+  "case_id": "dataset_dta_stata_writes_rustata_reads",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": "Stata Authored Bidirectional DTA",
+      "n_obs": 6,
+      "variables": [
+        {
+          "name": "panel_id",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": "Panel ID",
+          "display_format": "%8.0g",
+          "value_label_name": "panel_lbl",
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "time_id",
+          "storage_type": {
+            "kind": "int"
+          },
+          "label": "Time Period",
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "b_miss",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": "Byte missings",
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -127.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 100.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": ".a"
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": ".m"
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": ".z"
+              }
+            }
+          ]
+        },
+        {
+          "name": "i_val",
+          "storage_type": {
+            "kind": "int"
+          },
+          "label": "Int column",
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -32767.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 32740.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": ".a"
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": ".m"
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": ".z"
+              }
+            }
+          ]
+        },
+        {
+          "name": "l_val",
+          "storage_type": {
+            "kind": "long"
+          },
+          "label": "Long column",
+          "display_format": "%12.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -2147483647.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2147483620.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": ".a"
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": ".m"
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": ".z"
+              }
+            }
+          ]
+        },
+        {
+          "name": "f_val",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": "Float column",
+          "display_format": "%9.3f",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.25
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -3.5
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": ".a"
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": ".m"
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": ".z"
+              }
+            }
+          ]
+        },
+        {
+          "name": "d_val",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": "Double column",
+          "display_format": "%14.6f",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.141592653589793
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -123456.789012345
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": ".a"
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": ".m"
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": ".z"
+              }
+            }
+          ]
+        },
+        {
+          "name": "s_fixed",
+          "storage_type": {
+            "kind": "str",
+            "width": 14
+          },
+          "label": "Fixed str14",
+          "display_format": "%14s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "first"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "third_row"
+            },
+            {
+              "kind": "str",
+              "value": "fourth"
+            },
+            {
+              "kind": "str",
+              "value": "fifth"
+            },
+            {
+              "kind": "str",
+              "value": "sixth"
+            }
+          ]
+        },
+        {
+          "name": "s_long",
+          "storage_type": {
+            "kind": "str_l"
+          },
+          "label": "Long text and binary strL",
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str_l_text",
+              "value": "long text payload one"
+            },
+            {
+              "kind": "str_l_text",
+              "value": ""
+            },
+            {
+              "kind": "str_l_binary",
+              "value": [
+                0,
+                1,
+                2,
+                82,
+                85,
+                254,
+                255
+              ]
+            },
+            {
+              "kind": "str_l_text",
+              "value": "long text payload one"
+            },
+            {
+              "kind": "str_l_text",
+              "value": "utf8 résumé €"
+            },
+            {
+              "kind": "str_l_binary",
+              "value": [
+                222,
+                173,
+                190,
+                239,
+                0
+              ]
+            }
+          ]
+        }
+      ],
+      "value_labels": {
+        "panel_lbl": {
+          "1": "Region A",
+          "2": "Region B"
+        }
+      },
+      "characteristics": [
+        {
+          "target": "_dta",
+          "name": "_TSdelta",
+          "value": "+1.0000000000000X+000"
+        },
+        {
+          "target": "_dta",
+          "name": "_TSitrvl",
+          "value": "1"
+        },
+        {
+          "target": "_dta",
+          "name": "_TSpanel",
+          "value": "panel_id"
+        },
+        {
+          "target": "_dta",
+          "name": "_TStvar",
+          "value": "time_id"
+        },
+        {
+          "target": "_dta",
+          "name": "iis",
+          "value": "panel_id"
+        },
+        {
+          "target": "_dta",
+          "name": "tis",
+          "value": "time_id"
+        },
+        {
+          "target": "d_val",
+          "name": "unit",
+          "value": "radians"
+        }
+      ],
+      "sort_keys": [
+        "panel_id",
+        "time_id"
+      ],
+      "unordered_tie_keys": null
+    },
+    "stdout": "(Stata Authored Bidirectional DTA)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

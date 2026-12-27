@@ -1,0 +1,148 @@
+{
+  "schema_version": 1,
+  "case_id": "data_glue_fn_outfile_filefilter",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(c1)": {
+        "kind": "string",
+        "value": "1,1.25,a b"
+      },
+      "scalar(c2)": {
+        "kind": "string",
+        "value": "2,,q"
+      },
+      "scalar(c3)": {
+        "kind": "string",
+        "value": "3,3.75,x\"y"
+      },
+      "scalar(f10_rc)": {
+        "kind": "float",
+        "value": 601.0
+      },
+      "scalar(f11_l3)": {
+        "kind": "string",
+        "value": "sAy \"hi\" now"
+      },
+      "scalar(f11_occ)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(f12_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(f1_bf)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(f1_bt)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(f1_l1)": {
+        "kind": "string",
+        "value": "one;two"
+      },
+      "scalar(f1_occ)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(f1_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(f2_bf)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(f2_bt)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(f2_l1)": {
+        "kind": "string",
+        "value": "one,2\tthree,2\tsay \"hi\" now"
+      },
+      "scalar(f2_occ)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(f3_bt)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(f3_lq)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(f3_occ)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(f4_occ)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(f5_bt)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(f5_occ)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(f6_occ)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(f7_bt)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(f7_occ)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(f8_rc)": {
+        "kind": "float",
+        "value": 602.0
+      },
+      "scalar(n1)": {
+        "kind": "string",
+        "value": "        2         2"
+      },
+      "scalar(o1)": {
+        "kind": "string",
+        "value": "        1        1.25  \"a b\"          0.33  \"yes\""
+      },
+      "scalar(o2)": {
+        "kind": "string",
+        "value": "        2           .  \"q\"            0.67  \"no\""
+      },
+      "scalar(o3)": {
+        "kind": "string",
+        "value": "        3        3.75  \"x\"y\"          1.00         3"
+      },
+      "scalar(o4eof)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(o_exists_rc)": {
+        "kind": "float",
+        "value": 602.0
+      },
+      "scalar(o_rc)": {
+        "kind": "float",
+        "value": 0.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 3.\n(1 real change made, 1 to missing)\n(2 missing values generated)\n(1 real change made)\n(1 real change made)\n(file out1.raw not found)\n(file out2.txt not found)\nfile out1.raw already exists\n(file out3.raw not found)\n(file ff_in.txt not found)\n(file ff_out.txt was replaced)\n(file ff_out.txt was replaced)\n(file ff_out.txt was replaced)\n(file ff_out.txt was replaced)\n(file ff_out.txt was replaced)\n(file ff_out.txt was replaced)\nfile ff_out.txt already exists\nfile nosuch.txt not found\n(file ff_out.txt was replaced)\n\nUnresolved backslash escape sequence.\nUse '\\BS' to represent a backslash character.\n",
+    "output_files": {},
+    "completed": true
+  }
+}

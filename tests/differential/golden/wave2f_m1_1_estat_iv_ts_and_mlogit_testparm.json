@@ -1,0 +1,156 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2f_m1_1_estat_iv_ts_and_mlogit_testparm",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(chg_after_en)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(chg_after_fs)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(chg_after_iv)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(chg_after_ov)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(chg_after_ov_err)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(en_durbin)": {
+        "kind": "float",
+        "value": 1.7516925642955314
+      },
+      "scalar(en_wu)": {
+        "kind": "float",
+        "value": 1.6748443011150376
+      },
+      "scalar(fs_mineig)": {
+        "kind": "float",
+        "value": 87.39762934522585
+      },
+      "scalar(k_after_en)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(k_after_fs)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(k_after_iv)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(k_after_ov)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(k_after_ov_err)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(k_after_reg_pred)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(k_base)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(ml0_ibase)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ml0_tp_all_chi2)": {
+        "kind": "float",
+        "value": 0.5542325394047143
+      },
+      "scalar(ml0_tp_all_df)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(ml0_tp_tr_chi2)": {
+        "kind": "float",
+        "value": 0.0030594206380691147
+      },
+      "scalar(ml0_tp_tr_df)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(ml0_tp_x1_chi2)": {
+        "kind": "float",
+        "value": 0.5542322710220926
+      },
+      "scalar(ml0_tp_x1_df)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(ml1_ibase)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(ml1_tp_tr_chi2)": {
+        "kind": "float",
+        "value": 0.0030594206380691455
+      },
+      "scalar(ml1_tp_tr_df)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(mp0_ibase)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ov_basmann)": {
+        "kind": "float",
+        "value": 1.129965267132027
+      },
+      "scalar(ov_sargan)": {
+        "kind": "float",
+        "value": 1.1946579024913753
+      },
+      "scalar(rc_mp0_tp_tr)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_ov_justid)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(rc_use_after_estat)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(reg_b_lx)": {
+        "kind": "float",
+        "value": -0.02761627365518355
+      },
+      "scalar(reg_n)": {
+        "kind": "float",
+        "value": 54.0
+      },
+      "scalar(res_mean)": {
+        "kind": "float",
+        "value": 3.983439092983779e-18
+      },
+      "scalar(res_n)": {
+        "kind": "float",
+        "value": 54.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 55.\n\nTime variable: t, 1 to 55\n        Delta: 1 unit\n(1 missing value generated)\n(1 real change made)\n(file qiv.dta not found)\nfile qiv.dta saved\n(file qiv2.dta not found)\nfile qiv2.dta saved\n. *    or dirty `c(changed)`, even before a subsequent `regress` + `predict`.\n. use qiv, clear\n\nInstrumental-variables 2SLS regression            Number of obs   =         53\n                                                  Wald chi2(2)    =      68.05\n                                                  Prob > chi2     =     0.0000\n                                                  R-squared       =     0.5823\n                                                  Root MSE        =     .17624\n\n------------------------------------------------------------------------------\n         D.y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           w |\n         D1. |   .7433287   .0909311     8.17   0.000     .5651071    .9215503\n             |\n           x |\n         L1. |   .0103151    .033076     0.31   0.755    -.0545127    .0751429\n             |\n       _cons |   .0016926    .024543     0.07   0.945    -.0464109     .049796\n------------------------------------------------------------------------------\nEndogenous: D.w\nExogenous:  L.x L.z L2.z\n\n  First-stage regression summary statistics\n  --------------------------------------------------------------------------\n               |            Adjusted      Partial\n      Variable |   R-sq.       R-sq.        R-sq.       F(2,49)   Prob > F\n  -------------+------------------------------------------------------------\n           D.w |  0.7861      0.7730       0.7810       87.3976    0.0000\n  --------------------------------------------------------------------------\n\n\n  Minimum eigenvalue statistic = 87.3976     \n\n  Critical Values                      # of endogenous regressors:    1\n  H0: Instruments are weak             # of excluded instruments:     2\n  ---------------------------------------------------------------------\n                                     |    5%     10%     20%     30%\n  2SLS relative bias                 |         (not available)\n  -----------------------------------+---------------------------------\n                                     |   10%     15%     20%     25%\n  2SLS size of nominal 5% Wald test  |  19.93   11.59    8.75    7.25\n  LIML size of nominal 5% Wald test  |   8.68    5.33    4.42    3.92\n  ---------------------------------------------------------------------\n\n  Tests of overidentifying restrictions:\n\n  Sargan (score) chi2(1) =  1.19466  (p = 0.2744)\n  Basmann chi2(1)        =  1.12997  (p = 0.2878)\n\n  Tests of endogeneity\n  H0: Variables are exogenous\n\n  Durbin (score) chi2(1)          =  1.75169  (p = 0.1857)\n  Wu-Hausman F(1,49)              =  1.67484  (p = 0.2017)\n. capture use qiv2\n. use qiv, clear\n\nInstrumental-variables 2SLS regression            Number of obs   =         53\n                                                  Wald chi2(2)    =      68.05\n                                                  Prob > chi2     =     0.0000\n                                                  R-squared       =     0.5823\n                                                  Root MSE        =     .17624\n\n------------------------------------------------------------------------------\n         D.y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           w |\n         D1. |   .7433287   .0909311     8.17   0.000     .5651071    .9215503\n             |\n           x |\n         L1. |   .0103151    .033076     0.31   0.755    -.0545127    .0751429\n             |\n       _cons |   .0016926    .024543     0.07   0.945    -.0464109     .049796\n------------------------------------------------------------------------------\nEndogenous: D.w\nExogenous:  L.x L.z L2.z\n\n  First-stage regression summary statistics\n  --------------------------------------------------------------------------\n               |            Adjusted      Partial\n      Variable |   R-sq.       R-sq.        R-sq.       F(2,49)   Prob > F\n  -------------+------------------------------------------------------------\n           D.w |  0.7861      0.7730       0.7810       87.3976    0.0000\n  --------------------------------------------------------------------------\n\n\n  Minimum eigenvalue statistic = 87.3976     \n\n  Critical Values                      # of endogenous regressors:    1\n  H0: Instruments are weak             # of excluded instruments:     2\n  ---------------------------------------------------------------------\n                                     |    5%     10%     20%     30%\n  2SLS relative bias                 |         (not available)\n  -----------------------------------+---------------------------------\n                                     |   10%     15%     20%     25%\n  2SLS size of nominal 5% Wald test  |  19.93   11.59    8.75    7.25\n  LIML size of nominal 5% Wald test  |   8.68    5.33    4.42    3.92\n  ---------------------------------------------------------------------\n\n\n  Tests of overidentifying restrictions:\n\n  Sargan (score) chi2(1) =  1.19466  (p = 0.2744)\n  Basmann chi2(1)        =  1.12997  (p = 0.2878)\n\n  Tests of endogeneity\n  H0: Variables are exogenous\n\n  Durbin (score) chi2(1)          =  1.75169  (p = 0.1857)\n  Wu-Hausman F(1,49)              =  1.67484  (p = 0.2017)\n\n      Source |       SS           df       MS      Number of obs   =        54\n-------------+----------------------------------   F(2, 51)        =      0.15\n       Model |  .022647547         2  .011323774   Prob > F        =    0.8647\n    Residual |  3.96232509        51  .077692649   R-squared       =    0.0057\n-------------+----------------------------------   Adj R-squared   =   -0.0333\n       Total |  3.98497264        53  .075188163   Root MSE        =    .27873\n\n------------------------------------------------------------------------------\n         D.y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |\n         L1. |  -.0276163   .0513538    -0.54   0.593    -.1307133    .0754807\n             |\n           z |\n         L1. |   .0023105   .0473486     0.05   0.961    -.0927457    .0973667\n             |\n       _cons |   .0344234   .0640706     0.54   0.593    -.0942036    .1630504\n------------------------------------------------------------------------------\n(1 missing value generated)\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n         res |         54    3.98e-18    .2734243  -.6715793    .674253\n. use qiv, clear\n\nInstrumental-variables 2SLS regression            Number of obs   =         54\n                                                  Wald chi2(2)    =       0.34\n                                                  Prob > chi2     =     0.8458\n                                                  R-squared       =     0.0840\n                                                  Root MSE        =        .26\n\n------------------------------------------------------------------------------\n         D.y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           w |\n         D1. |    .048035   .9182138     0.05   0.958    -1.751631    1.847701\n             |\n           x |\n         L1. |  -.0246077   .0679519    -0.36   0.717     -.157791    .1085755\n             |\n       _cons |   .0347248   .0552353     0.63   0.530    -.0735345     .142984\n------------------------------------------------------------------------------\nEndogenous: D.w\nExogenous:  L.x L.z\n. *    against equation 2, while `baseoutcome(<non-first>)` and `mprobit, baseoutcome(<first>)`\n. *    match against equation 1.\n. clear\nNumber of observations (_N) was 0, now 72.\n\nIteration 0:  Log likelihood = -79.100085  \nIteration 1:  Log likelihood =  -78.82113  \nIteration 2:  Log likelihood = -78.820858  \nIteration 3:  Log likelihood = -78.820858  \n\nMultinomial logistic regression                         Number of obs =     72\n                                                        LR chi2(8)    =   0.56\n                                                        Prob > chi2   = 0.9998\nLog likelihood = -78.820858                             Pseudo R2     = 0.0035\n\n------------------------------------------------------------------------------\n         occ | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n0            |  (base outcome)\n-------------+----------------------------------------------------------------\n1            |\n       treat |\n          1  |   .0027709   .7175081     0.00   0.997    -1.403519    1.409061\n          2  |  -.0023688   .7465756    -0.00   0.997     -1.46563    1.460892\n             |\n          x1 |   .0423117   .4599929     0.09   0.927    -.8592579    .9438813\n          x2 |  -.0000481    .470731    -0.00   1.000     -.922664    .9225678\n       _cons |  -.0026024   .5146765    -0.01   0.996     -1.01135    1.006145\n-------------+----------------------------------------------------------------\n2            |\n       treat |\n          1  |  -.0186191   .7192773    -0.03   0.979    -1.428377    1.391138\n          2  |    .012713   .7471651     0.02   0.986    -1.451704     1.47713\n             |\n          x1 |  -.2742127   .4608721    -0.59   0.552    -1.177505      .62908\n          x2 |   -.000216   .4729975    -0.00   1.000    -.9272742    .9268421\n       _cons |   .0008194   .5150047     0.00   0.999    -1.008571     1.01021\n------------------------------------------------------------------------------\n\n ( 1)  [0]1o.treat = 0\n ( 2)  [1]1.treat = 0\n ( 3)  [2]1.treat = 0\n ( 4)  [0]2o.treat = 0\n ( 5)  [1]2.treat = 0\n ( 6)  [2]2.treat = 0\n       Constraint 1 dropped\n       Constraint 4 dropped\n\n           chi2(  4) =    0.00\n         Prob > chi2 =    1.0000\n\n ( 1)  [0]o.x1 = 0\n ( 2)  [1]x1 = 0\n ( 3)  [2]x1 = 0\n       Constraint 1 dropped\n\n           chi2(  2) =    0.55\n         Prob > chi2 =    0.7580\n\n ( 1)  [0]o.x1 = 0\n ( 2)  [1]x1 = 0\n ( 3)  [2]x1 = 0\n ( 4)  [0]o.x2 = 0\n ( 5)  [1]x2 = 0\n ( 6)  [2]x2 = 0\n       Constraint 1 dropped\n       Constraint 4 dropped\n\n           chi2(  4) =    0.55\n         Prob > chi2 =    0.9680\n\nIteration 0:  Log likelihood = -79.100085  \nIteration 1:  Log likelihood =  -78.82113  \nIteration 2:  Log likelihood = -78.820858  \nIteration 3:  Log likelihood = -78.820858  \n\nMultinomial logistic regression                         Number of obs =     72\n                                                        LR chi2(8)    =   0.56\n                                                        Prob > chi2   = 0.9998\nLog likelihood = -78.820858                             Pseudo R2     = 0.0035\n\n------------------------------------------------------------------------------\n         occ | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n0            |\n       treat |\n          1  |  -.0027709   .7175081    -0.00   0.997    -1.409061    1.403519\n          2  |   .0023688   .7465756     0.00   0.997    -1.460892     1.46563\n             |\n          x1 |  -.0423117   .4599929    -0.09   0.927    -.9438813    .8592579\n          x2 |   .0000481    .470731     0.00   1.000    -.9225678     .922664\n       _cons |   .0026024   .5146765     0.01   0.996    -1.006145     1.01135\n-------------+----------------------------------------------------------------\n1            |  (base outcome)\n-------------+----------------------------------------------------------------\n2            |\n       treat |\n          1  |  -.0213901   .7198346    -0.03   0.976     -1.43224     1.38946\n          2  |   .0150818    .747961     0.02   0.984    -1.450895    1.481058\n             |\n          x1 |  -.3165243   .4614915    -0.69   0.493    -1.221031    .5879825\n          x2 |  -.0001679   .4732314    -0.00   1.000    -.9276844    .9273486\n       _cons |   .0034218   .5155188     0.01   0.995    -1.006976     1.01382\n------------------------------------------------------------------------------\n\n ( 1)  [0]1.treat = 0\n ( 2)  [1]1o.treat = 0\n ( 3)  [2]1.treat = 0\n ( 4)  [0]2.treat = 0\n ( 5)  [1]2o.treat = 0\n ( 6)  [2]2.treat = 0\n       Constraint 2 dropped\n       Constraint 5 dropped\n\n           chi2(  4) =    0.00\n         Prob > chi2 =    1.0000\n\nIteration 0:  Log likelihood = -51.298363  \nIteration 1:  Log likelihood = -51.295277  \nIteration 2:  Log likelihood = -51.295277  \n\nMultinomial probit regression                           Number of obs =     48\n                                                        Wald chi2(6)  =   2.42\nLog likelihood = -51.295277                             Prob > chi2   = 0.8774\n\n------------------------------------------------------------------------------\n         occ | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n0            |  (base outcome)\n-------------+----------------------------------------------------------------\n1            |\n       treat |\n          1  |  -.0092975   .6800394    -0.01   0.989     -1.34215    1.323555\n          2  |  -.0546743   .6690997    -0.08   0.935    -1.366086    1.256737\n             |\n          x1 |    .143704   .4514299     0.32   0.750    -.7410823     1.02849\n       _cons |   .0095845   .4667482     0.02   0.984    -.9052252    .9243942\n-------------+----------------------------------------------------------------\n2            |\n       treat |\n          1  |    .385032   .6997326     0.55   0.582    -.9864186    1.756483\n          2  |    .066412   .7083074     0.09   0.925    -1.321845    1.454669\n             |\n          x1 |  -.4395975   .4721065    -0.93   0.352    -1.364909    .4857142\n       _cons |  -.3210054    .498775    -0.64   0.520    -1.298586    .6565756\n------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

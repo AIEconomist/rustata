@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "case_id": "aie314_infile_keeps_bytes",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(b1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(b2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(b3)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(b4)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(b5)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(b6)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cut)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cut_n)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(d1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(d2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(lb)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(n1)": {
+        "kind": "float",
+        "value": 123.0
+      },
+      "scalar(n2)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(same)": {
+        "kind": "float",
+        "value": 0.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "(file lat.raw not found)\n(6 observations read)\n(2 observations read)\n(file fx.txt not found)\n(file fx.dct not found)\n\ninfile dictionary using fx.txt {\n_column(1) str4 s %4s \"Pr�nom\"\n_column(5) int n %3f\n}\n\n'�23' cannot be read as a number for n[2]\n(2 observations read)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

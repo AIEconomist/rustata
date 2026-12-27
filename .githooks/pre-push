@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Local push gate.
+#
+# 1. scripts/pre-push-guard.sh inspects every commit being pushed (git writes the ref updates on
+#    stdin, which the guard inherits): clean-room forbidden files, replication-bundle / corpus
+#    data, and pinned replication-corpus payloads (raw blobs and JSON-embedded, golden stores
+#    included). The destination remote ($1) is passed explicitly with `--remote`: for a new
+#    remote ref the guard excludes only commits already on THAT remote's tracking refs.
+# 2. scripts/run-gates.sh then runs cargo fmt / clippy / test and the WASM check side by side, unless
+#    the very same gate inputs already passed them on this clone in the last 7 days (scripts/pre-push-receipt.sh: a clean working
+#    tree, every pushed commit equal to it, same toolchain and settings). That is the
+#    fast-forward or merge of a branch that was just pushed.
+#    There is deliberately no environment switch that skips the gates; bypassing the hook requires
+#    `git push --no-verify`, which needs explicit approval. `RUSTATA_PREPUSH_FULL=1` forces them.
+set -euo pipefail
+
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+unset $(git rev-parse --local-env-vars)
+cd "$REPO_ROOT"
+
+if [[ -d "$HOME/.cargo/bin" ]]; then
+  export PATH="$HOME/.cargo/bin:$PATH"
+fi
+if [[ -d "$HOME/.local/bin" ]]; then
+  export PATH="$HOME/.local/bin:$PATH"
+fi
+
+# The guard and the receipt check both read git's ref updates, so keep them, byte for byte.
+ref_updates=""
+if [[ ! -t 0 ]]; then
+  ref_updates="$(cat; printf x)"
+  ref_updates="${ref_updates%x}"
+fi
+
+echo "PRE-PUSH: clean-room + replication-corpus data guard (scripts/pre-push-guard.sh)"
+printf '%s' "$ref_updates" |
+  "$REPO_ROOT/scripts/pre-push-guard.sh" --remote "${1:-}" "$@"
+
+RECEIPT="$REPO_ROOT/scripts/pre-push-receipt.sh"
+if printf '%s' "$ref_updates" | "$RECEIPT" check; then
+  echo "PRE-PUSH: cargo gates not repeated (RUSTATA_PREPUSH_FULL=1 runs them anyway)"
+  exit 0
+fi
+gate_key="$("$RECEIPT" key)" || gate_key=""
+
+"$REPO_ROOT/scripts/run-gates.sh"
+
+if [[ -n "$gate_key" ]]; then
+  "$RECEIPT" record "$gate_key" || echo "PRE-PUSH: no receipt written for this run"
+fi
+
+echo "PRE-PUSH: all local pure-Rust gates passed"

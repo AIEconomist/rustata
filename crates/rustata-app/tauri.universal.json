@@ -1,0 +1,9 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "build": {
+    "beforeBundleCommand": {
+      "script": "lipo -create target/aarch64-apple-darwin/release/rustata target/x86_64-apple-darwin/release/rustata -output target/universal-apple-darwin/release/rustata && codesign --force --sign - target/universal-apple-darwin/release/rustata",
+      "cwd": "."
+    }
+  }
+}

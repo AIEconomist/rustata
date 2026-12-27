@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "case_id": "stepner_calipmatch",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(cases_matched)": {
+            "kind": "float",
+            "value": 33.0
+          },
+          "scalar(cases_total)": {
+            "kind": "float",
+            "value": 35.0
+          },
+          "scalar(m_mean)": {
+            "kind": "float",
+            "value": 16.821052631578947
+          },
+          "scalar(m_n)": {
+            "kind": "float",
+            "value": 95.0
+          },
+          "scalar(m_sd)": {
+            "kind": "float",
+            "value": 9.676665228476645
+          },
+          "scalar(match_rate)": {
+            "kind": "float",
+            "value": 0.9428571428571428
+          },
+          "scalar(upstream_ok)": {
+            "kind": "float",
+            "value": 1.0
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 120.\n94.3% match rate.\n33 out of 35 cases matched.\n\nSuccessful matches for each case\n--------------------------------\n0 matched control obs: 2 (5.7%)\n1 matched control obs: 4 (11.4%)\n2 matched control obs: 29 (82.9%)\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

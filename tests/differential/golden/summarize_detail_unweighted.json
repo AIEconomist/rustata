@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "case_id": "summarize_detail_unweighted",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "r(N)": {
+        "kind": "float",
+        "value": 22.0
+      },
+      "r(Var)": {
+        "kind": "float",
+        "value": 16.02922077922078
+      },
+      "r(kurtosis)": {
+        "kind": "float",
+        "value": 2.2344149954951256
+      },
+      "r(max)": {
+        "kind": "float",
+        "value": 16.5
+      },
+      "r(mean)": {
+        "kind": "float",
+        "value": 9.272727272727273
+      },
+      "r(min)": {
+        "kind": "float",
+        "value": 1.5
+      },
+      "r(p1)": {
+        "kind": "float",
+        "value": 1.5
+      },
+      "r(p10)": {
+        "kind": "float",
+        "value": 4.5
+      },
+      "r(p25)": {
+        "kind": "float",
+        "value": 6.25
+      },
+      "r(p5)": {
+        "kind": "float",
+        "value": 3.25
+      },
+      "r(p50)": {
+        "kind": "float",
+        "value": 9.125
+      },
+      "r(p75)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "r(p90)": {
+        "kind": "float",
+        "value": 14.75
+      },
+      "r(p95)": {
+        "kind": "float",
+        "value": 15.0
+      },
+      "r(p99)": {
+        "kind": "float",
+        "value": 16.5
+      },
+      "r(sd)": {
+        "kind": "float",
+        "value": 4.003650931240232
+      },
+      "r(skewness)": {
+        "kind": "float",
+        "value": -0.04546025910647445
+      },
+      "r(sum)": {
+        "kind": "float",
+        "value": 204.0
+      },
+      "r(sum_w)": {
+        "kind": "float",
+        "value": 22.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 23.\n(1 real change made, 1 to missing)\n\n                              x\n-------------------------------------------------------------\n      Percentiles      Smallest\n 1%          1.5            1.5\n 5%         3.25           3.25\n10%          4.5            4.5       Obs                  22\n25%         6.25           4.75       Sum of wgt.          22\n\n50%        9.125                      Mean           9.272727\n                        Largest       Std. dev.      4.003651\n75%           12           13.5\n90%        14.75          14.75       Variance       16.02922\n95%           15             15       Skewness      -.0454603\n99%         16.5           16.5       Kurtosis       2.234415\n",
+    "output_files": {},
+    "completed": true
+  }
+}

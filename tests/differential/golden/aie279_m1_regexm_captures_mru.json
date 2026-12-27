@@ -1,0 +1,1126 @@
+{
+  "schema_version": 1,
+  "case_id": "aie279_m1_regexm_captures_mru",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(after_gen_s0_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(after_gen_s1_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m_bad)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m_empty)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m_miss)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(s_after_bad_empty)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(s_after_miss_empty)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(s_ok1)": {
+        "kind": "float",
+        "value": 1.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 12,
+      "variables": [
+        {
+          "name": "s",
+          "storage_type": {
+            "kind": "str",
+            "width": 32
+          },
+          "label": null,
+          "display_format": "%32s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "alpha-101-x"
+            },
+            {
+              "kind": "str",
+              "value": "beta-202"
+            },
+            {
+              "kind": "str",
+              "value": "nomatch"
+            },
+            {
+              "kind": "str",
+              "value": "gamma-303-z"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "alpha-404-y"
+            },
+            {
+              "kind": "str",
+              "value": "DELTA-505"
+            },
+            {
+              "kind": "str",
+              "value": "eps-606-w"
+            },
+            {
+              "kind": "str",
+              "value": "plain"
+            },
+            {
+              "kind": "str",
+              "value": "zeta-707"
+            },
+            {
+              "kind": "str",
+              "value": "eta-808-q"
+            },
+            {
+              "kind": "str",
+              "value": "omega-909-end"
+            }
+          ]
+        },
+        {
+          "name": "has_num",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": null,
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "whole_num",
+          "storage_type": {
+            "kind": "str",
+            "width": 12
+          },
+          "label": null,
+          "display_format": "%12s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "101"
+            },
+            {
+              "kind": "str",
+              "value": "202"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "303"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "404"
+            },
+            {
+              "kind": "str",
+              "value": "505"
+            },
+            {
+              "kind": "str",
+              "value": "606"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "707"
+            },
+            {
+              "kind": "str",
+              "value": "808"
+            },
+            {
+              "kind": "str",
+              "value": "909"
+            }
+          ]
+        },
+        {
+          "name": "g0",
+          "storage_type": {
+            "kind": "str",
+            "width": 16
+          },
+          "label": null,
+          "display_format": "%16s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "alpha-101-x"
+            },
+            {
+              "kind": "str",
+              "value": "beta-202"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "gamma-303-z"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "alpha-404-y"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "eps-606-w"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "zeta-707"
+            },
+            {
+              "kind": "str",
+              "value": "eta-808-q"
+            },
+            {
+              "kind": "str",
+              "value": "omega-909-end"
+            }
+          ]
+        },
+        {
+          "name": "g1",
+          "storage_type": {
+            "kind": "str",
+            "width": 16
+          },
+          "label": null,
+          "display_format": "%16s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "alpha"
+            },
+            {
+              "kind": "str",
+              "value": "beta"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "gamma"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "alpha"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "eps"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "zeta"
+            },
+            {
+              "kind": "str",
+              "value": "eta"
+            },
+            {
+              "kind": "str",
+              "value": "omega"
+            }
+          ]
+        },
+        {
+          "name": "g2",
+          "storage_type": {
+            "kind": "str",
+            "width": 16
+          },
+          "label": null,
+          "display_format": "%16s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "101"
+            },
+            {
+              "kind": "str",
+              "value": "202"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "303"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "404"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "606"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "707"
+            },
+            {
+              "kind": "str",
+              "value": "808"
+            },
+            {
+              "kind": "str",
+              "value": "909"
+            }
+          ]
+        },
+        {
+          "name": "g3",
+          "storage_type": {
+            "kind": "str",
+            "width": 16
+          },
+          "label": null,
+          "display_format": "%16s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "-x"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "-z"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "-y"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "-w"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "-q"
+            },
+            {
+              "kind": "str",
+              "value": "-end"
+            }
+          ]
+        },
+        {
+          "name": "check_clear",
+          "storage_type": {
+            "kind": "str",
+            "width": 16
+          },
+          "label": null,
+          "display_format": "%16s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "alpha"
+            },
+            {
+              "kind": "str",
+              "value": "beta"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "gamma"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "alpha"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "eps"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "zeta"
+            },
+            {
+              "kind": "str",
+              "value": "eta"
+            },
+            {
+              "kind": "str",
+              "value": "omega"
+            }
+          ]
+        },
+        {
+          "name": "sub_cap",
+          "storage_type": {
+            "kind": "str",
+            "width": 16
+          },
+          "label": null,
+          "display_format": "%16s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "303"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "404"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "606"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "707"
+            },
+            {
+              "kind": "str",
+              "value": "808"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            }
+          ]
+        },
+        {
+          "name": "chained",
+          "storage_type": {
+            "kind": "str",
+            "width": 16
+          },
+          "label": null,
+          "display_format": "%16s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "101"
+            },
+            {
+              "kind": "str",
+              "value": "202"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "303"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "404"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "606"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "707"
+            },
+            {
+              "kind": "str",
+              "value": "808"
+            },
+            {
+              "kind": "str",
+              "value": "909"
+            }
+          ]
+        },
+        {
+          "name": "multi_pat",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": null,
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "rr",
+          "storage_type": {
+            "kind": "str",
+            "width": 32
+          },
+          "label": null,
+          "display_format": "%32s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "alpha-NUM-x"
+            },
+            {
+              "kind": "str",
+              "value": "beta-NUM"
+            },
+            {
+              "kind": "str",
+              "value": "nomatch"
+            },
+            {
+              "kind": "str",
+              "value": "gamma-NUM-z"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "alpha-NUM-y"
+            },
+            {
+              "kind": "str",
+              "value": "DELTA-NUM"
+            },
+            {
+              "kind": "str",
+              "value": "eps-NUM-w"
+            },
+            {
+              "kind": "str",
+              "value": "plain"
+            },
+            {
+              "kind": "str",
+              "value": "zeta-NUM"
+            },
+            {
+              "kind": "str",
+              "value": "eta-NUM-q"
+            },
+            {
+              "kind": "str",
+              "value": "omega-NUM-end"
+            }
+          ]
+        },
+        {
+          "name": "um_ci",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": null,
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "us1",
+          "storage_type": {
+            "kind": "str",
+            "width": 16
+          },
+          "label": null,
+          "display_format": "%16s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "alpha"
+            },
+            {
+              "kind": "str",
+              "value": "beta"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "gamma"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "alpha"
+            },
+            {
+              "kind": "str",
+              "value": "DELTA"
+            },
+            {
+              "kind": "str",
+              "value": "eps"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "zeta"
+            },
+            {
+              "kind": "str",
+              "value": "eta"
+            },
+            {
+              "kind": "str",
+              "value": "omega"
+            }
+          ]
+        },
+        {
+          "name": "urf_lit",
+          "storage_type": {
+            "kind": "str",
+            "width": 32
+          },
+          "label": null,
+          "display_format": "%32s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "alpha-TAG-x"
+            },
+            {
+              "kind": "str",
+              "value": "beta-TAG"
+            },
+            {
+              "kind": "str",
+              "value": "nomatch"
+            },
+            {
+              "kind": "str",
+              "value": "gamma-TAG-z"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "alpha-TAG-y"
+            },
+            {
+              "kind": "str",
+              "value": "DELTA-TAG"
+            },
+            {
+              "kind": "str",
+              "value": "eps-TAG-w"
+            },
+            {
+              "kind": "str",
+              "value": "plain"
+            },
+            {
+              "kind": "str",
+              "value": "zeta-TAG"
+            },
+            {
+              "kind": "str",
+              "value": "eta-TAG-q"
+            },
+            {
+              "kind": "str",
+              "value": "omega-TAG-end"
+            }
+          ]
+        },
+        {
+          "name": "urf_grp",
+          "storage_type": {
+            "kind": "str",
+            "width": 32
+          },
+          "label": null,
+          "display_format": "%32s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "101:alpha-x"
+            },
+            {
+              "kind": "str",
+              "value": "202:beta"
+            },
+            {
+              "kind": "str",
+              "value": "nomatch"
+            },
+            {
+              "kind": "str",
+              "value": "303:gamma-z"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "404:alpha-y"
+            },
+            {
+              "kind": "str",
+              "value": "505:DELTA"
+            },
+            {
+              "kind": "str",
+              "value": "606:eps-w"
+            },
+            {
+              "kind": "str",
+              "value": "plain"
+            },
+            {
+              "kind": "str",
+              "value": "707:zeta"
+            },
+            {
+              "kind": "str",
+              "value": "808:eta-q"
+            },
+            {
+              "kind": "str",
+              "value": "909:omega-end"
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "Number of observations (_N) was 0, now 12.\n(12 missing values generated)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(0 real changes made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n. gen byte has_num = regexm(s, \"[0-9]+\")\n(3 missing values generated)\n. gen str16 g0 = \"\"\n(12 missing values generated)\n(12 missing values generated)\n(12 missing values generated)\n(12 missing values generated)\n(8 real changes made)\n(8 real changes made)\n(8 real changes made)\n(6 real changes made)\n. gen str16 check_clear = regexs(1) if regexm(s, \"^([a-z]+)-([0-9]+)\") | 1\n(4 missing values generated)\n. gen str16 sub_cap = \"\"\n(12 missing values generated)\n(5 real changes made)\n. gen str16 chained = regexs(1) if regexm(s, \"^([a-z]+)\") & regexm(s, \"([0-9]+)\")\n(4 missing values generated)\n. scalar after_gen_s0_ok = (regexs(0) == \"909\")\n. gen byte multi_pat = regexm(s, \"^alpha\") + regexm(s, \"^beta\") + regexm(s, \"^gamma\") + ///\n>     regexm(s, \"^DELTA\") + regexm(s, \"^zeta\") + regexm(s, \"^omega\")\n. gen str32 rr = regexr(s, \"[0-9]+\", \"NUM\")\n(1 missing value generated)\n(3 missing values generated)\n(1 missing value generated)\n(1 missing value generated)\n. scalar m_ok = regexm(\"foo-42\", \"([a-z]+)-([0-9]+)\")\n",
+    "output_files": {},
+    "completed": true
+  }
+}

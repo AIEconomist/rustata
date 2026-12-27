@@ -1,0 +1,130 @@
+{
+  "schema_version": "1.0",
+  "command": "binscatter",
+  "safe_name": "binscatter",
+  "manual": "ssc",
+  "toc_title": "binscatter",
+  "page_range": [],
+  "min_abbrev": "binscatter",
+  "aliases": [],
+  "syntax_flags": {
+    "allows_by": false,
+    "allows_if": true,
+    "allows_in": true,
+    "allowed_weights": [],
+    "allows_factor_vars": false,
+    "allows_ts_ops": false,
+    "allowed_prefixes": []
+  },
+  "subcommands": [],
+  "options": [
+    {
+      "name": "nquantiles",
+      "min_abbrev": "nq",
+      "arg_kind": "num",
+      "group": "Main"
+    },
+    {
+      "name": "controls",
+      "min_abbrev": "cont",
+      "arg_kind": "varlist",
+      "group": "Main"
+    },
+    {
+      "name": "absorb",
+      "min_abbrev": "ab",
+      "arg_kind": "varlist",
+      "group": "Main"
+    },
+    {
+      "name": "by",
+      "min_abbrev": "by",
+      "arg_kind": "varname",
+      "group": "Main"
+    },
+    {
+      "name": "linetype",
+      "min_abbrev": "line",
+      "arg_kind": "string",
+      "group": "Main",
+      "keywords": [
+        "lfit",
+        "connect",
+        "none"
+      ]
+    },
+    {
+      "name": "discrete",
+      "min_abbrev": "disc",
+      "arg_kind": "flag",
+      "group": "Main"
+    },
+    {
+      "name": "noaddmean",
+      "min_abbrev": "noaddmean",
+      "arg_kind": "flag",
+      "group": "Main"
+    },
+    {
+      "name": "reportreg",
+      "min_abbrev": "reportreg",
+      "arg_kind": "flag",
+      "group": "Reporting"
+    },
+    {
+      "name": "name",
+      "min_abbrev": "name",
+      "arg_kind": "string",
+      "group": "Graph"
+    },
+    {
+      "name": "saving",
+      "min_abbrev": "sav",
+      "arg_kind": "filename",
+      "group": "Graph"
+    },
+    {
+      "name": "title",
+      "min_abbrev": "ti",
+      "arg_kind": "string",
+      "group": "Graph"
+    },
+    {
+      "name": "xtitle",
+      "min_abbrev": "xti",
+      "arg_kind": "string",
+      "group": "Graph"
+    },
+    {
+      "name": "ytitle",
+      "min_abbrev": "yti",
+      "arg_kind": "string",
+      "group": "Graph"
+    }
+  ],
+  "option_groups_referenced": [],
+  "stored_results": {
+    "result_class": "r",
+    "scalars": [
+      "N"
+    ],
+    "macros": [
+      "byvalues",
+      "controls",
+      "absorb"
+    ],
+    "matrices": [
+      "coefs",
+      "rd_coefs"
+    ],
+    "functions": []
+  },
+  "postestimation_commands": [],
+  "boundary_tags": [
+    "nquantiles_ties_and_small_n",
+    "controls_and_absorb_residualize",
+    "by_group_split",
+    "discrete_x_bins",
+    "linetype_lfit_connect_none"
+  ]
+}

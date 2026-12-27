@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "case_id": "gauntlet_w2_syntax_stray_paren",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(probe_text)": {
+        "kind": "string",
+        "value": "xlabel=[1 2] xscale=[log] name=[nm] options=[other(3)] anything=[a b]|rc1 0|xlabel=[] xscale=[] name=[only] options=[] anything=[]|rc2 0|xlabel=[] xscale=[] name=[] options=[] anything=[]|rc3 0|a=[x] b=[4]|rc4 0|a=[x]|rc5 0|rc6 197|"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "(file __probe.txt not found)\nNumber of observations (_N) was 0, now 2.\ninvalid syntax\n.     tempname zzin\n.     file open `zzin' using \"__probe.txt\", read text\n.     file read `zzin' zzline\n.     while r(eof) == 0 {\n  2.         local zzall `\"`macval(zzall)'`macval(zzline)'|\"'\n  3.         file read `zzin' zzline\n  4.     }\n.     file close `zzin'\n. }\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "case_id": "ado_and_postest_ttest_paired",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "r(N_1)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "r(N_2)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "r(df_t)": {
+        "kind": "float",
+        "value": 39.0
+      },
+      "r(level)": {
+        "kind": "float",
+        "value": 95.0
+      },
+      "r(mu_1)": {
+        "kind": "float",
+        "value": 1.7075
+      },
+      "r(mu_2)": {
+        "kind": "float",
+        "value": 1.8075
+      },
+      "r(p)": {
+        "kind": "float",
+        "value": 0.0331966848653987
+      },
+      "r(p_l)": {
+        "kind": "float",
+        "value": 0.0165983424326994
+      },
+      "r(p_u)": {
+        "kind": "float",
+        "value": 0.9834016575673006
+      },
+      "r(sd_1)": {
+        "kind": "float",
+        "value": 0.9441825931623444
+      },
+      "r(sd_2)": {
+        "kind": "float",
+        "value": 0.9949584452087975
+      },
+      "r(se)": {
+        "kind": "float",
+        "value": 0.0452910813657838
+      },
+      "r(t)": {
+        "kind": "float",
+        "value": -2.207940216581961
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 40.\n\nPaired t test\n------------------------------------------------------------------------------\nVariable |     Obs        Mean    Std. err.   Std. dev.   [95% conf. interval]\n---------+--------------------------------------------------------------------\n       a |      40      1.7075    .1492884    .9441826    1.405536    2.009464\n       b |      40      1.8075    .1573167    .9949584    1.489297    2.125703\n---------+--------------------------------------------------------------------\n    diff |      40         -.1    .0452911    .2864459   -.1916099   -.0083901\n------------------------------------------------------------------------------\n     mean(diff) = mean(a - b)                                     t =  -2.2079\n H0: mean(diff) = 0                              Degrees of freedom =       39\n\n Ha: mean(diff) < 0           Ha: mean(diff) != 0           Ha: mean(diff) > 0\n Pr(T < t) = 0.0166         Pr(|T| > |t|) = 0.0332          Pr(T > t) = 0.9834\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "case_id": "w3b_r2_03_xi_float_omit",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(bnear)": {
+            "kind": "string",
+            "value": "_Ibg_0 _Ibg_1 _Ibg_2"
+          },
+          "scalar(bnone)": {
+            "kind": "string",
+            "value": "_Ibg_1 _Ibg_2 _Ibg_3"
+          },
+          "scalar(dclose)": {
+            "kind": "string",
+            "value": "_Idg_1 _Idg_3"
+          },
+          "scalar(dfar)": {
+            "kind": "string",
+            "value": "_Idg_2 _Idg_3"
+          },
+          "scalar(dot1)": {
+            "kind": "string",
+            "value": "_Igroup_1 _Igroup_3"
+          },
+          "scalar(droplist)": {
+            "kind": "string",
+            "value": "_Igroup_1 _Igroup_3"
+          },
+          "scalar(havefirst)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(havesecond)": {
+            "kind": "float",
+            "value": 111.0
+          },
+          "scalar(lnear)": {
+            "kind": "string",
+            "value": "_Ilg_100001"
+          },
+          "scalar(long1)": {
+            "kind": "string",
+            "value": "_Igroup_1 _Igroup_3"
+          },
+          "scalar(two)": {
+            "kind": "string",
+            "value": "_Igroup_1 _Igroup_2"
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 20.\ni.group           _Igroup_1-3         (_Igroup_2 for group==.1000000014901161 omitted)\ni.group           _Igroup_1-3         (_Igroup_2 for group==.1000000014901161 omitted)\ni.group           _Igroup_1-3         (_Igroup_2 for group==.1000000014901161 omitted)\ni.group           _Igroup_1-3         (_Igroup_3 for group==.2000000029802322 omitted)\ni.dg              _Idg_1-3            (_Idg_2 for dg==.1 omitted)\n(characteristic dg[omit]: 0.10000001\nyet variable dg never equals 0.10000001; characteristic ignored)\ni.dg              _Idg_1-3            (_Idg_1 for dg==0 omitted)\ni.bg              _Ibg_0-3            (naturally coded; _Ibg_3 omitted)\n(characteristic bg[omit]: 7\nyet variable bg never equals 7; characteristic ignored)\ni.bg              _Ibg_0-3            (naturally coded; _Ibg_0 omitted)\n(characteristic lg[omit]: 100001.4\nyet variable lg never equals 100001.4; characteristic ignored)\ni.lg              _Ilg_5-100001       (naturally coded; _Ilg_5 omitted)\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

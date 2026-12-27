@@ -1,0 +1,181 @@
+{
+  "schema_version": 1,
+  "case_id": "data_glue_fn_insheet",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(case_lab)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(case_vars)": {
+        "kind": "string",
+        "value": "Name Age Score Flag"
+      },
+      "scalar(list_n)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(list_vars)": {
+        "kind": "string",
+        "value": "a b c d"
+      },
+      "scalar(non_n)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(non_t2)": {
+        "kind": "string",
+        "value": "str6"
+      },
+      "scalar(rc_missing)": {
+        "kind": "float",
+        "value": 601.0
+      },
+      "scalar(rc_noclear)": {
+        "kind": "float",
+        "value": 18.0
+      },
+      "scalar(semi_vars)": {
+        "kind": "string",
+        "value": "p q"
+      },
+      "scalar(tab_tx)": {
+        "kind": "string",
+        "value": "float"
+      },
+      "scalar(tab_y1)": {
+        "kind": "string",
+        "value": "a b"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 3,
+      "variables": [
+        {
+          "name": "name",
+          "storage_type": {
+            "kind": "str",
+            "width": 9
+          },
+          "label": "Name",
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "alice"
+            },
+            {
+              "kind": "str",
+              "value": "bob"
+            },
+            {
+              "kind": "str",
+              "value": "carol, jr"
+            }
+          ]
+        },
+        {
+          "name": "age",
+          "storage_type": {
+            "kind": "long"
+          },
+          "label": "Age",
+          "display_format": "%12.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 30.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 120000.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "score",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": "Score",
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.5
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 325.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "flag",
+          "storage_type": {
+            "kind": "str",
+            "width": 3
+          },
+          "label": "Flag",
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "yes"
+            },
+            {
+              "kind": "str",
+              "value": "no"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "(file in1.csv not found)\n(file in2.txt not found)\n(file in3.txt not found)\n(4 vars, 3 obs)\n(note: variable names in file ignored)\n(4 vars, 3 obs)\n(4 vars, 4 obs)\n(2 vars, 2 obs)\n(2 vars, 1 obs)\nyou must start with an empty dataset\nfile nosuch.csv not found\n(4 vars, 3 obs)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

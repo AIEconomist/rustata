@@ -1,0 +1,2475 @@
+{
+  "schema_version": 1,
+  "case_id": "w3b_r1_09_xi_shared_main_effect",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(rc_shared)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(s_drop_shared)": {
+            "kind": "string",
+            "value": "_Igroup_1 _Iarea_2 _Iarea_3 _IgroXare_1_2 _IgroXare_1_3 _Iyear_2001 _Iyear_2002 _Iyear_2003 _IgroXyea_1_2001 _IgroXyea_1_2002 _IgroXyea_1_2003"
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": {
+          "dataset_label": null,
+          "n_obs": 12,
+          "variables": [
+            {
+              "name": "group",
+              "storage_type": {
+                "kind": "float"
+              },
+              "label": null,
+              "display_format": "%9.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "area",
+              "storage_type": {
+                "kind": "float"
+              },
+              "label": null,
+              "display_format": "%9.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 3.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 3.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 3.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 3.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "year",
+              "storage_type": {
+                "kind": "float"
+              },
+              "label": null,
+              "display_format": "%9.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2001.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2002.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2003.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2000.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2001.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2002.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2003.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2000.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2001.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2002.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2003.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2000.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "x",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": null,
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.5
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.5
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2.5
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 3.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 3.5
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 4.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 4.5
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 5.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 5.5
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 6.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "_Igroup_1",
+              "storage_type": {
+                "kind": "byte"
+              },
+              "label": "group==1",
+              "display_format": "%8.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "_Iarea_2",
+              "storage_type": {
+                "kind": "byte"
+              },
+              "label": "area==2",
+              "display_format": "%8.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "_Iarea_3",
+              "storage_type": {
+                "kind": "byte"
+              },
+              "label": "area==3",
+              "display_format": "%8.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "_IgroXare_1_2",
+              "storage_type": {
+                "kind": "byte"
+              },
+              "label": "group==1 & area==2",
+              "display_format": "%8.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "_IgroXare_1_3",
+              "storage_type": {
+                "kind": "byte"
+              },
+              "label": "group==1 & area==3",
+              "display_format": "%8.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "_Iyear_2001",
+              "storage_type": {
+                "kind": "byte"
+              },
+              "label": "year==2001",
+              "display_format": "%8.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "_Iyear_2002",
+              "storage_type": {
+                "kind": "byte"
+              },
+              "label": "year==2002",
+              "display_format": "%8.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "_Iyear_2003",
+              "storage_type": {
+                "kind": "byte"
+              },
+              "label": "year==2003",
+              "display_format": "%8.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "_IgroXyea_1_2001",
+              "storage_type": {
+                "kind": "byte"
+              },
+              "label": "group==1 & year==2001",
+              "display_format": "%8.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "_IgroXyea_1_2002",
+              "storage_type": {
+                "kind": "byte"
+              },
+              "label": "group==1 & year==2002",
+              "display_format": "%8.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "_IgroXyea_1_2003",
+              "storage_type": {
+                "kind": "byte"
+              },
+              "label": "group==1 & year==2003",
+              "display_format": "%8.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                }
+              ]
+            }
+          ],
+          "value_labels": {},
+          "characteristics": [
+            {
+              "target": "_dta",
+              "name": "__xi__Vars__Prefix__",
+              "value": "_I _I _I _I _I _I _I _I _I _I _I"
+            },
+            {
+              "target": "_dta",
+              "name": "__xi__Vars__To__Drop__",
+              "value": "_Igroup_1 _Iarea_2 _Iarea_3 _IgroXare_1_2 _IgroXare_1_3 _Iyear_2001 _Iyear_2002 _Iyear_2003 _IgroXyea_1_2001 _IgroXyea_1_2002 _IgroXyea_1_2003"
+            }
+          ],
+          "sort_keys": [],
+          "unordered_tie_keys": null
+        },
+        "stdout": "Number of observations (_N) was 0, now 12.\ni.group           _Igroup_0-1         (naturally coded; _Igroup_0 omitted)\ni.area            _Iarea_1-3          (naturally coded; _Iarea_1 omitted)\ni.group*i.area    _IgroXare_#_#       (coded as above)\ni.year            _Iyear_2000-2003    (naturally coded; _Iyear_2000 omitted)\ni.group*i.year    _IgroXyea_#_#       (coded as above)\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(rc_shared)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_shared2)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(s_drop_shared)": {
+            "kind": "string",
+            "value": "_Igroup_1 _Iarea_2 _Iarea_3 _IgroXare_1_2 _IgroXare_1_3 _Iyear_2001 _Iyear_2002 _Iyear_2003 _IgroXyea_1_2001 _IgroXyea_1_2002 _IgroXyea_1_2003"
+          },
+          "scalar(s_drop_shared2)": {
+            "kind": "string",
+            "value": "_Igroup_1 _Iarea_2 _Iarea_3 _IgroXare_1_2 _IgroXare_1_3 _IgroXx_1"
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": {
+          "dataset_label": null,
+          "n_obs": 12,
+          "variables": [
+            {
+              "name": "group",
+              "storage_type": {
+                "kind": "float"
+              },
+              "label": null,
+              "display_format": "%9.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "area",
+              "storage_type": {
+                "kind": "float"
+              },
+              "label": null,
+              "display_format": "%9.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 3.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 3.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 3.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 3.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "year",
+              "storage_type": {
+                "kind": "float"
+              },
+              "label": null,
+              "display_format": "%9.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2001.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2002.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2003.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2000.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2001.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2002.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2003.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2000.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2001.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2002.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2003.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2000.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "x",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": null,
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.5
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.5
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2.5
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 3.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 3.5
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 4.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 4.5
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 5.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 5.5
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 6.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "_Igroup_1",
+              "storage_type": {
+                "kind": "byte"
+              },
+              "label": "group==1",
+              "display_format": "%8.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "_Iarea_2",
+              "storage_type": {
+                "kind": "byte"
+              },
+              "label": "area==2",
+              "display_format": "%8.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "_Iarea_3",
+              "storage_type": {
+                "kind": "byte"
+              },
+              "label": "area==3",
+              "display_format": "%8.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "_IgroXare_1_2",
+              "storage_type": {
+                "kind": "byte"
+              },
+              "label": "group==1 & area==2",
+              "display_format": "%8.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "_IgroXare_1_3",
+              "storage_type": {
+                "kind": "byte"
+              },
+              "label": "group==1 & area==3",
+              "display_format": "%8.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "_IgroXx_1",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "(group==1)*x",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.5
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.5
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2.5
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 3.5
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 4.5
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 5.5
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                }
+              ]
+            }
+          ],
+          "value_labels": {},
+          "characteristics": [
+            {
+              "target": "_dta",
+              "name": "__xi__Vars__Prefix__",
+              "value": "_I _I _I _I _I _I"
+            },
+            {
+              "target": "_dta",
+              "name": "__xi__Vars__To__Drop__",
+              "value": "_Igroup_1 _Iarea_2 _Iarea_3 _IgroXare_1_2 _IgroXare_1_3 _IgroXx_1"
+            }
+          ],
+          "sort_keys": [],
+          "unordered_tie_keys": null
+        },
+        "stdout": "i.group           _Igroup_0-1         (naturally coded; _Igroup_0 omitted)\ni.area            _Iarea_1-3          (naturally coded; _Iarea_1 omitted)\ni.group*i.area    _IgroXare_#_#       (coded as above)\ni.group*x         _IgroXx_#           (coded as above)\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

@@ -1,0 +1,470 @@
+{
+  "schema_version": 1,
+  "case_id": "crater_m2_r2_ts_nonparam_data_regressions",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(amfw_N)": {
+        "kind": "float",
+        "value": 240.0
+      },
+      "scalar(amfw_m)": {
+        "kind": "float",
+        "value": 5.6304202308257425
+      },
+      "scalar(amfw_mg)": {
+        "kind": "float",
+        "value": 5.342848708204954
+      },
+      "scalar(amonly_m)": {
+        "kind": "float",
+        "value": 5.639248389005661
+      },
+      "scalar(cia_lb)": {
+        "kind": "float",
+        "value": 0.3089284024566383
+      },
+      "scalar(cia_ub)": {
+        "kind": "float",
+        "value": 0.48112575026741417
+      },
+      "scalar(ciemp_N)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(ciemp_m)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(cij_lb)": {
+        "kind": "float",
+        "value": 0.3077589813283228
+      },
+      "scalar(cij_ub)": {
+        "kind": "float",
+        "value": 0.48072999879580447
+      },
+      "scalar(civsd_lb)": {
+        "kind": "float",
+        "value": 1.5243518434305259
+      },
+      "scalar(civsd_ub)": {
+        "kind": "float",
+        "value": 1.9673988184376716
+      },
+      "scalar(df_big_Zt)": {
+        "kind": "float",
+        "value": -34.89715145601254
+      },
+      "scalar(df_big_p)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(df_iso_Zt)": {
+        "kind": "float",
+        "value": -6.606683176356406
+      },
+      "scalar(df_iso_p)": {
+        "kind": "float",
+        "value": 6.53006170744e-9
+      },
+      "scalar(df_multi_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(df_p2_Zt)": {
+        "kind": "float",
+        "value": -6.606683176356406
+      },
+      "scalar(df_p2_p)": {
+        "kind": "float",
+        "value": 6.53006170744e-9
+      },
+      "scalar(for_dry_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(for_uneq_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(inp_N)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(inp_alast)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(pc_col_df)": {
+        "kind": "float",
+        "value": 117.0
+      },
+      "scalar(pp_big_Zt)": {
+        "kind": "float",
+        "value": -34.89890575320638
+      },
+      "scalar(pp_big_p)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(pp_if_N)": {
+        "kind": "float",
+        "value": 300.0
+      },
+      "scalar(pp_if_Zrho)": {
+        "kind": "float",
+        "value": -4.797221943239833
+      },
+      "scalar(pp_if_Zt)": {
+        "kind": "float",
+        "value": -1.395608152500289
+      },
+      "scalar(pp_if_p)": {
+        "kind": "float",
+        "value": 0.5843798048924038
+      },
+      "scalar(pr_nonbin_rc)": {
+        "kind": "float",
+        "value": 450.0
+      },
+      "scalar(pr_rev_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(pri_bad_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(sg60_p)": {
+        "kind": "float",
+        "value": 1.7347234759768052e-18
+      },
+      "scalar(sg60_pos)": {
+        "kind": "float",
+        "value": 60.0
+      },
+      "scalar(sp14_p)": {
+        "kind": "float",
+        "value": 0.06715144954310542
+      },
+      "scalar(sp14_rho)": {
+        "kind": "float",
+        "value": 0.5029188806044014
+      },
+      "scalar(sp9_p)": {
+        "kind": "float",
+        "value": 0.3313617176526527
+      },
+      "scalar(sp9_pl)": {
+        "kind": "float",
+        "value": 0.8343191411736737
+      },
+      "scalar(sp9_pu)": {
+        "kind": "float",
+        "value": 0.16568085882632635
+      },
+      "scalar(sp9_rho)": {
+        "kind": "float",
+        "value": 0.42332439077261874
+      },
+      "scalar(sp9_sk)": {
+        "kind": "float",
+        "value": -0.07946961434256178
+      },
+      "scalar(sw10_V)": {
+        "kind": "float",
+        "value": 1.077032292970973
+      },
+      "scalar(sw10_W)": {
+        "kind": "float",
+        "value": 0.9301126359319676
+      },
+      "scalar(sw10_p)": {
+        "kind": "float",
+        "value": 0.4490009890042941
+      },
+      "scalar(sw10_z)": {
+        "kind": "float",
+        "value": 0.1281857485805663
+      },
+      "scalar(sw_tie_W)": {
+        "kind": "float",
+        "value": 0.9934523047903576
+      },
+      "scalar(sw_tie_p)": {
+        "kind": "float",
+        "value": 0.8496437502570819
+      },
+      "scalar(tab_fw0_rc)": {
+        "kind": "float",
+        "value": 0.0
+      }
+    },
+    "matrices": {
+      "pc_col": {
+        "rows": 3,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "xx"
+          ],
+          [
+            "",
+            "xc"
+          ],
+          [
+            "",
+            "b2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "Partial Correlation"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 0.737978289960648
+          },
+          {
+            "kind": "finite",
+            "value": 0.182716516022729
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 2,
+      "variables": [
+        {
+          "name": "name",
+          "storage_type": {
+            "kind": "str",
+            "width": 3
+          },
+          "label": null,
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "abc"
+            },
+            {
+              "kind": "str",
+              "value": "END"
+            }
+          ]
+        },
+        {
+          "name": "a",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 5.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "b",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 6.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "chk_v1",
+          "storage_type": {
+            "kind": "str",
+            "width": 20
+          },
+          "label": null,
+          "display_format": "%20s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": ".5"
+            },
+            {
+              "kind": "str",
+              "value": ".5"
+            }
+          ]
+        },
+        {
+          "name": "chk_v2",
+          "storage_type": {
+            "kind": "str",
+            "width": 20
+          },
+          "label": null,
+          "display_format": "%20s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "1.23e+08"
+            },
+            {
+              "kind": "str",
+              "value": "1.23e+08"
+            }
+          ]
+        },
+        {
+          "name": "chk_v3",
+          "storage_type": {
+            "kind": "str",
+            "width": 20
+          },
+          "label": null,
+          "display_format": "%20s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "2.00e+09"
+            },
+            {
+              "kind": "str",
+              "value": "2.00e+09"
+            }
+          ]
+        },
+        {
+          "name": "chk_f1",
+          "storage_type": {
+            "kind": "str",
+            "width": 20
+          },
+          "label": null,
+          "display_format": "%20s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": ".1"
+            },
+            {
+              "kind": "str",
+              "value": ".1"
+            }
+          ]
+        },
+        {
+          "name": "chk_dup",
+          "storage_type": {
+            "kind": "str",
+            "width": 20
+          },
+          "label": null,
+          "display_format": "%20s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "ab-ab"
+            },
+            {
+              "kind": "str",
+              "value": "ab-ab"
+            }
+          ]
+        },
+        {
+          "name": "chk_ml",
+          "storage_type": {
+            "kind": "str",
+            "width": 20
+          },
+          "label": null,
+          "display_format": "%20s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "cdef"
+            },
+            {
+              "kind": "str",
+              "value": "cdef"
+            }
+          ]
+        },
+        {
+          "name": "chk_type",
+          "storage_type": {
+            "kind": "str",
+            "width": 10
+          },
+          "label": null,
+          "display_format": "%10s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "str3"
+            },
+            {
+              "kind": "str",
+              "value": "str3"
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": ". set obs 240\nNumber of observations (_N) was 0, now 240.\n(237 real changes made)\n\nPanel variable: id (strongly balanced)\n Time variable: t, 1 to 80\n         Delta: 1 unit\n\nDickey–Fuller test for unit root           Number of obs  = 79\nVariable: y                                Number of lags =  0\n\nH0: Random walk without drift, d = 0\n\n                                       Dickey–Fuller\n                   Test      -------- critical value ---------\n              statistic           1%           5%          10%\n--------------------------------------------------------------\n Z(t)            -6.607       -3.539       -2.907       -2.588\n--------------------------------------------------------------\nMacKinnon approximate p-value for Z(t) = 0.0000.\n(160 observations deleted)\n\nTime variable: t, 1 to 80\n        Delta: 1 unit\n\nDickey–Fuller test for unit root           Number of obs  = 79\nVariable: y                                Number of lags =  0\n\nH0: Random walk without drift, d = 0\n\n                                       Dickey–Fuller\n                   Test      -------- critical value ---------\n              statistic           1%           5%          10%\n--------------------------------------------------------------\n Z(t)            -6.607       -3.539       -2.907       -2.588\n--------------------------------------------------------------\nMacKinnon approximate p-value for Z(t) = 0.0000.\n. clear\nNumber of observations (_N) was 0, now 1,200.\n\nTime variable: time, 1 to 1200\n        Delta: 1 unit\n\nDickey–Fuller test for unit root        Number of obs  = 1,199\nVariable: r                             Number of lags =     0\n\nH0: Random walk without drift, d = 0\n\n                                       Dickey–Fuller\n                   Test      -------- critical value ---------\n              statistic           1%           5%          10%\n--------------------------------------------------------------\n Z(t)           -34.897       -3.430       -2.860       -2.570\n--------------------------------------------------------------\nMacKinnon approximate p-value for Z(t) = 0.0000.\n\nPhillips–Perron test for unit root     Number of obs   = 1,199\nVariable: r                            Newey–West lags =     6\n\nH0: Random walk without drift, d = 0\n\n                                       Dickey–Fuller\n                   Test      -------- critical value ---------\n              statistic           1%           5%          10%\n--------------------------------------------------------------\n Z(rho)       -1234.171      -20.700      -14.100      -11.300\n Z(t)           -34.899       -3.430       -2.860       -2.570\n--------------------------------------------------------------\nMacKinnon approximate p-value for Z(t) = 0.0000.\n\nPhillips–Perron test for unit root       Number of obs   = 300\nVariable: rw                             Newey–West lags =   5\n\nH0: Random walk without drift, d = 0\n\n                                       Dickey–Fuller\n                   Test      -------- critical value ---------\n              statistic           1%           5%          10%\n--------------------------------------------------------------\n Z(rho)          -4.797      -20.340      -14.000      -11.200\n Z(t)            -1.396       -3.456       -2.878       -2.570\n--------------------------------------------------------------\nMacKinnon approximate p-value for Z(t) = 0.5844.\n. clear\nNumber of observations (_N) was 0, now 120.\n\n                   Shapiro–Wilk W test for normal data\n\n    Variable |        Obs       W           V         z       Prob>z\n-------------+------------------------------------------------------\n        ord5 |        120    0.99345      0.630    -1.035    0.84964\n\n                   Shapiro–Wilk W test for normal data\n\n    Variable |        Obs       W           V         z       Prob>z\n-------------+------------------------------------------------------\n         z10 |         10    0.93011      1.077     0.128    0.44900\n\nNumber of observations =      9\n        Spearman's rho = 0.4233\n\nTest of H0: tA and tB are independent\n                  Prob = 0.3314\n\nNumber of observations =     14\n        Spearman's rho = 0.5029\n\nTest of H0: tA and tB are independent\n                  Prob = 0.0672\n. gen byte d = mod(_n * 3 + floor(_n / 7), 5) < 2\n\n                                                            Agresti–Coull    \n    Variable |        Obs  Proportion    Std. err.       [95% conf. interval]\n-------------+---------------------------------------------------------------\n           d |        120    .3916667    .0445593        .3089284    .4811258\n\n                                                               Jeffreys      \n    Variable |        Obs  Proportion    Std. err.       [95% conf. interval]\n-------------+---------------------------------------------------------------\n           d |        120    .3916667    .0445593         .307759      .48073\n\n    Variable |        Obs      Std. dev.      [95% conf. interval]\n-------------+----------------------------------------------------\n          y1 |        120      1.717598       1.524352    1.967399\n\n    Variable |        Obs        Mean    Std. err.       [95% conf. interval]\n-------------+---------------------------------------------------------------\n          y1 |          0           .           .               .           .\n\n    Variable |       Type          Obs        Mean       [95% conf. interval]\n-------------+---------------------------------------------------------------\n         pos | Arithmetic          240     5.63042        5.413048   5.847793\n             |  Geometric          240    5.342849        5.117037   5.578626\n             |   Harmonic          240     5.01614        4.771828   5.286819\n-----------------------------------------------------------------------------\n\n    Variable |       Type          Obs        Mean       [95% conf. interval]\n-------------+---------------------------------------------------------------\n         pos | Arithmetic          120    5.639248         5.32878   5.949717\n             |  Geometric          120    5.354126         5.03772   5.690404\n             |   Harmonic          120    5.036956        4.704884   5.419462\n-----------------------------------------------------------------------------\n. gen double xx = 10 + 1.5 * grp2 + 0.4 * mod(_n * 7, 11) + 0.2 * sin(_n)\n(obs=120)\n\nPartial and semipartial correlations of yy with\n\n               Partial   Semipartial      Partial   Semipartial   Significance\n   Variable |    corr.         corr.      corr.^2       corr.^2          value\n------------+-----------------------------------------------------------------\n         xx | (dropped)\n         xc |   0.7380        0.7270       0.5446        0.5285         0.0000\n         b2 |   0.1827        0.1235       0.0334        0.0153         0.0467\n. preserve\nNumber of observations (_N) was 0, now 60.\n\nSign test\n\n        Sign |    Observed    Expected\n-------------+------------------------\n    Positive |          60          30\n    Negative |           0          30\n        Zero |           0           0\n-------------+------------------------\n         All |          60          60\n\nOne-sided tests:\n  H0: median of sa - sb = 0 vs.\n  Ha: median of sa - sb > 0\n      Pr(#positive >= 60) =\n         Binomial(n = 60, x >= 60, p = 0.5) = 0.0000\n\n  H0: median of sa - sb = 0 vs.\n  Ha: median of sa - sb < 0\n      Pr(#negative >= 0) =\n         Binomial(n = 60, x >= 0, p = 0.5) = 1.0000\n\nTwo-sided test:\n  H0: median of sa - sb = 0 vs.\n  Ha: median of sa - sb != 0\n      Pr(#positive >= 60 or #negative >= 60) =\n         min(1, 2*Binomial(n = 60, x >= 60, p = 0.5)) = 0.0000\n. preserve\nNumber of observations (_N) was 0, now 5.\n\n->  display `\"a\"'\n\n->  display `\"b\"'\n. clear\nNumber of observations (_N) was 0, now 3.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n. clear\n\n          name          a          b\n  1. \"abcdef\" 1 2\n  2. \"xy\" 3\n'' cannot be read as a number\n  2. \"END\" 5 6\n  3. end\n",
+    "output_files": {},
+    "completed": true
+  }
+}

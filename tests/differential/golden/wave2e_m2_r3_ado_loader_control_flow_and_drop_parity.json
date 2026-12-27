@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2e_m2_r3_ado_loader_control_flow_and_drop_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(rc_exit5)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(v_adv_if2)": {
+        "kind": "float",
+        "value": 64.0
+      },
+      "scalar(v_adv_mat)": {
+        "kind": "float",
+        "value": 61.0
+      },
+      "scalar(v_adv_qui)": {
+        "kind": "float",
+        "value": 62.0
+      },
+      "scalar(v_adv_ver)": {
+        "kind": "float",
+        "value": 63.0
+      },
+      "scalar(v_d1)": {
+        "kind": "float",
+        "value": 51.0
+      },
+      "scalar(v_d2)": {
+        "kind": "float",
+        "value": 52.0
+      },
+      "scalar(v_d3)": {
+        "kind": "float",
+        "value": 53.0
+      },
+      "scalar(v_d4)": {
+        "kind": "float",
+        "value": 54.0
+      },
+      "scalar(v_d5)": {
+        "kind": "float",
+        "value": 55.0
+      },
+      "scalar(v_delim1)": {
+        "kind": "float",
+        "value": 71.0
+      },
+      "scalar(v_delim2)": {
+        "kind": "float",
+        "value": 72.0
+      },
+      "scalar(v_disc)": {
+        "kind": "float",
+        "value": 56.0
+      },
+      "scalar(v_else1)": {
+        "kind": "float",
+        "value": 14.0
+      },
+      "scalar(v_else2)": {
+        "kind": "float",
+        "value": 21.0
+      },
+      "scalar(v_else2_ran)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(v_else3)": {
+        "kind": "float",
+        "value": 31.0
+      },
+      "scalar(v_else3_ran)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(v_else4)": {
+        "kind": "float",
+        "value": 15.0
+      },
+      "scalar(v_exit1)": {
+        "kind": "float",
+        "value": 41.0
+      },
+      "scalar(v_exit1_after)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(v_exit2)": {
+        "kind": "float",
+        "value": 42.0
+      },
+      "scalar(v_exit3)": {
+        "kind": "float",
+        "value": 43.0
+      },
+      "scalar(v_exit3_after)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(v_exit4)": {
+        "kind": "float",
+        "value": 44.0
+      },
+      "scalar(v_exit4_rc)": {
+        "kind": "float",
+        "value": 7.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "  [1]              \"w2e_r3_ado\"\n  [2]  (BASE)      \"/usr/local/stata19/ado/base/\"\n  [3]  (SITE)      \"/usr/local/ado/\"\n  [4]              \".\"\n  [5]  (PERSONAL)  \"~/ado/personal/\"\n  [6]  (PLUS)      \"~/ado/plus/\"\n  [7]  (OLDPLACE)  \"~/ado/\"\n. //    must NEVER cause `else` to run too) — both brace-block and single-line `if`/`else if`/`else`.\n. w2e_r3_else1\n. //    while `capture { exit 7 }` sets `_rc = 7` and continues, and uncaptured `exit 7` fails r(7).\n. w2e_r3_exit1\n.     if 1 {\n.         include \"w2e_r3_x3a.mata\", ado\n\n. mata:\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: real scalar f_r3_x3() return(43)\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n\n. .         exit\n. w2e_r3_d1\n. //    nested single-line `if 1 if 1 include`, bare `quietly`, and `#delimit ;` with `mata:` block.\n. w2e_r3_adv\n",
+    "output_files": {},
+    "completed": true
+  }
+}

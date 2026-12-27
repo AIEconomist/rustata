@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "case_id": "gauntlet_w2_temp_cleanup_count",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(probe_text)": {
+        "kind": "string",
+        "value": "k1=[] k2=[] k3=[__0000001] k4=[] k5=[] k6=[] k7=[] k8=[] k9=[zz1 __0000099] k10=[] k11=[__0000001 __0000011] k12=[] k13=[__0000001 __0000011] k14=[__0000001 __0000002 __0000003]|"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 3.\nNumber of observations (_N) was 0, now 3.\nNumber of observations (_N) was 0, now 3.\nNumber of observations (_N) was 0, now 3.\nNumber of observations (_N) was 0, now 3.\nNumber of observations (_N) was 0, now 3.\nNumber of observations (_N) was 0, now 3.\nNumber of observations (_N) was 0, now 3.\nNumber of observations (_N) was 0, now 3.\nNumber of observations (_N) was 0, now 3.\nNumber of observations (_N) was 0, now 3.\nNumber of observations (_N) was 0, now 3.\nNumber of observations (_N) was 0, now 3.\nNumber of observations (_N) was 0, now 3.\n(file __probe.txt not found)\n.     tempname zzin\n.     file open `zzin' using \"__probe.txt\", read text\n.     file read `zzin' zzline\n.     while r(eof) == 0 {\n  2.         local zzall `\"`macval(zzall)'`macval(zzline)'|\"'\n  3.         file read `zzin' zzline\n  4.     }\n.     file close `zzin'\n. }\n",
+    "output_files": {},
+    "completed": true
+  }
+}

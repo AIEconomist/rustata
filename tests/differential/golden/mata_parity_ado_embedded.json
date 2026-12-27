@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "case_id": "mata_parity_ado_embedded",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(ff)": {
+        "kind": "float",
+        "value": 2.5
+      },
+      "scalar(ff2)": {
+        "kind": "float",
+        "value": -0.5
+      },
+      "scalar(private_rc)": {
+        "kind": "float",
+        "value": 3499.0
+      },
+      "scalar(sq)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(sq2)": {
+        "kind": "float",
+        "value": 16.0
+      },
+      "scalar(tri)": {
+        "kind": "float",
+        "value": 55.0
+      },
+      "scalar(tri2)": {
+        "kind": "float",
+        "value": 10.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "\n. // helpers.mata: synthetic AIE-72 fixture run with `do`\n. mata:\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: real scalar fromfile(real scalar x) return(x + 0.5)\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\nend of do-file\n",
+    "output_files": {},
+    "completed": true
+  }
+}

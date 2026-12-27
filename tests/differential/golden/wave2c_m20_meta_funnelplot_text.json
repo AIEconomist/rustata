@@ -1,0 +1,828 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2c_m20_meta_funnelplot_text",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(mac_added)": {
+        "kind": "string",
+        "value": "common invvariance se []"
+      },
+      "scalar(mac_bars)": {
+        "kind": "string",
+        "value": "common invvariance se []"
+      },
+      "scalar(mac_bin)": {
+        "kind": "string",
+        "value": "common mhaenszel se []"
+      },
+      "scalar(mac_biniv)": {
+        "kind": "string",
+        "value": "common ivariance se []"
+      },
+      "scalar(mac_by)": {
+        "kind": "string",
+        "value": "common invvariance se [5]"
+      },
+      "scalar(mac_bylab)": {
+        "kind": "string",
+        "value": "common invvariance se []"
+      },
+      "scalar(mac_bymis)": {
+        "kind": "string",
+        "value": "common invvariance se []"
+      },
+      "scalar(mac_bynon)": {
+        "kind": "string",
+        "value": "common invvariance se []"
+      },
+      "scalar(mac_bytot)": {
+        "kind": "string",
+        "value": "common invvariance se []"
+      },
+      "scalar(mac_con)": {
+        "kind": "string",
+        "value": "common invvariance se [10 1 5]"
+      },
+      "scalar(mac_cont)": {
+        "kind": "string",
+        "value": "random dlaird se []"
+      },
+      "scalar(mac_corr)": {
+        "kind": "string",
+        "value": "common invvariance se []"
+      },
+      "scalar(mac_exact)": {
+        "kind": "string",
+        "value": "common invvariance se []"
+      },
+      "scalar(mac_exinv)": {
+        "kind": "string",
+        "value": "common invvariance invvar []"
+      },
+      "scalar(mac_invn)": {
+        "kind": "string",
+        "value": "random hedges invn []"
+      },
+      "scalar(mac_invv)": {
+        "kind": "string",
+        "value": "common invvariance invvar []"
+      },
+      "scalar(mac_leg)": {
+        "kind": "string",
+        "value": "common invvariance se []"
+      },
+      "scalar(mac_line)": {
+        "kind": "string",
+        "value": "common invvariance invse [5 10, lines upper]"
+      },
+      "scalar(mac_none)": {
+        "kind": "string",
+        "value": "common invvariance se []"
+      },
+      "scalar(mac_one)": {
+        "kind": "string",
+        "value": "common invvariance invse []"
+      },
+      "scalar(mac_part)": {
+        "kind": "string",
+        "value": "common invvariance se []"
+      },
+      "scalar(mac_partr)": {
+        "kind": "string",
+        "value": "random dlaird se []"
+      },
+      "scalar(mac_rand)": {
+        "kind": "string",
+        "value": "random sjonkman se []"
+      },
+      "scalar(mac_size)": {
+        "kind": "string",
+        "value": "common invvariance n []"
+      },
+      "scalar(mac_std)": {
+        "kind": "string",
+        "value": "common invvariance se []"
+      },
+      "scalar(mac_var)": {
+        "kind": "string",
+        "value": "fixed invvariance var []"
+      },
+      "scalar(mac_zero)": {
+        "kind": "string",
+        "value": "random dlaird se []"
+      },
+      "scalar(mac_zinv)": {
+        "kind": "string",
+        "value": "common invvariance invse []"
+      },
+      "scalar(mac_znone)": {
+        "kind": "string",
+        "value": "random reml se []"
+      },
+      "scalar(t_added)": {
+        "kind": "string",
+        "value": "Effectsize|EstimatedθIV|L|Pseudo95%CI|Standarderror|Studies|se|se"
+      },
+      "scalar(t_bars)": {
+        "kind": "string",
+        "value": "Effectsize|Funnelplot|Standarderror"
+      },
+      "scalar(t_bin)": {
+        "kind": "string",
+        "value": "EstimatedθMH|Funnelplot|Logodds-ratio|Pseudo95%CI|Standarderror|Studies"
+      },
+      "scalar(t_biniv)": {
+        "kind": "string",
+        "value": "EstimatedθIV|Funnelplot|Logodds-ratio|Pseudo95%CI|Standarderror|Studies"
+      },
+      "scalar(t_by)": {
+        "kind": "string",
+        "value": "Contour-enhancedfunnelplot|Effectsize|EstimatedθIV|GraphsbyTwogroups|Standarderror|Studies|Total|p>5%"
+      },
+      "scalar(t_bylab)": {
+        "kind": "string",
+        "value": "Effectsize|EstimatedθIV|Pseudo95%CI|Standarderror|Studies|all|ownnote|sub|sub|sub"
+      },
+      "scalar(t_bymis)": {
+        "kind": "string",
+        "value": "0,(missing),odd|0,1,even|0,1,odd|1,(missing),even|1,2,even|1,2,odd|Effectsize|EstimatedθIV|Funnelplot|Graphsbytwo,mis,andst|Pseudo95%CI|Standarderror|Studies|each|each|each|each|each|each"
+      },
+      "scalar(t_bynon)": {
+        "kind": "string",
+        "value": "(missing)|Effectsize|EstimatedθIV|Funnelplot|Graphsbynone|Pseudo95%CI|Standarderror|Studies"
+      },
+      "scalar(t_bytot)": {
+        "kind": "string",
+        "value": "Effectsize|EstimatedθIV|Funnelplot|Graphsbymis|Pseudo95%CI|Standarderror|Studies|Total"
+      },
+      "scalar(t_con)": {
+        "kind": "string",
+        "value": "1%<p<5%|5%<p<10%|Contour-enhancedfunnelplot|Effectsize|EstimatedθIV|Standarderror|Studies|p>10%"
+      },
+      "scalar(t_cont)": {
+        "kind": "string",
+        "value": "EstimatedθDL|Funnelplot|Hedges'sg|Pseudo95%CI|Standarderror|Studies"
+      },
+      "scalar(t_corr)": {
+        "kind": "string",
+        "value": "EstimatedθIV|Fisher'sz|Funnelplot|Graphsbyn|Pseudo95%CI|Standarderror|Studies"
+      },
+      "scalar(t_exact)": {
+        "kind": "string",
+        "value": "Correlation|EstimatedθIV|Funnelplot|Graphsbyg|Pseudo95%CI|Standarderror|Studies|Total"
+      },
+      "scalar(t_exinv)": {
+        "kind": "string",
+        "value": "Correlation|EstimatedθIV|Funnelplot|Inversevariance|Pseudo95%CI|Studies"
+      },
+      "scalar(t_invn)": {
+        "kind": "string",
+        "value": "Effectsize|EstimatedθHE|Funnelplot|Inversesamplesize|Studies"
+      },
+      "scalar(t_invv)": {
+        "kind": "string",
+        "value": "EstimatedθIV|Inversevariance|Pseudo95%CI|Studies|T|X"
+      },
+      "scalar(t_leg)": {
+        "kind": "string",
+        "value": "Effectsize|Funnelplot|Standarderror|Studies|band"
+      },
+      "scalar(t_line)": {
+        "kind": "string",
+        "value": "10%Significance|5%Significance|Contour-enhancedfunnelplot|Effectsize|EstimatedθIV|Inversestandarderror|Studies"
+      },
+      "scalar(t_none)": {
+        "kind": "string",
+        "value": "Effectsize|EstimatedθIV|Funnelplot|Pseudo95%CI|Standarderror|Studies"
+      },
+      "scalar(t_one)": {
+        "kind": "string",
+        "value": "EstimatedθIV|Fisher'sz|Funnelplot|Inversestandarderror|Pseudo95%CI|Studies"
+      },
+      "scalar(t_part)": {
+        "kind": "string",
+        "value": "Effectsize|EstimatedθIV|Funnelplot|Pseudo95%CI|Standarderror|Studies|Total|own"
+      },
+      "scalar(t_partr)": {
+        "kind": "string",
+        "value": "Effectsize|EstimatedθDL|Funnelplot|Pseudo95%CI|Standarderror|Studies"
+      },
+      "scalar(t_rand)": {
+        "kind": "string",
+        "value": "Effectsize|EstimatedθSJ|Funnelplot|Pseudo90%CI|Standarderror|Studies"
+      },
+      "scalar(t_size)": {
+        "kind": "string",
+        "value": "Effectsize|EstimatedθIV|Funnelplot|Samplesize|Studies"
+      },
+      "scalar(t_std)": {
+        "kind": "string",
+        "value": "Effectsize|EstimatedθIV|Funnelplot|Pseudo95%CI|Standarderror|Studies"
+      },
+      "scalar(t_var)": {
+        "kind": "string",
+        "value": "Effectsize|EstimatedθIV|Funnelplot|Pseudo95%CI|Studies|Variance"
+      },
+      "scalar(t_zero)": {
+        "kind": "string",
+        "value": "EstimatedθDL|Funnelplot|Pseudo95%CI|Riskdiff.|Standarderror|Studies"
+      },
+      "scalar(t_zinv)": {
+        "kind": "string",
+        "value": "EstimatedθIV|Funnelplot|Graphsbyg|Inversestandarderror|Pseudo95%CI|Riskdiff.|Studies|Total"
+      },
+      "scalar(t_znone)": {
+        "kind": "string",
+        "value": "EstimatedθREML|Funnelplot|Pseudo95%CI|Riskdiff.|Standarderror|Studies"
+      },
+      "scalar(theta_added)": {
+        "kind": "float",
+        "value": -0.4349326469792159
+      },
+      "scalar(theta_bars)": {
+        "kind": "float",
+        "value": -0.4349326469792159
+      },
+      "scalar(theta_bin)": {
+        "kind": "float",
+        "value": 0.3152336036603385
+      },
+      "scalar(theta_biniv)": {
+        "kind": "float",
+        "value": 0.3152336036603385
+      },
+      "scalar(theta_by)": {
+        "kind": "float",
+        "value": -0.4349326469792159
+      },
+      "scalar(theta_bylab)": {
+        "kind": "float",
+        "value": -0.4349326469792159
+      },
+      "scalar(theta_bymis)": {
+        "kind": "float",
+        "value": -0.4349326469792159
+      },
+      "scalar(theta_bynon)": {
+        "kind": "float",
+        "value": -0.4349326469792159
+      },
+      "scalar(theta_bytot)": {
+        "kind": "float",
+        "value": -0.4349326469792159
+      },
+      "scalar(theta_con)": {
+        "kind": "float",
+        "value": -0.4349326469792159
+      },
+      "scalar(theta_cont)": {
+        "kind": "float",
+        "value": 0.5561787381748075
+      },
+      "scalar(theta_corr)": {
+        "kind": "float",
+        "value": 0.367428466296514
+      },
+      "scalar(theta_exact)": {
+        "kind": "float",
+        "value": 0.3533477408139052
+      },
+      "scalar(theta_exinv)": {
+        "kind": "float",
+        "value": 0.4000000059604645
+      },
+      "scalar(theta_invn)": {
+        "kind": "float",
+        "value": -0.778095717448532
+      },
+      "scalar(theta_invv)": {
+        "kind": "float",
+        "value": -0.4349326469792159
+      },
+      "scalar(theta_leg)": {
+        "kind": "float",
+        "value": -0.4349326469792159
+      },
+      "scalar(theta_line)": {
+        "kind": "float",
+        "value": -0.4349326469792159
+      },
+      "scalar(theta_none)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(theta_one)": {
+        "kind": "float",
+        "value": 0.1131454839419179
+      },
+      "scalar(theta_part)": {
+        "kind": "float",
+        "value": -0.332416599813848
+      },
+      "scalar(theta_partr)": {
+        "kind": "float",
+        "value": -0.332416599813848
+      },
+      "scalar(theta_rand)": {
+        "kind": "float",
+        "value": -0.653796734504319
+      },
+      "scalar(theta_size)": {
+        "kind": "float",
+        "value": -0.4349326469792159
+      },
+      "scalar(theta_std)": {
+        "kind": "float",
+        "value": -0.4349326469792159
+      },
+      "scalar(theta_var)": {
+        "kind": "float",
+        "value": -0.4349326469792159
+      },
+      "scalar(theta_zero)": {
+        "kind": "float",
+        "value": 0.0853092209302363
+      },
+      "scalar(theta_zinv)": {
+        "kind": "float",
+        "value": 0.0853092209302363
+      },
+      "scalar(theta_znone)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(xmax_added)": {
+        "kind": "float",
+        "value": 0.01
+      },
+      "scalar(xmax_bars)": {
+        "kind": "float",
+        "value": 0.01
+      },
+      "scalar(xmax_bin)": {
+        "kind": "float",
+        "value": 1.005521865602098
+      },
+      "scalar(xmax_biniv)": {
+        "kind": "float",
+        "value": 1.005521865602098
+      },
+      "scalar(xmax_by)": {
+        "kind": "float",
+        "value": 0.01
+      },
+      "scalar(xmax_bylab)": {
+        "kind": "float",
+        "value": 0.01
+      },
+      "scalar(xmax_bymis)": {
+        "kind": "float",
+        "value": 0.01
+      },
+      "scalar(xmax_bynon)": {
+        "kind": "float",
+        "value": 0.01
+      },
+      "scalar(xmax_bytot)": {
+        "kind": "float",
+        "value": 0.01
+      },
+      "scalar(xmax_con)": {
+        "kind": "float",
+        "value": 0.01
+      },
+      "scalar(xmax_cont)": {
+        "kind": "float",
+        "value": 1.077312069648785
+      },
+      "scalar(xmax_corr)": {
+        "kind": "float",
+        "value": 0.5493061443340549
+      },
+      "scalar(xmax_exact)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(xmax_exinv)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(xmax_invn)": {
+        "kind": "float",
+        "value": 0.01
+      },
+      "scalar(xmax_invv)": {
+        "kind": "float",
+        "value": 0.01
+      },
+      "scalar(xmax_leg)": {
+        "kind": "float",
+        "value": 0.01
+      },
+      "scalar(xmax_line)": {
+        "kind": "float",
+        "value": 0.01
+      },
+      "scalar(xmax_none)": {
+        "kind": "float",
+        "value": 0.01
+      },
+      "scalar(xmax_one)": {
+        "kind": "float",
+        "value": 2.646652891595799
+      },
+      "scalar(xmax_part)": {
+        "kind": "float",
+        "value": 0.01
+      },
+      "scalar(xmax_partr)": {
+        "kind": "float",
+        "value": 0.01
+      },
+      "scalar(xmax_rand)": {
+        "kind": "float",
+        "value": 0.01
+      },
+      "scalar(xmax_size)": {
+        "kind": "float",
+        "value": 0.01
+      },
+      "scalar(xmax_std)": {
+        "kind": "float",
+        "value": 0.01
+      },
+      "scalar(xmax_var)": {
+        "kind": "float",
+        "value": 0.01
+      },
+      "scalar(xmax_zero)": {
+        "kind": "float",
+        "value": 0.1176470588235294
+      },
+      "scalar(xmax_zinv)": {
+        "kind": "float",
+        "value": 0.1176470588235294
+      },
+      "scalar(xmax_znone)": {
+        "kind": "float",
+        "value": 0.1176470588235294
+      },
+      "scalar(xmin_added)": {
+        "kind": "float",
+        "value": -1.62
+      },
+      "scalar(xmin_bars)": {
+        "kind": "float",
+        "value": -1.62
+      },
+      "scalar(xmin_bin)": {
+        "kind": "float",
+        "value": -0.7519876805828788
+      },
+      "scalar(xmin_biniv)": {
+        "kind": "float",
+        "value": -0.7519876805828788
+      },
+      "scalar(xmin_by)": {
+        "kind": "float",
+        "value": -1.62
+      },
+      "scalar(xmin_bylab)": {
+        "kind": "float",
+        "value": -1.62
+      },
+      "scalar(xmin_bymis)": {
+        "kind": "float",
+        "value": -1.62
+      },
+      "scalar(xmin_bynon)": {
+        "kind": "float",
+        "value": -1.62
+      },
+      "scalar(xmin_bytot)": {
+        "kind": "float",
+        "value": -1.62
+      },
+      "scalar(xmin_con)": {
+        "kind": "float",
+        "value": -1.62
+      },
+      "scalar(xmin_cont)": {
+        "kind": "float",
+        "value": -0.1308142421105093
+      },
+      "scalar(xmin_corr)": {
+        "kind": "float",
+        "value": 0.1003353492362433
+      },
+      "scalar(xmin_exact)": {
+        "kind": "float",
+        "value": -1.0
+      },
+      "scalar(xmin_exinv)": {
+        "kind": "float",
+        "value": -1.0
+      },
+      "scalar(xmin_invn)": {
+        "kind": "float",
+        "value": -1.62
+      },
+      "scalar(xmin_invv)": {
+        "kind": "float",
+        "value": -1.62
+      },
+      "scalar(xmin_leg)": {
+        "kind": "float",
+        "value": -1.62
+      },
+      "scalar(xmin_line)": {
+        "kind": "float",
+        "value": -1.62
+      },
+      "scalar(xmin_none)": {
+        "kind": "float",
+        "value": -1.62
+      },
+      "scalar(xmin_one)": {
+        "kind": "float",
+        "value": 0.3095196173030337
+      },
+      "scalar(xmin_part)": {
+        "kind": "float",
+        "value": -1.62
+      },
+      "scalar(xmin_partr)": {
+        "kind": "float",
+        "value": -1.62
+      },
+      "scalar(xmin_rand)": {
+        "kind": "float",
+        "value": -1.62
+      },
+      "scalar(xmin_size)": {
+        "kind": "float",
+        "value": -1.62
+      },
+      "scalar(xmin_std)": {
+        "kind": "float",
+        "value": -1.62
+      },
+      "scalar(xmin_var)": {
+        "kind": "float",
+        "value": -1.62
+      },
+      "scalar(xmin_zero)": {
+        "kind": "float",
+        "value": -0.05
+      },
+      "scalar(xmin_zinv)": {
+        "kind": "float",
+        "value": -0.05
+      },
+      "scalar(xmin_znone)": {
+        "kind": "float",
+        "value": -0.05
+      },
+      "scalar(ymax_added)": {
+        "kind": "float",
+        "value": 0.64
+      },
+      "scalar(ymax_bars)": {
+        "kind": "float",
+        "value": 0.64
+      },
+      "scalar(ymax_bin)": {
+        "kind": "float",
+        "value": 0.727624373861424
+      },
+      "scalar(ymax_biniv)": {
+        "kind": "float",
+        "value": 0.727624373861424
+      },
+      "scalar(ymax_by)": {
+        "kind": "float",
+        "value": 0.64
+      },
+      "scalar(ymax_bylab)": {
+        "kind": "float",
+        "value": 0.64
+      },
+      "scalar(ymax_bymis)": {
+        "kind": "float",
+        "value": 0.64
+      },
+      "scalar(ymax_bynon)": {
+        "kind": "float",
+        "value": 0.64
+      },
+      "scalar(ymax_bytot)": {
+        "kind": "float",
+        "value": 0.64
+      },
+      "scalar(ymax_con)": {
+        "kind": "float",
+        "value": 0.64
+      },
+      "scalar(ymax_cont)": {
+        "kind": "float",
+        "value": 0.3055748017342904
+      },
+      "scalar(ymax_corr)": {
+        "kind": "float",
+        "value": 0.1643989873053573
+      },
+      "scalar(ymax_exact)": {
+        "kind": "float",
+        "value": 0.1927092153573324
+      },
+      "scalar(ymax_exinv)": {
+        "kind": "float",
+        "value": 26.92743794743772
+      },
+      "scalar(ymax_invn)": {
+        "kind": "float",
+        "value": 0.0303030303030303
+      },
+      "scalar(ymax_invv)": {
+        "kind": "float",
+        "value": 277.7777777777778
+      },
+      "scalar(ymax_leg)": {
+        "kind": "float",
+        "value": 0.64
+      },
+      "scalar(ymax_line)": {
+        "kind": "float",
+        "value": 16.66666666666667
+      },
+      "scalar(ymax_none)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ymax_one)": {
+        "kind": "float",
+        "value": 7.54983443527075
+      },
+      "scalar(ymax_part)": {
+        "kind": "float",
+        "value": 0.47
+      },
+      "scalar(ymax_partr)": {
+        "kind": "float",
+        "value": 0.47
+      },
+      "scalar(ymax_rand)": {
+        "kind": "float",
+        "value": 0.64
+      },
+      "scalar(ymax_size)": {
+        "kind": "float",
+        "value": 66.0
+      },
+      "scalar(ymax_std)": {
+        "kind": "float",
+        "value": 0.64
+      },
+      "scalar(ymax_var)": {
+        "kind": "float",
+        "value": 0.4096
+      },
+      "scalar(ymax_zero)": {
+        "kind": "float",
+        "value": 0.1130265455545732
+      },
+      "scalar(ymax_zinv)": {
+        "kind": "float",
+        "value": 18.09788201236082
+      },
+      "scalar(ymax_znone)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(ymin_added)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(ymin_bars)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(ymin_bin)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(ymin_biniv)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(ymin_by)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(ymin_bylab)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(ymin_bymis)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(ymin_bynon)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(ymin_bytot)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(ymin_con)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(ymin_cont)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(ymin_corr)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(ymin_exact)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(ymin_exinv)": {
+        "kind": "float",
+        "value": 26.92743794743772
+      },
+      "scalar(ymin_invn)": {
+        "kind": "float",
+        "value": 0.0151515151515152
+      },
+      "scalar(ymin_invv)": {
+        "kind": "float",
+        "value": 2.44140625
+      },
+      "scalar(ymin_leg)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(ymin_line)": {
+        "kind": "float",
+        "value": 1.5625
+      },
+      "scalar(ymin_none)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(ymin_one)": {
+        "kind": "float",
+        "value": 1.414213562373095
+      },
+      "scalar(ymin_part)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(ymin_partr)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(ymin_rand)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(ymin_size)": {
+        "kind": "float",
+        "value": 33.0
+      },
+      "scalar(ymin_std)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(ymin_var)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(ymin_zero)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(ymin_zinv)": {
+        "kind": "float",
+        "value": 8.847479104076175
+      },
+      "scalar(ymin_znone)": {
+        "kind": "float",
+        "value": 0.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: real scalar svg_attr(string scalar tag, string scalar name)\n> {\n>     real scalar p\n>     string scalar rest\n>     p = strpos(\" \" + tag, \" \" + name + \"=\" + char(34))\n>     if (p == 0) return(0)\n>     rest = substr(\" \" + tag, p + strlen(name) + 3, .)\n>     return(strtoreal(substr(rest, 1, strpos(rest, char(34)) - 1)))\n> }\n\n: string scalar svg_plain(string scalar raw)\n> {\n>     real scalar p\n>     string scalar t\n>     t = raw\n>     while ((p = strpos(t, \"<\")) > 0) {\n>         t = substr(t, 1, p - 1) + substr(t, p + strpos(substr(t, p, .), \">\"), .)\n>     }\n>     t = subinstr(t, \"&lt;\", \"<\")\n>     t = subinstr(t, \"&gt;\", \">\")\n>     t = subinstr(t, \"&quot;\", char(34))\n>     t = subinstr(t, \"&#39;\", \"'\")\n>     t = subinstr(t, \"&apos;\", \"'\")\n>     t = subinstr(t, \"&amp;\", \"&\")\n>     t = subinstr(t, uchar(160), \"\")\n>     return(subinstr(subinstr(t, \" \", \"\"), char(9), \"\"))\n> }\n\n: real scalar svg_number(string scalar t)\n> {\n>     real scalar i\n>     for (i = 1; i <= strlen(t); i++) {\n>         if (strpos(\"0123456789./-\", substr(t, i, 1)) == 0) return(0)\n>     }\n>     return(1)\n> }\n\n: string scalar svg_text(string scalar file, real scalar bag)\n> {\n>     string colvector L, T, R\n>     string scalar s, t, out\n>     real matrix P\n>     real colvector o\n>     real scalar i, p, q, tol, row\n>     L = cat(file)\n>     s = \"\"\n>     for (i = 1; i <= rows(L); i++) s = s + L[i] + \" \"\n>     P = J(0, 2, .)\n>     T = J(0, 1, \"\")\n>     while ((p = strpos(s, \"<text \")) > 0) {\n>         s = substr(s, p + 6, .)\n>         q = strpos(s, \">\")\n>         p = strpos(s, \"</text>\")\n>         t = svg_plain(substr(s, q + 1, p - q - 1))\n>         if (t != \"\") {\n>             P = P \\ (svg_attr(substr(s, 1, q - 1), \"y\"), svg_attr(substr(s, 1, q - 1), \"x\"))\n>             T = T \\ t\n>         }\n>         s = substr(s, p + 7, .)\n>     }\n>     if (bag) R = sort(T, 1)\n>     else {\n>         // The texts of one line share their baseline; Stata's canvas has the finer unit.\n>         tol = (max(P[., 1]) > 1500 ? 30 : 2)\n>         o = order(P, (1, 2))\n>         P = P[o, .]\n>         T = T[o]\n>         row = 1\n>         q = P[1, 1]\n>         for (i = 1; i <= rows(P); i++) {\n>             if (P[i, 1] - q > tol) row = row + 1\n>             q = P[i, 1]\n>             P[i, 1] = row\n>         }\n>         o = order(P, (1, 2))\n>         R = J(row, 1, \"\")\n>         for (i = 1; i <= rows(o); i++) R[P[o[i], 1]] = R[P[o[i], 1]] + T[o[i]]\n>     }\n>     out = \"\"\n>     for (i = 1; i <= rows(R); i++) {\n>         if (!svg_number(R[i])) out = out + (out == \"\" ? \"\" : \"|\") + R[i]\n>     }\n>     return(subinstr(out, \"=-0.00\", \"=0.00\"))\n> }\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n\n             es          se       year        tie\n  1. -0.89 0.57 1969 1\n  2. -1.59 0.44 1954 2\n  3. -1.35 0.64 1975 1\n  4. -1.44 0.14 1960 3\n  5. -0.22 0.23 1981 2\n  6. -0.79 0.08 1966 3\n  7. -1.62 0.47 1951 1\n  8.  0.01 0.06 1972 2\n  9. -0.47 0.24 1957 3\n 10. -1.37 0.27 1978 1\n 11. -0.34 0.11 1963 2\n 12. -0.45 0.21 1948 3\n 13. end\n(2 missing values generated)\n\nMeta-analysis setting information\n\n Study information\n    No. of studies: 12\n       Study label: lab\n        Study size: n\n\n       Effect size\n              Type: <generic>\n             Label: Effect size\n          Variable: es\n\n         Precision\n         Std. err.: se\n                CI: [_meta_cil, _meta_ciu]\n          CI level: 95%\n\n  Model and method\n             Model: Random effects\n            Method: REML\n\n  Effect-size label: Effect size\n        Effect size: es\n          Std. err.: se\n              Model: Common effect\n             Method: Inverse-variance\n(file _grab.svg not found)\nfile _grab.svg saved as SVG format\n\n  Effect-size label: Effect size\n        Effect size: es\n          Std. err.: se\n              Model: Random effects\n             Method: Sidik–Jonkman\nfile _grab.svg saved as SVG format\n\n  Effect-size label: Effect size\n        Effect size: es\n          Std. err.: se\n              Model: Common effect\n             Method: Inverse-variance\nfile _grab.svg saved as SVG format\n\n  Effect-size label: Effect size\n        Effect size: es\n          Std. err.: se\n              Model: Common effect\n             Method: Inverse-variance\nfile _grab.svg saved as SVG format\n\n  Effect-size label: Effect size\n        Effect size: es\n          Std. err.: se\n              Model: Common effect\n             Method: Inverse-variance\nfile _grab.svg saved as SVG format\n\n  Effect-size label: Effect size\n        Effect size: es\n          Std. err.: se\n              Model: Random effects\n             Method: Hedges\nfile _grab.svg saved as SVG format\n\n  Effect-size label: Effect size\n        Effect size: es\n          Std. err.: se\n              Model: Fixed effects\n             Method: Inverse-variance\nfile _grab.svg saved as SVG format\n\n  Effect-size label: Effect size\n        Effect size: es\n          Std. err.: se\n              Model: Common effect\n             Method: Inverse-variance\nfile _grab.svg saved as SVG format\n\n  Effect-size label: Effect size\n        Effect size: es\n          Std. err.: se\n              Model: Common effect\n             Method: Inverse-variance\nfile _grab.svg saved as SVG format\n\n  Effect-size label: Effect size\n        Effect size: es\n          Std. err.: se\n              Model: Common effect\n             Method: Inverse-variance\nfile _grab.svg saved as SVG format\n\n  Effect-size label: Effect size\n        Effect size: es\n          Std. err.: se\n              Model: Common effect\n             Method: Inverse-variance\nfile _grab.svg saved as SVG format\n\n  Effect-size label: Effect size\n        Effect size: es\n          Std. err.: se\n              Model: Common effect\n             Method: Inverse-variance\nfile _grab.svg saved as SVG format\n\n  Effect-size label: Effect size\n        Effect size: es\n          Std. err.: se\n              Model: Common effect\n             Method: Inverse-variance\nfile _grab.svg saved as SVG format\n\n             a          b          c          d          g\n  1. 12 40 8 45 1\n  2. 5 60 9 52 1\n  3. 22 33 10 41 2\n  4. 3 70 6 66 2\n  5. 15 25 11 30 2\n  6. end\n\nMeta-analysis setting information\n\n Study information\n    No. of studies: 5\n       Study label: Generic\n        Study size: _meta_studysize\n      Summary data: a b c d\n\n       Effect size\n              Type: lnoratio\n             Label: Log odds-ratio\n          Variable: _meta_es\n   Zero-cells adj.: None; no zero cells\n\n         Precision\n         Std. err.: _meta_se\n                CI: [_meta_cil, _meta_ciu]\n          CI level: 95%\n\n  Model and method\n             Model: Random effects\n            Method: REML\n\n  Effect-size label: Log odds-ratio\n        Effect size: _meta_es\n          Std. err.: _meta_se\n              Model: Common effect\n             Method: Mantel–Haenszel\nfile _grab.svg saved as SVG format\n\n  Effect-size label: Log odds-ratio\n        Effect size: _meta_es\n          Std. err.: _meta_se\n              Model: Common effect\n             Method: Inverse-variance\nfile _grab.svg saved as SVG format\n\n            n1         m1         s1         n2         m2         s2\n  1. 20 1.2 .5 22 1.0 .6\n  2. 30 1.5 .4 28 1.1 .5\n  3. 25 0.9 .7 26 1.0 .8\n  4. 40 1.8 .6 41 1.2 .5\n  5. end\n\nMeta-analysis setting information\n\n Study information\n    No. of studies: 4\n       Study label: Generic\n        Study size: _meta_studysize\n      Summary data: n1 m1 s1 n2 m2 s2\n\n       Effect size\n              Type: hedgesg\n             Label: Hedges's g\n          Variable: _meta_es\n   Bias correction: Approximate\n\n         Precision\n         Std. err.: _meta_se\n    Std. err. adj.: None\n                CI: [_meta_cil, _meta_ciu]\n          CI level: 95%\n\n  Model and method\n             Model: Random effects\n            Method: REML\n\n  Effect-size label: Hedges's g\n        Effect size: _meta_es\n          Std. err.: _meta_se\n              Model: Random effects\n             Method: DerSimonian–Laird\nfile _grab.svg saved as SVG format\n\n             r          n\n  1. .3 40\n  2. .5 60\n  3. .1 50\n  4. .4 80\n  5. end\n\nMeta-analysis setting information\n\n Study information\n    No. of studies: 4\n       Study label: Generic\n        Study size: _meta_studysize\n      Summary data: r n\n\n       Effect size\n              Type: fisherz\n             Label: Fisher's z\n          Variable: _meta_es\n\n         Precision\n         Std. err.: _meta_se\n                CI: [_meta_cil, _meta_ciu]\n          CI level: 95%\n\n  Model and method\n             Model: Random effects\n            Method: REML\n\n  Effect-size label: Fisher's z\n        Effect size: _meta_es\n          Std. err.: _meta_se\n              Model: Common effect\n             Method: Inverse-variance\nfile _grab.svg saved as SVG format\n\n             a          b          c          d          g\n  1. 0 20 0 25 1\n  2. 3 17 5 20 2\n  3. 4 30 0 30 2\n  4. 0 18 0 14 3\n  5. end\n\n  Effect-size label: Risk diff.\n        Effect size: _meta_es\n          Std. err.: _meta_se\n              Model: Random effects\n             Method: DerSimonian–Laird\nfile _grab.svg saved as SVG format\n\n  Effect-size label: Risk diff.\n        Effect size: _meta_es\n          Std. err.: _meta_se\n              Model: Random effects\n             Method: REML\nfile _grab.svg saved as SVG format\n\n  Effect-size label: Risk diff.\n        Effect size: _meta_es\n          Std. err.: _meta_se\n              Model: Common effect\n             Method: Inverse-variance\nfile _grab.svg saved as SVG format\n\n             es          se       year        tie\n  1. -0.89 0.57 1969 1\n  2. -1.59 0.44 1954 2\n  3. -1.35 0.64 1975 1\n  4. -1.44 0.14 1960 3\n  5. -0.22 0.23 1981 2\n  6. -0.79 0.08 1966 3\n  7. -1.62 0.47 1951 1\n  8.  0.01 0.06 1972 2\n  9. -0.47 0.24 1957 3\n 10. -1.37 0.27 1978 1\n 11. -0.34 0.11 1963 2\n 12. -0.45 0.21 1948 3\n 13. end\n(2 missing values generated)\n\nMeta-analysis setting information\n\n Study information\n    No. of studies: 12\n       Study label: lab\n        Study size: n\n\n       Effect size\n              Type: <generic>\n             Label: Effect size\n          Variable: es\n\n         Precision\n         Std. err.: se\n                CI: [_meta_cil, _meta_ciu]\n          CI level: 95%\n\n  Model and method\n             Model: Random effects\n            Method: REML\n\n  Effect-size label: Effect size\n        Effect size: es\n          Std. err.: se\n              Model: Common effect\n             Method: Inverse-variance\nfile _grab.svg saved as SVG format\n(12 missing values generated)\n\n  Effect-size label: Effect size\n        Effect size: es\n          Std. err.: se\n              Model: Common effect\n             Method: Inverse-variance\nfile _grab.svg saved as SVG format\n\n  Effect-size label: Effect size\n        Effect size: es\n          Std. err.: se\n              Model: Common effect\n             Method: Inverse-variance\nfile _grab.svg saved as SVG format\n\n  Effect-size label: Effect size\n        Effect size: es\n          Std. err.: se\n              Model: Common effect\n             Method: Inverse-variance\nfile _grab.svg saved as SVG format\n(4 real changes made, 4 to missing)\n\n  Effect-size label: Effect size\n        Effect size: es\n          Std. err.: se\n              Model: Common effect\n             Method: Inverse-variance\nfile _grab.svg saved as SVG format\n\n  Effect-size label: Effect size\n        Effect size: es\n          Std. err.: se\n              Model: Random effects\n             Method: DerSimonian–Laird\nfile _grab.svg saved as SVG format\n\n             r          n\n  1. .3 40\n  2. -1 55\n  3. 1 60\n  4. .99 5\n  5. end\n\n  Effect-size label: Fisher's z\n        Effect size: _meta_es\n          Std. err.: _meta_se\n              Model: Common effect\n             Method: Inverse-variance\nfile _grab.svg saved as SVG format\n\n             r          n          g          h          m\n  1. .3 40 1 1 .\n  2. 1 60 1 1 .\n  3. -1 50 2 1 .\n  4. 1 30 2 1 .\n  5. 1 20 3 1 .\n  6. .4 20 4 1 .\n  7. .4 20 4 1 .\n  8. end\n\n  Effect-size label: Correlation\n        Effect size: _meta_es\n          Std. err.: _meta_se\n              Model: Common effect\n             Method: Inverse-variance\nfile _grab.svg saved as SVG format\n\n  Effect-size label: Correlation\n        Effect size: _meta_es\n          Std. err.: _meta_se\n              Model: Common effect\n             Method: Inverse-variance\nfile _grab.svg saved as SVG format\n",
+    "output_files": {},
+    "completed": true
+  }
+}

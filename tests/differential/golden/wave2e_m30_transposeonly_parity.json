@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2e_m30_transposeonly_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(m30_0)": {
+        "kind": "string",
+        "value": "0|0|real 3x2: 1 3; 2 4; .a .;"
+      },
+      "scalar(m30_1)": {
+        "kind": "string",
+        "value": "0|0|complex 3x2: 1,0 3,0; 0,2 4,0; 3,0 5,0;|complex 2x3: 1,0 0,-2 3,0; 3,0 4,0 5,0;"
+      },
+      "scalar(m30_10)": {
+        "kind": "string",
+        "value": "0|3251"
+      },
+      "scalar(m30_11)": {
+        "kind": "string",
+        "value": "0|3103"
+      },
+      "scalar(m30_12)": {
+        "kind": "string",
+        "value": "0|3000"
+      },
+      "scalar(m30_13)": {
+        "kind": "string",
+        "value": "0|3000"
+      },
+      "scalar(m30_2)": {
+        "kind": "string",
+        "value": "0|0|real 3x0:;;;"
+      },
+      "scalar(m30_3)": {
+        "kind": "string",
+        "value": "0|0|complex 0x0:"
+      },
+      "scalar(m30_4)": {
+        "kind": "string",
+        "value": "0|0|real 1x1: 5;|real 0x0:"
+      },
+      "scalar(m30_5)": {
+        "kind": "string",
+        "value": "0|0|real 2x2: 1 2; 3 4;|real 2x2: 1 3; 2 4;"
+      },
+      "scalar(m30_6)": {
+        "kind": "string",
+        "value": "0|0|real 2x2: 1 3; 2 4;"
+      },
+      "scalar(m30_7)": {
+        "kind": "string",
+        "value": "0|0|real 3x1: 1; 2; 3;|real 3x1: 1; 2; 3;"
+      },
+      "scalar(m30_8)": {
+        "kind": "string",
+        "value": "0|3251|real 2x2: 1 3; 2 4;"
+      },
+      "scalar(m30_9)": {
+        "kind": "string",
+        "value": "0|3251"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n(5 missing values generated)\n. program define m19_ri, rclass\n  1.     return add\n  2.     matrix X = return(b)\n  3.     return scalar inner = X[1, 2] + return(s)\n  4. end\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: string scalar m30_number(real scalar x)\n> {\n>     return(strofreal(abs(x) < 1e-9 ? 0 : x, \"%8.0g\"))\n> }\n\n: void sh(transmorphic matrix x)\n> {\n>     real scalar i, j\n>     string scalar out\n>     out = eltype(x) + (isview(x) ? \" view \" : \" \") + strofreal(rows(x)) + \"x\" + strofreal(cols(x)) + \":\"\n>     for (i = 1; i <= rows(x); i++) {\n>         for (j = 1; j <= cols(x); j++) {\n>             if (eltype(x) == \"real\") out = out + \" \" + m30_number(x[i, j])\n>             else if (eltype(x) == \"string\") out = out + \" \" + x[i, j]\n>             else if (eltype(x) == \"complex\") {\n>                 out = out + \" \" + m30_number(Re(x[i, j])) + \",\" + m30_number(Im(x[i, j]))\n>             }\n>         }\n>         out = out + \";\"\n>     }\n>     st_global(\"M30\", st_global(\"M30\") + \"|\" + out)\n> }\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: struct box {\n>     real matrix M\n> }\n\n: struct box scalar filled()\n> {\n>     struct box scalar q\n>     q.M = (1, 2 \\ 3, 4)\n>     return(q)\n> }\n\n: void inside(numeric matrix M)\n> {\n>     _transposeonly(M)\n> }\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

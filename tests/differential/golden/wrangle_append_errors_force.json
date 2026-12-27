@@ -1,0 +1,127 @@
+{
+  "schema_version": 1,
+  "case_id": "wrangle_append_errors_force",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(n)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(n_unchanged)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(rc_gen)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(rc_keep)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_nofile)": {
+        "kind": "float",
+        "value": 601.0
+      },
+      "scalar(rc_type)": {
+        "kind": "float",
+        "value": 106.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 4,
+      "variables": [
+        {
+          "name": "x",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            }
+          ]
+        },
+        {
+          "name": "y",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "Number of observations (_N) was 0, now 1.\n(file e1.dta not found)\nfile e1.dta saved\nNumber of observations (_N) was 0, now 1.\n(file e2.dta not found)\nfile e2.dta saved\nNumber of observations (_N) was 0, now 2.\n(note: variable x was str1 in the using data, but will be float now)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

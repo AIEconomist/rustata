@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "case_id": "ivreghdfe_predict_requires_resid",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(rc_res)": {
+        "kind": "float",
+        "value": 9.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 40.\n\nPanel variable: firm (strongly balanced)\n Time variable: year, 1 to 8\n         Delta: 1 unit\n(MWFE estimator converged in 2 iterations)\n\nIV (2SLS) estimation\n--------------------\n\nEstimates efficient for homoskedasticity only\nStatistics consistent for homoskedasticity only\n\n                                                      Number of obs =       40\n                                                      F(  2,    26) =  2251.22\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =     1181.362                Centered R2   =   0.9943\nTotal (uncentered) SS   =     1181.362                Uncentered R2 =   0.9943\nResidual SS             =  6.776597726                Root MSE      =    .5105\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n     x_endog |    1.99623   .0312108    63.96   0.000     1.932075    2.060384\n          x1 |  -.8252087   .0273667   -30.15   0.000    -.8814618   -.7689557\n------------------------------------------------------------------------------\nUnderidentification test (Anderson canon. corr. LM statistic):          39.935\n                                                   Chi-sq(2) P-val =    0.0000\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):             7678.138\nStock-Yogo weak ID test critical values: 10% maximal IV size             19.93\n                                         15% maximal IV size             11.59\n                                         20% maximal IV size              8.75\n                                         25% maximal IV size              7.25\nSource: Stock-Yogo (2005).  Reproduced by permission.\n------------------------------------------------------------------------------\nSargan statistic (overidentification test of all instruments):           0.026\n                                                   Chi-sq(1) P-val =    0.8726\n------------------------------------------------------------------------------\nInstrumented:         x_endog\nIncluded instruments: x1\nExcluded instruments: z1 z2\nPartialled-out:       _cons\n                      nb: total SS, model F and R2s are after partialling-out;\n                          any small-sample adjustments include partialled-out\n                          variables in regressor count K\n------------------------------------------------------------------------------\n\nAbsorbed degrees of freedom:\n-----------------------------------------------------+\n Absorbed FE | Categories  - Redundant  = Num. Coefs |\n-------------+---------------------------------------|\n        firm |         5           0           5     |\n        year |         8           1           7     |\n-----------------------------------------------------+\n\n. local __rustata_obs_rc = 0\n\n. qui noi di \"__RSE_5bd2015f__\"\n",
+    "output_files": {},
+    "completed": true
+  }
+}

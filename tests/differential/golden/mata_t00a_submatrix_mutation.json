@@ -1,0 +1,533 @@
+{
+  "schema_version": 1,
+  "case_id": "mata_t00a_submatrix_mutation",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(sm_call_order)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(sm_rc_idx_oob)": {
+        "kind": "float",
+        "value": 3301.0
+      },
+      "scalar(sm_rc_mat21)": {
+        "kind": "float",
+        "value": 3301.0
+      },
+      "scalar(sm_rc_oob)": {
+        "kind": "float",
+        "value": 3301.0
+      },
+      "scalar(sm_rc_oob_12)": {
+        "kind": "float",
+        "value": 3301.0
+      }
+    },
+    "matrices": {
+      "sm_a1": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 99.0
+          },
+          {
+            "kind": "finite",
+            "value": 98.0
+          }
+        ]
+      },
+      "sm_call_res": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 10.0
+          },
+          {
+            "kind": "finite",
+            "value": 20.0
+          }
+        ]
+      },
+      "sm_col_21": {
+        "rows": 3,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ],
+          [
+            "",
+            "r3"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 20.0
+          },
+          {
+            "kind": "finite",
+            "value": 30.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          }
+        ]
+      },
+      "sm_i1": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 98.0
+          }
+        ]
+      },
+      "sm_i4": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 777.0
+          }
+        ]
+      },
+      "sm_idot": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 99.0
+          },
+          {
+            "kind": "finite",
+            "value": 98.0
+          }
+        ]
+      },
+      "sm_m1": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 91.0
+          },
+          {
+            "kind": "finite",
+            "value": 92.0
+          },
+          {
+            "kind": "finite",
+            "value": 93.0
+          },
+          {
+            "kind": "finite",
+            "value": 94.0
+          }
+        ]
+      },
+      "sm_m2": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 91.0
+          },
+          {
+            "kind": "finite",
+            "value": 92.0
+          },
+          {
+            "kind": "finite",
+            "value": 93.0
+          },
+          {
+            "kind": "finite",
+            "value": 94.0
+          }
+        ]
+      },
+      "sm_mat_12": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 6.0
+          }
+        ]
+      },
+      "sm_mat_1dot": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 4.0
+          },
+          {
+            "kind": "finite",
+            "value": 5.0
+          },
+          {
+            "kind": "finite",
+            "value": 6.0
+          }
+        ]
+      },
+      "sm_mat_dot2": {
+        "rows": 2,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 2.0
+          },
+          {
+            "kind": "finite",
+            "value": 5.0
+          }
+        ]
+      },
+      "sm_r1_12": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 98.0
+          }
+        ]
+      },
+      "sm_r1_22": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 99.0
+          },
+          {
+            "kind": "finite",
+            "value": 98.0
+          }
+        ]
+      },
+      "sm_r3_22": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 99.0
+          },
+          {
+            "kind": "finite",
+            "value": 98.0
+          }
+        ]
+      },
+      "sm_r4_22": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 10.0
+          },
+          {
+            "kind": "finite",
+            "value": 777.0
+          }
+        ]
+      },
+      "sm_row_21": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 20.0
+          },
+          {
+            "kind": "finite",
+            "value": 30.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: real scalar sm_shrink_to2(real rowvector X)\n> {\n>     X = (99, 98)\n>     return(2)\n> }\n\n: \n: real scalar sm_shrink_to1_ret3(real rowvector X)\n> {\n>     X = (99)\n>     return(3)\n> }\n\n: \n: real scalar sm_shrink_to2_retdot(real rowvector X)\n> {\n>     X = (99, 98)\n>     return(.)\n> }\n\n: \n: real scalar sm_mutate_vals(real rowvector X)\n> {\n>     X[1, 2] = 777\n>     return(2)\n> }\n\n: \n: real scalar sm_shrink2d(real matrix M)\n> {\n>     M = (91, 92 \\ 93, 94)\n>     return(2)\n> }\n\n: \n: real scalar sm_shrink2d_retdot(real matrix M)\n> {\n>     M = (91, 92 \\ 93, 94)\n>     return(.)\n> }\n\n: \n: real rowvector sm_base_call(real scalar log)\n> {\n>     log = log * 10 + 1\n>     return((10, 20, 30, 40))\n> }\n\n: \n: real matrix sm_range_call(real scalar log)\n> {\n>     log = log * 10 + 2\n>     return((1, 1 \\ 1, 2))\n> }\n\n: \n: void sm_run_ok()\n> {\n>     real rowvector A, R1, R12, R3, R4, I1, I4, I_dot\n>     real colvector C\n>     real matrix M, M1, M2\n>     real scalar log\n> \n>     A = (10, 20, 30, 40)\n>     R1 = A[|1, 1 \\ 1, sm_shrink_to2(A)|]\n>     st_matrix(\"sm_r1_22\", R1)\n>     st_matrix(\"sm_a1\", A)\n> \n>     A = (10, 20, 30, 40)\n>     R12 = A[|1, sm_shrink_to2(A)|]\n>     st_matrix(\"sm_r1_12\", R12)\n> \n>     A = (10, 20, 30, 40)\n>     R3 = A[|1, 1 \\ 1, sm_shrink_to2_retdot(A)|]\n>     st_matrix(\"sm_r3_22\", R3)\n> \n>     A = (10, 20, 30, 40)\n>     R4 = A[|1, 1 \\ 1, sm_mutate_vals(A)|]\n>     st_matrix(\"sm_r4_22\", R4)\n> \n>     M = (1, 2, 3, 4 \\ 5, 6, 7, 8)\n>     M1 = M[|1, 1 \\ 2, sm_shrink2d(M)|]\n>     st_matrix(\"sm_m1\", M1)\n> \n>     M = (1, 2, 3, 4 \\ 5, 6, 7, 8)\n>     M2 = M[|1, 1 \\ 2, sm_shrink2d_retdot(M)|]\n>     st_matrix(\"sm_m2\", M2)\n> \n>     A = (10, 20, 30, 40)\n>     I1 = A[1, sm_shrink_to2(A)]\n>     st_matrix(\"sm_i1\", I1)\n> \n>     A = (10, 20, 30, 40)\n>     I4 = A[1, sm_mutate_vals(A)]\n>     st_matrix(\"sm_i4\", I4)\n> \n>     A = (10, 20, 30, 40)\n>     I_dot = A[1, sm_shrink_to2_retdot(A)]\n>     st_matrix(\"sm_idot\", I_dot)\n> \n>     // 1x2 vs 2x1 submatrix shapes\n>     M = (1, 2, 3 \\ 4, 5, 6)\n>     A = (10, 20, 30, 40)\n>     C = (10 \\ 20 \\ 30 \\ 40)\n>     st_matrix(\"sm_mat_12\", M[|2, 3|])\n>     st_matrix(\"sm_mat_1dot\", M[|2, .|])\n>     st_matrix(\"sm_mat_dot2\", M[|., 2|])\n>     st_matrix(\"sm_row_21\", A[|2 \\ 4|])\n>     st_matrix(\"sm_col_21\", C[|2 \\ 4|])\n> \n>     // Non-lvalue base evaluates before range\n>     log = 0\n>     R1 = sm_base_call(log)[|sm_range_call(log)|]\n>     st_numscalar(\"sm_call_order\", log)\n>     st_matrix(\"sm_call_res\", R1)\n> }\n\n: \n: void sm_run_oob()\n> {\n>     real rowvector A, R2\n>     A = (10, 20, 30, 40)\n>     R2 = A[|1, 1 \\ 1, sm_shrink_to1_ret3(A)|]\n>     st_matrix(\"sm_r2\", R2)\n> }\n\n: \n: void sm_run_oob_12()\n> {\n>     real rowvector A, R2\n>     A = (10, 20, 30, 40)\n>     R2 = A[|1, sm_shrink_to1_ret3(A)|]\n>     st_matrix(\"sm_r2_12\", R2)\n> }\n\n: \n: void sm_run_idx_oob()\n> {\n>     real rowvector A, I2\n>     A = (10, 20, 30, 40)\n>     I2 = A[1, sm_shrink_to1_ret3(A)]\n>     st_matrix(\"sm_i2\", I2)\n> }\n\n: \n: void sm_run_mat21_oob()\n> {\n>     real matrix M, R\n>     M = (1, 2, 3 \\ 4, 5, 6)\n>     R = M[|1 \\ 2|]\n>     st_matrix(\"sm_m21\", R)\n> }\n\n: \n: sm_run_ok()\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

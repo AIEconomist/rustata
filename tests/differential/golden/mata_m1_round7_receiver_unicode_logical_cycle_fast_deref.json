@@ -1,0 +1,180 @@
+{
+  "schema_version": 1,
+  "case_id": "mata_m1_round7_receiver_unicode_logical_cycle_fast_deref",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(r7_a0_r)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(r7_a0_x)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(r7_a1_r)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(r7_a1_x)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(r7_d_ac)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(r7_d_addr)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(r7_d_ai)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(r7_d_s1)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(r7_d_s2)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(r7_d_val)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(r7_eager_v)": {
+        "kind": "float",
+        "value": 201.0
+      },
+      "scalar(r7_f1_r)": {
+        "kind": "float",
+        "value": 105.0
+      },
+      "scalar(r7_f1_x)": {
+        "kind": "float",
+        "value": 105.0
+      },
+      "scalar(r7_f2_r)": {
+        "kind": "float",
+        "value": 105.0
+      },
+      "scalar(r7_f2_x)": {
+        "kind": "float",
+        "value": 105.0
+      },
+      "scalar(r7_f3_r)": {
+        "kind": "float",
+        "value": 105.0
+      },
+      "scalar(r7_f3_x)": {
+        "kind": "float",
+        "value": 105.0
+      },
+      "scalar(r7_f4_r)": {
+        "kind": "float",
+        "value": 105.0
+      },
+      "scalar(r7_f4_x)": {
+        "kind": "float",
+        "value": 105.0
+      },
+      "scalar(r7_f5_r)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(r7_f5_x)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(r7_f6_r)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(r7_f6_x)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(r7_rc_and_l)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(r7_rc_and_r)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(r7_rc_cyc)": {
+        "kind": "float",
+        "value": 3304.0
+      },
+      "scalar(r7_rc_or_l)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(r7_rc_or_r)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(r7_u1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r7_u2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r7_u3)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r7_u4)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r7_u5)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r7_u6)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r7_u7)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r7_u8)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r7_u9)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r7_wi_r)": {
+        "kind": "float",
+        "value": 8.0
+      },
+      "scalar(r7_wi_x)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(r7_ws_r)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(r7_ws_x)": {
+        "kind": "float",
+        "value": 6.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: struct R7Box {\n>     real scalar x\n> }\n\n: class R7C {\n>     public:\n>         real scalar x\n>         struct R7Box scalar b\n>         real scalar bump()\n>         real scalar bump_body()\n>         real scalar bump_nested()\n>         real scalar go_sub()\n>         real scalar go_subm()\n>         real scalar go_flag()\n>         real scalar go_w()\n> }\n\n: class R7W {\n>     public:\n>         class R7C scalar c\n> }\n\n: real scalar r7_reset(class R7C rowvector arr) {\n>     arr[2] = R7C()\n>     arr[2].x = 5\n>     return(100)\n> }\n\n: real scalar r7_reset_nested(class R7C rowvector arr) {\n>     arr[2] = R7C()\n>     arr[2].b.x = 5\n>     return(100)\n> }\n\n: real scalar R7C::bump(real scalar k) {\n>     x = x + k\n>     return(x)\n> }\n\n: real scalar R7C::bump_body(class R7C rowvector arr) {\n>     arr[2] = R7C()\n>     arr[2].x = 5\n>     x = x + 100\n>     return(x)\n> }\n\n: real scalar R7C::bump_nested(real scalar k) {\n>     b.x = b.x + k\n>     return(b.x)\n> }\n\n: real scalar R7C::go_sub(class R7C rowvector arr, real scalar y) {\n>     arr[2] = R7C()\n>     b.x = 11\n>     return(y)\n> }\n\n: real scalar R7C::go_subm(class R7C rowvector arr, real scalar y) {\n>     arr[|1, 1 \\ 1, 2|] = R7C(1, 2)\n>     b.x = 11\n>     return(y)\n> }\n\n: real scalar R7C::go_flag(class R7C rowvector arr, real scalar flag) {\n>     pointer scalar p\n>     p = &(arr[1])\n>     if (flag) *p = R7C()\n>     else arr[1] = R7C()\n>     arr[1].x = 5\n>     x = x + 1\n>     return(x)\n> }\n\n: real scalar R7C::go_w(class R7W scalar w) {\n>     w.c = R7C()\n>     w.c.x = 5\n>     x = x + 1\n>     return(x)\n> }\n\n: void r7_p01_run() {\n>     class R7C rowvector arr\n>     class R7W scalar w\n>     pointer(class R7C scalar) scalar p\n> \n>     arr = R7C(1, 2); arr[2].x = 7\n>     st_numscalar(\"r7_f1_r\", arr[2].bump(r7_reset(arr)))\n>     st_numscalar(\"r7_f1_x\", arr[2].x)\n> \n>     arr = R7C(1, 2); arr[2].x = 7\n>     p = &(arr[2])\n>     st_numscalar(\"r7_f2_r\", p->bump(r7_reset(arr)))\n>     st_numscalar(\"r7_f2_x\", arr[2].x)\n> \n>     arr = R7C(1, 2); arr[2].x = 7\n>     st_numscalar(\"r7_f3_r\", arr[2].bump_body(arr))\n>     st_numscalar(\"r7_f3_x\", arr[2].x)\n> \n>     arr = R7C(1, 2); arr[2].b.x = 7\n>     st_numscalar(\"r7_f4_r\", arr[2].bump_nested(r7_reset_nested(arr)))\n>     st_numscalar(\"r7_f4_x\", arr[2].b.x)\n> \n>     arr = R7C(1, 2); arr[2].b.x = 7\n>     st_numscalar(\"r7_f5_r\", arr[2].go_sub(arr, arr[2].b.x))\n>     st_numscalar(\"r7_f5_x\", arr[2].b.x)\n> \n>     arr = R7C(1, 2); arr[2].b.x = 7\n>     st_numscalar(\"r7_f6_r\", arr[2].go_subm(arr, arr[2].b.x))\n>     st_numscalar(\"r7_f6_x\", arr[2].b.x)\n> \n>     arr = R7C(1, 2); arr[1].x = 7\n>     st_numscalar(\"r7_a0_r\", arr[1].go_flag(arr, 0))\n>     st_numscalar(\"r7_a0_x\", arr[1].x)\n>     arr = R7C(1, 2); arr[1].x = 7\n>     st_numscalar(\"r7_a1_r\", arr[1].go_flag(arr, 1))\n>     st_numscalar(\"r7_a1_x\", arr[1].x)\n> \n>     w = R7W(); w.c.x = 7\n>     st_numscalar(\"r7_ws_r\", w.c.go_w(w))\n>     st_numscalar(\"r7_ws_x\", w.c.x)\n>     w = R7W(); w.c.x = 7\n>     st_numscalar(\"r7_wi_r\", w.c[1].go_w(w))\n>     st_numscalar(\"r7_wi_x\", w.c.x)\n> }\n\n: real scalar r7_kd1(real rowvector v) {\n>     v = (9, 10)\n>     return(1)\n> }\n\n: real scalar r7_kd2(real rowvector v) {\n>     v = (9, 10)\n>     return(2)\n> }\n\n: void r7_deref_fast() {\n>     real rowvector v, subm\n>     struct R7Box rowvector arr\n>     pointer scalar p, q\n>     real scalar i\n>     v = (3, 4); p = &v\n>     st_numscalar(\"r7_d_val\", (*p)[r7_kd1(v)])\n>     v = (3, 4); p = &v; q = &((*p)[r7_kd1(v)])\n>     st_numscalar(\"r7_d_addr\", *q)\n>     v = (3, 4); p = &v\n>     subm = (*p)[|1, 1 \\ 1, r7_kd2(v)|]\n>     st_numscalar(\"r7_d_s1\", subm[1])\n>     st_numscalar(\"r7_d_s2\", subm[2])\n>     arr = R7Box(1, 2); arr[1].x = 10; arr[2].x = 20\n>     i = 1; p = &(arr[i++..2])\n>     st_numscalar(\"r7_d_ai\", i)\n>     st_numscalar(\"r7_d_ac\", cols(*p))\n> }\n\n: void r7_nop() {\n> }\n\n: real scalar r7_bump(real scalar k) {\n>     k = k + 1\n>     return(1)\n> }\n\n: real scalar r7_eager() {\n>     real scalar k, a, b\n>     k = 0\n>     a = 0 & r7_bump(k)\n>     b = 1 | r7_bump(k)\n>     return(100 * k + 10 * a + b)\n> }\n\n: struct R7MutA {\n>     struct R7MutB scalar b\n> }\n\n: struct R7MutB {\n>     struct R7MutA scalar a\n> }\n\n: r7_p01_run()\n\n: r7_deref_fast()\n\n: st_numscalar(\"r7_eager_v\", r7_eager())\n\n: st_numscalar(\"r7_u1\", ustrlower(\"ΑΣ\" + uchar(8217) + \"Α\") == (\"ασ\" + uchar(8217) + \"α\"))\n\n: st_numscalar(\"r7_u2\", ustrlower(\"ΑΣ\" + uchar(173) + \"Α\") == (\"ασ\" + uchar(173) + \"α\"))\n\n: st_numscalar(\"r7_u3\", ustrlower(\"ΑΣ^Α\") == \"ασ^α\")\n\n: st_numscalar(\"r7_u4\", ustrlower(\"ΑΣ\" + uchar(183) + \"Α\") == (\"ασ\" + uchar(183) + \"α\"))\n\n: st_numscalar(\"r7_u5\", ustrlower(\"ΑΣ\" + uchar(8205) + \"Α\") == (\"ασ\" + uchar(8205) + \"α\"))\n\n: st_numscalar(\"r7_u6\", ustrlower(\"ΑΣ\" + uchar(688)) == (\"ας\" + uchar(688)))\n\n: st_numscalar(\"r7_u7\", ustrlower(\"Α\" + uchar(8217) + \"Σ\") == (\"α\" + uchar(8217) + \"ς\"))\n\n: st_numscalar(\"r7_u8\", ustrlower(\"Α\" + uchar(173) + \"Σ\") == (\"α\" + uchar(173) + \"ς\"))\n\n: st_numscalar(\"r7_u9\", ustrlower(\"Α\" + uchar(183) + \"Σ\") == (\"α\" + uchar(183) + \"ς\"))\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

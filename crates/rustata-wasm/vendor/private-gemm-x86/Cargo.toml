@@ -1,0 +1,37 @@
+[package]
+name = "private-gemm-x86"
+# Changes to version 0.1.22 on crates.io (upstream commit 71872b9a98e6a64ef3c0c3b46da02cc2b19d2937):
+# - `src/cache.rs`: on Linux, the cache sizes come from one processor if the others cannot change them,
+#   instead of all files of all processors. Same numbers, so the same block sizes and results.
+# - The examples and the dev-dependencies are left out.
+# Drop this copy when upstream no longer reads every file.
+version = "0.1.22"
+edition = "2021"
+authors = ["sarah quiñones <sarah@veganb.tw>"]
+description = "x86-64 matmul impl"
+repository = "https://github.com/sarah-quinones/gemm-x64-v2/"
+license = "MIT"
+rust-version = "1.84.0"
+
+[features]
+default = ["std", "rayon"]
+std = ["dep:sysctl"]
+rayon = ["std", "dep:rayon", "dep:spindle", "dep:crossbeam"]
+
+[dependencies]
+raw-cpuid = "11.5.0"
+crossbeam = { version = "0.8.4", optional = true }
+rayon = { version = "1.10.0", optional = true }
+spindle = { version = "0.2.6", optional = true }
+num_cpus = "1.16.0"
+
+[target.'cfg(target_vendor = "apple")'.dependencies]
+sysctl = { version = "0.6.0", optional = true }
+
+[build-dependencies]
+defer = "0.2.1"
+interpol = "0.2.1"
+
+# Cargo shows the warnings of a local crate, unlike those of one from crates.io.
+[lints.rust]
+unused_assignments = "allow"

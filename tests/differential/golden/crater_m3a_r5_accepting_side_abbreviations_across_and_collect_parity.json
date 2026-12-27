@@ -1,0 +1,136 @@
+{
+  "schema_version": 1,
+  "case_id": "crater_m3a_r5_accepting_side_abbreviations_across_and_collect_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(ac_aw_11)": {
+        "kind": "float",
+        "value": 25.1776849
+      },
+      "scalar(ac_aw_12)": {
+        "kind": "float",
+        "value": 74.8223151
+      },
+      "scalar(ac_c_11)": {
+        "kind": "float",
+        "value": 47.0588235
+      },
+      "scalar(ac_c_12)": {
+        "kind": "float",
+        "value": 52.9411765
+      },
+      "scalar(ac_mean_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(ac_nondim_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(ac_novar_rc)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(ac_r_11)": {
+        "kind": "float",
+        "value": 50.0
+      },
+      "scalar(ac_r_12)": {
+        "kind": "float",
+        "value": 64.2857143
+      },
+      "scalar(ac_rawfw_11)": {
+        "kind": "float",
+        "value": 47.0588235
+      },
+      "scalar(ac_rawfw_12)": {
+        "kind": "float",
+        "value": 52.9411765
+      },
+      "scalar(ce_asmd_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(ce_keep_cleared)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ce_modrep_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(ce_nodir_absent)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ce_nodir_rc)": {
+        "kind": "float",
+        "value": 603.0
+      },
+      "scalar(ce_other_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ce_shrep_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(et_nb2_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(lf_abbr_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(sc_abbr1_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(sc_abbr2_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(sc_strict_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(sq_bm1_rc)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(sq_f1e3_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(sq_f1e3_v1)": {
+        "kind": "float",
+        "value": 1000.0
+      },
+      "scalar(sq_f25_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(sq_fabc_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(sq_fdup_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(sq_t45_rc)": {
+        "kind": "float",
+        "value": 7.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n. *    [fw] rawpercent across(c), plus guards (non-table var r(198), unknown var r(111), mean+across r(198))\n. table (r) (c), statistic(percent, across(c)) nformat(%16.9g)\n\n------------------------------------------\n        |                 c               \n        |          10           20   Total\n--------+---------------------------------\nr       |                                 \n  1     |  47.0588235   52.9411765     100\n  2     |  61.5384615   38.4615385     100\n  Total |  53.3333333   46.6666667     100\n------------------------------------------\n(collection Table exported to file r5_ac_c.txt)\n\n----------------------------------------\n        |                c              \n        |   10           20        Total\n--------+-------------------------------\nr       |                               \n  1     |   50   64.2857143   56.6666667\n  2     |   50   35.7142857   43.3333333\n  Total |  100          100          100\n----------------------------------------\n(collection Table exported to file r5_ac_r.txt)\n\n------------------------------------------\n        |                 c               \n        |          10           20   Total\n--------+---------------------------------\nr       |                                 \n  1     |  25.1776849   74.8223151     100\n  2     |  38.9341122   61.0658878     100\n  Total |  30.7586165   69.2413835     100\n------------------------------------------\n(collection Table exported to file r5_ac_aw.txt)\n\n------------------------------------------\n        |                 c               \n        |          10           20   Total\n--------+---------------------------------\nr       |                                 \n  1     |  47.0588235   52.9411765     100\n  2     |  61.5384615   38.4615385     100\n  Total |  53.3333333   46.6666667     100\n------------------------------------------\n(collection Table exported to file r5_ac_rawfw.txt)\n. foreach tag in ac_c ac_r ac_aw ac_rawfw {\n  2.     scalar `tag'_11 = .\n  3.     scalar `tag'_12 = .\n  4.     file open fh using \"r5_`tag'.txt\", read\n  5.     file read fh line\n  6.     while r(eof) == 0 {\n  7.         local clean = subinstr(`\"`line'\"', \"|\", \" \", .)\n  8.         local clean = subinstr(`\"`clean'\"', \"/\", \" \", .)\n  9.         if word(`\"`clean'\"', 1) == \"1\" {\n 10.             if word(`\"`clean'\"', 2) == \"10\" & wordcount(`\"`clean'\"') >= 3 {\n 11.                 scalar `tag'_11 = real(word(`\"`clean'\"', 3))\n 12.             }\n 13.             else if word(`\"`clean'\"', 2) == \"20\" & wordcount(`\"`clean'\"') >= 3 {\n 14.                 scalar `tag'_12 = real(word(`\"`clean'\"', 3))\n 15.             }\n 16.             else if wordcount(`\"`clean'\"') >= 3 & !missing(real(word(`\"`clean'\"', 2))) & !missing(real(word(`\"`clean'\"', 3))) {\n 17.                 scalar `tag'_11 = real(word(`\"`clean'\"', 2))\n 18.                 scalar `tag'_12 = real(word(`\"`clean'\"', 3))\n 19.             }\n 20.         }\n 21.         file read fh line\n 22.     }\n 23.     file close fh\n 24. }\n. set graphics off\n. capture collect export \"nosubdir/r5_k.html\", replace\nnote: file will be replaced when the first putexcel command is issued.\nfile r5_wb.xlsx saved\nfile r5_wb.xlsx saved\n(3 vars, 3 obs)\n(2 vars, 6 obs)\n. quietly regress y x z\nNumber of observations (_N) was 0, now 20.\n",
+    "output_files": {},
+    "completed": true
+  }
+}

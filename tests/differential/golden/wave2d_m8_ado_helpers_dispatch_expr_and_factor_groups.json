@@ -1,0 +1,948 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2d_m8_ado_helpers_dispatch_expr_and_factor_groups",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(ac_1)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(ac_2)": {
+        "kind": "float",
+        "value": 2.5
+      },
+      "scalar(ac_3)": {
+        "kind": "float",
+        "value": 2.5
+      },
+      "scalar(ac_37_hi)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(ac_37_lo)": {
+        "kind": "float",
+        "value": 2.7027027027027026
+      },
+      "scalar(ac_37_mid)": {
+        "kind": "float",
+        "value": 5.405405405405405
+      },
+      "scalar(ac_4)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(ac_5)": {
+        "kind": "float",
+        "value": 2.5
+      },
+      "scalar(ac_6)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(ac_fp_08)": {
+        "kind": "float",
+        "value": 0.8999999999999999
+      },
+      "scalar(ac_fp_09)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ac_fp_124)": {
+        "kind": "float",
+        "value": 13.0
+      },
+      "scalar(ac_miss_a_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ac_miss_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ac_n05)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(ac_n10k)": {
+        "kind": "float",
+        "value": 5.000000000000004
+      },
+      "scalar(ac_n19)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(ac_n25)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(byreg_grp1_r2)": {
+        "kind": "float",
+        "value": 0.8879771103166146
+      },
+      "scalar(byreg_grp_fv_r2)": {
+        "kind": "float",
+        "value": 0.4423837599026087
+      },
+      "scalar(fv_fort1)": {
+        "kind": "float",
+        "value": 15.0
+      },
+      "scalar(fv_fort2)": {
+        "kind": "float",
+        "value": 15.0
+      },
+      "scalar(fv_hex1)": {
+        "kind": "float",
+        "value": 15.0
+      },
+      "scalar(fv_hex2)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(fvg_1_r2)": {
+        "kind": "float",
+        "value": 0.9608335084145881
+      },
+      "scalar(fvg_2_r2)": {
+        "kind": "float",
+        "value": 0.9673015218952499
+      },
+      "scalar(fvg_3_r2)": {
+        "kind": "float",
+        "value": 0.9608335084145881
+      },
+      "scalar(fvg_4_r2)": {
+        "kind": "float",
+        "value": 0.9855421405566879
+      },
+      "scalar(fvg_5_r2)": {
+        "kind": "float",
+        "value": 0.8986694492508427
+      },
+      "scalar(fvg_6_r2)": {
+        "kind": "float",
+        "value": 0.9749862195152031
+      },
+      "scalar(fvg_7_r2)": {
+        "kind": "float",
+        "value": 0.9603505691055781
+      },
+      "scalar(fvg_nest_bare_r2)": {
+        "kind": "float",
+        "value": 0.07544510655070302
+      },
+      "scalar(fvg_nest_bare_rank)": {
+        "kind": "float",
+        "value": 16.0
+      },
+      "scalar(fvg_nest_cx_r2)": {
+        "kind": "float",
+        "value": 0.963399940643747
+      },
+      "scalar(fvg_nest_cx_rank)": {
+        "kind": "float",
+        "value": 8.0
+      },
+      "scalar(fvg_nest_mix_r2)": {
+        "kind": "float",
+        "value": 0.9566718010154601
+      },
+      "scalar(fvg_nest_mix_rank)": {
+        "kind": "float",
+        "value": 8.0
+      },
+      "scalar(hg_1)": {
+        "kind": "float",
+        "value": 0.7380952380952379
+      },
+      "scalar(hg_100k)": {
+        "kind": "float",
+        "value": 0.5126760483827765
+      },
+      "scalar(hg_1k)": {
+        "kind": "float",
+        "value": 0.5370865663323304
+      },
+      "scalar(hg_2)": {
+        "kind": "float",
+        "value": 0.023809523809523808
+      },
+      "scalar(hg_3)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(hg_dom_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(hg_tail_hi)": {
+        "kind": "float",
+        "value": 0.9999999442960542
+      },
+      "scalar(hg_tail_lo1)": {
+        "kind": "float",
+        "value": 1.1308401059202327e-13
+      },
+      "scalar(hg_tail_lo2)": {
+        "kind": "float",
+        "value": 6.568549735832316e-14
+      },
+      "scalar(hgp_1)": {
+        "kind": "float",
+        "value": 0.47619047619047616
+      },
+      "scalar(hgp_100k)": {
+        "kind": "float",
+        "value": 0.02535209652572922
+      },
+      "scalar(hgp_1k)": {
+        "kind": "float",
+        "value": 0.06871090309883175
+      },
+      "scalar(hgp_1m)": {
+        "kind": "float",
+        "value": 0.025237640183322706
+      },
+      "scalar(hgp_2)": {
+        "kind": "float",
+        "value": 0.023809523809523808
+      },
+      "scalar(hgp_3)": {
+        "kind": "float",
+        "value": 0.023809523809523808
+      },
+      "scalar(hgp_dom_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(hgp_frac)": {
+        "kind": "float",
+        "value": 0.47619047619047616
+      },
+      "scalar(hgp_min)": {
+        "kind": "float",
+        "value": 0.5
+      },
+      "scalar(nonreg_logit_ll)": {
+        "kind": "float",
+        "value": -16.832223671387332
+      },
+      "scalar(ok_byreg_grp1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_byreg_grp2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_byreg_grp_fv)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_fit)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_fit_replay)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_fvexp_nest_grp)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_fvg_1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_fvg_2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_fvg_6)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_fvrevar_nest_grp)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_fvunab_nest_grp)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_mlog)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_nonreg_areg_grp)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_nonreg_fit_grp)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_nonreg_logit_grp)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_nonreg_pois_grp)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_nonreg_probit_grp)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_olo)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_olog)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_opr)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_opro)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_rmcoll_nest_grp)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_rmd_aw)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_rmd_basic)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_rmd_col)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_rmd_const_noc)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_rmd_depcol2_r)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_rmd_depcol_abbr)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_rmd_depcol_noc)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_rmd_depcol_opt)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_rmd_depcol_r)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_rmd_fv)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_rmd_if)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_rmd_inter)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_rmd_nest_grp)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_rmd_norm_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_rmd_only)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_rmd_ts)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_rmd_tsdep)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_rmd_v10_col)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_rmd_v10_drop)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(ok_unab_fit)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_unab_olo)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_unab_opr)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_unab_rmd)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_unab_vp)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_unab_xt)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_uprog_prec)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_vp_boot_comma)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_vp_cl)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_vp_cl2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_vp_clstr)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_vp_empty)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_vp_first_match)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_vp_hac)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_vp_oim)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_vp_old_cl)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_vp_old_clcl1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_vp_old_cloim)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_vp_old_rcl)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_vp_old_rob)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_vp_old_roim)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_vp_pw_add_cl)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_vp_pw_add_def)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_vp_pw_add_rob)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_vp_pw_allow)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_vp_pw_empty)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_vp_r)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_vp_rob)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_vp_touse_num)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_vp_touse_str)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_xt_bare_nosort)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_xt_i)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_xt_i2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_xt_i2_chars)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_xt_i_fallback)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_xt_i_redecl)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_xt_id_f)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_xt_iis)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_xt_iistis)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_xt_it_treq)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_xt_ovi)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_xt_ovt)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_xt_regL)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_xt_seti)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_xt_seti_topt)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_xt_setit)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_xt_setit_treq)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_xt_t_redecl)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_xt_tdup_fallback)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_xt_treq)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_xt_treq_sort)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_xt_tsi)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rc_cw_ass_q)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_cw_di_cq)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_cw_di_q)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_cw_disp_empty)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_cw_disp_q)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_fit_after_reg)": {
+        "kind": "float",
+        "value": 301.0
+      },
+      "scalar(rc_fit_by)": {
+        "kind": "float",
+        "value": 190.0
+      },
+      "scalar(rc_fit_dfb)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_fit_erep)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_fit_erep90)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_fit_estat_vif)": {
+        "kind": "float",
+        "value": 301.0
+      },
+      "scalar(rc_fit_estr)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_fit_estre)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_fit_het)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_fit_mrg)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_fit_ov)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_fit_vif)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_fvexp_empty_grp)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_fvg_nest_nonint)": {
+        "kind": "float",
+        "value": 452.0
+      },
+      "scalar(rc_fvg_standalone_dbl)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_fvg_standalone_grp)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(rc_fvg_standalone_inter)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(rc_fvg_standalone_plain)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_logi)": {
+        "kind": "float",
+        "value": 2000.0
+      },
+      "scalar(rc_nonreg_sw_grp)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_olog_by)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_rmcoll_empty_grp)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_rmd_badopt)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_rmd_const)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(rc_rmd_depcol)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(rc_rmd_depcol2)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(rc_rmd_depcol_short)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_rmd_empty)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(rc_rmd_fvdep)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_rmd_missdep)": {
+        "kind": "float",
+        "value": 2000.0
+      },
+      "scalar(rc_rmd_norm_dep)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(rc_rmd_norm_ig)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(rc_rmd_norm_indep)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(rc_rmd_norm_inter)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_rmd_strdep)": {
+        "kind": "float",
+        "value": 2000.0
+      },
+      "scalar(rc_rmd_zero_noc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(rc_svyreg_standalone_grp)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(rc_svyreg_standalone_plain)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_unab_upper_fit)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_upper_fit)": {
+        "kind": "float",
+        "value": 199.0
+      },
+      "scalar(rc_upper_olo)": {
+        "kind": "float",
+        "value": 199.0
+      },
+      "scalar(rc_upper_rmd)": {
+        "kind": "float",
+        "value": 199.0
+      },
+      "scalar(rc_upper_vp)": {
+        "kind": "float",
+        "value": 199.0
+      },
+      "scalar(rc_upper_xt)": {
+        "kind": "float",
+        "value": 199.0
+      },
+      "scalar(rc_vp_ambig)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_vp_cl_comma)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_vp_cshort)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_vp_if)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(rc_vp_noold)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_vp_nosuch)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_vp_old_clcl2)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(rc_vp_old_clrob)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_vp_old_ropg)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_vp_pw_not_in_opt)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_vp_pw_oim)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_vp_touse_2vars)": {
+        "kind": "float",
+        "value": 103.0
+      },
+      "scalar(rc_vp_touse_badtype)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_vp_touse_nosuch)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_vp_upper)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_vp_vl)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(rc_xt_L_after)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_xt_badopt)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_xt_i)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_xt_i2_L)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_xt_i_nosuch)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_xt_i_str)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(rc_xt_i_treq)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(rc_xt_if)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(rc_xt_it_treq)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_xt_seti_treq)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(rc_xt_t_nosuch)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_xt_t_str)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(rc_xt_t_str_req)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(rc_xt_tdup_treq)": {
+        "kind": "float",
+        "value": 451.0
+      },
+      "scalar(rc_xt_tr)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_xt_tre)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_xt_tsonly)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(rc_xt_unset)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(rc_xt_vl)": {
+        "kind": "float",
+        "value": 101.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": ". * 1. `_xt` panel/time metadata helper (options, persistence, r(tdelta), rcs)\n. * ============================================================================\n. clear\nNumber of observations (_N) was 0, now 10.\n\nPanel variable: id (balanced)\n\nPanel variable: id (strongly balanced)\n Time variable: t2, 2 to 4\n         Delta: 2 units\n\nTime variable: t_uniq, 1 to 10\n        Delta: 1 unit\n. clear\nNumber of observations (_N) was 0, now 8.\n\nPanel variable: id (strongly balanced)\n Time variable: t, 2 to 4\n         Delta: 2 units\n. * 2. `_rmdcoll` depvar + indepvar collinearity helper\n. * ============================================================================\n. clear\nNumber of observations (_N) was 0, now 30.\n(30 missing values generated)\n\nTime variable: t, 1 to 30\n        Delta: 1 unit\n. * 3. `_vce_parse` option parser\n. * ============================================================================\n. clear\nNumber of observations (_N) was 0, now 10.\n. replace cl = . in 1\n(1 real change made, 1 to missing)\n(1 real change made, 1 to missing)\n(1 real change made)\n(1 real change made, 1 to missing)\n. * 4. `autocode()`, `hypergeometricp()`, and `hypergeometric()`\n. * ============================================================================\n. scalar ac_1 = autocode(5, 4, 0, 10)\n. * 5. Command-word quote splitting, official abbreviations, `fit`, & `unabcmd`\n. * ============================================================================\n. capture display\"hi\"\nNumber of observations (_N) was 0, now 20.\n\n      Source |       SS           df       MS      Number of obs   =        20\n-------------+----------------------------------   F(2, 17)        =   9201.02\n       Model |  2687.41811         2  1343.70906   Prob > F        =    0.0000\n    Residual |  2.48266512        17  .146039124   R-squared       =    0.9991\n-------------+----------------------------------   Adj R-squared   =    0.9990\n       Total |  2689.90078        19  141.573725   Root MSE        =    .38215\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.890368   .0160037   118.12   0.000     1.856603    1.924133\n           z |   1.037457   .0604233    17.17   0.000     .9099745    1.164939\n       _cons |   1.011849   .2147501     4.71   0.000     .5587655    1.464932\n------------------------------------------------------------------------------\n\n      Source |       SS           df       MS      Number of obs   =        20\n-------------+----------------------------------   F(2, 17)        =   9201.02\n       Model |  2687.41811         2  1343.70906   Prob > F        =    0.0000\n    Residual |  2.48266512        17  .146039124   R-squared       =    0.9991\n-------------+----------------------------------   Adj R-squared   =    0.9990\n       Total |  2689.90078        19  141.573725   Root MSE        =    .38215\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.890368   .0160037   118.12   0.000     1.856603    1.924133\n           z |   1.037457   .0604233    17.17   0.000     .9099745    1.164939\n       _cons |   1.011849   .2147501     4.71   0.000     .5587655    1.464932\n------------------------------------------------------------------------------\n\nIteration 0:  Log likelihood = -21.921347  \nIteration 1:  Log likelihood = -21.906469  \nIteration 2:  Log likelihood = -21.906468  \n\nOrdered logistic regression                             Number of obs =     20\n                                                        LR chi2(1)    =   0.03\n                                                        Prob > chi2   = 0.8630\nLog likelihood = -21.906468                             Pseudo R2     = 0.0007\n\n------------------------------------------------------------------------------\n          yo | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .0121464   .0704291     0.17   0.863    -.1258922     .150185\n-------------+----------------------------------------------------------------\n       /cut1 |   -.722211    .872709                     -2.432689    .9882672\n       /cut2 |   .7458776   .8736687                     -.9664816    2.458237\n------------------------------------------------------------------------------\n\nIteration 0:  Log likelihood = -21.921347  \nIteration 1:  Log likelihood = -21.906469  \nIteration 2:  Log likelihood = -21.906468  \n\nOrdered logistic regression                             Number of obs =     20\n                                                        LR chi2(1)    =   0.03\n                                                        Prob > chi2   = 0.8630\nLog likelihood = -21.906468                             Pseudo R2     = 0.0007\n\n------------------------------------------------------------------------------\n          yo | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .0121464   .0704291     0.17   0.863    -.1258922     .150185\n-------------+----------------------------------------------------------------\n       /cut1 |   -.722211    .872709                     -2.432689    .9882672\n       /cut2 |   .7458776   .8736687                     -.9664816    2.458237\n------------------------------------------------------------------------------\n\nIteration 0:  Log likelihood = -21.921347  \nIteration 1:  Log likelihood = -21.906848  \nIteration 2:  Log likelihood = -21.906848  \n\nOrdered probit regression                               Number of obs =     20\n                                                        LR chi2(1)    =   0.03\n                                                        Prob > chi2   = 0.8648\nLog likelihood = -21.906848                             Pseudo R2     = 0.0007\n\n------------------------------------------------------------------------------\n          yo | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .0073777   .0433339     0.17   0.865    -.0775553    .0923106\n-------------+----------------------------------------------------------------\n       /cut1 |  -.4477459   .5379696                     -1.502147    .6066551\n       /cut2 |   .4627801   .5383607                     -.5923876    1.517948\n------------------------------------------------------------------------------\n\nIteration 0:  Log likelihood = -21.921347  \nIteration 1:  Log likelihood = -21.906848  \nIteration 2:  Log likelihood = -21.906848  \n\nOrdered probit regression                               Number of obs =     20\n                                                        LR chi2(1)    =   0.03\n                                                        Prob > chi2   = 0.8648\nLog likelihood = -21.906848                             Pseudo R2     = 0.0007\n\n------------------------------------------------------------------------------\n          yo | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .0073777   .0433339     0.17   0.865    -.0775553    .0923106\n-------------+----------------------------------------------------------------\n       /cut1 |  -.4477459   .5379696                     -1.502147    .6066551\n       /cut2 |   .4627801   .5383607                     -.5923876    1.517948\n------------------------------------------------------------------------------\n\nIteration 0:  Log likelihood = -21.921347  \nIteration 1:  Log likelihood =  -21.86865  \nIteration 2:  Log likelihood =  -21.86862  \nIteration 3:  Log likelihood =  -21.86862  \n\nMultinomial logistic regression                         Number of obs =     20\n                                                        LR chi2(2)    =   0.11\n                                                        Prob > chi2   = 0.9486\nLog likelihood = -21.86862                              Pseudo R2     = 0.0024\n\n------------------------------------------------------------------------------\n          yo | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n0            |\n           x |    .015092   .0967329     0.16   0.876     -.174501    .2046851\n       _cons |  -.3088411   1.138764    -0.27   0.786    -2.540777    1.923094\n-------------+----------------------------------------------------------------\n1            |  (base outcome)\n-------------+----------------------------------------------------------------\n2            |\n           x |   .0301841   .0932017     0.32   0.746    -.1524879    .2128561\n       _cons |  -.3169326   1.116051    -0.28   0.776    -2.504352    1.870487\n------------------------------------------------------------------------------\n. capture program drop fit\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> g = 0\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> g = 1\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> g = 0\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> g = 1\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> g = 0\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> g = 1\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> g = 0\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> g = 1\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> g = 0\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> g = 1\n. * 6. `forvalues` hex floats & Fortran d/D exponents\n. * ============================================================================\n. scalar fv_hex1 = 0\n. * 7. Parenthesized factor groups with nested `#` / `##` / `(...)`\n. * ============================================================================\n. clear\nNumber of observations (_N) was 0, now 30.\n\n      Source |       SS           df       MS      Number of obs   =        30\n-------------+----------------------------------   F(8, 21)        =     64.40\n       Model |  2245.66008         8  280.707509   Prob > F        =    0.0000\n    Residual |  91.5399241        21  4.35904401   R-squared       =    0.9608\n-------------+----------------------------------   Adj R-squared   =    0.9459\n       Total |      2337.2        29  80.5931034   Root MSE        =    2.0878\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       g#c.x |\n          0  |   4.921096   .2657577    18.52   0.000     4.368423     5.47377\n          1  |   5.026076     .31808    15.80   0.000     4.364593     5.68756\n             |\n     g#h#c.z |\n        0 0  |    .269753   .4703048     0.57   0.572    -.7082994    1.247805\n        0 1  |  -.4074342   .4635878    -0.88   0.389    -1.371518    .5566494\n        0 2  |  -.7004021   .4584949    -1.53   0.142    -1.653894    .2530902\n        1 0  |   -.212459   .4673348    -0.45   0.654    -1.184335    .7594169\n        1 1  |   .1191359   .4703048     0.25   0.802    -.8589165    1.097188\n        1 2  |  -.5315815   .5463495    -0.97   0.342    -1.667777    .6046145\n             |\n       _cons |   3.474795    .994222     3.49   0.002     1.407197    5.542392\n------------------------------------------------------------------------------\n\n      Source |       SS           df       MS      Number of obs   =        30\n-------------+----------------------------------   F(9, 20)        =     65.74\n       Model |  2260.77712         9  251.197457   Prob > F        =    0.0000\n    Residual |   76.422883        20  3.82114415   R-squared       =    0.9673\n-------------+----------------------------------   Adj R-squared   =    0.9526\n       Total |      2337.2        29  80.5931034   Root MSE        =    1.9548\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         1.g |   -3.73602   1.878333    -1.99   0.061    -7.654154    .1821133\n           x |    4.55814   .3085632    14.77   0.000     3.914488    5.201791\n             |\n       h#c.z |\n          0  |   2.89e-15   .4607448     0.00   1.000    -.9610968    .9610968\n          1  |  -.7255814    .462578    -1.57   0.132    -1.690502    .2393395\n          2  |  -1.139535   .4827222    -2.36   0.029    -2.146476   -.1325941\n             |\n       g#c.x |\n          1  |   .7798051    .456603     1.71   0.103    -.1726519    1.732262\n             |\n     g#h#c.z |\n        1 0  |   .0780852   .6519778     0.12   0.906    -1.281917    1.438087\n        1 1  |    1.11447   .6528891     1.71   0.103    -.2474326    2.476373\n        1 2  |    .669794   .7040248     0.95   0.353     -.798776    2.138364\n             |\n       _cons |   5.590698   1.413565     3.96   0.001     2.642052    8.539343\n------------------------------------------------------------------------------\n\n      Source |       SS           df       MS      Number of obs   =        30\n-------------+----------------------------------   F(8, 21)        =     64.40\n       Model |  2245.66008         8  280.707509   Prob > F        =    0.0000\n    Residual |  91.5399241        21  4.35904401   R-squared       =    0.9608\n-------------+----------------------------------   Adj R-squared   =    0.9459\n       Total |      2337.2        29  80.5931034   Root MSE        =    2.0878\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       g#c.x |\n          0  |   4.921096   .2657577    18.52   0.000     4.368423     5.47377\n          1  |   5.026076     .31808    15.80   0.000     4.364593     5.68756\n             |\n     h#g#c.z |\n        0 0  |    .269753   .4703048     0.57   0.572    -.7082994    1.247805\n        0 1  |   -.212459   .4673348    -0.45   0.654    -1.184335    .7594169\n        1 0  |  -.4074342   .4635878    -0.88   0.389    -1.371518    .5566494\n        1 1  |   .1191359   .4703048     0.25   0.802    -.8589165    1.097188\n        2 0  |  -.7004021   .4584949    -1.53   0.142    -1.653894    .2530902\n        2 1  |  -.5315815   .5463495    -0.97   0.342    -1.667777    .6046145\n             |\n       _cons |   3.474795    .994222     3.49   0.002     1.407197    5.542392\n------------------------------------------------------------------------------\n\n      Source |       SS           df       MS      Number of obs   =        30\n-------------+----------------------------------   F(13, 16)       =     83.90\n       Model |  2303.40909        13  177.185315   Prob > F        =    0.0000\n    Residual |  33.7909091        16  2.11193182   R-squared       =    0.9855\n-------------+----------------------------------   Adj R-squared   =    0.9738\n       Total |      2337.2        29  80.5931034   Root MSE        =    1.4532\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       g#c.x |\n          0  |   4.484848   .2309364    19.42   0.000     3.995285    4.974412\n          1  |   5.833333   .2894941    20.15   0.000     5.219633    6.447033\n             |\n         g#h |\n        0 1  |  -2.206061   1.594632    -1.38   0.186    -5.586529    1.174408\n        0 2  |   2.206061   1.594632     1.38   0.186    -1.174408    5.586529\n        1 0  |  -7.954545   2.168836    -3.67   0.002    -12.55227   -3.356819\n        1 1  |  -6.221212   1.947314    -3.19   0.006    -10.34933   -2.093092\n        1 2  |  -1.687879   1.819149    -0.93   0.367    -5.544302    2.168545\n             |\n       g#c.z |\n          0  |   1.53e-14   .4595576     0.00   1.000    -.9742186    .9742186\n          1  |          1   .4912877     2.04   0.059    -.0414835    2.041483\n             |\n     g#h#c.z |\n        0 1  |  -1.56e-14   .6499126    -0.00   1.000    -1.377753    1.377753\n        0 2  |  -1.909091   .6645192    -2.87   0.011    -3.317809   -.5003732\n        1 1  |        -.3   .6727234    -0.45   0.662     -1.72611     1.12611\n        1 2  |         -3   .8330189    -3.60   0.002    -4.765921   -1.234079\n             |\n       _cons |   5.854545   1.399406     4.18   0.001     2.887938    8.821153\n------------------------------------------------------------------------------\n\n      Source |       SS           df       MS      Number of obs   =        30\n-------------+----------------------------------   F(7, 22)        =     27.87\n       Model |  2100.37024         7  300.052891   Prob > F        =    0.0000\n    Residual |  236.829763        22  10.7649892   R-squared       =    0.8987\n-------------+----------------------------------   Adj R-squared   =    0.8664\n       Total |      2337.2        29  80.5931034   Root MSE        =     3.281\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n     c.x#c.x |   .6919105   .0803492     8.61   0.000     .5252764    .8585445\n             |\n   h#c.x#c.z |\n          1  |  -.3500141   .3254628    -1.08   0.294    -1.024983    .3249544\n          2  |  -.1150608   .3632012    -0.32   0.754     -.868294    .6381724\n             |\n     c.z#c.x |   .3996111   .2877602     1.39   0.179    -.1971671    .9963893\n             |\n   h#c.z#c.z |\n          0  |  -.2888331    .268029    -1.08   0.293    -.8446912     .267025\n          1  |   .0055707   .2357835     0.02   0.981    -.4834143    .4945556\n          2  |  -.4194596   .3509907    -1.20   0.245     -1.14737    .3084507\n             |\n       _cons |   9.542669   1.161193     8.22   0.000     7.134503    11.95084\n------------------------------------------------------------------------------\n\n      Source |       SS           df       MS      Number of obs   =        30\n-------------+----------------------------------   F(12, 17)       =     55.22\n       Model |  2278.73779        12  189.894816   Prob > F        =    0.0000\n    Residual |  58.4622077        17   3.4389534   R-squared       =    0.9750\n-------------+----------------------------------   Adj R-squared   =    0.9573\n       Total |      2337.2        29  80.5931034   Root MSE        =    1.8544\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n     g#h#c.x |\n        0 0  |   4.868093   .3529004    13.79   0.000     4.123539    5.612648\n        0 1  |   4.484502   .3732195    12.02   0.000     3.697077    5.271926\n        0 2  |   5.667004   .3533486    16.04   0.000     4.921503    6.412504\n        1 0  |   4.951739   .3423661    14.46   0.000      4.22941    5.674069\n        1 1  |     5.3469   .4046676    13.21   0.000     4.493126    6.200674\n        1 2  |    7.20856   1.762899     4.09   0.001     3.489169    10.92795\n             |\n     g#h#c.z |\n        0 0  |   .5611413   .5203439     1.08   0.296    -.5366882    1.658971\n        0 1  |   .2860515   .5131095     0.56   0.584    -.7965149    1.368618\n        0 2  |  -1.019616   .4549376    -2.24   0.039     -1.97945   -.0597815\n        1 0  |   .0747952    .456839     0.16   0.872    -.8890509    1.038641\n        1 1  |   .0688736   .5017944     0.14   0.892    -.9898201    1.127567\n        1 2  |  -3.650272   2.543588    -1.44   0.169    -9.016774     1.71623\n             |\n       _cons |    2.79144   1.021978     2.73   0.014     .6352548    4.947625\n------------------------------------------------------------------------------\n\n      Source |       SS           df       MS      Number of obs   =        30\n-------------+----------------------------------   F(7, 22)        =     76.12\n       Model |  2244.53135         7  320.647336   Prob > F        =    0.0000\n    Residual |  92.6686499        22  4.21221136   R-squared       =    0.9604\n-------------+----------------------------------   Adj R-squared   =    0.9477\n       Total |      2337.2        29  80.5931034   Root MSE        =    2.0524\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         1.g |    -1.1636   1.547538    -0.75   0.460    -4.372998    2.045798\n             |\n       h#c.x |\n          0  |   4.957084   .3437046    14.42   0.000     4.244284    5.669884\n          1  |   4.445814   .3728422    11.92   0.000     3.672586    5.219041\n          2  |   5.057644   .4054243    12.47   0.000     4.216845    5.898442\n             |\n     g#h#c.x |\n        1 0  |   .1341877     .51145     0.26   0.795    -.9264947     1.19487\n        1 1  |   1.054989   .5560082     1.90   0.071    -.0981019    2.208079\n        1 2  |  -.0728182   .5345758    -0.14   0.893    -1.181461    1.035824\n             |\n       _cons |   3.522163   1.121339     3.14   0.005     1.196649    5.847678\n------------------------------------------------------------------------------\n. gen byte k = mod(floor(_n / 2), 4)\nnote: 1.k#1.g omitted because of collinearity.\nnote: 2.k#1.g omitted because of collinearity.\nnote: 3.k#1.g omitted because of collinearity.\n\n      Source |       SS           df       MS      Number of obs   =        30\n-------------+----------------------------------   F(15, 14)       =      0.08\n       Model |  176.330303        15  11.7553535   Prob > F        =    1.0000\n    Residual |   2160.8697        14  154.347835   R-squared       =    0.0754\n-------------+----------------------------------   Adj R-squared   =   -0.9151\n       Total |      2337.2        29  80.5931034   Root MSE        =    12.424\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         k#h |\n        0 1  |      -2.25   11.45407    -0.20   0.847    -26.81653    22.31653\n        0 2  |       -4.5   12.42368    -0.36   0.723    -31.14614    22.14614\n        1 0  |   .4772727   12.69369     0.04   0.971    -26.74799    27.70253\n        1 1  |  -1.159091   14.09069    -0.08   0.936    -31.38061    29.06243\n        1 2  |  -2.795455   13.75475    -0.20   0.842    -32.29645    26.70554\n        2 0  |  -1.613636   14.09069    -0.11   0.910    -31.83515    28.60788\n        2 1  |  -2.401515   13.75475    -0.17   0.864    -31.90251    27.09948\n        2 2  |   1.507576   12.69369     0.12   0.907    -25.71768    28.73283\n        3 0  |      -2.85    13.8901    -0.21   0.840     -32.6413     26.9413\n        3 1  |       -7.2   14.16518    -0.51   0.619    -37.58128    23.18128\n        3 2  |       -2.7   14.16518    -0.19   0.852    -33.08128    27.68128\n             |\n         k#g |\n        0 1  |       -2.5   9.623341    -0.26   0.799    -23.14001    18.14001\n        1 0  |  -1.181818   9.175496    -0.13   0.899     -20.8613    18.49766\n        1 1  |          0  (omitted)\n        2 0  |   .7272727   9.175496     0.08   0.938    -18.95221    20.40675\n        2 1  |          0  (omitted)\n        3 0  |        3.9   9.623341     0.41   0.691    -16.74001    24.54001\n        3 1  |          0  (omitted)\n             |\n       _cons |      20.25   10.01629     2.02   0.063    -1.232808    41.73281\n------------------------------------------------------------------------------\nnote: 2.h#c.x omitted because of collinearity.\nnote: 3.k#c.x omitted because of collinearity.\n\n      Source |       SS           df       MS      Number of obs   =        30\n-------------+----------------------------------   F(7, 22)        =     82.73\n       Model |  2251.65834         7  321.665477   Prob > F        =    0.0000\n    Residual |  85.5416587        22  3.88825721   R-squared       =    0.9634\n-------------+----------------------------------   Adj R-squared   =    0.9518\n       Total |      2337.2        29  80.5931034   Root MSE        =    1.9719\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       g#c.x |\n          0  |   4.669043   .3243871    14.39   0.000     3.996305     5.34178\n          1  |   4.655964    .336548    13.83   0.000     3.958006    5.353921\n             |\n       h#c.x |\n          0  |   .0157008   .2503255     0.06   0.951    -.5034425    .5348441\n          1  |  -.0735894   .2626035    -0.28   0.782    -.6181958    .4710169\n          2  |          0  (omitted)\n             |\n       k#c.x |\n          0  |   .3317385   .3112861     1.07   0.298    -.3138294    .9773065\n          1  |   .7831456   .2891938     2.71   0.013     .1833944    1.382897\n          2  |    .250434   .2820971     0.89   0.384    -.3345997    .8354676\n          3  |          0  (omitted)\n             |\n       _cons |   2.952278   .7420389     3.98   0.001     1.413384    4.491173\n------------------------------------------------------------------------------\n\n      Source |       SS           df       MS      Number of obs   =        30\n-------------+----------------------------------   F(7, 22)        =     69.39\n       Model |  2235.93333         7  319.419048   Prob > F        =    0.0000\n    Residual |  101.266667        22   4.6030303   R-squared       =    0.9567\n-------------+----------------------------------   Adj R-squared   =    0.9429\n       Total |      2337.2        29  80.5931034   Root MSE        =    2.1455\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       g#c.x |\n          0  |       4.75   .3264225    14.55   0.000     4.073041    5.426959\n          1  |   5.138889   .3264225    15.74   0.000      4.46193    5.815848\n             |\n         g#h |\n        0 1  |       -2.1    1.36318    -1.54   0.138    -4.927063    .7270628\n        0 2  |       -1.4   1.381812    -1.01   0.322    -4.265703    1.465703\n        1 0  |  -2.916667    2.04477    -1.43   0.168    -7.157261    1.323928\n        1 1  |  -2.061111    1.98555    -1.04   0.311    -6.178891    2.056668\n        1 2  |  -2.372222   2.110417    -1.12   0.273    -6.748958    2.004514\n             |\n       _cons |        4.9   1.517075     3.23   0.004      1.75378     8.04622\n------------------------------------------------------------------------------\n. clear\nNumber of observations (_N) was 0, now 80.\n\nSampling weights: w\n             VCE: linearized\n      Subpop. df: off\n     Single unit: missing\n        Strata 1: <one>\n Sampling unit 1: <observations>\n           FPC 1: <zero>\n",
+    "output_files": {},
+    "completed": true
+  }
+}

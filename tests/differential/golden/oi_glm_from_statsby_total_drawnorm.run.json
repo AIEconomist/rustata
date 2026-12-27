@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "case_id": "oi_glm_from_statsby_total_drawnorm",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(s_dn_N)": {
+            "kind": "float",
+            "value": 500.0
+          },
+          "scalar(s_dn_m1_ok)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(s_dn_m2_ok)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(s_sb_N)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "scalar(s_sb_a11_1)": {
+            "kind": "float",
+            "value": 0.003049741964787245
+          },
+          "scalar(s_sb_int1)": {
+            "kind": "float",
+            "value": -9.603590965270996
+          },
+          "scalar(s_sb_int2)": {
+            "kind": "float",
+            "value": -9.716500282287598
+          },
+          "scalar(s_sb_slp1)": {
+            "kind": "float",
+            "value": 0.09003384411334991
+          },
+          "scalar(s_sb_slp2)": {
+            "kind": "float",
+            "value": 0.09022092819213867
+          },
+          "scalar(s_tot_fw_b)": {
+            "kind": "float",
+            "value": 107.0
+          },
+          "scalar(s_tot_fw_v)": {
+            "kind": "float",
+            "value": 173.21052631578948
+          },
+          "scalar(s_tot_ov0)": {
+            "kind": "float",
+            "value": 30.0
+          },
+          "scalar(s_tot_ov1)": {
+            "kind": "float",
+            "value": 25.0
+          },
+          "scalar(s_tot_ov_v0)": {
+            "kind": "float",
+            "value": 50.00000000000001
+          },
+          "scalar(s_tot_pw_b)": {
+            "kind": "float",
+            "value": 107.0
+          },
+          "scalar(s_tot_pw_v)": {
+            "kind": "float",
+            "value": 405.4833333333334
+          },
+          "scalar(s_tot_vx)": {
+            "kind": "float",
+            "value": 91.66666666666666
+          },
+          "scalar(s_tot_vxy)": {
+            "kind": "float",
+            "value": 1008.3333333333331
+          },
+          "scalar(s_tot_x)": {
+            "kind": "float",
+            "value": 55.0
+          },
+          "scalar(s_tot_y)": {
+            "kind": "float",
+            "value": 385.0
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 74.\n(74 observations created)\n(148 real changes made)\n(148 real changes made)\n(running oi_gomp_fit on estimation sample)\n\n      Command: oi_gomp_fit, age(age) mort(mort) n(n)\n     gomp_int: r(gomp_int)\n   gomp_slope: r(gomp_slope)\n          a11: r(a11)\n           By: grp\n\nStatsby groups:\n..\nNumber of observations (_N) was 0, now 10.\n(obs 500)\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

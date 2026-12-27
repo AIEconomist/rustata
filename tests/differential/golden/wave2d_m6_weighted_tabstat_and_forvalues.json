@@ -1,0 +1,840 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2d_m6_weighted_tabstat_and_forvalues",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(aw1_iqr)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(aw1_n)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(aw1_sd_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(aw1_sk_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(aw2_kurt)": {
+        "kind": "float",
+        "value": 1.2976190476190483
+      },
+      "scalar(aw2_mean)": {
+        "kind": "float",
+        "value": 3.710526315789474
+      },
+      "scalar(aw2_sd)": {
+        "kind": "float",
+        "value": 2.3876413099397378
+      },
+      "scalar(aw2_sem)": {
+        "kind": "float",
+        "value": 1.6883173612995197
+      },
+      "scalar(aw2_skew)": {
+        "kind": "float",
+        "value": -0.5455447255899815
+      },
+      "scalar(aw_cv)": {
+        "kind": "float",
+        "value": 0.8845982074583331
+      },
+      "scalar(aw_iqr)": {
+        "kind": "float",
+        "value": 40.5
+      },
+      "scalar(aw_kurt)": {
+        "kind": "float",
+        "value": 2.395068185198809
+      },
+      "scalar(aw_max)": {
+        "kind": "float",
+        "value": 81.0
+      },
+      "scalar(aw_mean)": {
+        "kind": "float",
+        "value": 29.02409638554217
+      },
+      "scalar(aw_min)": {
+        "kind": "float",
+        "value": 1.5
+      },
+      "scalar(aw_n)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(aw_p1)": {
+        "kind": "float",
+        "value": 1.5
+      },
+      "scalar(aw_p10)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(aw_p25)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(aw_p5)": {
+        "kind": "float",
+        "value": 1.5
+      },
+      "scalar(aw_p50)": {
+        "kind": "float",
+        "value": 26.0
+      },
+      "scalar(aw_p75)": {
+        "kind": "float",
+        "value": 49.5
+      },
+      "scalar(aw_p90)": {
+        "kind": "float",
+        "value": 65.0
+      },
+      "scalar(aw_p95)": {
+        "kind": "float",
+        "value": 81.0
+      },
+      "scalar(aw_p99)": {
+        "kind": "float",
+        "value": 81.0
+      },
+      "scalar(aw_range)": {
+        "kind": "float",
+        "value": 79.5
+      },
+      "scalar(aw_sd)": {
+        "kind": "float",
+        "value": 25.674663635748487
+      },
+      "scalar(aw_sem)": {
+        "kind": "float",
+        "value": 8.558221211916162
+      },
+      "scalar(aw_skew)": {
+        "kind": "float",
+        "value": 0.6566771378399499
+      },
+      "scalar(aw_sum)": {
+        "kind": "float",
+        "value": 602.25
+      },
+      "scalar(aw_var)": {
+        "kind": "float",
+        "value": 659.1883528088257
+      },
+      "scalar(by_empty_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(by_empty_tot)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(by_extmiss_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(by_lbl_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(by_miss_has3)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(by_sblank_miss_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(by_strl_miss_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(by_strl_nomiss_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(by_zero1_has2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(by_zero1_name1_high)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cwg1_m)": {
+        "kind": "float",
+        "value": 11.263157894736842
+      },
+      "scalar(cwg1_n)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(cwg1_sk)": {
+        "kind": "float",
+        "value": 1.2231680589647709
+      },
+      "scalar(cwgt_m)": {
+        "kind": "float",
+        "value": 26.543478260869566
+      },
+      "scalar(cwgt_n)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(cz0_cv_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cz_cv)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(cz_ku_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cz_sd)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(cz_sem)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(cz_sk_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(es_mean)": {
+        "kind": "float",
+        "value": 29.02409638554217
+      },
+      "scalar(exw_mean)": {
+        "kind": "float",
+        "value": 29.02409638554217
+      },
+      "scalar(exw_skew)": {
+        "kind": "float",
+        "value": 0.6566771378399499
+      },
+      "scalar(exw_sum)": {
+        "kind": "float",
+        "value": 1204.5
+      },
+      "scalar(flt_p25)": {
+        "kind": "float",
+        "value": 1.5
+      },
+      "scalar(flt_p50)": {
+        "kind": "float",
+        "value": 2.5
+      },
+      "scalar(flt_p75)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(fp1_iqr)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(fp1_p50)": {
+        "kind": "float",
+        "value": 45.0
+      },
+      "scalar(fp2_p10)": {
+        "kind": "float",
+        "value": 1.5
+      },
+      "scalar(fp2_p25)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(fp2_p50)": {
+        "kind": "float",
+        "value": 5.5
+      },
+      "scalar(fp2_p75)": {
+        "kind": "float",
+        "value": 8.0
+      },
+      "scalar(fp2_p90)": {
+        "kind": "float",
+        "value": 9.5
+      },
+      "scalar(fv_fp_cnt)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(fv_fp_down_cnt)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(fv_sum_31)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(fv_sum_colon)": {
+        "kind": "float",
+        "value": 14.0
+      },
+      "scalar(fv_sum_eq2)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(fv_sum_eq2_nosp)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(fv_sum_to)": {
+        "kind": "float",
+        "value": 16.0
+      },
+      "scalar(fv_sum_to_neg)": {
+        "kind": "float",
+        "value": -10.0
+      },
+      "scalar(fw1_n)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(fw1_sd)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(fw1_sem)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(fw1_sk_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(fw_cv)": {
+        "kind": "float",
+        "value": 0.8498216006483535
+      },
+      "scalar(fw_iqr)": {
+        "kind": "float",
+        "value": 44.5
+      },
+      "scalar(fw_kurt)": {
+        "kind": "float",
+        "value": 1.9305804723288753
+      },
+      "scalar(fw_mean)": {
+        "kind": "float",
+        "value": 30.5
+      },
+      "scalar(fw_n)": {
+        "kind": "float",
+        "value": 18.0
+      },
+      "scalar(fw_p25)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(fw_p50)": {
+        "kind": "float",
+        "value": 26.0
+      },
+      "scalar(fw_p75)": {
+        "kind": "float",
+        "value": 49.5
+      },
+      "scalar(fw_sd)": {
+        "kind": "float",
+        "value": 25.91955881977478
+      },
+      "scalar(fw_sem)": {
+        "kind": "float",
+        "value": 6.109298602275445
+      },
+      "scalar(fw_skew)": {
+        "kind": "float",
+        "value": 0.5271044649078827
+      },
+      "scalar(fw_sum)": {
+        "kind": "float",
+        "value": 549.0
+      },
+      "scalar(fw_var)": {
+        "kind": "float",
+        "value": 671.8235294117648
+      },
+      "scalar(fwh_gt_p50)": {
+        "kind": "float",
+        "value": 1.5
+      },
+      "scalar(fwh_lt_p50)": {
+        "kind": "float",
+        "value": 1.5
+      },
+      "scalar(fwh_mid1_p25)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(fwh_mid2_p25)": {
+        "kind": "float",
+        "value": 5.5
+      },
+      "scalar(fwh_miss_p50)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(n0_m_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(n0_n)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(n0_sk_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(n0_sum)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(noby_nototal_has_tot)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(nototal_has_s1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(nototal_has_tot)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(q_p25)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(q_p50)": {
+        "kind": "float",
+        "value": 26.0
+      },
+      "scalar(q_p75)": {
+        "kind": "float",
+        "value": 49.5
+      },
+      "scalar(q_rows)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(rc_allzero_aw)": {
+        "kind": "float",
+        "value": 2000.0
+      },
+      "scalar(rc_allzero_fw)": {
+        "kind": "float",
+        "value": 2000.0
+      },
+      "scalar(rc_bad_st1)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_bad_st2)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_bad_st3)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_bad_st4)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_bare_by)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_bare_s)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_bare_stats)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_case_s)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_case_save)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_col_bare_c)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_col_bogus)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_col_empty)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_col_qstats)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_col_stats)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_col_upper_v)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_col_v)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_col_vars)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_cw)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_disp_opts)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_dup_by)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_dup_f)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_dup_fmt_word)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_dup_miss)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_dup_s)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_dup_tot)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_empty_if)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_empty_s)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_fmt_20f)": {
+        "kind": "float",
+        "value": 120.0
+      },
+      "scalar(rc_fmt_bare_f)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_fmt_bogus)": {
+        "kind": "float",
+        "value": 120.0
+      },
+      "scalar(rc_fmt_ec)": {
+        "kind": "float",
+        "value": 120.0
+      },
+      "scalar(rc_fmt_fc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_fmt_g)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_fmt_q)": {
+        "kind": "float",
+        "value": 120.0
+      },
+      "scalar(rc_fmt_quoted)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_fmt_td)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_frac_excl)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_frac_incl)": {
+        "kind": "float",
+        "value": 401.0
+      },
+      "scalar(rc_fv_empty_hi)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_fv_empty_lo)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_fv_eq3)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_fv_eq_sp)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_fv_extra_to)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_fv_lname32)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_fv_to_nosp)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_fv_to_nosp_l)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_fv_to_nosp_r)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_fv_to_upper)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_fv_zero_to)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_iw)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(rc_lw_bogus)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_neg_excl_after)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_neg_excl_before)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_neg_incl)": {
+        "kind": "float",
+        "value": 402.0
+      },
+      "scalar(rc_neg_on_missy)": {
+        "kind": "float",
+        "value": 402.0
+      },
+      "scalar(rc_nolabel)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_novar)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(rc_p2_cas_short)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_p2_combo)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_p2_i32_min)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_p2_i32_ok)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_p2_i32_over)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_p2_l_short)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_p2_lw_empty)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_p2_lw_frac)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_p2_neg_flt)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_p2_nose_short)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_p2_v_short)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_pw)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(rc_reloc_if)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_s_comma_nosp)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_s_comma_sp)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_s_only_comma)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_s_q1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_s_q2_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rc_s_qcomma_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rc_s_qempty)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_save_arg)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_strvar)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(rc_sub_if)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_vw_bogus)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rclr_badby)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rclr_badcol)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rclr_badfmt)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rclr_badstat)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rclr_iw)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rclr_r100)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rclr_r402)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rm_if_mean)": {
+        "kind": "float",
+        "value": 8.11111111111111
+      },
+      "scalar(rm_if_n)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(sub_if_mean)": {
+        "kind": "float",
+        "value": 32.166666666666664
+      },
+      "scalar(wz_kurt)": {
+        "kind": "float",
+        "value": 1.757860402892436
+      },
+      "scalar(wz_n)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(wz_skew)": {
+        "kind": "float",
+        "value": 0.2738015681638357
+      },
+      "scalar(zbig_ku_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(zbig_sd)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(zbig_sk_miss)": {
+        "kind": "float",
+        "value": 1.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": ". * 1. Weighted `tabstat` (aweight & fweight): all 22 stats + q, abbreviations,\n. *    options, by(), nototal, casewise, weight filtering, and numeric edges\n. * ============================================================================\n. set obs 10\nNumber of observations (_N) was 0, now 10.\n(1 real change made, 1 to missing)\n(1 real change made, 1 to missing)\n(1 real change made, 1 to missing)\n. tabstat x [aw=w_aw], stats(n mean sum max min range sd var cv semean skewness kurtosis p1 p5 p10 p25 p50 p75 p90 p95 p99 iqr) save\n\n    Variable |         N      Mean       Sum       Max       Min     Range        SD  Variance        CV  se(mean)  Skewness  Kurtosis        p1        p5       p10       p25       p50       p75       p90       p95       p99       IQR\n-------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n           x |         9   29.0241    602.25        81       1.5      79.5  25.67466  659.1884  .8845982  8.558221  .6566771  2.395068       1.5       1.5         5         9        26      49.5        65        81        81      40.5\n------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. tabstat x [fw=w_fw], s(count, me, su, ma, mi, r, sd, v, cv, sem, sk, k, p1, p5, p10, p25, med, p75, p90, p95, p99, iqr) save\n\n    Variable |         N      Mean       Sum       Max       Min     Range        SD  Variance        CV  se(mean)  Skewness  Kurtosis        p1        p5       p10       p25       p50       p75       p90       p95       p99       IQR\n-------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n           x |        18      30.5       549        81       1.5      79.5  25.91956  671.8235  .8498216  6.109299  .5271045   1.93058       1.5       1.5       1.5         5        26      49.5        65        81        81      44.5\n------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. tabstat x [aw=w_aw], s(Mean q SD Mean) save\n\n    Variable |      Mean       p25       p50       p75        SD      Mean\n-------------+------------------------------------------------------------\n           x |   29.0241         9        26      49.5  25.67466   29.0241\n--------------------------------------------------------------------------\n. capture tabstat x [iw=w_aw], s(mean)\n. tabstat x [aw=w_aw] in 10/10, s(n mean sum sd skew kurt p50) save\n\n    Variable |         N      Mean       Sum        SD  Skewness  Kurtosis       p50\n-------------+----------------------------------------------------------------------\n           x |         0         .         0         .         .         .         .\n------------------------------------------------------------------------------------\n\n    Variable |         N      Mean       Sum        SD  se(mean)  Skewness  Kurtosis       p50       IQR\n-------------+------------------------------------------------------------------------------------------\n           x |         1       1.5     2.625         .         .         .         .       1.5         0\n--------------------------------------------------------------------------------------------------------\n\n    Variable |         N      Mean       Sum        SD  se(mean)  Skewness  Kurtosis       p50       IQR\n-------------+------------------------------------------------------------------------------------------\n           x |         2       1.5         3         0         0         .         .       1.5         0\n--------------------------------------------------------------------------------------------------------\n\n    Variable |         N      Mean        SD  se(mean)  Skewness  Kurtosis       p25       p50       p75\n-------------+------------------------------------------------------------------------------------------\n           x |         2  3.710526  2.387641  1.688317 -.5455447  1.297619       1.5         5         5\n--------------------------------------------------------------------------------------------------------\n\n    Variable |        SD        CV  se(mean)  Skewness  Kurtosis\n-------------+--------------------------------------------------\n           z |         0         0         0         .         .\n----------------------------------------------------------------\n\n    Variable |      Mean        SD        CV\n-------------+------------------------------\n          z0 |         0         0         .\n--------------------------------------------\n\n    Variable |        SD  Skewness  Kurtosis\n-------------+------------------------------\n        zbig |         0         .         .\n--------------------------------------------\n. gen double w_neg1 = cond(_n == 1, -1, 1)\n\n    Variable |         N      Mean  Skewness  Kurtosis\n-------------+----------------------------------------\n           x |         6  45.66667  .2738016   1.75786\n------------------------------------------------------\n\n    Variable |      Mean       Sum  Skewness  Kurtosis\n-------------+----------------------------------------\n           x |   29.0241    1204.5  .6566771  2.395068\n------------------------------------------------------\n. tabstat x y [aw=w_aw], by(grp) casewise s(n mean skew) save\n\nSummary statistics: N, Mean, Skewness\nGroup variable: grp \n\n   grp |         x         y\n-------+--------------------\n   Low |         4         4\n       |  11.26316  4.105263\n       |  1.223168  .7547319\n-------+--------------------\n  High |         3         3\n       |  45.27419  7.677419\n       |  .4045315  .2309933\n-------+--------------------\n Total |         7         7\n       |  26.54348  5.710145\n       |  .2586977 -.0436892\n----------------------------\n\nSummary for variables: x\nGroup variable: grp \n\n   grp |         N      Mean\n-------+--------------------\n   Low |         5  9.744444\n  High |         3  45.27419\n     . |         1        81\n-------+--------------------\n Total |         9   29.0241\n----------------------------\n\nSummary for variables: x\nGroup variable: grp \n\n grp |      Mean  Skewness\n-----+--------------------\n Low |  9.744444  1.220496\nHigh |  45.27419  .4045315\n--------------------------\nnothing to display\n\nSummary for variables: x\nGroup variable: grp \n\n   grp |         N      Mean\n-------+--------------------\n  High |         3  45.27419\n-------+--------------------\n Total |         3  45.27419\n----------------------------\n. capture tabstat x if y[2] > 0, s(mean) save\n. clear\nNumber of observations (_N) was 0, now 5.\n(2 missing values generated)\n(1 real change made)\n(1 real change made)\n\n    Variable |       p10       p25       p50       p75       p90       IQR\n-------------+------------------------------------------------------------\n           x |        15        30        45        50        50        20\n--------------------------------------------------------------------------\nNumber of observations (_N) was 0, now 10.\n\n    Variable |       p10       p25       p50       p75       p90\n-------------+--------------------------------------------------\n           x |       1.5         3       5.5         8       9.5\n----------------------------------------------------------------\n. clear\nNumber of observations (_N) was 0, now 4.\n\n    Variable |       p25       p50       p75\n-------------+------------------------------\n           x |       1.5       2.5         3\n--------------------------------------------\nNumber of observations (_N) was 0, now 2.\n\n    Variable |       p50\n-------------+----------\n           x |       1.5\n------------------------\n(2 real changes made)\n\n    Variable |       p50\n-------------+----------\n           x |       1.5\n------------------------\n(2 real changes made)\n\n    Variable |       p50\n-------------+----------\n           x |         2\n------------------------\nNumber of observations (_N) was 0, now 3.\n\n    Variable |       p25\n-------------+----------\n           x |        10\n------------------------\n(1 real change made)\n\n    Variable |       p25\n-------------+----------\n           x |       5.5\n------------------------\n. clear\nNumber of observations (_N) was 0, now 10.\n(2 missing values generated)\n(1 missing value generated)\n(1 missing value generated)\n. capture tabstat x [aw=w], s(mean sd) columns(stats)\n. capture tabstat x [aw=w], s(mean) by(g) not m la(20) va(14) lo\n. capture tabstat x [aw=w], SAVE\n. summarize x\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           x |         10         5.5     3.02765          1         10\n\n    Variable |         N      Mean\n-------------+--------------------\n           x |         5  8.111111\n----------------------------------\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           x |         10         5.5     3.02765          1         10\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           x |         10         5.5     3.02765          1         10\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           x |         10         5.5     3.02765          1         10\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           x |         10         5.5     3.02765          1         10\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           x |         10         5.5     3.02765          1         10\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           x |         10         5.5     3.02765          1         10\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           x |         10         5.5     3.02765          1         10\n. tabstat x [aw=w], by() s(mean) save\n\n    Variable |      Mean\n-------------+----------\n           x |      5.35\n------------------------\n\nSummary for variables: x\nGroup variable: sl \n\n              sl |      Mean\n-----------------+----------\n            even |  5.818182\n             odd |  5.857143\n-----------------+----------\n           Total |  5.833333\n----------------------------\n\nSummary for variables: x\nGroup variable: sl \n\n              sl |      Mean\n-----------------+----------\n                 |         1\n            even |  5.818182\n             odd |  5.857143\n-----------------+----------\n           Total |      5.35\n----------------------------\n\nSummary for variables: x\nGroup variable: sblank \n\nsblank |      Mean\n-------+----------\n       |         1\n    hi |  5.833333\n-------+----------\n Total |      5.35\n------------------\n\nSummary for variables: x\nGroup variable: g \n\n     g |      Mean\n-------+----------\n   One |      7.25\n   Two |  5.857143\n     . |         2\n MissA |         1\n-------+----------\n Total |      5.35\n------------------\n. * 2. `forvalues` range parsing: ==, lowercase whitespace `to`, 31-char lname\n. * ============================================================================\n. scalar fv_sum_eq2 = 0\n. capture {\n",
+    "output_files": {},
+    "completed": true
+  }
+}

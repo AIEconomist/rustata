@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "case_id": "summarize_detail_errors_and_single_obs",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(one_n)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(one_var)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(rc_iw)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(rc_pw)": {
+        "kind": "float",
+        "value": 101.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 5.\n\n                              x\n-------------------------------------------------------------\n      Percentiles      Smallest\n 1%            1              1\n 5%            1              .\n10%            1              .       Obs                   1\n25%            1              .       Sum of wgt.           1\n\n50%            1                      Mean                  1\n                        Largest       Std. dev.             .\n75%            1              .\n90%            1              .       Variance              .\n95%            1              .       Skewness              .\n99%            1              1       Kurtosis              .\n",
+    "output_files": {},
+    "completed": true
+  }
+}

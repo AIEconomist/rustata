@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "case_id": "gauntlet_w2_graph_rename",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(probe_text)": {
+        "kind": "string",
+        "value": "start: Graph=0 A=1 B=1 C=0 D=0|rename A C rc 0|r1: Graph=0 A=0 B=1 C=1 D=0|rename C B rc 110|r2: Graph=0 A=0 B=1 C=1 D=0|rename C B replace rc 0|r3: Graph=0 A=0 B=1 C=0 D=0|rename Z D rc 111|r4: Graph=1 A=0 B=1 C=0 D=0|rename D rc 0|r5: Graph=1 A=0 B=0 C=0 D=1|rename B B rc 111|rename B Graph rc 111|r6: Graph=1 A=0 B=0 C=0 D=1|rename none rc 100|rename 3 rc 103|r7: Graph=1 A=1 B=0 C=0 D=1|"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 10.\n(file __probe.txt not found)\ngraph B already exists\ngraph Z not found\ngraph B not found\ngraph B not found\nnamelist required\nnamelist:  too many specified\n.     tempname zzin\n.     file open `zzin' using \"__probe.txt\", read text\n.     file read `zzin' zzline\n.     while r(eof) == 0 {\n  2.         local zzall `\"`macval(zzall)'`macval(zzline)'|\"'\n  3.         file read `zzin' zzline\n  4.     }\n.     file close `zzin'\n. }\n",
+    "output_files": {},
+    "completed": true
+  }
+}

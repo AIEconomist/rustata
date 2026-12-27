@@ -1,0 +1,34 @@
+[package]
+name = "fixreg-core"
+# Changes to upstream commit 0a69299fbd14381980a8d64889798312fda2f7e0: the wasm32 patch, the fixes
+# (`iv.rs`, `iv/dense.rs`, `par.rs`) and the removal of everything Rustata can't reach. What is left
+# is what Rustata calls, with unchanged arithmetic: `Session`, `hac`,
+# `par::with_pool`, `absorber::SolveOpts` and `fit::dist::qnorm`. Removed:
+# - wild cluster bootstrap (`wildboot`), pairs cluster bootstrap (`bootstrap`, `Vce::Bootstrap`)
+# - bias corrections and average partial effects (`bias`)
+# - upstream's engine for native Stata commands (`engine`)
+# - the R/Python `fit` layer, except `fit::dist::qnorm`
+# - `Vce::{Hc2, Hc3, Crv3, Conley}` with `leverage`, `crv3` and `conley`
+# - fixest's and pyfixest's collinearity, separation and lag conventions (with
+#   `GlmConvention::Fixest` and `Session::glm_separation`), Stock-Yogo critical values, and
+#   helpers only these parts called
+# Take a removed part back from that commit, not from a newer one.
+description = "High-dimensional fixed-effects OLS, IV, Poisson and logit estimation (wasm32 patch of leoliu0/fixreg 0a69299)"
+version = "0.5.1"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT"
+authors = ["Leo Liu <auleo.liu@gmail.com>"]
+repository = "https://github.com/leoliu0/fixreg"
+
+[dependencies]
+approx-chol = "=0.6.0"
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+rayon = "1.12"
+faer = { version = "0.24", default-features = false, features = ["std", "rayon", "sparse-linalg"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+rayon-wasm = { path = "../rayon-wasm" }
+faer = { version = "0.24", default-features = false, features = ["std", "sparse-linalg"] }
+web-time = "1"

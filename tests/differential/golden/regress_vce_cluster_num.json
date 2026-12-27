@@ -1,0 +1,190 @@
+{
+  "schema_version": 1,
+  "case_id": "regress_vce_cluster_num",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "e(F)": {
+        "kind": "float",
+        "value": 1775.5871970283863
+      },
+      "e(N)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "e(N_clust)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "e(df_m)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "e(df_r)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "e(mss)": {
+        "kind": "float",
+        "value": 2065.7286499060147
+      },
+      "e(r2)": {
+        "kind": "float",
+        "value": 0.9457280730284116
+      },
+      "e(r2_a)": {
+        "kind": "float",
+        "value": 0.9393431404435187
+      },
+      "e(rank)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "e(rmse)": {
+        "kind": "float",
+        "value": 2.6406853510358985
+      },
+      "e(rss)": {
+        "kind": "float",
+        "value": 118.54472509398497
+      }
+    },
+    "matrices": {
+      "e(V)": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.006338742561480446
+          },
+          {
+            "kind": "finite",
+            "value": 0.009356548774573634
+          },
+          {
+            "kind": "finite",
+            "value": 0.022873003588856133
+          },
+          {
+            "kind": "finite",
+            "value": 0.009356548774573634
+          },
+          {
+            "kind": "finite",
+            "value": 0.017183346302550907
+          },
+          {
+            "kind": "finite",
+            "value": 0.060228726646213815
+          },
+          {
+            "kind": "finite",
+            "value": 0.022873003588856133
+          },
+          {
+            "kind": "finite",
+            "value": 0.060228726646213815
+          },
+          {
+            "kind": "finite",
+            "value": 0.29250211450703834
+          }
+        ]
+      },
+      "e(b)": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.7509398496240602
+          },
+          {
+            "kind": "finite",
+            "value": -0.6317307692307698
+          },
+          {
+            "kind": "finite",
+            "value": 4.276200115673795
+          }
+        ]
+      }
+    },
+    "sample": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 20.\n\nLinear regression                               Number of obs     =         20\n                                                F(2, 3)           =    1775.59\n                                                Prob > F          =     0.0000\n                                                R-squared         =     0.9457\n                                                Root MSE          =     2.6407\n\n                                      (Std. err. adjusted for 4 clusters in g)\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    1.75094   .0796162    21.99   0.000     1.497566    2.004314\n          x2 |  -.6317308   .1310853    -4.82   0.017    -1.048903    -.214559\n       _cons |     4.2762   .5408346     7.91   0.004     2.555023    5.997377\n------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

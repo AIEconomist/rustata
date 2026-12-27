@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "case_id": "aie279_m17_ill_conditioned",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(m17_e1_b)": {
+        "kind": "float",
+        "value": -83.74572238214478
+      },
+      "scalar(m17_e1_ll)": {
+        "kind": "float",
+        "value": -624.8071735452519
+      },
+      "scalar(m17_e1_r)": {
+        "kind": "float",
+        "value": 0.6310668012745045
+      },
+      "scalar(m17_e1_s)": {
+        "kind": "float",
+        "value": 15.365890760942703
+      },
+      "scalar(m17_e2_b)": {
+        "kind": "float",
+        "value": 9.649646878371076
+      },
+      "scalar(m17_e2_c)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_e2_ll)": {
+        "kind": "float",
+        "value": -723.3598972178889
+      },
+      "scalar(m17_e2_s)": {
+        "kind": "float",
+        "value": 10.327566607123076
+      },
+      "scalar(m17_g1_b)": {
+        "kind": "float",
+        "value": 9.976294053818668
+      },
+      "scalar(m17_g1_c)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_g1_k)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(m17_g1_ll)": {
+        "kind": "float",
+        "value": -30.17740114493748
+      },
+      "scalar(m17_g1_s)": {
+        "kind": "float",
+        "value": 9.193977961809665
+      },
+      "scalar(m17_g2_b)": {
+        "kind": "float",
+        "value": 23.06937456419871
+      },
+      "scalar(m17_g2_c)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_g2_ll)": {
+        "kind": "float",
+        "value": -46.838306425564106
+      },
+      "scalar(m17_g2_s)": {
+        "kind": "float",
+        "value": 7.9843605700485325
+      },
+      "scalar(m17_g3_b)": {
+        "kind": "float",
+        "value": -3.795499189702757
+      },
+      "scalar(m17_g3_k)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(m17_g3_ll)": {
+        "kind": "float",
+        "value": -46.283486833466895
+      },
+      "scalar(m17_g3_s)": {
+        "kind": "float",
+        "value": 5.159128078958326
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 600.\n. gen double inc = 5e4 * exp(0.6 * x2)\n. //    maximum and is left out of the sums\n. gen int g = floor((_n - 1) / 20)\n\nPanel variable: g30 (balanced)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

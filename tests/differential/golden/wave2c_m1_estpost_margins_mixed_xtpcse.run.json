@@ -1,0 +1,454 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2c_m1_estpost_margins_mixed_xtpcse",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(cmd)": {
+            "kind": "string",
+            "value": "margins"
+          }
+        },
+        "matrices": {
+          "e(V)": {
+            "rows": 5,
+            "cols": 5,
+            "row_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ],
+              [
+                "",
+                "1b.grp"
+              ],
+              [
+                "",
+                "2.grp"
+              ],
+              [
+                "",
+                "3.grp"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ],
+              [
+                "",
+                "1b.grp"
+              ],
+              [
+                "",
+                "2.grp"
+              ],
+              [
+                "",
+                "3.grp"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0023756785922660665
+              },
+              {
+                "kind": "finite",
+                "value": 0.00008204842523913615
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0001992287456237117
+              },
+              {
+                "kind": "finite",
+                "value": -0.00020595124386839608
+              },
+              {
+                "kind": "finite",
+                "value": 0.00008204842523913615
+              },
+              {
+                "kind": "finite",
+                "value": 0.002550648080116226
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0005006249611826451
+              },
+              {
+                "kind": "finite",
+                "value": -0.00009110978129078332
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0001992287456237117
+              },
+              {
+                "kind": "finite",
+                "value": 0.0005006249611826451
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.28801585358670156
+              },
+              {
+                "kind": "finite",
+                "value": 0.1549913920735791
+              },
+              {
+                "kind": "finite",
+                "value": -0.00020595124386839608
+              },
+              {
+                "kind": "finite",
+                "value": -0.00009110978129078332
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.1549913920735791
+              },
+              {
+                "kind": "finite",
+                "value": 0.28792408602789066
+              }
+            ]
+          },
+          "e(b)": {
+            "rows": 1,
+            "cols": 5,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ],
+              [
+                "",
+                "1b.grp"
+              ],
+              [
+                "",
+                "2.grp"
+              ],
+              [
+                "",
+                "3.grp"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.8231097008249951
+              },
+              {
+                "kind": "finite",
+                "value": -0.5095369884885089
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.2693176905440875
+              },
+              {
+                "kind": "finite",
+                "value": -0.6270502936686835
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 200.\n\nPanel variable: id (strongly balanced)\n Time variable: t, 1 to 10\n         Delta: 1 unit\n(180 real changes made)\n(160 real changes made)\n(8 real changes made)\n(8 real changes made)\n\nPerforming EM optimization ...\n\nPerforming gradient-based optimization: \nIteration 0:  Log likelihood = -226.71534  \nIteration 1:  Log likelihood = -226.71534  \n\nComputing standard errors ...\n\nMixed-effects ML regression                          Number of obs    =    200\nGroup variable: id                                   Number of groups =     20\n                                                     Obs per group:\n                                                                  min =     10\n                                                                  avg =   10.0\n                                                                  max =     10\n                                                     Wald chi2(4)     = 401.76\nLog likelihood = -226.71534                          Prob > chi2      = 0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .8231097   .0487409    16.89   0.000     .7275792    .9186402\n          x2 |   -.509537   .0505039   -10.09   0.000    -.6085229   -.4105511\n             |\n         grp |\n          2  |   .2693177   .5366711     0.50   0.616    -.7825383    1.321174\n          3  |  -.6270503   .5365856    -1.17   0.243    -1.678739    .4246381\n             |\n       _cons |   1.964107    .393788     4.99   0.000     1.192296    2.735917\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n  Random-effects parameters  |   Estimate   Std. err.     [95% conf. interval]\n-----------------------------+------------------------------------------------\nid: Identity                 |\n                  var(_cons) |   .8887515   .2942953      .4644287    1.700755\n-----------------------------+------------------------------------------------\n               var(Residual) |   .4139812   .0436395      .3367069    .5089901\n------------------------------------------------------------------------------\nLR test vs. linear model: chibar2(01) = 165.94        Prob >= chibar2 = 0.0000\n\nAverage marginal effects                                   Number of obs = 200\n\nExpression: Linear prediction, fixed portion, predict()\ndy/dx wrt:  x1 x2 2.grp 3.grp\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .8231097   .0487409    16.89   0.000     .7275792    .9186402\n          x2 |   -.509537   .0505039   -10.09   0.000    -.6085229   -.4105511\n             |\n         grp |\n          2  |   .2693177   .5366711     0.50   0.616    -.7825383    1.321174\n          3  |  -.6270503   .5365856    -1.17   0.243    -1.678739    .4246381\n------------------------------------------------------------------------------\nNote: dy/dx for factor levels is the discrete change from the base level.\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(cmd)": {
+            "kind": "string",
+            "value": "margins"
+          }
+        },
+        "matrices": {
+          "e(V)": {
+            "rows": 5,
+            "cols": 5,
+            "row_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ],
+              [
+                "",
+                "1b.grp"
+              ],
+              [
+                "",
+                "2.grp"
+              ],
+              [
+                "",
+                "3.grp"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ],
+              [
+                "",
+                "1b.grp"
+              ],
+              [
+                "",
+                "2.grp"
+              ],
+              [
+                "",
+                "3.grp"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.004412971320543159
+              },
+              {
+                "kind": "finite",
+                "value": 0.0009434913479815453
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0005243390394960104
+              },
+              {
+                "kind": "finite",
+                "value": -0.0005627207500753476
+              },
+              {
+                "kind": "finite",
+                "value": 0.0009434913479815453
+              },
+              {
+                "kind": "finite",
+                "value": 0.006587414742666808
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0012156990081565813
+              },
+              {
+                "kind": "finite",
+                "value": -0.0006045429091850157
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0005243390394960104
+              },
+              {
+                "kind": "finite",
+                "value": 0.0012156990081565813
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.009567439421717987
+              },
+              {
+                "kind": "finite",
+                "value": 0.005174376086778642
+              },
+              {
+                "kind": "finite",
+                "value": -0.0005627207500753476
+              },
+              {
+                "kind": "finite",
+                "value": -0.0006045429091850157
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.005174376086778642
+              },
+              {
+                "kind": "finite",
+                "value": 0.014215657212380491
+              }
+            ]
+          },
+          "e(b)": {
+            "rows": 1,
+            "cols": 5,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ],
+              [
+                "",
+                "1b.grp"
+              ],
+              [
+                "",
+                "2.grp"
+              ],
+              [
+                "",
+                "3.grp"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.795941856883697
+              },
+              {
+                "kind": "finite",
+                "value": -0.42591672689867766
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.2834260563880313
+              },
+              {
+                "kind": "finite",
+                "value": -0.6274828153759076
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nLinear regression, correlated panels corrected standard errors (PCSEs)\n\nGroup variable:   id                            Number of obs     =        200\nTime variable:    t                             Number of groups  =         20\nPanels:           correlated (balanced)         Obs per group:\nAutocorrelation:  no autocorrelation                          min =         10\n                                                              avg =         10\n                                                              max =         10\nEstimated covariances      =       210          R-squared         =     0.4184\nEstimated autocorrelations =         0          Wald chi2(4)      =     257.59\nEstimated coefficients     =         5          Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n             |           Panel-corrected\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .7959419   .0664302    11.98   0.000     .6657411    .9261427\n          x2 |  -.4259167   .0811629    -5.25   0.000    -.5849931   -.2668404\n             |\n         grp |\n          2  |   .2834261   .0978133     2.90   0.004     .0917155    .4751366\n          3  |  -.6274828   .1192294    -5.26   0.000    -.8611682   -.3937974\n             |\n       _cons |   1.952405   .0516008    37.84   0.000     1.851269    2.053541\n------------------------------------------------------------------------------\n\nAverage marginal effects                                   Number of obs = 200\nModel VCE: Panel-corrected\n\nExpression: Fitted values, predict()\ndy/dx wrt:  x1 x2 2.grp 3.grp\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .7959419   .0664302    11.98   0.000     .6657411    .9261427\n          x2 |  -.4259167   .0811629    -5.25   0.000    -.5849931   -.2668404\n             |\n         grp |\n          2  |   .2834261   .0978133     2.90   0.004     .0917155    .4751366\n          3  |  -.6274828   .1192294    -5.26   0.000    -.8611682   -.3937974\n------------------------------------------------------------------------------\nNote: dy/dx for factor levels is the discrete change from the base level.\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

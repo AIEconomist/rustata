@@ -1,0 +1,347 @@
+{
+  "schema_version": 1,
+  "case_id": "excel_rustata_writes_stata_reads",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(added_k)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(added_n)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(miss_a4)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(miss_f2)": {
+        "kind": "string",
+        "value": "NA"
+      },
+      "scalar(s1_a1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(s1_b2)": {
+        "kind": "string",
+        "value": "n2"
+      },
+      "scalar(s1_n)": {
+        "kind": "float",
+        "value": 5.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 5,
+      "variables": [
+        {
+          "name": "grp",
+          "storage_type": {
+            "kind": "str",
+            "width": 3
+          },
+          "label": "grp",
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "One"
+            },
+            {
+              "kind": "str",
+              "value": "Two"
+            },
+            {
+              "kind": "str",
+              "value": "3"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "One"
+            }
+          ]
+        },
+        {
+          "name": "d",
+          "storage_type": {
+            "kind": "int"
+          },
+          "label": "d",
+          "display_format": "%tdnn/dd/CCYY",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 21929.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -21915.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -21856.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -21855.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            }
+          ]
+        },
+        {
+          "name": "d2",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": "d2",
+          "display_format": "%tdnn/dd/CCYY",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "tc",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": "tc",
+          "display_format": "%tcnn/dd/ccYY_hh:MM",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1894715130000.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 31536000000.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 64800000.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            }
+          ]
+        },
+        {
+          "name": "mo",
+          "storage_type": {
+            "kind": "int"
+          },
+          "label": "mo",
+          "display_format": "%tdnn/dd/CCYY",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 21915.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 21946.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -31.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 152.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "x",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": "x",
+          "display_format": "%14.2f",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.234
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -5.5
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 10000000000.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "s",
+          "storage_type": {
+            "kind": "str",
+            "width": 3
+          },
+          "label": "s",
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "a"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "ccc"
+            },
+            {
+              "kind": "str",
+              "value": "dd"
+            },
+            {
+              "kind": "str",
+              "value": "e e"
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "(1 var, 4 obs)\n(2 vars, 5 obs)\n(7 vars, 5 obs)\n(7 vars, 5 obs)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

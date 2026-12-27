@@ -1,0 +1,1677 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2e_m11_sublowertriangle_and_class_polishes_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(cx_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(dupv_x1_1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(dupv_x1_2)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(dupv_x2_1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(dupv_x2_2)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(dupv_x3_1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(dupv_x3_2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(empty_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(f1_b)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(f1_b2)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(f1_b3)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(f1_b3s)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(f1_vptr)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(f2_ok)": {
+        "kind": "float",
+        "value": 71.0
+      },
+      "scalar(f2_ovr)": {
+        "kind": "float",
+        "value": 71.0
+      },
+      "scalar(f2_pubkw)": {
+        "kind": "float",
+        "value": 71.0
+      },
+      "scalar(fp_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(miss_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2c1_d1)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(r2c1_d2)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(r2c1_h1i2)": {
+        "kind": "float",
+        "value": 210.0
+      },
+      "scalar(r2c1_p12)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(r2c1_s2i2)": {
+        "kind": "float",
+        "value": 510.0
+      },
+      "scalar(r2c2_d1)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(r2c2_d2)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r2c2_h1i2)": {
+        "kind": "float",
+        "value": 230.0
+      },
+      "scalar(r2c2_p12)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r2c2_s2i2)": {
+        "kind": "float",
+        "value": 520.0
+      },
+      "scalar(r2c3_d1)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(r2c3_d2)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r2c3_h1i2)": {
+        "kind": "float",
+        "value": 220.0
+      },
+      "scalar(r2c3_p12)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(r2c3_s2i2)": {
+        "kind": "float",
+        "value": 520.0
+      },
+      "scalar(r2g_gm)": {
+        "kind": "float",
+        "value": 999.0
+      },
+      "scalar(r2n_d1)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(r2n_d2)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r2n_h1i2)": {
+        "kind": "float",
+        "value": 230.0
+      },
+      "scalar(r2n_p12)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r2p_d1)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(r2p_d2)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r2p_h0i2)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(r2p_h1i1)": {
+        "kind": "float",
+        "value": 210.0
+      },
+      "scalar(r2p_h1i2)": {
+        "kind": "float",
+        "value": 210.0
+      },
+      "scalar(r2p_io1)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(r2p_io2)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r2p_ipp)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r2p_p12)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r2p_s2i2)": {
+        "kind": "float",
+        "value": 510.0
+      },
+      "scalar(r2r_d1)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(r2r_d2)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r2r_h0i2)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(r2r_h1i1)": {
+        "kind": "float",
+        "value": 220.0
+      },
+      "scalar(r2r_h1i2)": {
+        "kind": "float",
+        "value": 230.0
+      },
+      "scalar(r2r_p12)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r2r_s2i2)": {
+        "kind": "float",
+        "value": 520.0
+      },
+      "scalar(r2s_d2)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(r2s_h2)": {
+        "kind": "float",
+        "value": 410.0
+      },
+      "scalar(r3_addrof_mid)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(r3_ado_arg)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r3_ado_arrow)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r3_ado_deref)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(r3_ado_direct)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(r3_ado_inmid)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(r3_arg)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r3_arrow)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r3_asgn)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r3_deref)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(r3_direct)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(r3_idx)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r3_inbase)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r3_inleaf)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r3_inmid)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(r3_inmid_addrof)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(r3_inmid_asgn)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(r3_n7_arrow)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(r3_n7_out)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(r3_nested)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r3_p2_arrow)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "scalar(r3_p2_out)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "scalar(r3_tern)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r4_ado_attach)": {
+        "kind": "float",
+        "value": 777.0
+      },
+      "scalar(r4_ado_base)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(r4_ado_glob)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(r4_ado_shadh)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(r4_free_pp_nv)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(r4_free_str_nv)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(r4_free_str_pv)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r4_nv_addr_deref)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(r4_nv_deref)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(r4_nv_get_obj)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(r4_nv_mget)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(r4_nv_pp_deref)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(r4_nv_struct)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(r4_nv_submat)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(r4_p_addr_deref)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r4_p_mget)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r4_p_mid_subasgn)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(r4_p_paren_mget)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r4_p_pp_deref)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r4_p_ptr_struct)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r4_p_self_as_m)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r4_p_struct)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r4_p_submat)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r4_p_super_mget)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r4_s_typed_ok)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(r4_s_untyped_ok)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(r5_d_mid_pp)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r5_d_pm_nl)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r5_d_pp_nl)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r5_d_pp_pm2)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(r5_d_ppp_nl)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r5_d_ppvi_nl)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r5_d_ppvs_nl)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r5_d_pwp_nl)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r5_nd_pm_nl)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(r5_nd_pvi_nl)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(r5_nd_pvs_nl)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(r5_nd_pwp_nl)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(r5_nd_wp_nl)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(r5_p22_priv)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(r5_p23_redecl)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r5_slice_nvb)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(r5_slice_nvl)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(r6_outwp)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(r6_outwp_bp)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r6_p23_norm)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r6_pm_op)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(r6_poutqp)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(r6_poutqp_bp)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r6_ppoutqp)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r6_ppwp)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r6_ppwpv2p)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r6_ppwvec2p)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r6_pw_ass_p)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r6_pwp_bp)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r6_pwp_op)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(r6_pwpw_ass_p)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r6_tern_p)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r6_this)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(r6_this_i)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(r6_this_ip)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r6_this_op)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(r6_this_p)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r6_vslice_keep)": {
+        "kind": "float",
+        "value": 8.0
+      },
+      "scalar(r6_vslice_ok)": {
+        "kind": "float",
+        "value": 25.0
+      },
+      "scalar(r6_w_ass_p)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r6_wp_bp)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(r6_wp_op)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(r6_wpv2)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(r6_wpv2_p)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(rc_a0)": {
+        "kind": "float",
+        "value": 3001.0
+      },
+      "scalar(rc_a3)": {
+        "kind": "float",
+        "value": 3001.0
+      },
+      "scalar(rc_dcx)": {
+        "kind": "float",
+        "value": 3253.0
+      },
+      "scalar(rc_dvec)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_f1_anob)": {
+        "kind": "float",
+        "value": 3499.0
+      },
+      "scalar(rc_f1_w)": {
+        "kind": "float",
+        "value": 3499.0
+      },
+      "scalar(rc_f2_miss)": {
+        "kind": "float",
+        "value": 3499.0
+      },
+      "scalar(rc_f2_priv)": {
+        "kind": "float",
+        "value": 3499.0
+      },
+      "scalar(rc_f2_privnk)": {
+        "kind": "float",
+        "value": 3499.0
+      },
+      "scalar(rc_f2_prot)": {
+        "kind": "float",
+        "value": 3499.0
+      },
+      "scalar(rc_f2_swap)": {
+        "kind": "float",
+        "value": 3499.0
+      },
+      "scalar(rc_r2g_priv)": {
+        "kind": "float",
+        "value": 3499.0
+      },
+      "scalar(rc_r2n_h0i2)": {
+        "kind": "float",
+        "value": 3499.0
+      },
+      "scalar(rc_r4_ado_sub)": {
+        "kind": "float",
+        "value": 3000.0
+      },
+      "scalar(rc_r5_p22_ado)": {
+        "kind": "float",
+        "value": 3000.0
+      },
+      "scalar(rc_r5_p23_bleaf)": {
+        "kind": "float",
+        "value": 3499.0
+      },
+      "scalar(rc_r5_p23_bmid)": {
+        "kind": "float",
+        "value": 3499.0
+      },
+      "scalar(rc_r5_p23_mid)": {
+        "kind": "float",
+        "value": 3499.0
+      },
+      "scalar(rc_r6_p23_mv)": {
+        "kind": "float",
+        "value": 3499.0
+      },
+      "scalar(rc_r6_p23_pfn)": {
+        "kind": "float",
+        "value": 3499.0
+      },
+      "scalar(rc_r6_p23_vret)": {
+        "kind": "float",
+        "value": 3499.0
+      },
+      "scalar(rc_s30_1)": {
+        "kind": "float",
+        "value": 3301.0
+      },
+      "scalar(rc_str_vec)": {
+        "kind": "float",
+        "value": 3251.0
+      },
+      "scalar(rc_u30_1)": {
+        "kind": "float",
+        "value": 3301.0
+      },
+      "scalar(rc_udcx)": {
+        "kind": "float",
+        "value": 3253.0
+      },
+      "scalar(rc_ustr)": {
+        "kind": "float",
+        "value": 3251.0
+      },
+      "scalar(v_d1_isview)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(v_d1_x1_1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(v_d1_x1_2)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(v_d1_x2_2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(v_d1_x2_3)": {
+        "kind": "float",
+        "value": 13.0
+      },
+      "scalar(v_d1_x3_3)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(v_d3_isview)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(v_d3_v11)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(v_d3_x1_1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(v_d3_x1_2)": {
+        "kind": "float",
+        "value": 2.0
+      }
+    },
+    "matrices": {
+      "M11_SLT_23_1": {
+        "rows": 2,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 4.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      },
+      "M11_SLT_23_M1": {
+        "rows": 2,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 2.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 4.0
+          },
+          {
+            "kind": "finite",
+            "value": 5.0
+          },
+          {
+            "kind": "finite",
+            "value": 6.0
+          }
+        ]
+      },
+      "M11_SLT_32_1": {
+        "rows": 3,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ],
+          [
+            "",
+            "r3"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 3.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 5.0
+          },
+          {
+            "kind": "finite",
+            "value": 6.0
+          }
+        ]
+      },
+      "M11_SLT_DEF": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ],
+          [
+            "",
+            "r3"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 4.0
+          },
+          {
+            "kind": "finite",
+            "value": 5.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 7.0
+          },
+          {
+            "kind": "finite",
+            "value": 8.0
+          },
+          {
+            "kind": "finite",
+            "value": 9.0
+          }
+        ]
+      },
+      "M11_SLT_M01": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ],
+          [
+            "",
+            "r3"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 2.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 4.0
+          },
+          {
+            "kind": "finite",
+            "value": 5.0
+          },
+          {
+            "kind": "finite",
+            "value": 6.0
+          },
+          {
+            "kind": "finite",
+            "value": 7.0
+          },
+          {
+            "kind": "finite",
+            "value": 8.0
+          },
+          {
+            "kind": "finite",
+            "value": 9.0
+          }
+        ]
+      },
+      "M11_SLT_M11": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ],
+          [
+            "",
+            "r3"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 2.0
+          },
+          {
+            "kind": "finite",
+            "value": 3.0
+          },
+          {
+            "kind": "finite",
+            "value": 4.0
+          },
+          {
+            "kind": "finite",
+            "value": 5.0
+          },
+          {
+            "kind": "finite",
+            "value": 6.0
+          },
+          {
+            "kind": "finite",
+            "value": 7.0
+          },
+          {
+            "kind": "finite",
+            "value": 8.0
+          },
+          {
+            "kind": "finite",
+            "value": 9.0
+          }
+        ]
+      },
+      "M11_SLT_MISS": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ],
+          [
+            "",
+            "r3"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      },
+      "M11_SLT_P1": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ],
+          [
+            "",
+            "r3"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 4.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 7.0
+          },
+          {
+            "kind": "finite",
+            "value": 8.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      },
+      "M11_SLT_P19": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ],
+          [
+            "",
+            "r3"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 4.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 7.0
+          },
+          {
+            "kind": "finite",
+            "value": 8.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      },
+      "M11_SLT_P2": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ],
+          [
+            "",
+            "r3"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 7.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      },
+      "M11_SLT_P3": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ],
+          [
+            "",
+            "r3"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      },
+      "M11_USLT_23_M1": {
+        "rows": 2,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 2.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 4.0
+          },
+          {
+            "kind": "finite",
+            "value": 5.0
+          },
+          {
+            "kind": "finite",
+            "value": 6.0
+          }
+        ]
+      },
+      "M11_USLT_P1": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ],
+          [
+            "",
+            "r3"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 4.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 7.0
+          },
+          {
+            "kind": "finite",
+            "value": 8.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      },
+      "M11_VSLT_1": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ],
+          [
+            "",
+            "r3"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 2.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 3.0
+          },
+          {
+            "kind": "finite",
+            "value": 13.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "  [1]              \"w2e_m11_ado\"\n  [2]  (BASE)      \"/usr/local/stata19/ado/base/\"\n  [3]  (SITE)      \"/usr/local/ado/\"\n  [4]              \".\"\n  [5]  (PERSONAL)  \"~/ado/personal/\"\n  [6]  (PLUS)      \"~/ado/plus/\"\n  [7]  (OLDPLACE)  \"~/ado/\"\n. //    negative/fractional/missing d, empty shapes, views, duplicate views, pointers & errors.\n. mata:\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: A33 = (1, 2, 3 \\ 4, 5, 6 \\ 7, 8, 9)\n\n: A32 = (1, 2 \\ 3, 4 \\ 5, 6)\n\n: A23 = (1, 2, 3 \\ 4, 5, 6)\n\n: AC23 = C(A23, A23 :* 10)\n\n: AM33 = (.a, .b, .c \\ .d, .e, .f \\ .g, .h, .i)\n\n: \n: st_matrix(\"M11_SLT_DEF\", sublowertriangle(A33))\n\n: st_matrix(\"M11_SLT_P1\", sublowertriangle(A33, 1))\n\n: st_matrix(\"M11_SLT_P19\", sublowertriangle(A33, 1.9))\n\n: st_matrix(\"M11_SLT_P2\", sublowertriangle(A33, 2))\n\n: st_matrix(\"M11_SLT_P3\", sublowertriangle(A33, 3))\n\n: st_matrix(\"M11_SLT_MISS\", sublowertriangle(A33, .))\n\n: st_matrix(\"M11_SLT_M01\", sublowertriangle(A33, -0.1))\n\n: st_matrix(\"M11_SLT_M11\", sublowertriangle(A33, -1.1))\n\n: st_matrix(\"M11_SLT_32_1\", sublowertriangle(A32, 1))\n\n: st_matrix(\"M11_SLT_23_M1\", sublowertriangle(A23, -1))\n\n: st_matrix(\"M11_SLT_23_1\", sublowertriangle(A23, 1))\n\n: \n: X1 = A33; _sublowertriangle(X1, 1); st_matrix(\"M11_USLT_P1\", X1)\n\n: X2 = A23; _sublowertriangle(X2, -1); st_matrix(\"M11_USLT_23_M1\", X2)\n\n: RC = sublowertriangle(AC23, 1)\n\n: XC = AC23; _sublowertriangle(XC, -1)\n\n: RCm = sublowertriangle(AC23, .)\n\n: st_numscalar(\"cx_ok\", (eltype(RC) == \"complex\") & (RC == C((0, 0, 0 \\ 4, 0, 0), (0, 0, 0 \\ 40, 0, 0))) & (eltype(XC) == \"complex\") & (XC == C((1, 2, 0 \\ 4, 5, 6), (10, 20, 0 \\ 40, 50, 60))) & (eltype(RCm) == \"complex\") & (RCm == J(2, 3, 0i)))\n\n: RM = sublowertriangle(AM33, 1)\n\n: st_numscalar(\"miss_ok\", (RM[1,1] == 0) & (RM[2,1] == .d) & (RM[3,1] == .g) & (RM[3,2] == .h) & (RM[3,3] == 0))\n\n: R03 = sublowertriangle(J(0, 3, .), 1)\n\n: R30 = sublowertriangle(J(3, 0, .), 0)\n\n: R30m = sublowertriangle(J(3, 0, .), .)\n\n: st_numscalar(\"empty_ok\", (rows(R03) == 0 & cols(R03) == 3) & (rows(R30) == 3 & cols(R30) == 0) & (rows(R30m) == 3 & cols(R30m) == 0))\n\n: \n: p1 = &sublowertriangle()\n\n: p2 = &_sublowertriangle()\n\n: Xp = A33; (*p2)(Xp, 1)\n\n: st_numscalar(\"fp_ok\", ((*p1)(A33, 1) == X1) & (Xp == X1))\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. clear\nNumber of observations (_N) was 0, now 3.\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: st_view(V=., ., \"x1 x2 x3\")\n\n: st_matrix(\"M11_VSLT_1\", sublowertriangle(V, 1))\n\n: _sublowertriangle(V, 1)\n\n: st_numscalar(\"v_d1_isview\", isview(V))\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\nNumber of observations (_N) was 0, now 3.\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: st_view(V=., ., \"x1 x2 x3\")\n\n: _sublowertriangle(V, 3)\n\n: st_numscalar(\"v_d3_isview\", isview(V))\n\n: st_numscalar(\"v_d3_v11\", V[1,1])\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\nNumber of observations (_N) was 0, now 2.\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: st_view(V=., (1 \\ 1 \\ 2), \"x1 x2 x3\")\n\n: _sublowertriangle(V, 1)\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. mata:\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: class F1A {\n>     real scalar m()\n> }\n\n: real scalar F1A::m() {\n>     return(1)\n> }\n\n: class F1M extends F1A {\n>     real scalar m()\n> }\n\n: real scalar F1M::m() {\n>     return(2)\n> }\n\n: class F1B extends F1A {\n>     virtual real scalar m()\n> }\n\n: class F1B2 extends F1M {\n>     virtual real scalar m()\n> }\n\n: class F1B3 extends F1A {\n>     virtual real scalar m()\n> }\n\n: real scalar F1B3::m() {\n>     return(3)\n> }\n\n: class F1B3Sub extends F1B3 {\n>     real scalar m()\n> }\n\n: real scalar F1B3Sub::m() {\n>     return(4)\n> }\n\n: class F1ANoB extends F1A {\n>     real scalar m()\n> }\n\n: class F1V {\n>     virtual real scalar m()\n> }\n\n: real scalar F1V::m() {\n>     return(10)\n> }\n\n: class F1VSub extends F1V {\n>     real scalar m()\n> }\n\n: real scalar F1VSub::m() {\n>     return(20)\n> }\n\n: class F1W extends F1V {\n>     virtual real scalar m()\n> }\n\n: real scalar f1_b() {\n>     class F1B scalar o\n>     return(o.m())\n> }\n\n: real scalar f1_b2() {\n>     class F1B2 scalar o\n>     return(o.m())\n> }\n\n: real scalar f1_b3() {\n>     class F1B3 scalar o\n>     return(o.m())\n> }\n\n: real scalar f1_b3s() {\n>     class F1B3Sub scalar o\n>     return(o.m())\n> }\n\n: real scalar f1_vptr() {\n>     class F1VSub scalar o\n>     pointer(class F1V scalar) scalar p\n>     p = &o\n>     return(p->m())\n> }\n\n: real scalar f1_anob() {\n>     class F1ANoB scalar o\n>     return(o.m())\n> }\n\n: real scalar f1_w() {\n>     class F1W scalar o\n>     return(o.m())\n> }\n\n: st_numscalar(\"f1_b\", f1_b())\n\n: st_numscalar(\"f1_b2\", f1_b2())\n\n: st_numscalar(\"f1_b3\", f1_b3())\n\n: st_numscalar(\"f1_b3s\", f1_b3s())\n\n: st_numscalar(\"f1_vptr\", f1_vptr())\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. // interactive calls, private-middle skip, and bare-call fallthrough to global\n. mata:\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: // A1: protected non-virtual root + virtual K1 + K2\n: class R2P0 {\n>     protected real scalar m()\n>     real scalar h0()\n> }\n\n: real scalar R2P0::m() {\n>     return(10)\n> }\n\n: real scalar R2P0::h0() {\n>     return(100 + m())\n> }\n\n: class R2P1 extends R2P0 {\n>     virtual real scalar m()\n>     real scalar h1()\n> }\n\n: real scalar R2P1::m() {\n>     return(20)\n> }\n\n: real scalar R2P1::h1() {\n>     return(200 + m())\n> }\n\n: class R2P2 extends R2P1 {\n>     real scalar m()\n>     real scalar s2()\n> }\n\n: real scalar R2P2::m() {\n>     return(30)\n> }\n\n: real scalar R2P2::s2() {\n>     return(500 + super.m())\n> }\n\n: real scalar r2p_d1() {\n>     class R2P1 scalar o\n>     return(o.m())\n> }\n\n: real scalar r2p_d2() {\n>     class R2P2 scalar o\n>     return(o.m())\n> }\n\n: real scalar r2p_p12() {\n>     class R2P2 scalar o\n>     pointer(class R2P1 scalar) scalar p\n>     p = &o\n>     return(p->m())\n> }\n\n: real scalar r2p_h1i1() {\n>     class R2P1 scalar o\n>     return(o.h1())\n> }\n\n: real scalar r2p_h1i2() {\n>     class R2P2 scalar o\n>     return(o.h1())\n> }\n\n: real scalar r2p_s2i2() {\n>     class R2P2 scalar o\n>     return(o.s2())\n> }\n\n: real scalar r2p_h0i2() {\n>     class R2P2 scalar o\n>     return(o.h0())\n> }\n\n: o_r2p1 = R2P1()\n\n: o_r2p2 = R2P2()\n\n: p_r2p2 = &o_r2p2\n\n: st_numscalar(\"r2p_d1\", r2p_d1())\n\n: st_numscalar(\"r2p_d2\", r2p_d2())\n\n: st_numscalar(\"r2p_p12\", r2p_p12())\n\n: st_numscalar(\"r2p_h1i1\", r2p_h1i1())\n\n: st_numscalar(\"r2p_h1i2\", r2p_h1i2())\n\n: st_numscalar(\"r2p_s2i2\", r2p_s2i2())\n\n: st_numscalar(\"r2p_h0i2\", r2p_h0i2())\n\n: st_numscalar(\"r2p_io1\", o_r2p1.m())\n\n: st_numscalar(\"r2p_io2\", o_r2p2.m())\n\n: st_numscalar(\"r2p_ipp\", p_r2p2->m())\n\n: \n: // A2: private non-virtual root + virtual K1 + K2\n: class R2R0 {\n>     private real scalar m()\n>     real scalar h0()\n> }\n\n: real scalar R2R0::m() {\n>     return(10)\n> }\n\n: real scalar R2R0::h0() {\n>     return(100 + m())\n> }\n\n: class R2R1 extends R2R0 {\n>     virtual real scalar m()\n>     real scalar h1()\n> }\n\n: real scalar R2R1::m() {\n>     return(20)\n> }\n\n: real scalar R2R1::h1() {\n>     return(200 + m())\n> }\n\n: class R2R2 extends R2R1 {\n>     real scalar m()\n>     real scalar s2()\n> }\n\n: real scalar R2R2::m() {\n>     return(30)\n> }\n\n: real scalar R2R2::s2() {\n>     return(500 + super.m())\n> }\n\n: real scalar r2r_d1() {\n>     class R2R1 scalar o\n>     return(o.m())\n> }\n\n: real scalar r2r_d2() {\n>     class R2R2 scalar o\n>     return(o.m())\n> }\n\n: real scalar r2r_p12() {\n>     class R2R2 scalar o\n>     pointer(class R2R1 scalar) scalar p\n>     p = &o\n>     return(p->m())\n> }\n\n: real scalar r2r_h1i1() {\n>     class R2R1 scalar o\n>     return(o.h1())\n> }\n\n: real scalar r2r_h1i2() {\n>     class R2R2 scalar o\n>     return(o.h1())\n> }\n\n: real scalar r2r_s2i2() {\n>     class R2R2 scalar o\n>     return(o.s2())\n> }\n\n: real scalar r2r_h0i2() {\n>     class R2R2 scalar o\n>     return(o.h0())\n> }\n\n: st_numscalar(\"r2r_d1\", r2r_d1())\n\n: st_numscalar(\"r2r_d2\", r2r_d2())\n\n: st_numscalar(\"r2r_p12\", r2r_p12())\n\n: st_numscalar(\"r2r_h1i1\", r2r_h1i1())\n\n: st_numscalar(\"r2r_h1i2\", r2r_h1i2())\n\n: st_numscalar(\"r2r_s2i2\", r2r_s2i2())\n\n: st_numscalar(\"r2r_h0i2\", r2r_h0i2())\n\n: \n: // A4: private non-virtual root without body + virtual K1 + K2\n: class R2N0 {\n>     private real scalar m()\n>     real scalar h0()\n> }\n\n: real scalar R2N0::h0() {\n>     return(100 + m())\n> }\n\n: class R2N1 extends R2N0 {\n>     virtual real scalar m()\n>     real scalar h1()\n> }\n\n: real scalar R2N1::m() {\n>     return(20)\n> }\n\n: real scalar R2N1::h1() {\n>     return(200 + m())\n> }\n\n: class R2N2 extends R2N1 {\n>     real scalar m()\n> }\n\n: real scalar R2N2::m() {\n>     return(30)\n> }\n\n: real scalar r2n_d1() {\n>     class R2N1 scalar o\n>     return(o.m())\n> }\n\n: real scalar r2n_d2() {\n>     class R2N2 scalar o\n>     return(o.m())\n> }\n\n: real scalar r2n_p12() {\n>     class R2N2 scalar o\n>     pointer(class R2N1 scalar) scalar p\n>     p = &o\n>     return(p->m())\n> }\n\n: real scalar r2n_h1i2() {\n>     class R2N2 scalar o\n>     return(o.h1())\n> }\n\n: real scalar r2n_h0i2() {\n>     class R2N2 scalar o\n>     return(o.h0())\n> }\n\n: st_numscalar(\"r2n_d1\", r2n_d1())\n\n: st_numscalar(\"r2n_d2\", r2n_d2())\n\n: st_numscalar(\"r2n_p12\", r2n_p12())\n\n: st_numscalar(\"r2n_h1i2\", r2n_h1i2())\n\n: \n: // Public root + private non-virtual middle + subclass skips private middle\n: class R2S0 {\n>     public real scalar m()\n> }\n\n: real scalar R2S0::m() {\n>     return(10)\n> }\n\n: class R2S1 extends R2S0 {\n>     private real scalar m()\n> }\n\n: real scalar R2S1::m() {\n>     return(20)\n> }\n\n: class R2S2 extends R2S1 {\n>     real scalar h2()\n> }\n\n: real scalar R2S2::h2() {\n>     return(400 + m())\n> }\n\n: real scalar r2s_h2() {\n>     class R2S2 scalar o\n>     return(o.h2())\n> }\n\n: real scalar r2s_d2() {\n>     class R2S2 scalar o\n>     return(o.m())\n> }\n\n: st_numscalar(\"r2s_h2\", r2s_h2())\n\n: st_numscalar(\"r2s_d2\", r2s_d2())\n\n: \n: // Bare call inside subclass skips inaccessible private ancestor method and falls through to global\n: real scalar m11_r2_gm() {\n>     return(999)\n> }\n\n: class R2G0 {\n>     private real scalar m11_r2_gm()\n>     private real scalar m11_r2_priv()\n> }\n\n: real scalar R2G0::m11_r2_gm() {\n>     return(10)\n> }\n\n: real scalar R2G0::m11_r2_priv() {\n>     return(11)\n> }\n\n: class R2G1 extends R2G0 {\n>     real scalar call_gm()\n>     real scalar call_priv()\n> }\n\n: real scalar R2G1::call_gm() {\n>     return(m11_r2_gm())\n> }\n\n: real scalar R2G1::call_priv() {\n>     return(m11_r2_priv())\n> }\n\n: real scalar r2g_gm() {\n>     class R2G1 scalar o\n>     return(o.call_gm())\n> }\n\n: real scalar r2g_priv() {\n>     class R2G1 scalar o\n>     return(o.call_priv())\n> }\n\n: st_numscalar(\"r2g_gm\", r2g_gm())\n\n: \n: // Controls: C1 public nv root, C2 public virtual root, C3 private nv root without virtual\n: class R2C1_0 {\n>     public real scalar m()\n> }\n\n: real scalar R2C1_0::m() {\n>     return(10)\n> }\n\n: class R2C1_1 extends R2C1_0 {\n>     virtual real scalar m()\n>     real scalar h1()\n> }\n\n: real scalar R2C1_1::m() {\n>     return(20)\n> }\n\n: real scalar R2C1_1::h1() {\n>     return(200 + m())\n> }\n\n: class R2C1_2 extends R2C1_1 {\n>     real scalar m()\n>     real scalar s2()\n> }\n\n: real scalar R2C1_2::m() {\n>     return(30)\n> }\n\n: real scalar R2C1_2::s2() {\n>     return(500 + super.m())\n> }\n\n: real scalar r2c1_d1() {\n>     class R2C1_1 scalar o\n>     return(o.m())\n> }\n\n: real scalar r2c1_d2() {\n>     class R2C1_2 scalar o\n>     return(o.m())\n> }\n\n: real scalar r2c1_p12() {\n>     class R2C1_2 scalar o\n>     pointer(class R2C1_1 scalar) scalar p\n>     p = &o\n>     return(p->m())\n> }\n\n: real scalar r2c1_h1i2() {\n>     class R2C1_2 scalar o\n>     return(o.h1())\n> }\n\n: real scalar r2c1_s2i2() {\n>     class R2C1_2 scalar o\n>     return(o.s2())\n> }\n\n: st_numscalar(\"r2c1_d1\", r2c1_d1())\n\n: st_numscalar(\"r2c1_d2\", r2c1_d2())\n\n: st_numscalar(\"r2c1_p12\", r2c1_p12())\n\n: st_numscalar(\"r2c1_h1i2\", r2c1_h1i2())\n\n: st_numscalar(\"r2c1_s2i2\", r2c1_s2i2())\n\n: \n: class R2C2_0 {\n>     public virtual real scalar m()\n> }\n\n: real scalar R2C2_0::m() {\n>     return(10)\n> }\n\n: class R2C2_1 extends R2C2_0 {\n>     virtual real scalar m()\n>     real scalar h1()\n> }\n\n: real scalar R2C2_1::m() {\n>     return(20)\n> }\n\n: real scalar R2C2_1::h1() {\n>     return(200 + m())\n> }\n\n: class R2C2_2 extends R2C2_1 {\n>     real scalar m()\n>     real scalar s2()\n> }\n\n: real scalar R2C2_2::m() {\n>     return(30)\n> }\n\n: real scalar R2C2_2::s2() {\n>     return(500 + super.m())\n> }\n\n: real scalar r2c2_d1() {\n>     class R2C2_1 scalar o\n>     return(o.m())\n> }\n\n: real scalar r2c2_d2() {\n>     class R2C2_2 scalar o\n>     return(o.m())\n> }\n\n: real scalar r2c2_p12() {\n>     class R2C2_2 scalar o\n>     pointer(class R2C2_1 scalar) scalar p\n>     p = &o\n>     return(p->m())\n> }\n\n: real scalar r2c2_h1i2() {\n>     class R2C2_2 scalar o\n>     return(o.h1())\n> }\n\n: real scalar r2c2_s2i2() {\n>     class R2C2_2 scalar o\n>     return(o.s2())\n> }\n\n: st_numscalar(\"r2c2_d1\", r2c2_d1())\n\n: st_numscalar(\"r2c2_d2\", r2c2_d2())\n\n: st_numscalar(\"r2c2_p12\", r2c2_p12())\n\n: st_numscalar(\"r2c2_h1i2\", r2c2_h1i2())\n\n: st_numscalar(\"r2c2_s2i2\", r2c2_s2i2())\n\n: \n: class R2C3_0 {\n>     private real scalar m()\n> }\n\n: real scalar R2C3_0::m() {\n>     return(10)\n> }\n\n: class R2C3_1 extends R2C3_0 {\n>     real scalar m()\n>     real scalar h1()\n> }\n\n: real scalar R2C3_1::m() {\n>     return(20)\n> }\n\n: real scalar R2C3_1::h1() {\n>     return(200 + m())\n> }\n\n: class R2C3_2 extends R2C3_1 {\n>     real scalar m()\n>     real scalar s2()\n> }\n\n: real scalar R2C3_2::m() {\n>     return(30)\n> }\n\n: real scalar R2C3_2::s2() {\n>     return(500 + super.m())\n> }\n\n: real scalar r2c3_d1() {\n>     class R2C3_1 scalar o\n>     return(o.m())\n> }\n\n: real scalar r2c3_d2() {\n>     class R2C3_2 scalar o\n>     return(o.m())\n> }\n\n: real scalar r2c3_p12() {\n>     class R2C3_2 scalar o\n>     pointer(class R2C3_1 scalar) scalar p\n>     p = &o\n>     return(p->m())\n> }\n\n: real scalar r2c3_h1i2() {\n>     class R2C3_2 scalar o\n>     return(o.h1())\n> }\n\n: real scalar r2c3_s2i2() {\n>     class R2C3_2 scalar o\n>     return(o.s2())\n> }\n\n: st_numscalar(\"r2c3_d1\", r2c3_d1())\n\n: st_numscalar(\"r2c3_d2\", r2c3_d2())\n\n: st_numscalar(\"r2c3_p12\", r2c3_p12())\n\n: st_numscalar(\"r2c3_h1i2\", r2c3_h1i2())\n\n: st_numscalar(\"r2c3_s2i2\", r2c3_s2i2())\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. mata:\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: class F2G0 {\n>     virtual real scalar vbase()\n>     virtual real scalar vother()\n> }\n\n: real scalar F2G0::vbase() {\n>     return(71)\n> }\n\n: real scalar F2G0::vother() {\n>     return(72)\n> }\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. w2e_m11_f2b_pubkw use\n. mata:\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: class R3Base {\n>     protected real scalar m()\n>     real scalar in_base()\n> }\n\n: real scalar R3Base::m() {\n>     return(10)\n> }\n\n: class R3Mid extends R3Base {\n>     virtual real scalar m()\n>     real scalar in_mid()\n>     real scalar in_mid_addrof()\n>     real scalar in_mid_asgn()\n> }\n\n: real scalar R3Mid::m() {\n>     return(20)\n> }\n\n: class R3Leaf extends R3Mid {\n>     real scalar m()\n>     real scalar in_leaf()\n> }\n\n: real scalar R3Leaf::m() {\n>     return(30)\n> }\n\n: real scalar R3Base::in_base() {\n>     class R3Leaf scalar o\n>     pointer(class R3Mid scalar) scalar p\n>     p = &o\n>     return(p->m())\n> }\n\n: real scalar R3Mid::in_mid() {\n>     class R3Leaf scalar o\n>     pointer(class R3Mid scalar) scalar q\n>     q = &o\n>     return(q->m())\n> }\n\n: real scalar R3Mid::in_mid_addrof() {\n>     class R3Mid scalar o\n>     return((&o)->m())\n> }\n\n: real scalar R3Mid::in_mid_asgn() {\n>     class R3Leaf scalar o\n>     pointer(class R3Mid scalar) scalar p\n>     return((p = &o)->m())\n> }\nnote: variable p set but not used.\n\n: real scalar R3Leaf::in_leaf() {\n>     class R3Leaf scalar o\n>     pointer(class R3Mid scalar) scalar p\n>     p = &o\n>     return(p->m())\n> }\n\n: class R3Holder {\n>     pointer(class R3Mid scalar) scalar p\n>     pointer(class R3Mid scalar) rowvector pv\n>     void set()\n>     real scalar arrow()\n>     real scalar arg()\n>     real scalar deref()\n>     real scalar direct()\n>     real scalar nested()\n>     real scalar idx()\n>     real scalar addrof_mid()\n>     real scalar tern()\n>     real scalar asgn()\n> }\n\n: void R3Holder::set(pointer(class R3Mid scalar) scalar q) {\n>     p = q\n> }\n\n: real scalar R3Holder::arrow() {\n>     return(p->m())\n> }\n\n: real scalar R3Holder::arg(pointer(class R3Mid scalar) scalar q) {\n>     return(q->m())\n> }\n\n: real scalar R3Holder::deref() {\n>     return((*p).m())\n> }\n\n: real scalar R3Holder::direct() {\n>     class R3Mid scalar o\n>     return(o.m())\n> }\n\n: real scalar R3Holder::nested() {\n>     class R3Leaf scalar o\n>     class R3Holder scalar h2\n>     h2.p = &o\n>     return(h2.p->m())\n> }\n\n: real scalar R3Holder::idx() {\n>     class R3Leaf scalar o\n>     pv = (&o, &o)\n>     return(pv[1]->m())\n> }\n\n: real scalar R3Holder::addrof_mid() {\n>     class R3Mid scalar o\n>     return((&o)->m())\n> }\n\n: real scalar R3Holder::tern(real scalar flag) {\n>     class R3Leaf scalar o\n>     pointer(class R3Mid scalar) scalar q\n>     q = &o\n>     return((flag ? q : q)->m())\n> }\n\n: real scalar R3Holder::asgn() {\n>     class R3Leaf scalar o\n>     pointer(class R3Mid scalar) scalar q\n>     return((q = &o)->m())\n> }\nnote: variable q set but not used.\n\n: real scalar r3_arrow() {\n>     class R3Leaf scalar o\n>     class R3Holder scalar h\n>     h.set(&o)\n>     return(h.arrow())\n> }\n\n: real scalar r3_arg() {\n>     class R3Leaf scalar o\n>     class R3Holder scalar h\n>     return(h.arg(&o))\n> }\n\n: real scalar r3_deref() {\n>     class R3Mid scalar o\n>     class R3Holder scalar h\n>     h.set(&o)\n>     return(h.deref())\n> }\n\n: real scalar r3_direct() {\n>     class R3Holder scalar h\n>     return(h.direct())\n> }\n\n: real scalar r3_inmid() {\n>     class R3Mid scalar m\n>     return(m.in_mid())\n> }\n\n: real scalar r3_inmid_addrof() {\n>     class R3Mid scalar m\n>     return(m.in_mid_addrof())\n> }\n\n: real scalar r3_inmid_asgn() {\n>     class R3Mid scalar m\n>     return(m.in_mid_asgn())\n> }\n\n: real scalar r3_inbase() {\n>     class R3Base scalar b\n>     return(b.in_base())\n> }\n\n: real scalar r3_inleaf() {\n>     class R3Leaf scalar l\n>     return(l.in_leaf())\n> }\n\n: real scalar r3_nested() {\n>     class R3Holder scalar h\n>     return(h.nested())\n> }\n\n: real scalar r3_idx() {\n>     class R3Holder scalar h\n>     return(h.idx())\n> }\n\n: real scalar r3_addrof_mid() {\n>     class R3Holder scalar h\n>     return(h.addrof_mid())\n> }\n\n: real scalar r3_tern() {\n>     class R3Holder scalar h\n>     return(h.tern(1))\n> }\n\n: real scalar r3_asgn() {\n>     class R3Holder scalar h\n>     return(h.asgn())\n> }\n\n: st_numscalar(\"r3_arrow\", r3_arrow())\n\n: st_numscalar(\"r3_arg\", r3_arg())\n\n: st_numscalar(\"r3_deref\", r3_deref())\n\n: st_numscalar(\"r3_direct\", r3_direct())\n\n: st_numscalar(\"r3_inmid\", r3_inmid())\n\n: st_numscalar(\"r3_inmid_addrof\", r3_inmid_addrof())\n\n: st_numscalar(\"r3_inmid_asgn\", r3_inmid_asgn())\n\n: st_numscalar(\"r3_inbase\", r3_inbase())\n\n: st_numscalar(\"r3_inleaf\", r3_inleaf())\n\n: st_numscalar(\"r3_nested\", r3_nested())\n\n: st_numscalar(\"r3_idx\", r3_idx())\n\n: st_numscalar(\"r3_addrof_mid\", r3_addrof_mid())\n\n: st_numscalar(\"r3_tern\", r3_tern())\n\n: st_numscalar(\"r3_asgn\", r3_asgn())\n\n: \n: // Depth-4 controls: N7 (pub nv -> prot nv -> pub virt -> ovr) vs P2 (priv nv -> prot nv -> pub virt -> ovr)\n: class R3N7_0 {\n>     real scalar m()\n> }\n\n: real scalar R3N7_0::m() {\n>     return(10)\n> }\n\n: class R3N7_1 extends R3N7_0 {\n>     protected real scalar m()\n> }\n\n: real scalar R3N7_1::m() {\n>     return(20)\n> }\n\n: class R3N7_2 extends R3N7_1 {\n>     virtual real scalar m()\n> }\n\n: real scalar R3N7_2::m() {\n>     return(30)\n> }\n\n: class R3N7_3 extends R3N7_2 {\n>     real scalar m()\n> }\n\n: real scalar R3N7_3::m() {\n>     return(40)\n> }\n\n: class R3N7H {\n>     pointer(class R3N7_2 scalar) scalar p\n>     void set()\n>     real scalar arrow()\n> }\n\n: void R3N7H::set(pointer(class R3N7_2 scalar) scalar q) {\n>     p = q\n> }\n\n: real scalar R3N7H::arrow() {\n>     return(p->m())\n> }\n\n: real scalar r3_n7_arrow() {\n>     class R3N7_3 scalar o\n>     class R3N7H scalar h\n>     h.set(&o)\n>     return(h.arrow())\n> }\n\n: real scalar r3_n7_out() {\n>     class R3N7_3 scalar o\n>     pointer(class R3N7_2 scalar) scalar q\n>     q = &o\n>     return(q->m())\n> }\n\n: st_numscalar(\"r3_n7_arrow\", r3_n7_arrow())\n\n: st_numscalar(\"r3_n7_out\", r3_n7_out())\n\n: \n: class R3P2_0 {\n>     private real scalar m()\n> }\n\n: real scalar R3P2_0::m() {\n>     return(10)\n> }\n\n: class R3P2_1 extends R3P2_0 {\n>     protected real scalar m()\n> }\n\n: real scalar R3P2_1::m() {\n>     return(20)\n> }\n\n: class R3P2_2 extends R3P2_1 {\n>     virtual real scalar m()\n> }\n\n: real scalar R3P2_2::m() {\n>     return(30)\n> }\n\n: class R3P2_3 extends R3P2_2 {\n>     real scalar m()\n> }\n\n: real scalar R3P2_3::m() {\n>     return(40)\n> }\n\n: class R3P2H {\n>     pointer(class R3P2_2 scalar) scalar p\n>     void set()\n>     real scalar arrow()\n> }\n\n: void R3P2H::set(pointer(class R3P2_2 scalar) scalar q) {\n>     p = q\n> }\n\n: real scalar R3P2H::arrow() {\n>     return(p->m())\n> }\n\n: real scalar r3_p2_arrow() {\n>     class R3P2_3 scalar o\n>     class R3P2H scalar h\n>     h.set(&o)\n>     return(h.arrow())\n> }\n\n: real scalar r3_p2_out() {\n>     class R3P2_3 scalar o\n>     pointer(class R3P2_2 scalar) scalar q\n>     q = &o\n>     return(q->m())\n> }\n\n: st_numscalar(\"r3_p2_arrow\", r3_p2_arrow())\n\n: st_numscalar(\"r3_p2_out\", r3_p2_out())\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. w2e_m11_r3p arrow\n. mata:\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: class R4NVB {\n>     real scalar m()\n> }\n\n: real scalar R4NVB::m() {\n>     return(10)\n> }\n\n: class R4NVM extends R4NVB {\n>     real scalar m()\n> }\n\n: real scalar R4NVM::m() {\n>     return(20)\n> }\n\n: class R4NVL extends R4NVM {\n>     real scalar m()\n> }\n\n: real scalar R4NVL::m() {\n>     return(30)\n> }\n\n: struct R4NVW {\n>     pointer(class R4NVM scalar) scalar p\n> }\n\n: pointer(class R4NVM scalar) scalar r4_nv_free(pointer(class R4NVM scalar) scalar p) {\n>     return(p)\n> }\n\n: class R4NVH {\n>     pointer(class R4NVM scalar) scalar p\n>     struct R4NVW scalar w\n>     pointer(class R4NVM scalar) scalar mget()\n>     class R4NVM scalar get_obj()\n>     void run_slices()\n>     real scalar nv_deref()\n>     real scalar nv_submat()\n>     real scalar nv_struct()\n>     real scalar nv_mget()\n>     real scalar nv_get_obj()\n>     real scalar nv_addr_deref()\n>     real scalar nv_pp_deref()\n> }\n\n: pointer(class R4NVM scalar) scalar R4NVH::mget() {\n>     return(p)\n> }\n\n: class R4NVM scalar R4NVH::get_obj() {\n>     class R4NVL scalar o\n>     return(o)\n> }\n\n: void R4NVH::run_slices() {\n>     class R4NVL scalar o\n>     class R4NVL rowvector ov\n>     pointer scalar u\n>     pointer(class R4NVM scalar) scalar pm\n>     pointer(class R4NVM scalar) rowvector pv\n>     pointer(class R4NVL scalar) scalar pl\n>     pointer(pointer(class R4NVM scalar) scalar) scalar pp\n>     struct R4NVW scalar sw\n>     class R4NVB scalar b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15, b16\n>     pm = &o\n>     pl = &o\n>     u = &o\n>     p = &o\n>     pp = &pm\n>     sw.p = &o\n>     ov = (o, o)\n>     pv = (&o, &o)\n>     b1 = *(u = pm)\n>     b2 = *(u = &o)\n>     b3 = *(1 ? pm : u)\n>     b4 = *(1 ? u : pm)\n>     b5 = *(1 ? pm : NULL)\n>     b6 = *(pm = &o)\n>     b7 = *(1 ? pm : pm)\n>     b8 = *(1 ? pm : pl)\n>     b9 = *(0 ? pm : pl)\n>     b10 = *(&o)\n>     b11 = *(sw.p)\n>     b12 = *(*pp)\n>     b13 = *(this.mget())\n>     b14 = ov[|1 \\ 1|]\n>     b15 = *(pv[|1 \\ 1|])\n>     b16 = *(r4_nv_free(pm))\n>     st_numscalar(\"r4_s_untyped_ok\", (classname(b1)==\"R4NVL\") + (classname(b2)==\"R4NVL\") + (classname(b3)==\"R4NVL\") + (classname(b4)==\"R4NVL\") + (classname(b5)==\"R4NVL\") + (classname(b16)==\"R4NVL\"))\n>     st_numscalar(\"r4_s_typed_ok\", (classname(b6)==\"R4NVB\") + (classname(b7)==\"R4NVB\") + (classname(b8)==\"R4NVB\") + (classname(b9)==\"R4NVB\") + (classname(b10)==\"R4NVB\") + (classname(b11)==\"R4NVB\") + (classname(b12)==\"R4NVB\") + (classname(b13)==\"R4NVB\") +\n>  (classname(b14)==\"R4NVB\") + (classname(b15)==\"R4NVB\"))\n> }\n\n: real scalar R4NVH::nv_deref() {\n>     return((*p).m())\n> }\n\n: real scalar R4NVH::nv_submat() {\n>     pointer(class R4NVM scalar) rowvector pv\n>     pv = (p, p)\n>     return(pv[|1 \\ 1|]->m())\n> }\n\n: real scalar R4NVH::nv_struct() {\n>     return(w.p->m())\n> }\n\n: real scalar R4NVH::nv_mget() {\n>     return(this.mget()->m())\n> }\n\n: real scalar R4NVH::nv_get_obj() {\n>     return(this.get_obj().m())\n> }\n\n: real scalar R4NVH::nv_addr_deref() {\n>     return((&(*p))->m())\n> }\n\n: real scalar R4NVH::nv_pp_deref() {\n>     pointer(pointer(class R4NVM scalar) scalar) scalar pp\n>     pp = &p\n>     return((*pp)->m())\n> }\n\n: \n: class R4PVB {\n>     protected real scalar m()\n> }\n\n: real scalar R4PVB::m() {\n>     return(10)\n> }\n\n: class R4PVM extends R4PVB {\n>     virtual real scalar m()\n>     real scalar inmid_submat_asgn()\n> }\n\n: real scalar R4PVM::m() {\n>     return(20)\n> }\n\n: class R4PVL extends R4PVM {\n>     real scalar m()\n>     pointer(class R4PVM scalar) scalar self_as_m()\n>     real scalar self_as_m_call()\n> }\n\n: real scalar R4PVL::m() {\n>     return(30)\n> }\n\n: pointer(class R4PVM scalar) scalar R4PVL::self_as_m() {\n>     return(&this)\n> }\n\n: real scalar R4PVL::self_as_m_call() {\n>     return(this.self_as_m()->m())\n> }\n\n: real scalar R4PVM::inmid_submat_asgn() {\n>     class R4PVL scalar leaf\n>     pointer(class R4PVM scalar) rowvector pv\n>     pv = (&leaf, &leaf)\n>     return((pv[|2 \\ 2|] = &leaf)->m())\n> }\n\n: struct R4PVW {\n>     pointer(class R4PVM scalar) scalar p\n> }\n\n: class R4PVHBase {\n>     pointer(class R4PVM scalar) scalar p\n>     struct R4PVW scalar w\n>     pointer(class R4PVM scalar) scalar mget()\n> }\n\n: pointer(class R4PVM scalar) scalar R4PVHBase::mget() {\n>     return(p)\n> }\n\n: class R4PVH extends R4PVHBase {\n>     real scalar c_submat()\n>     real scalar c_struct()\n>     real scalar c_ptr_struct()\n>     real scalar c_mget()\n>     real scalar c_super_mget()\n>     real scalar c_paren_mget()\n>     real scalar c_addr_deref()\n>     real scalar c_pp_deref()\n> }\n\n: real scalar R4PVH::c_submat() {\n>     pointer(class R4PVM scalar) rowvector pv\n>     pv = (p, p)\n>     return(pv[|1 \\ 1|]->m())\n> }\n\n: real scalar R4PVH::c_struct() {\n>     return(w.p->m())\n> }\n\n: real scalar R4PVH::c_ptr_struct() {\n>     pointer(struct R4PVW scalar) scalar pw\n>     pw = &w\n>     return(pw->p->m())\n> }\n\n: real scalar R4PVH::c_mget() {\n>     return(this.mget()->m())\n> }\n\n: real scalar R4PVH::c_super_mget() {\n>     return(super.mget()->m())\n> }\n\n: real scalar R4PVH::c_paren_mget() {\n>     return((mget())->m())\n> }\n\n: real scalar R4PVH::c_addr_deref() {\n>     return((&(*p))->m())\n> }\n\n: real scalar R4PVH::c_pp_deref() {\n>     pointer(pointer(class R4PVM scalar) scalar) scalar pp\n>     pp = &p\n>     return((*pp)->m())\n> }\n\n: real scalar r4_free_str_nv(struct R4NVW scalar w) {\n>     return(w.p->m())\n> }\n\n: real scalar r4_free_str_pv(struct R4PVW scalar w) {\n>     return(w.p->m())\n> }\n\n: real scalar r4_free_pp_nv(pointer(pointer(class R4NVM scalar) scalar) scalar pp) {\n>     return((*pp)->m())\n> }\n\n: void r4_run() {\n>     class R4PVL scalar pl\n>     class R4PVM scalar pm\n>     class R4PVH scalar h\n>     class R4NVL scalar nl\n>     class R4NVH scalar nh\n>     struct R4NVW scalar nw\n>     struct R4PVW scalar pw\n>     pointer(class R4NVM scalar) scalar pnm\n>     h.p = &pl\n>     h.w.p = &pl\n>     nh.p = &nl\n>     nh.w.p = &nl\n>     nw.p = &nl\n>     pw.p = &pl\n>     pnm = &nl\n>     nh.run_slices()\n>     st_numscalar(\"r4_p_submat\", h.c_submat())\n>     st_numscalar(\"r4_p_struct\", h.c_struct())\n>     st_numscalar(\"r4_p_ptr_struct\", h.c_ptr_struct())\n>     st_numscalar(\"r4_p_mget\", h.c_mget())\n>     st_numscalar(\"r4_p_super_mget\", h.c_super_mget())\n>     st_numscalar(\"r4_p_paren_mget\", h.c_paren_mget())\n>     st_numscalar(\"r4_p_addr_deref\", h.c_addr_deref())\n>     st_numscalar(\"r4_p_pp_deref\", h.c_pp_deref())\n>     st_numscalar(\"r4_p_self_as_m\", pl.self_as_m_call())\n>     st_numscalar(\"r4_p_mid_subasgn\", pm.inmid_submat_asgn())\n>     st_numscalar(\"r4_nv_deref\", nh.nv_deref())\n>     st_numscalar(\"r4_nv_submat\", nh.nv_submat())\n>     st_numscalar(\"r4_nv_struct\", nh.nv_struct())\n>     st_numscalar(\"r4_nv_mget\", nh.nv_mget())\n>     st_numscalar(\"r4_nv_get_obj\", nh.nv_get_obj())\n>     st_numscalar(\"r4_nv_addr_deref\", nh.nv_addr_deref())\n>     st_numscalar(\"r4_nv_pp_deref\", nh.nv_pp_deref())\n>     st_numscalar(\"r4_free_str_nv\", r4_free_str_nv(nw))\n>     st_numscalar(\"r4_free_str_pv\", r4_free_str_pv(pw))\n>     st_numscalar(\"r4_free_pp_nv\", r4_free_pp_nv(&pnm))\n> }\n\n: r4_run()\n\n: \n: // P2-1 setup: global classes called from .ado files that shadow class names\n: class R4GPVB {\n>     protected real scalar m()\n> }\n\n: real scalar R4GPVB::m() {\n>     return(10)\n> }\n\n: class R4GPVM extends R4GPVB {\n>     virtual real scalar m()\n>     real scalar helper()\n> }\n\n: real scalar R4GPVM::helper() {\n>     return(5)\n> }\n\n: real scalar R4GPVM::m() {\n>     return(15 + helper())\n> }\n\n: class R4GPVH {\n>     pointer(class R4GPVM scalar) scalar p\n>     real scalar go()\n> }\n\n: real scalar R4GPVH::go() {\n>     return(p->m())\n> }\n\n: R4_GI = R4GPVM()\n\n: R4_GH = R4GPVH()\n\n: R4_GH.p = &R4_GI\n\n: real scalar r4_global_run_gpv() {\n>     external class R4GPVH scalar R4_GH\n>     return(R4_GH.go())\n> }\n\n: void r4_global_set_gpv(class R4GPVH scalar h) {\n>     external class R4GPVM scalar R4_GI\n>     h.p = &R4_GI\n> }\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\nfunction m() not declared in class R4GPVM\n(6 lines skipped)\n. // lexical member_lookup_scope (P2-2), and effective parent-chain descriptor (P2-3)\n. mata:\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: class R5PVM extends R4PVB {\n>     virtual real scalar m()\n>     real scalar inmid_deref_asgn()\n> }\n\n: real scalar R5PVM::m() {\n>     return(20)\n> }\n\n: class R5PVL extends R5PVM {\n>     real scalar m()\n> }\n\n: real scalar R5PVL::m() {\n>     return(30)\n> }\n\n: real scalar R5PVM::inmid_deref_asgn() {\n>     class R5PVL scalar pl\n>     pointer(class R5PVM scalar) scalar pm\n>     pointer(pointer(class R5PVM scalar) scalar) scalar pp\n>     pm = &pl\n>     pp = &pm\n>     return((*pp = &pl)->m())\n> }\n\n: class R4NVM scalar r5_free_nvm() {\n>     class R4NVL scalar o\n>     return(o)\n> }\n\n: void r5_run() {\n>     class R4NVL scalar nl, nl2\n>     class R4NVM scalar nm\n>     class R4NVH scalar nh\n>     class R5PVM scalar pvm\n>     struct R4NVW scalar w\n>     pointer(struct R4NVW scalar) scalar pw\n>     pointer(class R4NVM scalar) scalar pm, pm2\n>     pointer(pointer(class R4NVM scalar) scalar) scalar pp\n>     pointer(pointer(pointer(class R4NVM scalar) scalar) scalar) scalar ppp\n>     pointer(class R4NVM scalar) rowvector pv\n>     pointer(pointer(class R4NVM scalar) rowvector) scalar ppv\n>     pointer scalar u\n>     pointer(pointer scalar) scalar ppu\n>     class R4NVB scalar b_pp_u, b_ppu_nl, b_getobj, b_tern, b_nmasgn, b_drefasgn, b_free, b_ctor\n>     pm = &nm\n>     pm2 = &nl\n>     pp = &pm\n>     ppp = &pp\n>     w.p = &nm\n>     pw = &w\n>     pv = (&nm, &nm)\n>     ppv = &pv\n>     u = &nl\n>     ppu = &u\n>     st_numscalar(\"r5_d_pp_nl\", (*pp = &nl)->m())\n>     st_numscalar(\"r5_d_pp_pm2\", (*pp = pm2)->m())\n>     st_numscalar(\"r5_d_mid_pp\", pvm.inmid_deref_asgn())\n>     st_numscalar(\"r5_d_pwp_nl\", ((*pw).p = &nl)->m())\n>     st_numscalar(\"r5_d_ppvi_nl\", ((*ppv)[2] = &nl)->m())\n>     st_numscalar(\"r5_d_ppvs_nl\", ((*ppv)[|2 \\ 2|] = &nl)->m())\n>     st_numscalar(\"r5_d_ppp_nl\", (**ppp = &nl)->m())\n>     st_numscalar(\"r5_d_pm_nl\", (*pm = nl).m())\n>     st_numscalar(\"r5_nd_pm_nl\", (pm = &nl)->m())\n>     st_numscalar(\"r5_nd_wp_nl\", (w.p = &nl)->m())\n>     st_numscalar(\"r5_nd_pwp_nl\", (pw->p = &nl)->m())\n>     st_numscalar(\"r5_nd_pvi_nl\", (pv[2] = &nl)->m())\n>     st_numscalar(\"r5_nd_pvs_nl\", (pv[|2 \\ 2|] = &nl)->m())\n>     b_pp_u = *(*pp = u)\n>     b_ppu_nl = *(*ppu = &nl)\n>     b_getobj = nh.get_obj()\n>     b_tern = (1 ? nl : nl2)\n>     b_nmasgn = (nm = nl)\n>     pm = &nm\n>     b_drefasgn = (*pm = nl)\n>     b_free = r5_free_nvm()\n>     b_ctor = R4NVL()\n>     st_numscalar(\"r5_slice_nvl\", (classname(b_pp_u)==\"R4NVL\") + (classname(b_free)==\"R4NVL\") + (classname(b_ctor)==\"R4NVL\"))\n>     st_numscalar(\"r5_slice_nvb\", (classname(b_ppu_nl)==\"R4NVB\") + (classname(b_getobj)==\"R4NVB\") + (classname(b_tern)==\"R4NVB\") + (classname(b_nmasgn)==\"R4NVB\") + (classname(b_drefasgn)==\"R4NVB\"))\n> }\n\n: r5_run()\n\n: \n: class R5GPVL extends R4GPVM {\n>     real scalar m()\n> }\n\n: real scalar R5GPVL::m() {\n>     return(30)\n> }\n\n: R5_LEAF = R5GPVL()\n\n: R5_HL = R4GPVH()\n\n: R5_HL.p = &R5_LEAF\n\n: real scalar r5_direct_mid() {\n>     external class R4GPVH scalar R4_GH\n>     return(R4_GH.p->m())\n> }\n\n: real scalar r5_leaf_go() {\n>     external class R4GPVH scalar R5_HL\n>     return(R5_HL.go())\n> }\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\np not found in class R4GPVH\n(1 line skipped)\n. // non-scalar class vector/matrix & join/transpose slicing (P2-2), and normalized\n. // TypeSpec + vtable return type + inst-var owner in class_chains_compatible (P2-3)\n. mata:\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: class R6B {\n>     real scalar xb\n>     real scalar m()\n> }\n\n: real scalar R6B::m() {\n>     return(10)\n> }\n\n: class R6M extends R6B {\n>     real scalar xm\n>     real scalar m()\n> }\n\n: real scalar R6M::m() {\n>     return(20)\n> }\n\n: class R6L extends R6M {\n>     real scalar xl\n>     real scalar m()\n>     string scalar slice_this()\n> }\n\n: real scalar R6L::m() {\n>     return(30)\n> }\n\n: string scalar R6L::slice_this() {\n>     class R6B scalar b\n>     b = this\n>     return(classname(b))\n> }\n\n: struct R6Wrap {\n>     pointer(class R6M scalar) scalar p\n>     pointer(class R6M scalar) rowvector pv\n> }\n\n: struct R6Outer {\n>     struct R6Wrap scalar w\n>     pointer(struct R6Wrap scalar) scalar q\n> }\n\n: class R6PtrHolder {\n>     pointer(class R6M scalar) scalar mp\n>     pointer(class R6M scalar) rowvector mpv\n>     real scalar c_this()\n>     real scalar c_this_p()\n>     real scalar c_this_op()\n>     real scalar c_this_i()\n>     real scalar c_this_ip()\n> }\n\n: real scalar R6PtrHolder::c_this() {\n>     class R6M scalar nm\n>     class R6L scalar nl\n>     mp = &nm\n>     return((this.mp = &nl)->m())\n> }\n\n: real scalar R6PtrHolder::c_this_p() {\n>     class R6M scalar nm\n>     class R6L scalar nl\n>     mp = &nm\n>     return(((this).mp = &nl)->m())\n> }\n\n: real scalar R6PtrHolder::c_this_op() {\n>     class R6M scalar nm\n>     class R6L scalar nl\n>     mp = &nm\n>     return(((this.mp) = &nl)->m())\n> }\n\n: real scalar R6PtrHolder::c_this_i() {\n>     class R6M scalar nm\n>     class R6L scalar nl\n>     mpv = (&nm, &nm)\n>     return((this.mpv[2] = &nl)->m())\n> }\n\n: real scalar R6PtrHolder::c_this_ip() {\n>     class R6M scalar nm\n>     class R6L scalar nl\n>     mpv = (&nm, &nm)\n>     return(((this.mpv)[2] = &nl)->m())\n> }\n\n: class R6VecHolder {\n>     class R6M rowvector get_vec()\n>     class R6M matrix get_mat()\n> }\n\n: class R6M rowvector R6VecHolder::get_vec() {\n>     class R6L rowvector v\n>     v = R6L(2)\n>     v[1].xb = 71\n>     v[2].xb = 72\n>     return(v)\n> }\n\n: class R6M matrix R6VecHolder::get_mat() {\n>     class R6L matrix m\n>     m = R6L(2, 2)\n>     m[1,1].xb = 11\n>     m[2,2].xb = 22\n>     return(m)\n> }\n\n: class R6M rowvector r6_free_gv() {\n>     return(R6L(2))\n> }\n\n: void r6_run() {\n>     class R6M scalar nm\n>     class R6L scalar nl\n>     pointer(class R6M scalar) scalar pm\n>     struct R6Wrap scalar w, w2\n>     pointer(struct R6Wrap scalar) scalar pw, pw2\n>     pointer(struct R6Wrap scalar) rowvector pw_vec\n>     pointer(pointer(struct R6Wrap scalar) scalar) scalar ppw\n>     pointer(pointer(struct R6Wrap scalar) rowvector) scalar ppw_vec\n>     struct R6Outer scalar out\n>     pointer(struct R6Outer scalar) scalar pout\n>     pointer(pointer(struct R6Outer scalar) scalar) scalar ppout\n>     class R6PtrHolder scalar ph\n>     class R6VecHolder scalar vh\n>     class R6L rowvector lv\n>     class R6L colvector lcv\n>     class R6L matrix lm\n>     class R6M rowvector mv\n>     pointer(class R6M rowvector) scalar pmv\n>     pointer scalar uv\n>     class R6B rowvector bv_id, bv_call, bv_tern, bv_ass, bv_dass, bv_deref, bv_idx, bv_sub, bv_rjoin, bv_empty\n>     class R6B rowvector bv_free, bv_ctor, bv_uderef, bv_jctor\n>     class R6B colvector bcv_id, bcv_cjoin, bcv_tr, bcv_tctor\n>     class R6B matrix bm_id, bm_call\n>     class R6B scalar b_ifree, b_ictor, b_uvar\n>     pm = &nm\n>     w.p = &nm\n>     w.pv = (&nm, &nm)\n>     w2 = w\n>     pw = &w\n>     pw2 = &w2\n>     pw_vec = (&w, &w2)\n>     ppw = &pw\n>     ppw_vec = &pw_vec\n>     out.w = w\n>     out.q = &w\n>     pout = &out\n>     ppout = &pout\n>     st_numscalar(\"r6_ppwp\", ((*ppw)->p = &nl)->m())\n>     st_numscalar(\"r6_ppoutqp\", ((*ppout)->q->p = &nl)->m())\n>     st_numscalar(\"r6_ppwpv2p\", (((*ppw)->pv)[2] = &nl)->m())\n>     st_numscalar(\"r6_ppwvec2p\", ((*ppw_vec)[2]->p = &nl)->m())\n>     st_numscalar(\"r6_w_ass_p\", ((w = w2).p = &nl)->m())\n>     st_numscalar(\"r6_pw_ass_p\", ((*pw = w2).p = &nl)->m())\n>     st_numscalar(\"r6_pwpw_ass_p\", ((pw = pw2)->p = &nl)->m())\n>     st_numscalar(\"r6_tern_p\", ((1 ? pw : pw2)->p = &nl)->m())\n>     st_numscalar(\"r6_wpv2\", (w.pv[2] = &nl)->m())\n>     st_numscalar(\"r6_wpv2_p\", ((w.pv)[2] = &nl)->m())\n>     st_numscalar(\"r6_wp_op\", ((w.p) = &nl)->m())\n>     st_numscalar(\"r6_wp_bp\", ((w).p = &nl)->m())\n>     st_numscalar(\"r6_pwp_op\", ((pw->p) = &nl)->m())\n>     st_numscalar(\"r6_pwp_bp\", ((pw)->p = &nl)->m())\n>     st_numscalar(\"r6_outwp\", (out.w.p = &nl)->m())\n>     st_numscalar(\"r6_outwp_bp\", ((out.w).p = &nl)->m())\n>     st_numscalar(\"r6_poutqp\", (pout->q->p = &nl)->m())\n>     st_numscalar(\"r6_poutqp_bp\", ((pout->q)->p = &nl)->m())\n>     st_numscalar(\"r6_pm_op\", (((pm)) = &nl)->m())\n>     st_numscalar(\"r6_this\", ph.c_this())\n>     st_numscalar(\"r6_this_p\", ph.c_this_p())\n>     st_numscalar(\"r6_this_op\", ph.c_this_op())\n>     st_numscalar(\"r6_this_i\", ph.c_this_i())\n>     st_numscalar(\"r6_this_ip\", ph.c_this_ip())\n>     lv = R6L(2)\n>     lv[1].xb = 11\n>     lv[2].xb = 12\n>     lcv = R6L(2, 1)\n>     lcv[1].xb = 21\n>     lcv[2].xb = 22\n>     lm = R6L(2, 2)\n>     lm[1,1].xb = 31\n>     lm[2,2].xb = 32\n>     mv = R6M(2)\n>     pmv = &mv\n>     uv = &lv\n>     bv_id = lv\n>     bv_call = vh.get_vec()\n>     bv_tern = (1 ? lv : mv)\n>     bv_ass = (mv = lv)\n>     bv_dass = (*pmv = lv)\n>     bv_deref = *pmv\n>     bv_idx = lv[(1, 2)]\n>     bv_sub = lv[|1 \\ 2|]\n>     bv_rjoin = (lv[1], lv[2])\n>     bv_empty = R6L(1, 0)\n>     bcv_id = lcv\n>     bcv_cjoin = (lv[1] \\ lv[2])\n>     bcv_tr = lv'\n>     bm_id = lm\n>     bm_call = vh.get_mat()\n>     bv_free = r6_free_gv()\n>     bv_ctor = R6L(2)\n>     bv_uderef = *uv\n>     bv_jctor = (R6L(), R6L())\n>     bcv_tctor = R6L(2)'\n>     b_ifree = r6_free_gv()[1]\n>     b_ictor = R6L(2)[1]\n>     u = R6L()\n>     b_uvar = u\n>     st_numscalar(\"r6_vslice_ok\", (classname(bv_id[1])==\"R6B\") + (classname(bv_id[2])==\"R6B\") + (bv_id[2].xb==12) + (classname(bv_call[1])==\"R6B\") + (classname(bv_call[2])==\"R6B\") + (bv_call[2].xb==72) + (classname(bv_tern[1])==\"R6B\") + (classname(bv_ass\n> [1])==\"R6B\") + (classname(bv_dass[1])==\"R6B\") + (classname(bv_deref[1])==\"R6B\") + (classname(bv_idx[1])==\"R6B\") + (classname(bv_sub[1])==\"R6B\") + (classname(bv_rjoin[1])==\"R6B\") + (classname(bv_rjoin[2])==\"R6B\") + (rows(bv_empty)==1) + (cols(bv_empty)==\n> 0) + (classname(bcv_id[2])==\"R6B\") + (bcv_id[2].xb==22) + (classname(bcv_cjoin[2])==\"R6B\") + (classname(bcv_tr[2])==\"R6B\") + (classname(bm_id[2,2])==\"R6B\") + (bm_id[2,2].xb==32) + (classname(bm_call[2,2])==\"R6B\") + (bm_call[2,2].xb==22) + (nl.slice_this\n> ()==\"R6B\"))\n>     st_numscalar(\"r6_vslice_keep\", (classname(bv_free[1])==\"R6L\") + (classname(bv_ctor[1])==\"R6L\") + (classname(bv_uderef[1])==\"R6L\") + (classname(bv_jctor[1])==\"R6L\") + (classname(bcv_tctor[1])==\"R6L\") + (classname(b_ifree)==\"R6L\") + (classname(b_ictor\n> )==\"R6L\") + (classname(b_uvar)==\"R6L\"))\n> }\nnote: variable pm set but not used.\n\n: r6_run()\n\n: \n: class R6TB {\n>     real scalar x\n>     virtual real m()\n> }\n\n: real R6TB::m() {\n>     return(10)\n> }\n\n: class R6TM extends R6TB {\n>     real v\n>     scalar s\n>     pointer p\n>     pointer(function) scalar fp\n>     real h()\n>     real m()\n> }\n\n: real R6TM::h() {\n>     return(1)\n> }\n\n: real R6TM::m() {\n>     return(20)\n> }\n\n: class R6TL extends R6TM {\n>     real m()\n> }\n\n: real R6TL::m() {\n>     return(30)\n> }\n\n: R6_TINST = R6TL()\n\n: R6_TPTR = &R6_TINST\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

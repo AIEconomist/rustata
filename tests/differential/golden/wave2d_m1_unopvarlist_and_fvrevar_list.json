@@ -1,0 +1,172 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2d_m1_unopvarlist_and_fvrevar_list",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(empty_clears_r)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(eq_L13)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(eq_Lx_L2x_Dx)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(eq_Lx_x_Lx)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(eq_cLx_ig_Lx)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(eq_cLx_ig_x)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(eq_cg_ig)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(eq_ig_Lg)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(eq_ig_cg)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(eq_ig_iLg)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(eq_norm_ts)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(fvexp_Lcx)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(fvexp_Lig)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(fvexp_i1_abs)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(fvexp_i2_pres)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(fvexp_l2cx)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rc_L_str)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(rc_abbrev6)": {
+        "kind": "float",
+        "value": 199.0
+      },
+      "scalar(rc_abbrev7)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_fv_L_str)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(rc_fv_nonint)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_i_str)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(rc_if_err)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(rc_in_ok)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_in_oor)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_nonint)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_opt_err)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_str_ok)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_trail_comma)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ts_unset)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_wt_err)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(rc_zero_obs)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(unab_unop_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(vl_abbrev7_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(vl_fv_nonint_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(vl_nonint_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(vl_ops_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(vl_str_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(vl_zero_obs_ok)": {
+        "kind": "float",
+        "value": 1.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 12.\n\nTime variable: t, 1 to 12\n        Delta: 1 unit\n. unabcmd unopvar\n. unopvarlist c.g i.g\n. unopvarlist i1.g L.c.x l2c.x L.i.g i.L.g\n. capture unopvarlist i.nf\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           x |         12         6.5    3.605551          1         12\nNumber of observations (_N) was 0, now 0.\n",
+    "output_files": {},
+    "completed": true
+  }
+}

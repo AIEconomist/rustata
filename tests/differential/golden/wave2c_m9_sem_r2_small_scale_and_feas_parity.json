@@ -1,0 +1,188 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2c_m9_sem_r2_small_scale_and_feas_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(r10_bmz)": {
+        "kind": "float",
+        "value": 0.22553396237609413
+      },
+      "scalar(r10_ll)": {
+        "kind": "float",
+        "value": 6235.5203425598775
+      },
+      "scalar(r10_smz)": {
+        "kind": "float",
+        "value": 0.04371349000444258
+      },
+      "scalar(r10_vz)": {
+        "kind": "float",
+        "value": 1.1875158469701255
+      },
+      "scalar(r11_ll)": {
+        "kind": "float",
+        "value": -7390.581019055045
+      },
+      "scalar(r11_vx1)": {
+        "kind": "float",
+        "value": 0.05
+      },
+      "scalar(r12_ll)": {
+        "kind": "float",
+        "value": -3517.442542199836
+      },
+      "scalar(r12_vx1)": {
+        "kind": "float",
+        "value": 0.8297787148819818
+      },
+      "scalar(r1_bz)": {
+        "kind": "float",
+        "value": 0.2412458892138547
+      },
+      "scalar(r1_ll)": {
+        "kind": "float",
+        "value": 6944.891578118034
+      },
+      "scalar(r1_sbcbs)": {
+        "kind": "float",
+        "value": 1.0386516585999048
+      },
+      "scalar(r1_sex1)": {
+        "kind": "float",
+        "value": 0.05547223405997419
+      },
+      "scalar(r1_sez)": {
+        "kind": "float",
+        "value": 0.05811178625890816
+      },
+      "scalar(r1_svz)": {
+        "kind": "float",
+        "value": 0.07027071936364537
+      },
+      "scalar(r1_vz)": {
+        "kind": "float",
+        "value": 1.1869899802591943
+      },
+      "scalar(r2_bs_ey)": {
+        "kind": "float",
+        "value": 0.8170294377786619
+      },
+      "scalar(r2_bs_x1)": {
+        "kind": "float",
+        "value": 0.3160136578285311
+      },
+      "scalar(r2_bs_z)": {
+        "kind": "float",
+        "value": 0.18743929800273576
+      },
+      "scalar(r2_vs_x1)": {
+        "kind": "float",
+        "value": 0.001797250707976196
+      },
+      "scalar(r2_vs_z)": {
+        "kind": "float",
+        "value": 0.0019030252042666292
+      },
+      "scalar(r3_ll)": {
+        "kind": "float",
+        "value": 3491.0139386269643
+      },
+      "scalar(r3_sbcbs)": {
+        "kind": "float",
+        "value": 1.0386516585999046
+      },
+      "scalar(r3_sez)": {
+        "kind": "float",
+        "value": 0.058111786258908095
+      },
+      "scalar(r3_vz)": {
+        "kind": "float",
+        "value": 1.1869899802591963
+      },
+      "scalar(r4_ll)": {
+        "kind": "float",
+        "value": 5793.59903162101
+      },
+      "scalar(r4_sez)": {
+        "kind": "float",
+        "value": 0.05690163734907878
+      },
+      "scalar(r4_vz)": {
+        "kind": "float",
+        "value": 1.186989980259196
+      },
+      "scalar(r5_ll)": {
+        "kind": "float",
+        "value": 9247.47667110899
+      },
+      "scalar(r5_vz)": {
+        "kind": "float",
+        "value": 1.1869899802591952
+      },
+      "scalar(r6_bz)": {
+        "kind": "float",
+        "value": 0.2412458892138537
+      },
+      "scalar(r6_ll)": {
+        "kind": "float",
+        "value": 16155.23195009422
+      },
+      "scalar(r6_sbcbs)": {
+        "kind": "float",
+        "value": 1.0386516585999048
+      },
+      "scalar(r6_sez)": {
+        "kind": "float",
+        "value": 0.05811178625890818
+      },
+      "scalar(r6_vey)": {
+        "kind": "float",
+        "value": 1.606509517967866
+      },
+      "scalar(r7_ll)": {
+        "kind": "float",
+        "value": 7605.706880258209
+      },
+      "scalar(r7_sbcbs)": {
+        "kind": "float",
+        "value": 1.1337070919609133
+      },
+      "scalar(r7_vz)": {
+        "kind": "float",
+        "value": 1.1869899802591943
+      },
+      "scalar(r8_bz)": {
+        "kind": "float",
+        "value": 0.24124588921385456
+      },
+      "scalar(r8_ll)": {
+        "kind": "float",
+        "value": 6900.115922155172
+      },
+      "scalar(r8_sez)": {
+        "kind": "float",
+        "value": 0.05690163734907888
+      },
+      "scalar(r8_vz)": {
+        "kind": "float",
+        "value": 1.1869899802591943
+      },
+      "scalar(r9_ll)": {
+        "kind": "float",
+        "value": 6944.032274319461
+      },
+      "scalar(r9_vz)": {
+        "kind": "float",
+        "value": 1.171689142236729
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 500.\n. sem (y <- x1 z8), vce(sbentler)\n\nEndogenous variables\n  Observed: y\n\nExogenous variables\n  Observed: x1 z8\n\nFitting target model:\nIteration 0:  Log pseudolikelihood =  6944.8916  \nIteration 1:  Log pseudolikelihood =  6944.8916  \n\nStructural equation model                                  Number of obs = 500\nEstimation method: ml\n\nLog pseudolikelihood = 6944.8916\n\n------------------------------------------------------------------------------\n             |           Satorra–Bentler\n             | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nStructural   |\n  y          |\n          x1 |    .425373   .0554722     7.67   0.000     .3166494    .5340966\n          z8 |   2.41e+07    5811179     4.15   0.000     1.27e+07    3.55e+07\n       _cons |   .9827825   .0567825    17.31   0.000     .8714908    1.094074\n-------------+----------------------------------------------------------------\n     mean(x1)|    .054176   .0466346     1.16   0.245    -.0372262    .1455782\n     mean(z8)|  -4.24e-11   4.88e-10    -0.09   0.931    -9.98e-10    9.14e-10\n-------------+----------------------------------------------------------------\n     var(e.y)|    1.60651   .2473865                      1.187973    2.172501\n      var(x1)|   1.085219    .074343                      .9488682    1.241164\n      var(z8)|   1.19e-16   7.03e-18                      1.06e-16    1.33e-16\n-------------+----------------------------------------------------------------\n   cov(x1,z8)|   4.60e-09   5.34e-10     8.61   0.000     3.55e-09    5.64e-09\n------------------------------------------------------------------------------\nWarning: The LR test of model vs. saturated is not reported because the\n         fitted model is not full rank. There appears to be 8 more fitted\n         parameters than the data can support.\nSatorra–Bentler scaled test:    chi2(.) = 0.00            Prob > chi2 = 1.0000\n\nEndogenous variables\n  Observed: y\n\nExogenous variables\n  Observed: x1 z8\n\nFitting target model:\nIteration 0:  Log likelihood =  6944.8916  \nIteration 1:  Log likelihood =  6944.8916  \n\nStructural equation model                                  Number of obs = 500\nEstimation method: ml\n\nLog likelihood = 6944.8916\n\n------------------------------------------------------------------------------\n             |                 OIM\nStandardized | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nStructural   |\n  y          |\n          x1 |   .3160137    .042394     7.45   0.000      .232923    .3991044\n          z8 |   .1874393   .0436237     4.30   0.000     .1019385    .2729401\n       _cons |   .7008654   .0465498    15.06   0.000     .6096296    .7921013\n-------------+----------------------------------------------------------------\n     mean(x1)|   .0520054   .0447516     1.16   0.245    -.0357061    .1397169\n     mean(z8)|  -.0038907   .0447215    -0.09   0.931    -.0915433    .0837619\n-------------+----------------------------------------------------------------\n     var(e.y)|   .8170294   .0312589                      .7580039    .8806513\n      var(x1)|          1          .                             .           .\n      var(z8)|          1          .                             .           .\n-------------+----------------------------------------------------------------\n   cov(x1,z8)|   .4049443    .037388    10.83   0.000     .3316653    .4782234\n------------------------------------------------------------------------------\nWarning: The LR test of model vs. saturated is not reported because the\n         fitted model is not full rank. There appears to be 8 more fitted\n         parameters than the data can support.\n. sem (y <- x1 z5), vce(sbentler)\n\nEndogenous variables\n  Observed: y\n\nExogenous variables\n  Observed: x1 z5\n\nFitting target model:\nIteration 0:  Log pseudolikelihood =  3491.0139  \nIteration 1:  Log pseudolikelihood =  3491.0139  \n\nStructural equation model                                  Number of obs = 500\nEstimation method: ml\n\nLog pseudolikelihood = 3491.0139\n\n------------------------------------------------------------------------------\n             |           Satorra–Bentler\n             | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nStructural   |\n  y          |\n          x1 |    .425373   .0554722     7.67   0.000     .3166494    .5340966\n          z5 |   24124.59   5811.179     4.15   0.000     12734.89    35514.29\n       _cons |   .9827825   .0567825    17.31   0.000     .8714908    1.094074\n-------------+----------------------------------------------------------------\n     mean(x1)|    .054176   .0466346     1.16   0.245    -.0372262    .1455782\n     mean(z5)|  -4.24e-08   4.88e-07    -0.09   0.931    -9.98e-07    9.14e-07\n-------------+----------------------------------------------------------------\n     var(e.y)|    1.60651   .2473865                      1.187973    2.172501\n      var(x1)|   1.085219    .074343                      .9488682    1.241164\n      var(z5)|   1.19e-10   7.03e-12                      1.06e-10    1.33e-10\n-------------+----------------------------------------------------------------\n   cov(x1,z5)|   4.60e-06   5.34e-07     8.61   0.000     3.55e-06    5.64e-06\n------------------------------------------------------------------------------\nWarning: The LR test of model vs. saturated is not reported because the\n         fitted model is not full rank. There appears to be 3 more fitted\n         parameters than the data can support.\nSatorra–Bentler scaled test:    chi2(.) = 0.00            Prob > chi2 = 1.0000\n\nEndogenous variables\n  Observed: y\n\nExogenous variables\n  Observed: x1 z7\n\nFitting target model:\nIteration 0:  Log likelihood =   5793.599  \nIteration 1:  Log likelihood =   5793.599  \n\nStructural equation model                                  Number of obs = 500\nEstimation method: ml\n\nLog likelihood = 5793.599\n\n------------------------------------------------------------------------------\n             |                 OIM\n             | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nStructural   |\n  y          |\n          x1 |    .425373   .0595099     7.15   0.000     .3087356    .5420103\n          z7 |    2412459   569016.4     4.24   0.000      1297207     3527710\n       _cons |   .9827825   .0567812    17.31   0.000     .8714935    1.094072\n-------------+----------------------------------------------------------------\n     mean(x1)|    .054176    .046588     1.16   0.245    -.0371347    .1454867\n     mean(z7)|  -4.24e-10   4.87e-09    -0.09   0.931    -9.97e-09    9.13e-09\n-------------+----------------------------------------------------------------\n     var(e.y)|    1.60651   .1016046                      1.419216     1.81852\n      var(x1)|   1.085219   .0686353                      .9587002    1.228435\n      var(z7)|   1.19e-14   7.51e-16                      1.05e-14    1.34e-14\n-------------+----------------------------------------------------------------\n   cov(x1,z7)|   4.60e-08   5.48e-09     8.39   0.000     3.52e-08    5.67e-08\n------------------------------------------------------------------------------\nWarning: The LR test of model vs. saturated is not reported because the\n         fitted model is not full rank. There appears to be 3 more fitted\n         parameters than the data can support.\n\nEndogenous variables\n  Observed: y\n\nExogenous variables\n  Observed: x1 z10\n\nFitting target model:\nIteration 0:  Log pseudolikelihood =  9238.6469  \nIteration 1:  Log pseudolikelihood =  9247.1989  \nIteration 2:  Log pseudolikelihood =  9247.4761  \nIteration 3:  Log pseudolikelihood =  9247.4767  \n\nStructural equation model                                  Number of obs = 500\nEstimation method: ml\n\nLog pseudolikelihood = 9247.4767\n\n------------------------------------------------------------------------------\n             |           Satorra–Bentler\n             | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nStructural   |\n  y          |\n          x1 |   .4253722          .        .       .            .           .\n         z10 |   2.41e+09          .        .       .            .           .\n       _cons |   .9827826          .        .       .            .           .\n-------------+----------------------------------------------------------------\n     mean(x1)|    .054176   .0466346     1.16   0.245    -.0372262    .1455782\n    mean(z10)|  -4.24e-13   2.40e-11    -0.02   0.986    -4.75e-11    4.67e-11\n-------------+----------------------------------------------------------------\n     var(e.y)|   1.606502          .                             .           .\n      var(x1)|   1.085219    .074343                      .9488682    1.241164\n     var(z10)|   1.19e-20   4.41e-20                      8.14e-24    1.73e-17\n-------------+----------------------------------------------------------------\n  cov(x1,z10)|   4.60e-11   2.55e-11     1.80   0.071    -4.01e-12    9.59e-11\n------------------------------------------------------------------------------\nWarning: The LR test of model vs. saturated is not reported because the\n         fitted model is not full rank. There appears to be 8 more fitted\n         parameters than the data can support.\nSatorra–Bentler scaled test:    chi2(.) = 1.11e+08        Prob > chi2 = 0.0000\n\nEndogenous variables\n  Observed: y8\n\nExogenous variables\n  Observed: x1 z8\n\nFitting target model:\nIteration 0:  Log pseudolikelihood =  16155.232  \nIteration 1:  Log pseudolikelihood =  16155.232  \n\nStructural equation model                                  Number of obs = 500\nEstimation method: ml\n\nLog pseudolikelihood = 16155.232\n\n------------------------------------------------------------------------------\n             |           Satorra–Bentler\n             | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nStructural   |\n  y8         |\n          x1 |   4.25e-09   5.55e-10     7.67   0.000     3.17e-09    5.34e-09\n          z8 |   .2412459   .0581118     4.15   0.000     .1273489    .3551429\n       _cons |   9.83e-09   5.68e-10    17.31   0.000     8.71e-09    1.09e-08\n-------------+----------------------------------------------------------------\n     mean(x1)|    .054176   .0466346     1.16   0.245    -.0372262    .1455782\n     mean(z8)|  -4.24e-11   4.88e-10    -0.09   0.931    -9.98e-10    9.14e-10\n-------------+----------------------------------------------------------------\n    var(e.y8)|   1.61e-16   2.47e-17                      1.19e-16    2.17e-16\n      var(x1)|   1.085219    .074343                      .9488682    1.241164\n      var(z8)|   1.19e-16   7.03e-18                      1.06e-16    1.33e-16\n-------------+----------------------------------------------------------------\n   cov(x1,z8)|   4.60e-09   5.34e-10     8.61   0.000     3.55e-09    5.64e-09\n------------------------------------------------------------------------------\nWarning: The LR test of model vs. saturated is not reported because the\n         fitted model is not full rank. There appears to be 6 more fitted\n         parameters than the data can support.\nSatorra–Bentler scaled test:    chi2(.) = 0.00            Prob > chi2 = 1.0000\n. sem (y <- z8), vce(sbentler)\n\nEndogenous variables\n  Observed: y\n\nExogenous variables\n  Observed: z8\n\nFitting target model:\nIteration 0:  Log pseudolikelihood =  7605.7069  \nIteration 1:  Log pseudolikelihood =  7605.7069  \n\nStructural equation model                                  Number of obs = 500\nEstimation method: ml\n\nLog pseudolikelihood = 7605.7069\n\n------------------------------------------------------------------------------\n             |           Satorra–Bentler\n             | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nStructural   |\n  y          |\n          z8 |   4.06e+07    6043739     6.72   0.000     2.87e+07    5.24e+07\n       _cons |   1.006526   .0595847    16.89   0.000     .8897418     1.12331\n-------------+----------------------------------------------------------------\n     mean(z8)|  -4.24e-11   4.88e-10    -0.09   0.931    -9.98e-10    9.14e-10\n-------------+----------------------------------------------------------------\n     var(e.y)|   1.770672   .2575784                      1.331418    2.354842\n      var(z8)|   1.19e-16   7.03e-18                      1.06e-16    1.33e-16\n------------------------------------------------------------------------------\nWarning: The LR test of model vs. saturated is not reported because the\n         fitted model is not full rank. There appears to be 4 more fitted\n         parameters than the data can support.\nSatorra–Bentler scaled test:    chi2(.) = 0.00            Prob > chi2 = 1.0000\n\nEndogenous variables\n  Observed: y\n\nExogenous variables\n  Observed: x1 z8\n\nFitting target model:\nIteration 0:  Log likelihood =  6900.1159  \nIteration 1:  Log likelihood =  6900.1159  \n\nStructural equation model                                  Number of obs = 500\nEstimation method: ml\n\nLog likelihood = 6900.1159\n\n------------------------------------------------------------------------------\n             |                 OIM\n             | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nStructural   |\n  y          |\n          x1 |    .425373   .0595099     7.15   0.000     .3087356    .5420103\n          z8 |   2.41e+07    5690164     4.24   0.000     1.30e+07    3.53e+07\n       _cons |   .9827825   .0567812    17.31   0.000     .8714935    1.094072\n-------------+----------------------------------------------------------------\n     mean(x1)|    .054176    .046588     1.16   0.245    -.0371347    .1454867\n     mean(z8)|  -4.24e-11   4.87e-10    -0.09   0.931    -9.97e-10    9.13e-10\n-------------+----------------------------------------------------------------\n     var(e.y)|    1.60651   .1016046                      1.419216     1.81852\n      var(x1)|   1.085219   .0686353                      .9587002    1.228435\n      var(z8)|   1.19e-16   7.51e-18                      1.05e-16    1.34e-16\n------------------------------------------------------------------------------\nWarning: The LR test of model vs. saturated is not reported because the\n         fitted model is not full rank. There appears to be 7 more fitted\n         parameters than the data can support.\n\nEndogenous variables\n  Observed: y\n\nExogenous variables\n  Observed: x1 z8\n\nFitting target model:\nIteration 0:  Log likelihood =  6943.6344  \nIteration 1:  Log likelihood =  6944.0307  \nIteration 2:  Log likelihood =  6944.0323  \n\nStructural equation model                                  Number of obs = 500\nEstimation method: ml\n\nLog likelihood = 6944.0323\n\n ( 1)  [/]var(x1) = 1\n------------------------------------------------------------------------------\n             |                 OIM\n             | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nStructural   |\n  y          |\n          x1 |    .425373   .0595099     7.15   0.000     .3087356    .5420103\n          z8 |   2.41e+07    5690164     4.24   0.000     1.30e+07    3.53e+07\n       _cons |   .9827825   .0567812    17.31   0.000     .8714935    1.094072\n-------------+----------------------------------------------------------------\n     mean(x1)|    .054176   .0447214     1.21   0.226    -.0334762    .1418283\n     mean(z8)|  -4.24e-11   4.84e-10    -0.09   0.930    -9.91e-10    9.06e-10\n-------------+----------------------------------------------------------------\n     var(e.y)|    1.60651   .1016046                      1.419216     1.81852\n      var(x1)|          1  (constrained)\n      var(z8)|   1.17e-16   7.25e-18                      1.04e-16    1.32e-16\n-------------+----------------------------------------------------------------\n   cov(x1,z8)|   4.24e-09   4.28e-10     9.90   0.000     3.40e-09    5.07e-09\n------------------------------------------------------------------------------\nWarning: The LR test of model vs. saturated is not reported because the\n         fitted model is not full rank. There appears to be 7 more fitted\n         parameters than the data can support.\n\nEndogenous variables\n  Observed: m y\n\nExogenous variables\n  Observed: x1 z8\n\nFitting target model:\nIteration 0:  Log pseudolikelihood =  6235.3868  \nIteration 1:  Log pseudolikelihood =  6235.5203  \nIteration 2:  Log pseudolikelihood =  6235.5203  \n\nStructural equation model                                  Number of obs = 500\nEstimation method: ml\n\nLog pseudolikelihood = 6235.5203\n\n ( 1)  [/]mean(x1) = 0\n------------------------------------------------------------------------------\n             |           Satorra–Bentler\n             | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nStructural   |\n  m          |\n          x1 |   .4991801   .0445607    11.20   0.000     .4118427    .5865175\n          z8 |   2.26e+07    4371349     5.16   0.000     1.40e+07    3.11e+07\n       _cons |    .204491   .0437277     4.68   0.000     .1187862    .2901958\n  -----------+----------------------------------------------------------------\n  y          |\n           m |    .280207   .0532917     5.26   0.000     .1757571    .3846569\n          z8 |   2.89e+07    6450152     4.47   0.000     1.62e+07    4.15e+07\n       _cons |   .9414185   .0572585    16.44   0.000     .8291939    1.053643\n-------------+----------------------------------------------------------------\n     mean(x1)|          0  (constrained)\n     mean(z8)|  -2.72e-10   4.46e-10    -0.61   0.542    -1.15e-09    6.02e-10\n-------------+----------------------------------------------------------------\n     var(e.m)|   .9544488   .0523861                      .8571037     1.06285\n     var(e.y)|   1.677982   .2492575                      1.254137     2.24507\n      var(x1)|   1.088154   .0722647                      .9553488    1.239422\n      var(z8)|   1.19e-16   7.03e-18                      1.06e-16    1.33e-16\n-------------+----------------------------------------------------------------\n   cov(x1,z8)|   4.61e-09   5.34e-10     8.63   0.000     3.56e-09    5.65e-09\n------------------------------------------------------------------------------\nWarning: The LR test of model vs. saturated is not reported because the\n         fitted model is not full rank. There appears to be 10 more fitted\n         parameters than the data can support.\nSatorra–Bentler scaled test:    chi2(.) = 182.38          Prob > chi2 = 0.0000\n. sem (m <- x1 x2) (y <- m x1), var(x1@0.05) cov(x1*x2@0)\n\nEndogenous variables\n  Observed: m y\n\nExogenous variables\n  Observed: x1 x2\n\nFitting target model:\nIteration 0:  Log likelihood =  -7390.581  \nIteration 1:  Log likelihood =  -7390.581  \n\nStructural equation model                                  Number of obs = 500\nEstimation method: ml\n\nLog likelihood = -7390.581\n\n ( 1)  [/]var(x1) = .05\n------------------------------------------------------------------------------\n             |                 OIM\n             | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nStructural   |\n  m          |\n          x1 |   .3683262    .060802     6.06   0.000     .2491564     .487496\n          x2 |   .3158107    .061415     5.14   0.000     .1954396    .4361819\n       _cons |    .204491   .0437662     4.67   0.000     .1187108    .2902712\n  -----------+----------------------------------------------------------------\n  y          |\n           m |    .191195   .0569131     3.36   0.001     .0796473    .3027426\n          x1 |   .4138395   .0643816     6.43   0.000     .2876538    .5400251\n       _cons |   .9382993   .0582349    16.11   0.000     .8241609    1.052438\n-------------+----------------------------------------------------------------\n     mean(x1)|    .054176        .01     5.42   0.000     .0345764    .0737756\n     mean(x2)|   .0194203    .046123     0.42   0.674    -.0709791    .1098197\n-------------+----------------------------------------------------------------\n     var(e.m)|   .9544488   .0603646                      .8431754    1.080407\n     var(e.y)|   1.627528   .1029339                      1.437785    1.842312\n      var(x1)|        .05  (constrained)\n      var(x2)|   1.063665   .0672721                      .9396588    1.204036\n------------------------------------------------------------------------------\nLR test of model vs. saturated: chi2(3) = 9197.57         Prob > chi2 = 0.0000\n\nEndogenous variables\n  Observed: m y\n\nExogenous variables\n  Observed: x1 x2 x3\n\nFitting target model:\nIteration 0:  Log likelihood = -4704.4086  \nIteration 1:  Log likelihood = -3547.0222  \nIteration 2:  Log likelihood = -3517.7001  \nIteration 3:  Log likelihood = -3517.4428  \nIteration 4:  Log likelihood = -3517.4425  \n\nStructural equation model                                  Number of obs = 500\nEstimation method: ml\n\nLog likelihood = -3517.4425\n\n ( 1)  [/]cov(x1,x2) = .5\n ( 2)  [/]cov(x1,x3) = .5\n ( 3)  [/]cov(x2,x3) = -.5\n------------------------------------------------------------------------------\n             |                 OIM\n             | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nStructural   |\n  m          |\n          x1 |   .3815595   .0739489     5.16   0.000     .2366223    .5264967\n          x2 |   .3147682   .0614984     5.12   0.000     .1942336    .4353029\n          x3 |  -.0188111   .0598427    -0.31   0.753    -.1361007    .0984786\n       _cons |   .2059726    .044015     4.68   0.000     .1197048    .2922404\n  -----------+----------------------------------------------------------------\n  y          |\n           m |    .191195   .0569131     3.36   0.001     .0796473    .3027426\n          x1 |   .4138395   .0643816     6.43   0.000     .2876538    .5400251\n       _cons |   .9382993   .0582349    16.11   0.000     .8241609    1.052438\n-------------+----------------------------------------------------------------\n     mean(x1)|    .054176   .0407377     1.33   0.184    -.0256684    .1340204\n     mean(x2)|   .0194203   .0551542     0.35   0.725    -.0886799    .1275204\n     mean(x3)|   .1157994   .0559265     2.07   0.038     .0061854    .2254133\n-------------+----------------------------------------------------------------\n     var(e.m)|   .9542603   .0603527                      .8430088    1.080193\n     var(e.y)|   1.627528   .1029339                      1.437785    1.842312\n      var(x1)|   .8297787   .0251639                      .7818956    .8805942\n      var(x2)|    1.52099   .0689652                      1.391653    1.662348\n      var(x3)|   1.563887   .0723207                      1.428375    1.712255\n-------------+----------------------------------------------------------------\n   cov(x1,x2)|         .5  (constrained)\n   cov(x1,x3)|         .5  (constrained)\n   cov(x2,x3)|        -.5  (constrained)\n------------------------------------------------------------------------------\nLR test of model vs. saturated: chi2(5) = 348.25          Prob > chi2 = 0.0000\n",
+    "output_files": {},
+    "completed": true
+  }
+}

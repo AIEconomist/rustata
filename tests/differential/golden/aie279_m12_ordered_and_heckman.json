@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "case_id": "aie279_m12_ordered_and_heckman",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(m12_a1_b)": {
+        "kind": "float",
+        "value": 3.4340888938035077
+      },
+      "scalar(m12_a1_ll)": {
+        "kind": "float",
+        "value": -1448.683607864017
+      },
+      "scalar(m12_a1_s)": {
+        "kind": "float",
+        "value": 1.1171552766171822
+      },
+      "scalar(m12_a2_b)": {
+        "kind": "float",
+        "value": 96.63222339129271
+      },
+      "scalar(m12_a2_p)": {
+        "kind": "float",
+        "value": 399.6116963588113
+      },
+      "scalar(m12_a2_s)": {
+        "kind": "float",
+        "value": 221.68809766389643
+      },
+      "scalar(m12_a3_b)": {
+        "kind": "float",
+        "value": 76.32103134163202
+      },
+      "scalar(m12_a3_s)": {
+        "kind": "float",
+        "value": 33.90245725022913
+      },
+      "scalar(m12_a4_b)": {
+        "kind": "float",
+        "value": 55.27856392735562
+      },
+      "scalar(m12_a4_ll)": {
+        "kind": "float",
+        "value": -1425.112722914263
+      },
+      "scalar(m12_a4_s)": {
+        "kind": "float",
+        "value": 128.53270211440008
+      },
+      "scalar(m12_a5_b)": {
+        "kind": "float",
+        "value": 20.252471958395166
+      },
+      "scalar(m12_a5_s)": {
+        "kind": "float",
+        "value": 1.197400686230581
+      },
+      "scalar(m12_a6_b)": {
+        "kind": "float",
+        "value": -6.405337692449624
+      },
+      "scalar(m12_a6_s)": {
+        "kind": "float",
+        "value": 111.11831347854422
+      },
+      "scalar(m12_b1_b)": {
+        "kind": "float",
+        "value": 19.506494414912535
+      },
+      "scalar(m12_b1_ll)": {
+        "kind": "float",
+        "value": -1514.4382937998273
+      },
+      "scalar(m12_b1_r)": {
+        "kind": "float",
+        "value": 0.9251782907707021
+      },
+      "scalar(m12_b1_s)": {
+        "kind": "float",
+        "value": 3.9338750835792946
+      },
+      "scalar(m12_b2_b)": {
+        "kind": "float",
+        "value": 34.87534601960265
+      },
+      "scalar(m12_b2_s)": {
+        "kind": "float",
+        "value": 11.150127689483739
+      },
+      "scalar(m12_b3_b)": {
+        "kind": "float",
+        "value": -4.2935647146825335
+      },
+      "scalar(m12_b3_s)": {
+        "kind": "float",
+        "value": 1.9087756616404938
+      },
+      "scalar(m12_b4_b)": {
+        "kind": "float",
+        "value": 23.14953254503488
+      },
+      "scalar(m12_b4_ll)": {
+        "kind": "float",
+        "value": -3357.40064440722
+      },
+      "scalar(m12_b4_s)": {
+        "kind": "float",
+        "value": 6.943227748764922
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 1,200.\n(440 missing values generated)\n. quietly ologit yo x1 x2, `tl'\n(option pr assumed; predicted probability)\n. quietly heckman yh x1 x2 d, select(x1 u2) `tl'\n",
+    "output_files": {},
+    "completed": true
+  }
+}

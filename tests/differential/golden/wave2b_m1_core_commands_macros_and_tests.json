@@ -1,0 +1,296 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2b_m1_core_commands_macros_and_tests",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(coll_seb)": {
+        "kind": "float",
+        "value": 0.09128709137439728
+      },
+      "scalar(coll_sem_1)": {
+        "kind": "float",
+        "value": 0.12191679077349613
+      },
+      "scalar(coll_sep)": {
+        "kind": "float",
+        "value": 0.25819888710975647
+      },
+      "scalar(fn_flt)": {
+        "kind": "float",
+        "value": 1.100000023841858
+      },
+      "scalar(fn_flt_ext)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(fn_mon1)": {
+        "kind": "float",
+        "value": 722.0
+      },
+      "scalar(fn_mon2)": {
+        "kind": "float",
+        "value": 722.0
+      },
+      "scalar(fn_mon_bad)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(fn_qtr1)": {
+        "kind": "float",
+        "value": 241.0
+      },
+      "scalar(fn_qtr_bad)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(macdef_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(mvd_1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(mvd_2a)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(mvd_3b)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(mvd_5c)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(mvd_7)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(mvd_brack_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(mvd_colon_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(mvd_desc_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(mvd_flt_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(mvd_frac_dbl)": {
+        "kind": "float",
+        "value": 264.0
+      },
+      "scalar(mvd_frac_flt)": {
+        "kind": "float",
+        "value": 401.0
+      },
+      "scalar(mvd_numlist_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(mvd_to_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(mve_1)": {
+        "kind": "float",
+        "value": 999.0
+      },
+      "scalar(mve_2)": {
+        "kind": "float",
+        "value": 888.0
+      },
+      "scalar(mve_3)": {
+        "kind": "float",
+        "value": 777.0
+      },
+      "scalar(mve_5)": {
+        "kind": "float",
+        "value": 777.0
+      },
+      "scalar(mve_o_abbrev)": {
+        "kind": "float",
+        "value": 777.0
+      },
+      "scalar(mve_override_1)": {
+        "kind": "float",
+        "value": 888.0
+      },
+      "scalar(pw_b1)": {
+        "kind": "float",
+        "value": 1.9525122832796045
+      },
+      "scalar(pw_crit_bonf)": {
+        "kind": "float",
+        "value": 2.552458805791154
+      },
+      "scalar(pw_crit_dunnett)": {
+        "kind": "float",
+        "value": 2.333410808776691
+      },
+      "scalar(pw_crit_noadj)": {
+        "kind": "float",
+        "value": 2.0518305164802872
+      },
+      "scalar(pw_crit_scheffe)": {
+        "kind": "float",
+        "value": 2.5900312077383147
+      },
+      "scalar(pw_crit_sidak)": {
+        "kind": "float",
+        "value": 2.5450640959431947
+      },
+      "scalar(pw_crit_tukey)": {
+        "kind": "float",
+        "value": 2.479417687363716
+      },
+      "scalar(pw_gh_cols)": {
+        "kind": "float",
+        "value": 15.0
+      },
+      "scalar(pw_m1)": {
+        "kind": "float",
+        "value": 12.81094776360736
+      },
+      "scalar(pw_m1_se)": {
+        "kind": "float",
+        "value": 0.2508432125334504
+      },
+      "scalar(pw_p_bonf)": {
+        "kind": "float",
+        "value": 0.000023669738251055533
+      },
+      "scalar(pw_p_dunnett)": {
+        "kind": "float",
+        "value": 0.000015541306213617823
+      },
+      "scalar(pw_p_noadj)": {
+        "kind": "float",
+        "value": 7.889912750351844e-6
+      },
+      "scalar(pw_p_scheffe)": {
+        "kind": "float",
+        "value": 0.00003881184837731314
+      },
+      "scalar(pw_p_sidak)": {
+        "kind": "float",
+        "value": 0.00002366955149937706
+      },
+      "scalar(pw_p_tukey)": {
+        "kind": "float",
+        "value": 0.00002295445973288235
+      },
+      "scalar(pw_se1)": {
+        "kind": "float",
+        "value": 0.3547458731940422
+      },
+      "scalar(pw_unbal_dun_crit)": {
+        "kind": "float",
+        "value": 2.514610758442208
+      },
+      "scalar(pw_unbal_dun_p)": {
+        "kind": "float",
+        "value": 0.03617991256868158
+      },
+      "scalar(pwd_match)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rc_by_mvdec)": {
+        "kind": "float",
+        "value": 190.0
+      },
+      "scalar(rc_by_mvenc)": {
+        "kind": "float",
+        "value": 190.0
+      },
+      "scalar(rc_exit_clear)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_macdef_bad)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_mvd_else)": {
+        "kind": "float",
+        "value": 121.0
+      },
+      "scalar(rc_mve_clash)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(rc_mve_if_ok)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(rc_pw_fw)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(rc_xt0_fe)": {
+        "kind": "float",
+        "value": 301.0
+      },
+      "scalar(token_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(xt0_bal_df)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(xt0_bal_lm)": {
+        "kind": "float",
+        "value": 3.135903297035667
+      },
+      "scalar(xt0_bal_p)": {
+        "kind": "float",
+        "value": 0.03829297528146782
+      },
+      "scalar(xt0_big_lm)": {
+        "kind": "float",
+        "value": 37.70589872103471
+      },
+      "scalar(xt0_drop_lm)": {
+        "kind": "float",
+        "value": 2.4350098158037405
+      },
+      "scalar(xt0_lag_lm)": {
+        "kind": "float",
+        "value": 6.167071232099788
+      },
+      "scalar(xt0_neg_lm)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(xt0_neg_p)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(xt0_unbal_lm)": {
+        "kind": "float",
+        "value": 1.7963677335529502
+      },
+      "scalar(xt0_unbal_p)": {
+        "kind": "float",
+        "value": 0.09007611959637146
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 30.\n. preserve\n(1 real change made)\n(1 real change made)\n(1 real change made)\n           z: 1 missing value generated\n          sv: string variable ignored\n           z: 5 missing values generated\n           z: 6 missing values recoded\n(1 real change made, 1 to missing)\n           z: 1 missing value recoded\n. gen float zf = 1.0\n(2 real changes made)\n(0 real changes made)\n(1 real change made)\n(1 real change made)\n          zf: 2 missing values generated\n          zf: 28 missing values generated\n(1 real change made)\n(1 real change made, 1 to missing)\n(1 real change made, 1 to missing)\n           z: 2 missing values recoded\n. preserve\nNumber of observations (_N) was 0, now 10.\n(1 real change made)\n          xn: 3 missing values generated\nNumber of observations (_N) was 0, now 10.\n          xn: 5 missing values generated\nNumber of observations (_N) was 0, now 10.\n          xn: 4 missing values generated\nNumber of observations (_N) was 0, now 10.\n          xn: 4 missing values generated\nNumber of observations (_N) was 0, now 401.\n          xd: 264 missing values generated\n  264\nNumber of observations (_N) was 0, now 401.\n         xfl: 401 missing values generated\n  401\n. pwmean y, over(g) mcompare(noadjust)\n\nPairwise comparisons of means with equal variances\n\nOver: g\n\n--------------------------------------------------------------\n             |                                 Unadjusted\n           y |   Contrast   Std. err.     [95% conf. interval]\n-------------+------------------------------------------------\n           g |\n     2 vs 1  |   1.952512   .3547459      1.224634    2.680391\n     3 vs 1  |   3.892649   .3547459      3.164771    4.620528\n     3 vs 2  |   1.940137   .3547459      1.212259    2.668016\n--------------------------------------------------------------\n\nPairwise comparisons of means with equal variances\n\nOver: g\n\n---------------------------\n             |    Number of\n             |  comparisons\n-------------+-------------\n           g |            3\n---------------------------\n\n--------------------------------------------------------------\n             |                                 Bonferroni\n           y |   Contrast   Std. err.     [95% conf. interval]\n-------------+------------------------------------------------\n           g |\n     2 vs 1  |   1.952512   .3547459      1.047038    2.857987\n     3 vs 1  |   3.892649   .3547459      2.987175    4.798124\n     3 vs 2  |   1.940137   .3547459      1.034663    2.845611\n--------------------------------------------------------------\n\nPairwise comparisons of means with equal variances\n\nOver: g\n\n---------------------------\n             |    Number of\n             |  comparisons\n-------------+-------------\n           g |            3\n---------------------------\n\n--------------------------------------------------------------\n             |                                   Sidak\n           y |   Contrast   Std. err.     [95% conf. interval]\n-------------+------------------------------------------------\n           g |\n     2 vs 1  |   1.952512   .3547459      1.049661    2.855363\n     3 vs 1  |   3.892649   .3547459      2.989798      4.7955\n     3 vs 2  |   1.940137   .3547459      1.037286    2.842988\n--------------------------------------------------------------\n\nPairwise comparisons of means with equal variances\n\nOver: g\n\n---------------------------\n             |    Number of\n             |  comparisons\n-------------+-------------\n           g |            3\n---------------------------\n\n--------------------------------------------------------------\n             |                                  Scheffe\n           y |   Contrast   Std. err.     [95% conf. interval]\n-------------+------------------------------------------------\n           g |\n     2 vs 1  |   1.952512   .3547459      1.033709    2.871315\n     3 vs 1  |   3.892649   .3547459      2.973847    4.811452\n     3 vs 2  |   1.940137   .3547459      1.021334     2.85894\n--------------------------------------------------------------\n\nPairwise comparisons of means with equal variances\n\nOver: g\n\n--------------------------------------------------------------\n             |                                 Unadjusted\n           y |       Mean   Std. err.     [95% conf. interval]\n-------------+------------------------------------------------\n           g |\n          1  |   12.81095   .2508432      12.29626    13.32564\n          2  |   14.76346   .2508432      14.24877    15.27815\n          3  |    16.7036   .2508432      16.18891    17.21828\n--------------------------------------------------------------\n\nPairwise comparisons of means with equal variances\n\nOver: g\n\n---------------------------\n             |    Number of\n             |  comparisons\n-------------+-------------\n           g |            2\n---------------------------\n\n--------------------------------------------------------------\n             |                                  Dunnett\n           y |   Contrast   Std. err.     [95% conf. interval]\n-------------+------------------------------------------------\n           g |\n     2 vs 1  |   1.952512   .3547459      1.124744     2.78028\n     3 vs 1  |   3.892649   .3547459      3.064882    4.720417\n--------------------------------------------------------------\n\nPairwise comparisons of means with equal variances\n\nOver: g h\n\n-----------------------------------------------------------------\n                |                                 Unadjusted\n              y |   Contrast   Std. err.     [95% conf. interval]\n----------------+------------------------------------------------\n            g#h |\n(1 2) vs (1 1)  |  -.1525645   .1893669     -.5433985    .2382695\n(2 1) vs (1 1)  |   .7267367   .1893669      .3359027    1.117571\n(2 2) vs (1 1)  |   3.025723   .1893669      2.634889    3.416557\n(3 1) vs (1 1)  |   4.212082   .1893669      3.821248    4.602916\n(3 2) vs (1 1)  |   3.420653   .1893669      3.029819    3.811487\n(2 1) vs (1 2)  |   .8793012   .1893669      .4884672    1.270135\n(2 2) vs (1 2)  |   3.178288   .1893669      2.787454    3.569122\n(3 1) vs (1 2)  |   4.364646   .1893669      3.973812     4.75548\n(3 2) vs (1 2)  |   3.573217   .1893669      3.182383    3.964051\n(2 2) vs (2 1)  |   2.298987   .1893669      1.908153    2.689821\n(3 1) vs (2 1)  |   3.485345   .1893669      3.094511    3.876179\n(3 2) vs (2 1)  |   2.693916   .1893669      2.303082     3.08475\n(3 1) vs (2 2)  |   1.186358   .1893669      .7955242    1.577192\n(3 2) vs (2 2)  |   .3949295   .1893669      .0040955    .7857636\n(3 2) vs (3 1)  |  -.7914287   .1893669     -1.182263   -.4005947\n-----------------------------------------------------------------\n. preserve\nNumber of observations (_N) was 0, now 60.\n\nPairwise comparisons of means with equal variances\n\nOver: ug\n\n---------------------------\n             |    Number of\n             |  comparisons\n-------------+-------------\n          ug |            4\n---------------------------\n\n--------------------------------------------------------------\n             |                                  Dunnett\n          uy |   Contrast   Std. err.     [95% conf. interval]\n-------------+------------------------------------------------\n          ug |\n     2 vs 1  |   1.202116   .4541136      .0601972    2.344035\n     3 vs 1  |   2.297126   .4099151      1.266349    3.327903\n     4 vs 1  |   3.316634   .5663792      1.892411    4.740858\n     5 vs 1  |   4.763355   .3972993      3.764302    5.762408\n--------------------------------------------------------------\n. preserve\n. local p_ext : pwd\n. clear\nNumber of observations (_N) was 0, now 40.\n\nPanel variable: id (strongly balanced)\n Time variable: tm, 1 to 4\n         Delta: 1 unit\n\nRandom-effects GLS regression                   Number of obs     =         40\nGroup variable: id                              Number of groups  =         10\n\nR-squared:                                      Obs per group:\n     Within  = 0.8162                                         min =          4\n     Between = 0.9656                                         avg =        4.0\n     Overall = 0.8927                                         max =          4\n\n                                                Wald chi2(1)      =     194.11\ncorr(u_i, X) = 0 (assumed)                      Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   2.537533    .182132    13.93   0.000     2.180561    2.894505\n       _cons |   2.833774   .4168002     6.80   0.000     2.016861    3.650687\n-------------+----------------------------------------------------------------\n     sigma_u |  .58175755\n     sigma_e |  .71022094\n         rho |  .40154189   (fraction of variance due to u_i)\n------------------------------------------------------------------------------\n\nBreusch and Pagan Lagrangian multiplier test for random effects\n\n        y[id,t] = Xb + u[id] + e[id,t]\n\n        Estimated results:\n                         |       Var     SD = sqrt(Var)\n                ---------+-----------------------------\n                       y |   13.12641       3.623038\n                       e |   .5044138       .7102209\n                       u |   .3384418       .5817575\n\n        Test: Var(u) = 0\n                             chibar2(01) =     3.14\n                          Prob > chibar2 =   0.0383\n(1 observation deleted)\n\nRandom-effects GLS regression                   Number of obs     =         39\nGroup variable: id                              Number of groups  =         10\n\nR-squared:                                      Obs per group:\n     Within  = 0.8183                                         min =          3\n     Between = 0.9673                                         avg =        3.9\n     Overall = 0.8936                                         max =          4\n\n                                                Wald chi2(1)      =     185.92\ncorr(u_i, X) = 0 (assumed)                      Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   2.518188   .1846819    13.64   0.000     2.156218    2.880158\n       _cons |   2.863423   .4251444     6.74   0.000     2.030155    3.696691\n-------------+----------------------------------------------------------------\n     sigma_u |   .5882234\n     sigma_e |  .69327488\n         rho |  .41857168   (fraction of variance due to u_i)\n------------------------------------------------------------------------------\n\nBreusch and Pagan Lagrangian multiplier test for random effects\n\n        y[id,t] = Xb + u[id] + e[id,t]\n\n        Estimated results:\n                         |       Var     SD = sqrt(Var)\n                ---------+-----------------------------\n                       y |   13.25752       3.641088\n                       e |   .4806301       .6932749\n                       u |   .3460068       .5882234\n\n        Test: Var(u) = 0\n                             chibar2(01) =     1.80\n                          Prob > chibar2 =   0.0901\n(40 real changes made)\n\nRandom-effects GLS regression                   Number of obs     =         40\nGroup variable: id                              Number of groups  =         10\n\nR-squared:                                      Obs per group:\n     Within  = 0.6197                                         min =          4\n     Between = 1.0000                                         avg =        4.0\n     Overall = 0.8339                                         max =          4\n\n                                                Wald chi2(1)      =     190.72\ncorr(u_i, X) = 0 (assumed)                      Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.998354   .1447033    13.81   0.000      1.71474    2.281967\n       _cons |   .0027948   .2943612     0.01   0.992    -.5741426    .5797323\n-------------+----------------------------------------------------------------\n     sigma_u |          0\n     sigma_e |  1.1744343\n         rho |          0   (fraction of variance due to u_i)\n------------------------------------------------------------------------------\n\nBreusch and Pagan Lagrangian multiplier test for random effects\n\n        y[id,t] = Xb + u[id] + e[id,t]\n\n        Estimated results:\n                         |       Var     SD = sqrt(Var)\n                ---------+-----------------------------\n                       y |   6.173155       2.484583\n                       e |   1.379296       1.174434\n                       u |          0              0\n\n        Test: Var(u) = 0\n                             chibar2(01) =     0.00\n                          Prob > chibar2 =   1.0000\n. preserve\nnote: xbig omitted because of collinearity.\n\nRandom-effects GLS regression                   Number of obs     =         40\nGroup variable: id                              Number of groups  =         10\n\nR-squared:                                      Obs per group:\n     Within  = 0.0000                                         min =          4\n     Between = 0.0000                                         avg =        4.0\n     Overall = 0.0000                                         max =          4\n\n                                                Wald chi2(0)      =          .\ncorr(u_i, X) = 0 (assumed)                      Prob > chi2       =          .\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n        xbig |          0  (omitted)\n       _cons |   7.141123   1.095891     6.52   0.000     4.993216     9.28903\n-------------+----------------------------------------------------------------\n     sigma_u |  3.3684741\n     sigma_e |  1.6286821\n         rho |  .81051767   (fraction of variance due to u_i)\n------------------------------------------------------------------------------\n\nBreusch and Pagan Lagrangian multiplier test for random effects\n\n        y[id,t] = Xb + u[id] + e[id,t]\n\n        Estimated results:\n                         |       Var     SD = sqrt(Var)\n                ---------+-----------------------------\n                       y |   13.12641       3.623038\n                       e |   2.652605       1.628682\n                       u |   11.34662       3.368474\n\n        Test: Var(u) = 0\n                             chibar2(01) =    37.71\n                          Prob > chibar2 =   0.0000\n\nRandom-effects GLS regression                   Number of obs     =         30\nGroup variable: id                              Number of groups  =         10\n\nR-squared:                                      Obs per group:\n     Within  = 0.0294                                         min =          3\n     Between = 0.6883                                         avg =        3.0\n     Overall = 0.5162                                         max =          3\n\n                                                Wald chi2(1)      =       6.88\ncorr(u_i, X) = 0 (assumed)                      Prob > chi2       =     0.0087\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |\n         L1. |    1.19253   .4547675     2.62   0.009      .301202    2.083858\n             |\n       _cons |   5.084893   1.100944     4.62   0.000     2.927082    7.242704\n-------------+----------------------------------------------------------------\n     sigma_u |  2.0065066\n     sigma_e |   1.381821\n         rho |  .67830344   (fraction of variance due to u_i)\n------------------------------------------------------------------------------\n\nBreusch and Pagan Lagrangian multiplier test for random effects\n\n        y[id,t] = Xb + u[id] + e[id,t]\n\n        Estimated results:\n                         |       Var     SD = sqrt(Var)\n                ---------+-----------------------------\n                       y |   13.66798       3.697023\n                       e |   1.909429       1.381821\n                       u |   4.026069       2.006507\n\n        Test: Var(u) = 0\n                             chibar2(01) =     6.17\n                          Prob > chibar2 =   0.0065\n\nRandom-effects GLS regression                   Number of obs     =         40\nGroup variable: id                              Number of groups  =         10\n\nR-squared:                                      Obs per group:\n     Within  = 0.8162                                         min =          4\n     Between = 0.9656                                         avg =        4.0\n     Overall = 0.8927                                         max =          4\n\n                                                Wald chi2(1)      =     194.11\ncorr(u_i, X) = 0 (assumed)                      Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   2.537533    .182132    13.93   0.000     2.180561    2.894505\n       _cons |   2.833774   .4168002     6.80   0.000     2.016861    3.650687\n-------------+----------------------------------------------------------------\n     sigma_u |  .58175755\n     sigma_e |  .71022094\n         rho |  .40154189   (fraction of variance due to u_i)\n------------------------------------------------------------------------------\n(4 observations deleted)\n\nBreusch and Pagan Lagrangian multiplier test for random effects\n\n        y[id,t] = Xb + u[id] + e[id,t]\n\n        Estimated results:\n                         |       Var     SD = sqrt(Var)\n                ---------+-----------------------------\n                       y |   11.29343       3.360569\n                       e |   .5044138       .7102209\n                       u |   .3384418       .5817575\n\n        Test: Var(u) = 0\n                             chibar2(01) =     2.44\n                          Prob > chibar2 =   0.0593\n\nFixed-effects (within) regression               Number of obs     =         40\nGroup variable: id                              Number of groups  =         10\n\nR-squared:                                      Obs per group:\n     Within  = 0.8162                                         min =          4\n     Between = 0.9656                                         avg =        4.0\n     Overall = 0.8927                                         max =          4\n\n                                                F(1, 29)          =     128.76\ncorr(u_i, Xb) = 0.7526                          Prob > F          =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.991424    .175496    11.35   0.000     1.632495    2.350354\n       _cons |   3.760769   .3183594    11.81   0.000     3.109651    4.411887\n-------------+----------------------------------------------------------------\n     sigma_u |  1.6071887\n     sigma_e |  .71022094\n         rho |   .8366255   (fraction of variance due to u_i)\n------------------------------------------------------------------------------\nF test that all u_i=0: F(9, 29) = 8.88                       Prob > F = 0.0000\n",
+    "output_files": {},
+    "completed": true
+  }
+}

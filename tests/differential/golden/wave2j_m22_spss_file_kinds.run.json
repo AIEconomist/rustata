@@ -1,0 +1,1278 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2j_m22_spss_file_kinds",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(N)": {
+            "kind": "float",
+            "value": 4.0
+          },
+          "r(k)": {
+            "kind": "float",
+            "value": 7.0
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": {
+          "dataset_label": "Made-up survey",
+          "n_obs": 4,
+          "variables": [
+            {
+              "name": "RespondentID",
+              "storage_type": {
+                "kind": "int"
+              },
+              "label": "Number of the person",
+              "display_format": "%4.0f",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -300.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 4.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Q1",
+              "storage_type": {
+                "kind": "byte"
+              },
+              "label": null,
+              "display_format": "%8.2f",
+              "value_label_name": "labels0",
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 100.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "INCOME",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": null,
+              "display_format": "%8.2f",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 999.75
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1000000000.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Long",
+              "storage_type": {
+                "kind": "long"
+              },
+              "label": null,
+              "display_format": "%12.0fc",
+              "value_label_name": "labels1",
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2147483620.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "CITY",
+              "storage_type": {
+                "kind": "str",
+                "width": 12
+              },
+              "label": null,
+              "display_format": "%12s",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "str",
+                  "value": "Oslo"
+                },
+                {
+                  "kind": "str",
+                  "value": ""
+                },
+                {
+                  "kind": "str",
+                  "value": "New York  ab"
+                },
+                {
+                  "kind": "str",
+                  "value": "  x"
+                }
+              ]
+            },
+            {
+              "name": "BORN",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": null,
+              "display_format": "%tcDD-Mon-CCYY",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1262304000500.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -11903760000000.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "ALLMISS",
+              "storage_type": {
+                "kind": "byte"
+              },
+              "label": null,
+              "display_format": "%8.2f",
+              "value_label_name": "labels2",
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                }
+              ]
+            }
+          ],
+          "value_labels": {
+            "labels0": {
+              "1": "yes",
+              "2": "",
+              "98": "refused"
+            },
+            "labels1": {
+              "2147483620": "top"
+            },
+            "labels2": {}
+          },
+          "characteristics": [
+            {
+              "target": "_dta",
+              "name": "note0",
+              "value": "3"
+            },
+            {
+              "target": "_dta",
+              "name": "note1",
+              "value": "first line"
+            },
+            {
+              "target": "_dta",
+              "name": "note3",
+              "value": "third"
+            }
+          ],
+          "sort_keys": [],
+          "unordered_tie_keys": null
+        },
+        "stdout": "may not label 1.5\nnote: invalid numeric value for value label labels0, skipped\nmay not label 3000000000\nnote: invalid numeric value for value label labels1, skipped\nmay not label .5\nnote: invalid numeric value for value label labels2, skipped\n(7 vars, 4 obs)\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(N)": {
+            "kind": "float",
+            "value": 4.0
+          },
+          "r(k)": {
+            "kind": "float",
+            "value": 7.0
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": {
+          "dataset_label": "Made-up survey",
+          "n_obs": 4,
+          "variables": [
+            {
+              "name": "RespondentID",
+              "storage_type": {
+                "kind": "int"
+              },
+              "label": "Number of the person",
+              "display_format": "%4.0f",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -300.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 4.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Q1",
+              "storage_type": {
+                "kind": "byte"
+              },
+              "label": null,
+              "display_format": "%8.2f",
+              "value_label_name": "labels0",
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 100.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "INCOME",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": null,
+              "display_format": "%8.2f",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 999.75
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1000000000.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Long",
+              "storage_type": {
+                "kind": "long"
+              },
+              "label": null,
+              "display_format": "%12.0fc",
+              "value_label_name": "labels1",
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2147483620.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "CITY",
+              "storage_type": {
+                "kind": "str",
+                "width": 12
+              },
+              "label": null,
+              "display_format": "%12s",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "str",
+                  "value": "Oslo"
+                },
+                {
+                  "kind": "str",
+                  "value": ""
+                },
+                {
+                  "kind": "str",
+                  "value": "New York  ab"
+                },
+                {
+                  "kind": "str",
+                  "value": "  x"
+                }
+              ]
+            },
+            {
+              "name": "BORN",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": null,
+              "display_format": "%tcDD-Mon-CCYY",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1262304000500.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -11903760000000.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "ALLMISS",
+              "storage_type": {
+                "kind": "byte"
+              },
+              "label": null,
+              "display_format": "%8.2f",
+              "value_label_name": "labels2",
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                }
+              ]
+            }
+          ],
+          "value_labels": {
+            "labels0": {
+              "1": "yes",
+              "2": "",
+              "98": "refused"
+            },
+            "labels1": {
+              "2147483620": "top"
+            },
+            "labels2": {}
+          },
+          "characteristics": [
+            {
+              "target": "_dta",
+              "name": "note0",
+              "value": "3"
+            },
+            {
+              "target": "_dta",
+              "name": "note1",
+              "value": "first line"
+            },
+            {
+              "target": "_dta",
+              "name": "note3",
+              "value": "third"
+            }
+          ],
+          "sort_keys": [],
+          "unordered_tie_keys": null
+        },
+        "stdout": "may not label 1.5\nnote: invalid numeric value for value label labels0, skipped\nmay not label 3000000000\nnote: invalid numeric value for value label labels1, skipped\nmay not label .5\nnote: invalid numeric value for value label labels2, skipped\n(7 vars, 4 obs)\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(N)": {
+            "kind": "float",
+            "value": 4.0
+          },
+          "r(k)": {
+            "kind": "float",
+            "value": 7.0
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": {
+          "dataset_label": "Made-up survey",
+          "n_obs": 4,
+          "variables": [
+            {
+              "name": "RespondentID",
+              "storage_type": {
+                "kind": "int"
+              },
+              "label": "Number of the person",
+              "display_format": "%4.0f",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -300.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 4.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Q1",
+              "storage_type": {
+                "kind": "byte"
+              },
+              "label": null,
+              "display_format": "%8.2f",
+              "value_label_name": "labels0",
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 100.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "INCOME",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": null,
+              "display_format": "%8.2f",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 999.75
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1000000000.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Long",
+              "storage_type": {
+                "kind": "long"
+              },
+              "label": null,
+              "display_format": "%12.0fc",
+              "value_label_name": "labels1",
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2147483620.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "CITY",
+              "storage_type": {
+                "kind": "str",
+                "width": 12
+              },
+              "label": null,
+              "display_format": "%12s",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "str",
+                  "value": "Oslo"
+                },
+                {
+                  "kind": "str",
+                  "value": ""
+                },
+                {
+                  "kind": "str",
+                  "value": "New York  ab"
+                },
+                {
+                  "kind": "str",
+                  "value": "  x"
+                }
+              ]
+            },
+            {
+              "name": "BORN",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": null,
+              "display_format": "%tcDD-Mon-CCYY",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1262304000500.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -11903760000000.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "ALLMISS",
+              "storage_type": {
+                "kind": "byte"
+              },
+              "label": null,
+              "display_format": "%8.2f",
+              "value_label_name": "labels2",
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                }
+              ]
+            }
+          ],
+          "value_labels": {
+            "labels0": {
+              "1": "yes",
+              "2": "",
+              "98": "refused"
+            },
+            "labels1": {
+              "2147483620": "top"
+            },
+            "labels2": {}
+          },
+          "characteristics": [
+            {
+              "target": "_dta",
+              "name": "note0",
+              "value": "3"
+            },
+            {
+              "target": "_dta",
+              "name": "note1",
+              "value": "first line"
+            },
+            {
+              "target": "_dta",
+              "name": "note3",
+              "value": "third"
+            }
+          ],
+          "sort_keys": [],
+          "unordered_tie_keys": null
+        },
+        "stdout": "may not label 1.5\nnote: invalid numeric value for value label labels0, skipped\nmay not label 3000000000\nnote: invalid numeric value for value label labels1, skipped\nmay not label .5\nnote: invalid numeric value for value label labels2, skipped\n(7 vars, 4 obs)\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(N)": {
+            "kind": "float",
+            "value": 4.0
+          },
+          "r(k)": {
+            "kind": "float",
+            "value": 7.0
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": {
+          "dataset_label": "Made-up survey",
+          "n_obs": 4,
+          "variables": [
+            {
+              "name": "RespondentID",
+              "storage_type": {
+                "kind": "int"
+              },
+              "label": "Number of the person",
+              "display_format": "%4.0f",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -300.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 4.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Q1",
+              "storage_type": {
+                "kind": "byte"
+              },
+              "label": null,
+              "display_format": "%8.2f",
+              "value_label_name": "labels0",
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 100.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "INCOME",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": null,
+              "display_format": "%8.2f",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 999.75
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1000000000.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Long",
+              "storage_type": {
+                "kind": "long"
+              },
+              "label": null,
+              "display_format": "%12.0fc",
+              "value_label_name": "labels1",
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2147483620.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "CITY",
+              "storage_type": {
+                "kind": "str",
+                "width": 12
+              },
+              "label": null,
+              "display_format": "%12s",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "str",
+                  "value": "Oslo"
+                },
+                {
+                  "kind": "str",
+                  "value": ""
+                },
+                {
+                  "kind": "str",
+                  "value": "New York  ab"
+                },
+                {
+                  "kind": "str",
+                  "value": "  x"
+                }
+              ]
+            },
+            {
+              "name": "BORN",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": null,
+              "display_format": "%tcDD-Mon-CCYY",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1262304000500.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -11903760000000.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "ALLMISS",
+              "storage_type": {
+                "kind": "byte"
+              },
+              "label": null,
+              "display_format": "%8.2f",
+              "value_label_name": "labels2",
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                }
+              ]
+            }
+          ],
+          "value_labels": {
+            "labels0": {
+              "1": "yes",
+              "2": "",
+              "98": "refused"
+            },
+            "labels1": {
+              "2147483620": "top"
+            },
+            "labels2": {}
+          },
+          "characteristics": [
+            {
+              "target": "_dta",
+              "name": "note0",
+              "value": "3"
+            },
+            {
+              "target": "_dta",
+              "name": "note1",
+              "value": "first line"
+            },
+            {
+              "target": "_dta",
+              "name": "note3",
+              "value": "third"
+            }
+          ],
+          "sort_keys": [],
+          "unordered_tie_keys": null
+        },
+        "stdout": "may not label 1.5\nnote: invalid numeric value for value label labels0, skipped\nmay not label 3000000000\nnote: invalid numeric value for value label labels1, skipped\nmay not label .5\nnote: invalid numeric value for value label labels2, skipped\n(7 vars, 4 obs)\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "case_id": "mata_t00a_lvalue_rmw",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(rmw_plain_i)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(rmw_post_1)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(rmw_post_2)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(rmw_post_i)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(rmw_post_v)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(rmw_pre_2)": {
+        "kind": "float",
+        "value": 21.0
+      },
+      "scalar(rmw_pre_3)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(rmw_pre_i)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(rmw_pre_v)": {
+        "kind": "float",
+        "value": 21.0
+      },
+      "scalar(rmw_rc_compound)": {
+        "kind": "float",
+        "value": 3000.0
+      }
+    },
+    "matrices": {
+      "rmw_plain_a": {
+        "rows": 1,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ],
+          [
+            "",
+            "c4"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 100.0
+          },
+          {
+            "kind": "finite",
+            "value": 20.0
+          },
+          {
+            "kind": "finite",
+            "value": 30.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: struct rmw_S {\n>     real scalar n\n> }\n\n: \n: void rmw_probe()\n> {\n>     struct rmw_S rowvector arr\n>     real rowvector A\n>     real scalar i, v_post, v_pre\n> \n>     // 1. Struct array member post-increment with side-effecting index resolves place once\n>     arr = rmw_S(3)\n>     arr[1].n = 10\n>     arr[2].n = 20\n>     arr[3].n = 30\n>     i = 1\n>     v_post = arr[i++].n++\n>     st_numscalar(\"rmw_post_i\", i)\n>     st_numscalar(\"rmw_post_v\", v_post)\n>     st_numscalar(\"rmw_post_1\", arr[1].n)\n>     st_numscalar(\"rmw_post_2\", arr[2].n)\n> \n>     // 2. Struct array member pre-increment with side-effecting index resolves place once\n>     v_pre = ++arr[i++].n\n>     st_numscalar(\"rmw_pre_i\", i)\n>     st_numscalar(\"rmw_pre_v\", v_pre)\n>     st_numscalar(\"rmw_pre_2\", arr[2].n)\n>     st_numscalar(\"rmw_pre_3\", arr[3].n)\n> \n>     // 3. Plain indexed assignment order (RHS evaluated before LHS index increment)\n>     A = (10, 20, 30, 40)\n>     i = 1\n>     A[i++] = (i * 100)\n>     st_matrix(\"rmw_plain_a\", A)\n>     st_numscalar(\"rmw_plain_i\", i)\n> }\n\n: rmw_probe()\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. capture mata:\n",
+    "output_files": {},
+    "completed": true
+  }
+}

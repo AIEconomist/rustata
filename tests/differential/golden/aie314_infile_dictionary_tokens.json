@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "case_id": "aie314_infile_dictionary_tokens",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(codes_1)": {
+        "kind": "float",
+        "value": 152.0
+      },
+      "scalar(codes_2)": {
+        "kind": "float",
+        "value": 322.0
+      },
+      "scalar(codes_3)": {
+        "kind": "float",
+        "value": 475.0
+      },
+      "scalar(given)": {
+        "kind": "float",
+        "value": 32013.0
+      },
+      "scalar(n)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(number_3)": {
+        "kind": "float",
+        "value": 89.0
+      },
+      "scalar(number_5)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(number_6)": {
+        "kind": "float",
+        "value": 42.0
+      },
+      "scalar(quoted_1)": {
+        "kind": "string",
+        "value": "[  a| 5|]"
+      },
+      "scalar(quoted_2)": {
+        "kind": "string",
+        "value": "[  b||]"
+      },
+      "scalar(quoted_3)": {
+        "kind": "string",
+        "value": "[don't|7|x y]"
+      },
+      "scalar(quoted_d)": {
+        "kind": "float",
+        "value": 123.0
+      },
+      "scalar(text_1)": {
+        "kind": "string",
+        "value": "1,2,3|"
+      },
+      "scalar(text_5)": {
+        "kind": "string",
+        "value": "10,|11|,12"
+      },
+      "scalar(width_1)": {
+        "kind": "string",
+        "value": "['a'|b\"|  c d|e\"]"
+      },
+      "scalar(width_2)": {
+        "kind": "string",
+        "value": "yes\"|5\"|'6'"
+      },
+      "scalar(width_a)": {
+        "kind": "float",
+        "value": 1174.0
+      },
+      "scalar(width_b)": {
+        "kind": "float",
+        "value": 2235.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "(file h.raw not found)\n(file number.dct not found)\n\ninfile dictionary using h.raw {\na\nb\nc\n}\n\n'1,2,3' cannot be read as a number for a[1]\n'10,' cannot be read as a number for a[5]\n',12' cannot be read as a number for c[5]\n(7 observations read)\n(file text.dct not found)\n\ninfile dictionary using h.raw {\n_column(1) str8 a\nstr8 b\nstr8 c\n}\n\n(7 observations read)\n(file b.raw not found)\n(file quoted.dct not found)\n\ninfile dictionary using b.raw {\nstr8 a\nstr8 b\nstr8 c\nd\n}\n\n(3 observations read)\n(file label.dct not found)\n\ninfile dictionary using b.raw {\na:yn\nb:yn\nc:yn\nd\n}\n\n(3 observations read)\n(file w.txt not found)\n(file width.dct not found)\n\ninfile dictionary using w.txt {\n_column(1) a:lab %6f\n_column(7) b:lab %5f\n_column(12) str6 s %6s\n}\n\n(4 observations read)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

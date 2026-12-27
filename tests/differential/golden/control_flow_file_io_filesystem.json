@@ -1,0 +1,211 @@
+{
+  "schema_version": 1,
+  "case_id": "control_flow_file_io_filesystem",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(eof1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(eof_blank)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(eof_end)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(n_app_lines)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(n_l2)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(pwd_back)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pwd_tail)": {
+        "kind": "string",
+        "value": "/sub1"
+      },
+      "scalar(rc_after_close_all)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_already_open)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(rc_cd_missing)": {
+        "kind": "float",
+        "value": 170.0
+      },
+      "scalar(rc_close_nohandle)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_erase_missing)": {
+        "kind": "float",
+        "value": 601.0
+      },
+      "scalar(rc_exists)": {
+        "kind": "float",
+        "value": 602.0
+      },
+      "scalar(rc_mkdir_exists)": {
+        "kind": "float",
+        "value": 693.0
+      },
+      "scalar(rc_nofile)": {
+        "kind": "float",
+        "value": 601.0
+      },
+      "scalar(rc_read_closed)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_rm)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_write_readmode)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(s_after_rm)": {
+        "kind": "string",
+        "value": "[]"
+      },
+      "scalar(s_app)": {
+        "kind": "string",
+        "value": "[first][appended]"
+      },
+      "scalar(s_blank)": {
+        "kind": "string",
+        "value": "[]"
+      },
+      "scalar(s_dirdirs)": {
+        "kind": "string",
+        "value": "\"deeper\""
+      },
+      "scalar(s_dirlist)": {
+        "kind": "string",
+        "value": "\"inside.txt\""
+      },
+      "scalar(s_end)": {
+        "kind": "string",
+        "value": "[]"
+      },
+      "scalar(s_l1)": {
+        "kind": "string",
+        "value": "line one"
+      },
+      "scalar(s_l2)": {
+        "kind": "string",
+        "value": "a\tb"
+      },
+      "scalar(s_l3)": {
+        "kind": "string",
+        "value": "3 2.5"
+      },
+      "scalar(s_l4)": {
+        "kind": "string",
+        "value": " 3.14"
+      },
+      "scalar(s_l5)": {
+        "kind": "string",
+        "value": "say \"hi\""
+      },
+      "scalar(s_l6)": {
+        "kind": "string",
+        "value": ".33333333 1.235e+08"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "(file out.txt not found)\n(file app.txt not found)\n(file inside.txt not found)\n",
+    "output_files": {
+      "app.txt": [
+        102,
+        105,
+        114,
+        115,
+        116,
+        10,
+        97,
+        112,
+        112,
+        101,
+        110,
+        100,
+        101,
+        100,
+        10
+      ],
+      "out.txt": [
+        108,
+        105,
+        110,
+        101,
+        32,
+        111,
+        110,
+        101,
+        10,
+        97,
+        9,
+        98,
+        10,
+        51,
+        32,
+        50,
+        46,
+        53,
+        10,
+        32,
+        51,
+        46,
+        49,
+        52,
+        10,
+        115,
+        97,
+        121,
+        32,
+        34,
+        104,
+        105,
+        34,
+        10,
+        46,
+        51,
+        51,
+        51,
+        51,
+        51,
+        51,
+        51,
+        51,
+        32,
+        49,
+        46,
+        50,
+        51,
+        53,
+        101,
+        43,
+        48,
+        56,
+        10,
+        10
+      ]
+    },
+    "completed": true
+  }
+}

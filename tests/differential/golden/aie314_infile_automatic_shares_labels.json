@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "case_id": "aie314_infile_automatic_shares_labels",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(by1)": {
+        "kind": "float",
+        "value": 1232.0
+      },
+      "scalar(by2)": {
+        "kind": "float",
+        "value": 4131.0
+      },
+      "scalar(codes)": {
+        "kind": "float",
+        "value": 10601.0
+      },
+      "scalar(if2)": {
+        "kind": "float",
+        "value": 241.0
+      },
+      "scalar(if_n)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(in1)": {
+        "kind": "float",
+        "value": 123.0
+      },
+      "scalar(in2)": {
+        "kind": "float",
+        "value": 314.0
+      },
+      "scalar(kept)": {
+        "kind": "string",
+        "value": "one"
+      },
+      "scalar(known)": {
+        "kind": "float",
+        "value": 555.0
+      },
+      "scalar(plain)": {
+        "kind": "string",
+        "value": "yes/maybe/no/yes/no"
+      },
+      "scalar(raw)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(unknown)": {
+        "kind": "missing",
+        "value": "."
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "(file ab.raw not found)\n(4 observations read)\n(eof not at end of obs)\n(3 observations read)\n(2 observations read)\n(4 observations read)\n'no' cannot be read as a number for b[1]\n'maybe' cannot be read as a number for c[1]\n'no' cannot be read as a number for a[2]\n'zz' cannot be read as a number for b[2]\n'qq' cannot be read as a number for c[3]\n'no' cannot be read as a number for c[4]\n(4 observations read)\n(file lat.raw not found)\n(2 observations read)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

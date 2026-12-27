@@ -1,0 +1,597 @@
+{
+  "schema_version": 1,
+  "case_id": "w2mid_data_gstats_winsor_target_type",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(a_1)": {
+        "kind": "float",
+        "value": 1.5
+      },
+      "scalar(a_10)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(a_5)": {
+        "kind": "float",
+        "value": 4.5
+      },
+      "scalar(a_6)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(a_t)": {
+        "kind": "string",
+        "value": "float"
+      },
+      "scalar(b_1)": {
+        "kind": "float",
+        "value": 1.5
+      },
+      "scalar(b_5)": {
+        "kind": "float",
+        "value": 4.5
+      },
+      "scalar(b_6)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(b_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(b_t)": {
+        "kind": "string",
+        "value": "double"
+      },
+      "scalar(c_1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(c_5)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(c_6)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(c_t)": {
+        "kind": "string",
+        "value": "byte"
+      },
+      "scalar(d_5)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(d_t)": {
+        "kind": "string",
+        "value": "int"
+      },
+      "scalar(e_1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(e_5)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(e_6)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(e_t)": {
+        "kind": "string",
+        "value": "byte"
+      },
+      "scalar(f2_5)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(f2_l)": {
+        "kind": "string",
+        "value": "x"
+      },
+      "scalar(f2_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(f3_5)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(f3_f)": {
+        "kind": "string",
+        "value": "%6.2f"
+      },
+      "scalar(f3_l)": {
+        "kind": "string",
+        "value": "orig - Winsor (p20, p80)"
+      },
+      "scalar(f3_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(f4_lx)": {
+        "kind": "string",
+        "value": "x"
+      },
+      "scalar(f4_lx2)": {
+        "kind": "string",
+        "value": "x2"
+      },
+      "scalar(f4_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(f_5)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(f_l)": {
+        "kind": "string",
+        "value": "x"
+      },
+      "scalar(f_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(g_1)": {
+        "kind": "string",
+        "value": "a"
+      },
+      "scalar(g_rc)": {
+        "kind": "float",
+        "value": 120.0
+      },
+      "scalar(g_t)": {
+        "kind": "string",
+        "value": "str3"
+      },
+      "scalar(h_1)": {
+        "kind": "float",
+        "value": 2.5
+      },
+      "scalar(h_10)": {
+        "kind": "float",
+        "value": 8.5
+      },
+      "scalar(h_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(h_t)": {
+        "kind": "string",
+        "value": "float"
+      },
+      "scalar(i_1)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(i_10)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(i_t)": {
+        "kind": "string",
+        "value": "long"
+      },
+      "scalar(j_1)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(j_3)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(j_6)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(j_t)": {
+        "kind": "string",
+        "value": "float"
+      },
+      "scalar(k_1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(k_5)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(k_t)": {
+        "kind": "string",
+        "value": "byte"
+      },
+      "scalar(l_ty)": {
+        "kind": "string",
+        "value": "float"
+      },
+      "scalar(l_tz)": {
+        "kind": "string",
+        "value": "int"
+      },
+      "scalar(l_y5)": {
+        "kind": "float",
+        "value": 4.5
+      },
+      "scalar(l_z1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(l_z5)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(m_1)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(m_10)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(m_t)": {
+        "kind": "string",
+        "value": "byte"
+      },
+      "scalar(n_1)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(n_10)": {
+        "kind": "float",
+        "value": 8.0
+      },
+      "scalar(n_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(n_t)": {
+        "kind": "string",
+        "value": "byte"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 10,
+      "variables": [
+        {
+          "name": "x",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": "x",
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 5.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 6.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 7.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 8.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 9.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 10.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "x2",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": "x2",
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 5.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 6.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 7.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 8.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 9.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 10.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "x3",
+          "storage_type": {
+            "kind": "int"
+          },
+          "label": null,
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1000.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2000.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3000.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4000.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 5000.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 6000.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 7000.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 8000.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 9000.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 10000.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "y",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": "x",
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.5
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.5
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "Number of observations (_N) was 0, now 10.\ngstats winsor: -replace- with source as target not allowed with if/in\ngstats winsor: -replace- with source as target not allowed with if/in\ngstats winsor: -replace- with source as target not allowed with if/in\ngstats winsor: -replace- with source as target not allowed with if/in\nstring %fmt required for string variables\n. gen y = 100\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -1,0 +1,413 @@
+{
+  "schema_version": 1,
+  "case_id": "postest_resampling_bootstrap_tier1_options",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(a1after)": {
+        "kind": "float",
+        "value": 0.477517938549623
+      },
+      "scalar(l6)": {
+        "kind": "float",
+        "value": 90.0
+      },
+      "scalar(r5m)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(r5n)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(s3after)": {
+        "kind": "float",
+        "value": 0.572220334691307
+      },
+      "scalar(s3strata)": {
+        "kind": "string",
+        "value": "s"
+      },
+      "scalar(s4after)": {
+        "kind": "float",
+        "value": 0.572220334691307
+      },
+      "scalar(s4size)": {
+        "kind": "string",
+        "value": "25"
+      }
+    },
+    "matrices": {
+      "A1": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "_b_x"
+          ],
+          [
+            "",
+            "_b_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0130485079136503
+          },
+          {
+            "kind": "finite",
+            "value": -0.0055076026055048
+          }
+        ]
+      },
+      "A2": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "_b_x"
+          ],
+          [
+            "",
+            "_b_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0158515895932461
+          },
+          {
+            "kind": "finite",
+            "value": -0.011319891997506
+          }
+        ]
+      },
+      "C1": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "ll"
+          ],
+          [
+            "",
+            "ul"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.34741902351379395
+          },
+          {
+            "kind": "finite",
+            "value": 1.5553628206253052
+          },
+          {
+            "kind": "finite",
+            "value": 0.5185180902481079
+          },
+          {
+            "kind": "finite",
+            "value": 2.111842155456543
+          }
+        ]
+      },
+      "C2": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "ll"
+          ],
+          [
+            "",
+            "ul"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.30212846398353577
+          },
+          {
+            "kind": "finite",
+            "value": 1.5256578922271729
+          },
+          {
+            "kind": "finite",
+            "value": 0.6578947305679321
+          },
+          {
+            "kind": "finite",
+            "value": 2.1965768337249756
+          }
+        ]
+      },
+      "C6": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "ll"
+          ],
+          [
+            "",
+            "ul"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.3781272516811317
+          },
+          {
+            "kind": "finite",
+            "value": 1.566336713932397
+          },
+          {
+            "kind": "finite",
+            "value": 0.5723732282311129
+          },
+          {
+            "kind": "finite",
+            "value": 2.058074822243845
+          }
+        ]
+      },
+      "P6": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "ll"
+          ],
+          [
+            "",
+            "ul"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.42935171723365784
+          },
+          {
+            "kind": "finite",
+            "value": 1.4425984621047974
+          },
+          {
+            "kind": "finite",
+            "value": 0.6102375388145447
+          },
+          {
+            "kind": "finite",
+            "value": 1.9733613729476929
+          }
+        ]
+      },
+      "V3": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.004796487866358641
+          },
+          {
+            "kind": "finite",
+            "value": -0.008799545560132366
+          },
+          {
+            "kind": "finite",
+            "value": -0.008799545560132366
+          },
+          {
+            "kind": "finite",
+            "value": 0.02214683209129773
+          }
+        ]
+      },
+      "V4": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.004674097169589813
+          },
+          {
+            "kind": "finite",
+            "value": -0.008238689356776468
+          },
+          {
+            "kind": "finite",
+            "value": -0.008238689356776468
+          },
+          {
+            "kind": "finite",
+            "value": 0.024614620659749047
+          }
+        ]
+      },
+      "V5": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "m"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "m"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.004317129740010254
+          }
+        ]
+      },
+      "Z1": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.6744897501960817
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 40.\n\nLinear regression                                       Number of obs =     40\n                                                        Replications  =     20\n                                                        Wald chi2(1)  =  68.02\n                                                        Prob > chi2   = 0.0000\n                                                        R-squared     = 0.5827\n                                                        Adj R-squared = 0.5717\n                                                        Root MSE      = 0.5086\n\n------------------------------------------------------------------------------\n             |   Observed   Bootstrap                         Normal-based\n           y | coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .4752502   .0576233     8.25   0.000     .3623107    .5881898\n       _cons |   1.812206   .1415699    12.80   0.000     1.534734    2.089678\n------------------------------------------------------------------------------\n\nLinear regression                                       Number of obs =     40\n                                                        Replications  =     20\n                                                        Wald chi2(1)  =  22.87\n                                                        Prob > chi2   = 0.0000\n                                                        R-squared     = 0.5827\n                                                        Adj R-squared = 0.5717\n                                                        Root MSE      = 0.5086\n\n                                      (Replications based on 10 clusters in c)\n------------------------------------------------------------------------------\n             |   Observed   Bootstrap                         Normal-based\n           y | coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .4752502   .0993686     4.78   0.000     .2804914    .6700091\n       _cons |   1.812206   .1937226     9.35   0.000     1.432516    2.191895\n------------------------------------------------------------------------------\n\nLinear regression\n\nNumber of strata = 2                                    Number of obs =     40\n                                                        Replications  =     15\n                                                        Wald chi2(1)  =  47.09\n                                                        Prob > chi2   = 0.0000\n                                                        R-squared     = 0.5827\n                                                        Adj R-squared = 0.5717\n                                                        Root MSE      = 0.5086\n\n------------------------------------------------------------------------------\n             |   Observed   Bootstrap                         Normal-based\n           y | coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .4752502   .0692567     6.86   0.000     .3395096    .6109908\n       _cons |   1.812206   .1488181    12.18   0.000     1.520528    2.103884\n------------------------------------------------------------------------------\n\nLinear regression                                       Number of obs =     40\n                                                        Replications  =     15\n                                                        Wald chi2(1)  =  48.32\n                                                        Prob > chi2   = 0.0000\n                                                        R-squared     = 0.5827\n                                                        Adj R-squared = 0.5717\n                                                        Root MSE      = 0.5086\n\n------------------------------------------------------------------------------\n             |   Observed   Bootstrap                         Normal-based\n           y | coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .4752502   .0683674     6.95   0.000     .3412527    .6092478\n       _cons |   1.812206   .1568905    11.55   0.000     1.504706    2.119705\n------------------------------------------------------------------------------\n\nwarning: summarize does not set e(sample), so no observations will be excluded from the resampling because of missing values or other reasons. To exclude observations, press Break, save the data, drop any observations that are to be excluded, and rerun\n         bootstrap.\n\nBootstrap results                                           Number of obs = 40\n                                                            Replications  =  6\n\n      Command: summarize x\n            m: r(mean)\n\n------------------------------------------------------------------------------\n             |   Observed   Bootstrap                         Normal-based\n             | coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           m |   2.008333   .0657049    30.57   0.000     1.879554    2.137113\n------------------------------------------------------------------------------\nNote: One or more parameters could not be estimated in 6 bootstrap replicates;\n      standard-error estimates include only complete replications.\n\nLinear regression                                       Number of obs =     40\n                                                        Replications  =     10\n                                                        Wald chi2(1)  =  64.78\n                                                        Prob > chi2   = 0.0000\n                                                        R-squared     = 0.5827\n                                                        Adj R-squared = 0.5717\n                                                        Root MSE      = 0.5086\n\n------------------------------------------------------------------------------\n             |   Observed   Bootstrap                         Normal-based\n           y | coefficient  std. err.      z    P>|z|     [90% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .4752502   .0590466     8.05   0.000     .3781273    .5723732\n       _cons |   1.812206   .1494778    12.12   0.000     1.566337    2.058075\n------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

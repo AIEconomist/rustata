@@ -1,0 +1,181 @@
+{
+  "schema_version": 1,
+  "case_id": "mata_parity_review1_p_toleq",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(e_ci)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(e_cs)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(e_li)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(e_lu)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(e_pinv)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(e_qi)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(e_qr)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(e_rank)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(e_sv)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m_lu)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m_qr)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m_rank)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(qr0)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_svw)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_wsv)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(w_pinv)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(w_pinv1)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(w_rank)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(w_rank1)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(w_sv)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(w_sv1)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(z_cs)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(z_lu)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(z_qr)": {
+        "kind": "float",
+        "value": 2.0
+      }
+    },
+    "matrices": {
+      "q0": {
+        "rows": 2,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      },
+      "sw": {
+        "rows": 3,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ],
+          [
+            "",
+            "r3"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.05555555555555532
+          },
+          {
+            "kind": "finite",
+            "value": 0.11111111111111105
+          },
+          {
+            "kind": "finite",
+            "value": 0.27777777777777757
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: b = (1 \\ 1)\n\n: rr = .\n\n: st_numscalar(\"e_rank\", rank(diag((10,.1)), -.1))\n\n: junk = pinv(diag((10,.1)), rr, -.1)\n\n: st_numscalar(\"e_pinv\", rr)\n\n: junk = svsolve(diag((10,.1)), b, rr, -.1)\n\n: st_numscalar(\"e_sv\", rr)\n\n: junk = qrsolve(diag((10,.1)), b, rr, -.1)\n\n: st_numscalar(\"e_qr\", rr)\n\n: junk = qrinv(diag((10,.1)), rr, -.1)\n\n: st_numscalar(\"e_qi\", rr)\n\n: st_numscalar(\"e_lu\", !missing(lusolve(diag((10,.1)), b, -.1)[1,1]))\n\n: st_numscalar(\"e_li\", !missing(luinv(diag((10,.1)), -.1)[1,1]))\n\n: st_numscalar(\"e_cs\", !missing(cholsolve(diag((4,.25)), b, -.5)[1,1]))\n\n: st_numscalar(\"e_ci\", !missing(cholinv(diag((4,.25)), -.5)[1,1]))\n\n: st_numscalar(\"z_lu\", !missing(lusolve((1,2 \\ 2,4.0000000000000001), b, 0)[1,1]))\n\n: st_numscalar(\"z_cs\", !missing(cholsolve(diag((1, 1e-300)), b, 0)[1,1]))\n\n: junk = qrsolve((1,2 \\ 2,4), b, rr, 0)\n\n: st_numscalar(\"z_qr\", rr)\n\n: st_numscalar(\"m_rank\", rank(diag((10,.1)), .))\n\n: st_numscalar(\"m_lu\", !missing(lusolve(diag((1, 1e-14)), b, .)[1,1]))\n\n: junk = qrsolve(diag((1, 1e-14)), b, rr, .)\n\n: st_numscalar(\"m_qr\", rr)\n\n: W = (diag((10, 0.005)), J(2,2,0))\n\n: st_numscalar(\"w_rank\", rank(W, 1e12))\n\n: st_numscalar(\"w_rank1\", rank((diag((10, 0.008)), J(2,2,0)), 1e12))\n\n: junk = pinv(W, rr, 1e12)\n\n: st_numscalar(\"w_pinv\", rr)\n\n: junk = pinv((diag((10, 0.008)), J(2,2,0)), rr, 1e12)\n\n: st_numscalar(\"w_pinv1\", rr)\n\n: junk = qrsolve(J(2,2,0), b, rr)\n\n: st_numscalar(\"qr0\", rr)\n\n: st_matrix(\"q0\", junk)\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

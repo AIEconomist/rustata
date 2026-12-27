@@ -1,0 +1,164 @@
+{
+  "schema_version": 1,
+  "case_id": "mata_m1_round11_ptr_detach_and_wide_colsum",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(r11_c1_bx)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(r11_c1_eq0)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r11_c1_eq1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r11_c1_eqnew)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r11_c1_p)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(r11_c1_pw)": {
+        "kind": "float",
+        "value": 19.0
+      },
+      "scalar(r11_c1_q)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(r11_c1_qw)": {
+        "kind": "float",
+        "value": 19.0
+      },
+      "scalar(r11_c2_eqnew)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r11_c2_obx)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(r11_c2_p)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(r11_c2_pw)": {
+        "kind": "float",
+        "value": 23.0
+      },
+      "scalar(r11_c3_eq1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r11_c3_eq2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r11_c3_p1x)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(r11_c3_p2)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(r11_c4_eq)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r11_c4_obx)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(r11_c4_p1x)": {
+        "kind": "float",
+        "value": 19.0
+      },
+      "scalar(r11_c4_p2)": {
+        "kind": "float",
+        "value": 19.0
+      },
+      "scalar(r11_c5_a21x)": {
+        "kind": "float",
+        "value": 55.0
+      },
+      "scalar(r11_c5_eqf)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r11_c5_pf)": {
+        "kind": "float",
+        "value": 21.0
+      },
+      "scalar(r11_c5_pfw)": {
+        "kind": "float",
+        "value": 77.0
+      },
+      "scalar(r11_c5_rf_kept)": {
+        "kind": "float",
+        "value": 88.0
+      },
+      "scalar(r11_c6_a31)": {
+        "kind": "float",
+        "value": 31.0
+      },
+      "scalar(r11_c6_pf)": {
+        "kind": "float",
+        "value": 99.0
+      },
+      "scalar(r11_cs)": {
+        "kind": "float",
+        "value": 2249.75
+      },
+      "scalar(r11_fget_len)": {
+        "kind": "float",
+        "value": 16385.0
+      },
+      "scalar(r11_fread_len)": {
+        "kind": "float",
+        "value": 16385.0
+      },
+      "scalar(r11_hcols)": {
+        "kind": "float",
+        "value": 200.0
+      },
+      "scalar(r11_hf1)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(r11_m)": {
+        "kind": "float",
+        "value": 749.9166666666667
+      },
+      "scalar(r11_mn)": {
+        "kind": "float",
+        "value": 748.25
+      },
+      "scalar(r11_mw)": {
+        "kind": "float",
+        "value": 750.1666666666667
+      },
+      "scalar(r11_mx)": {
+        "kind": "float",
+        "value": 751.5
+      },
+      "scalar(r11_qcs)": {
+        "kind": "float",
+        "value": 2249.75
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: struct R11GBox {\n>     real scalar x\n> }\n\n: struct R11GOuter {\n>     struct R11GBox scalar b\n> }\n\n: struct R11GBig {\n>     real scalar f1\n>     real scalar f2\n>     real scalar f3\n>     real scalar f4\n>     real scalar f5\n>     real scalar f6\n>     real scalar f7\n>     real scalar f8\n>     real scalar f9\n>     real scalar f10\n>     real scalar f11\n>     real scalar f12\n>     real scalar f13\n>     real scalar f14\n>     real scalar f15\n>     real scalar f16\n>     real scalar f17\n>     real scalar f18\n>     real scalar f19\n>     real scalar f20\n>     real scalar f21\n>     real scalar f22\n>     real scalar f23\n>     real scalar f24\n>     real scalar f25\n>     real scalar f26\n>     real scalar f27\n>     real scalar f28\n>     real scalar f29\n>     real scalar f30\n>     real scalar f31\n>     real scalar f32\n>     real scalar f33\n>     real scalar f34\n>     real scalar f35\n>     real scalar f36\n>     real scalar f37\n>     real scalar f38\n>     real scalar f39\n>     real scalar f40\n>     real scalar f41\n>     real scalar f42\n>     real scalar f43\n>     real scalar f44\n>     real scalar f45\n>     real scalar f46\n>     real scalar f47\n>     real scalar f48\n>     real scalar f49\n>     real scalar f50\n>     real scalar f51\n>     real scalar f52\n> }\n\n: class R11GHolder {\n> public:\n>     struct R11GBig scalar d\n>     void new()\n> }\n\n: void R11GHolder::new() {\n>     external struct R11GBig scalar r11g_shared\n>     d = r11g_shared\n> }\n\n: void r11g_store(real scalar x, pointer scalar p) {\n>     p = &x\n> }\n\n: void r11g_forward(real scalar x, pointer scalar p) {\n>     r11g_store(x, p)\n> }\n\n: void r11g_store_nested(struct R11GBox scalar b, pointer scalar p) {\n>     p = &(b.x)\n> }\n\n: void r11g_run(string scalar fpath) {\n>     external struct R11GBig scalar r11g_shared\n>     struct R11GBox scalar b\n>     struct R11GOuter scalar o\n>     struct R11GBox matrix a\n>     pointer scalar p, q, r, p2, r2, pf, rf\n>     pointer(struct R11GBox) scalar p1, r1\n>     class R11GHolder rowvector h\n>     real scalar fh\n>     string scalar s_get, s_read\n>     real matrix x\n>     real colvector w\n> \n>     // C1: forwarded member pointer + direct member pointer\n>     b = R11GBox(); b.x = 7\n>     q = &(b.x)\n>     r11g_forward(b.x, p)\n>     st_numscalar(\"r11_c1_eq0\", p == q)\n>     b = R11GBox(); b.x = 5\n>     r = &(b.x)\n>     st_numscalar(\"r11_c1_p\", *p)\n>     st_numscalar(\"r11_c1_q\", *q)\n>     st_numscalar(\"r11_c1_eq1\", p == q)\n>     st_numscalar(\"r11_c1_eqnew\", p == r)\n>     *p = 19\n>     st_numscalar(\"r11_c1_pw\", *p)\n>     st_numscalar(\"r11_c1_qw\", *q)\n>     st_numscalar(\"r11_c1_bx\", b.x)\n> \n>     // C2: nested member pointer through struct arg\n>     o = R11GOuter(); o.b.x = 7\n>     r11g_store_nested(o.b, p)\n>     o = R11GOuter(); o.b.x = 5\n>     r = &(o.b.x)\n>     st_numscalar(\"r11_c2_p\", *p)\n>     st_numscalar(\"r11_c2_eqnew\", p == r)\n>     *p = 23\n>     st_numscalar(\"r11_c2_pw\", *p)\n>     st_numscalar(\"r11_c2_obx\", o.b.x)\n> \n>     // C3: replacing o.b keeps &(o.b) attached and detaches &(o.b.x)\n>     o = R11GOuter(); o.b.x = 7\n>     p1 = &(o.b); p2 = &(o.b.x)\n>     o.b = R11GBox(); o.b.x = 5\n>     r1 = &(o.b); r2 = &(o.b.x)\n>     st_numscalar(\"r11_c3_p1x\", p1->x)\n>     st_numscalar(\"r11_c3_p2\", *p2)\n>     st_numscalar(\"r11_c3_eq1\", p1 == r1)\n>     st_numscalar(\"r11_c3_eq2\", p2 == r2)\n> \n>     // C4: replacing o detaches &(o.b) and re-roots &(o.b.x) onto it\n>     o = R11GOuter(); o.b.x = 7\n>     p1 = &(o.b); p2 = &(o.b.x)\n>     o = R11GOuter(); o.b.x = 5\n>     *p2 = 19\n>     r2 = &(p1->x)\n>     st_numscalar(\"r11_c4_p1x\", p1->x)\n>     st_numscalar(\"r11_c4_p2\", *p2)\n>     st_numscalar(\"r11_c4_eq\", p2 == r2)\n>     st_numscalar(\"r11_c4_obx\", o.b.x)\n> \n>     // C5: overwriting a[2,1] detaches &(a[2,1].x), while overwriting sibling a[1,2] keeps\n>     //     &(a[2,1].x) attached.\n>     a = R11GBox(2, 2); a[2, 1].x = 21\n>     pf = &(a[2, 1].x)\n>     a[2, 1] = R11GBox(); a[2, 1].x = 55\n>     rf = &(a[2, 1].x)\n>     st_numscalar(\"r11_c5_pf\", *pf)\n>     st_numscalar(\"r11_c5_eqf\", pf == rf)\n>     *pf = 77\n>     st_numscalar(\"r11_c5_pfw\", *pf)\n>     st_numscalar(\"r11_c5_a21x\", a[2, 1].x)\n>     a[1, 2] = R11GBox(); a[1, 2].x = 44\n>     a[2, 1].x = 88\n>     st_numscalar(\"r11_c5_rf_kept\", *rf)\n> \n>     // C6: rowshape(a, 4) detaches saved element-member pointer\n>     a = R11GBox(2, 2)\n>     a[1, 1].x = 11; a[1, 2].x = 12; a[2, 1].x = 31; a[2, 2].x = 32\n>     pf = &(a[2, 1].x)\n>     a = rowshape(a, 4)\n>     *pf = 99\n>     st_numscalar(\"r11_c6_pf\", *pf)\n>     st_numscalar(\"r11_c6_a31\", a[3, 1].x)\n> \n>     // P1-1: replaceable nested 52-field struct in constructor\n>     r11g_shared = R11GBig()\n>     r11g_shared.f1 = 9\n>     h = R11GHolder(1, 200)\n>     st_numscalar(\"r11_hcols\", cols(h))\n>     st_numscalar(\"r11_hf1\", h[200].d.f1)\n> \n>     // P1-2: unterminated fget() and short fread()\n>     fh = fopen(fpath, \"w\")\n>     fwrite(fh, \"x\" * 16385)\n>     fclose(fh)\n>     fh = fopen(fpath, \"r\")\n>     s_get = fget(fh)\n>     fclose(fh)\n>     fh = fopen(fpath, \"r\")\n>     s_read = fread(fh, 65536)\n>     fclose(fh)\n>     st_numscalar(\"r11_fget_len\", strlen(s_get))\n>     st_numscalar(\"r11_fread_len\", strlen(s_read))\n> \n>     // P1-3: wide reductions (> 256 cols)\n>     x = J(3, 600, 1.25)\n>     x[2, 300] = -0.5\n>     x[3, 600] = 2.75\n>     w = (1 \\ 2 \\ 3)\n>     st_numscalar(\"r11_cs\", sum(colsum(x)))\n>     st_numscalar(\"r11_qcs\", sum(quadcolsum(x)))\n>     st_numscalar(\"r11_m\", sum(mean(x)))\n>     st_numscalar(\"r11_mw\", sum(mean(x, w)))\n>     st_numscalar(\"r11_mn\", sum(colmin(x)))\n>     st_numscalar(\"r11_mx\", sum(colmax(x)))\n> }\nnote: variable p may be used before set.\n\n: r11g_run(st_local(\"r11f\"))\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

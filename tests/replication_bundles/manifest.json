@@ -1,0 +1,3737 @@
+{
+  "schema": "rustata.replication_manifest",
+  "schema_version": 1,
+  "ticket": "AIE-62 (W2-T01) Phase 2: stata-se qualification and locked workflow denominator",
+  "description": "Locked replication-workflow denominator: exactly 5 W2 + 5 W3 (>= 2 Mata-exercising W3) distinct persistent DOIs, selected in frozen order from candidates_frozen.json by bwrap-confined stata-se qualification. Each entry pins the staged inputs (SHA-256), the single applied root normalization or Option 2 wrapper (before/after SHA-256), the harness script, and the stata-se reference observables. Payload bytes live only in the untracked .rustata-corpus-cache/ (provision with the ignored provision_bundle_cache test).",
+  "candidates_frozen_path": "tests/replication_bundles/candidates_frozen.json",
+  "candidates_frozen_commit": "f71b419563de9a19369b0b325b6a09e377edefef",
+  "candidates_frozen_sha256": "b1a321f4fb1a21aba34034b0587a7d7fa18be866c5b767a0745db164483ff2fc",
+  "initial_freeze_commit": "ab05bbcccccacc477f5b326e5baa888fd4d93c06",
+  "initial_freeze_sha256": "1ddc16696ba02ae2ad32921ef0f6e4d2d8508c5d6161d672044cc5e38293a0e9",
+  "qualified_at": "2026-12-08T04:41:55Z",
+  "reference_engine": {
+    "engine": "stata-se",
+    "binary": "/usr/local/stata19/stata-se",
+    "invocation": "stata-se -q -b do <harness>.do (multi-checkpoint workflow case, EOF contract)",
+    "sandbox": "bwrap --ro-bind / / --tmpfs <host ~/ado> --tmpfs <host ~/.stata*> --ro-bind /dev/null <host ~/profile.do> --bind <stage> <stage> --ro-bind <staged input> <staged input> --ro-bind <reference SSC plus> <stage>/.home/ado/plus --dev /dev --proc /proc --unshare-net --unshare-pid --die-with-parent --chdir <stage> (private HOME=<stage>/.home, S_ADO unset)"
+  },
+  "stage_root_convention": {
+    "placeholder": "{STAGE}",
+    "rendered_as": "${RUSTATA_STAGE_ROOT}",
+    "harness_definition": "global RUSTATA_STAGE_ROOT \"`c(pwd)'\"",
+    "rationale": "The staging root is a fresh per-run directory created inside each engine, so `{STAGE}` is rendered as a harness global set from `c(pwd)` on the first harness line (cwd == bwrap --chdir staging root). Both engines expand it to the absolute staging root at run time, and the normalized bytes stay hash-stable across runs."
+  },
+  "cache_layout": {
+    "deposit_files": "downloads/<DOI suffix>/v<dataset_version>/<file_id>/<original_filename>",
+    "pinned_dependencies": "dependencies/ssc/<file name>",
+    "zip_members": "zip_members/<DOI suffix>/v<dataset_version>/<file_id>/<relative_staging_path>"
+  },
+  "quota": {
+    "W2": 5,
+    "W3": 5,
+    "W3_mata_reserved_min": 2,
+    "distinct_dois": 10
+  },
+  "workflows": [
+    {
+      "slot": "W3-1",
+      "stratum": "W3",
+      "mata_slot": true,
+      "qualification_outcome": "qualified_w3_ado_mata",
+      "order": 1,
+      "workflow_id": "e4guhx-teacher-content-knowledge-indian-secondary-schools",
+      "doi": "doi:10.7910/DVN/E4GUHX",
+      "dataset_version": "1.1",
+      "title": "Replication Data for: Teacher Content Knowledge in Indian Secondary Schools and Its Relationship with Student Learning",
+      "bundle_license": {
+        "name": "CC0 1.0",
+        "uri": "http://creativecommons.org/publicdomain/zero/1.0"
+      },
+      "source_access_terms": {
+        "repository": "Harvard Dataverse",
+        "retrieval": "anonymous HTTPS GET (no login, no API token, no guestbook response)",
+        "file_endpoint": "https://dataverse.harvard.edu/api/access/datafile/{file_id} (+ ?format=original for tabular-ingested Stata files)",
+        "metadata_endpoint": "https://dataverse.harvard.edu/api/datasets/:persistentId/?persistentId=doi:10.7910/DVN/E4GUHX",
+        "guestbook_required": false,
+        "login_required": false,
+        "restricted_files_in_version": 0,
+        "terms_of_access": null,
+        "deposit_total_bytes": 2636252,
+        "anonymous_probe": {
+          "probe": "anonymous GET of smallest deposit file",
+          "result": "ok206"
+        }
+      },
+      "data_input_terms": {
+        "rights": "Deposited data files are covered by the dataset-level CC0 1.0 rights statement on Harvard Dataverse; no file in the declared input set is restricted.",
+        "all_declared_inputs_unrestricted": true,
+        "external_data_required": false,
+        "notes": ""
+      },
+      "timeout_secs": 120,
+      "entrypoint": "rustata_option2_sequence.do",
+      "entrypoint_kind": "harness_option2_wrapper",
+      "working_directory": "",
+      "adopath_prepend": [
+        "ado/ssc"
+      ],
+      "staging_directories": [
+        "04_output/tables"
+      ],
+      "root_normalization": {
+        "relative_path": "02_analysis/0_run_analysis.do",
+        "line_number": 6,
+        "original_line": "global ssrp \"\" //PUT THE LOCATION OF THE PACKAGE HERE",
+        "replacement_template": "global ssrp \"{STAGE}\"",
+        "rendered_line": "global ssrp \"${RUSTATA_STAGE_ROOT}\"",
+        "applied_in": "option2_wrapper",
+        "before_sha256": "f499ef78e5a52bb12c6e6355a2849413742ad8ecdaa28e67adbf41fa5936425b",
+        "normalized_relative_staging_path": "rustata_option2_sequence.do",
+        "after_sha256": "49d77d6031c3fd4824570143825228b456e3ad5ad48264c413d7e78a49cb6eeb",
+        "original_line_sha256": "b9bdfeb9a04ea5aaa700d6b5e4a94975a017e2e9707458a9fc61d4ac45bdc748",
+        "rendered_line_sha256": "8e18b6cf6f534275ad0e392ba8ccd44d155b6bcd761ecd6b5ba1c6f1f7658127"
+      },
+      "option2_wrapper": {
+        "wrapper_relative_staging_path": "rustata_option2_sequence.do",
+        "before_sha256": "40bca70b1b485d5b7c6f95b11d6a4543008edbb3dbf377e1bdbbe08c42b9cf08",
+        "after_sha256": "49d77d6031c3fd4824570143825228b456e3ad5ad48264c413d7e78a49cb6eeb",
+        "prelude_source_relative_path": "02_analysis/0_run_analysis.do",
+        "prelude_source_sha256": "f499ef78e5a52bb12c6e6355a2849413742ad8ecdaa28e67adbf41fa5936425b",
+        "verbatim_master_lines_verified": 8,
+        "sequence": [
+          "02_analysis/1_ssrp_p_and_p_data_cleaning.do",
+          "02_analysis/2_ssrp_tables_p_and_p.do"
+        ]
+      },
+      "input_files": [
+        {
+          "relative_staging_path": "02_analysis/1_ssrp_p_and_p_data_cleaning.do",
+          "origin": "deposit_file",
+          "source_url": "https://dataverse.harvard.edu/api/access/datafile/13471393",
+          "file_id": 13471393,
+          "cache_path": "downloads/E4GUHX/v1.1/13471393/1_ssrp_p_and_p_data_cleaning.do",
+          "byte_length": 12003,
+          "sha256": "9b3f1871ed9dbedc45f0b6e13586151168d0d26ddd7be37aab1b724951ac318d",
+          "staged_sha256": "9b3f1871ed9dbedc45f0b6e13586151168d0d26ddd7be37aab1b724951ac318d",
+          "normalized": false,
+          "pin": null
+        },
+        {
+          "relative_staging_path": "02_analysis/2_ssrp_tables_p_and_p.do",
+          "origin": "deposit_file",
+          "source_url": "https://dataverse.harvard.edu/api/access/datafile/13471387",
+          "file_id": 13471387,
+          "cache_path": "downloads/E4GUHX/v1.1/13471387/2_ssrp_tables_p_and_p.do",
+          "byte_length": 7806,
+          "sha256": "ec7eaf88c658f61e9b071609752005f81f532dd5d685642342afafe3f69bfb91",
+          "staged_sha256": "ec7eaf88c658f61e9b071609752005f81f532dd5d685642342afafe3f69bfb91",
+          "normalized": false,
+          "pin": null
+        },
+        {
+          "relative_staging_path": "01_data/Teacher_Competency.dta",
+          "origin": "deposit_file",
+          "source_url": "https://dataverse.harvard.edu/api/access/datafile/13471390?format=original",
+          "file_id": 13471390,
+          "cache_path": "downloads/E4GUHX/v1.1/13471390/Teacher_Competency.dta",
+          "byte_length": 629662,
+          "sha256": "3ef11274e67aa6feb940a9689e79bd300118460a8a30ad0013397e3532f868de",
+          "staged_sha256": "3ef11274e67aa6feb940a9689e79bd300118460a8a30ad0013397e3532f868de",
+          "normalized": false,
+          "pin": null
+        },
+        {
+          "relative_staging_path": "01_data/Teacher_Competency_and_Individual_Student_Score.dta",
+          "origin": "deposit_file",
+          "source_url": "https://dataverse.harvard.edu/api/access/datafile/13471394?format=original",
+          "file_id": 13471394,
+          "cache_path": "downloads/E4GUHX/v1.1/13471394/Teacher_Competency_and_Individual_Student_Score.dta",
+          "byte_length": 889014,
+          "sha256": "11e0e3abf53329b74287800e2426893fb86e0fee29aa79610e55673c1276c2b7",
+          "staged_sha256": "11e0e3abf53329b74287800e2426893fb86e0fee29aa79610e55673c1276c2b7",
+          "normalized": false,
+          "pin": null
+        },
+        {
+          "relative_staging_path": "ado/ssc/swindex.ado",
+          "origin": "pinned_dependency",
+          "source_url": "http://fmwww.bc.edu/repec/bocode/s/swindex.ado",
+          "file_id": null,
+          "cache_path": "dependencies/ssc/swindex.ado",
+          "byte_length": 6742,
+          "sha256": "49c4139f4c5fa6e8ddd066f6323b0f5db96270ad6b783ec12a54339dfae0e39e",
+          "staged_sha256": "49c4139f4c5fa6e8ddd066f6323b0f5db96270ad6b783ec12a54339dfae0e39e",
+          "normalized": false,
+          "pin": "community_ado"
+        },
+        {
+          "relative_staging_path": "rustata_option2_sequence.do",
+          "origin": "harness_wrapper",
+          "source_url": null,
+          "file_id": null,
+          "cache_path": null,
+          "byte_length": 397,
+          "sha256": "40bca70b1b485d5b7c6f95b11d6a4543008edbb3dbf377e1bdbbe08c42b9cf08",
+          "staged_sha256": "49d77d6031c3fd4824570143825228b456e3ad5ad48264c413d7e78a49cb6eeb",
+          "normalized": true,
+          "pin": null
+        }
+      ],
+      "stata_dependency_packages": [
+        {
+          "name": "reghdfe",
+          "bundled_in_deposit": false,
+          "rustata_builtin": true,
+          "files": [],
+          "license": "MIT (sergiocorreia/reghdfe; reference Stata also needs ftools)",
+          "pinned_source": "rustata_builtin",
+          "reference_stata_install": "installed SSC copy in the stata-se reference environment (see AGENTS.md)"
+        },
+        {
+          "name": "estout",
+          "bundled_in_deposit": false,
+          "rustata_builtin": true,
+          "files": [],
+          "license": "MIT (benjann/estout; estout/esttab/eststo/estadd)",
+          "pinned_source": "rustata_builtin",
+          "reference_stata_install": "installed SSC copy in the stata-se reference environment (see AGENTS.md)"
+        },
+        {
+          "name": "swindex",
+          "bundled_in_deposit": false,
+          "rustata_builtin": false,
+          "license": "unspecified: the SSC package carries no license statement; redistribution rights not asserted, so files are fetched from the pinned URL at provisioning time and never committed",
+          "pinned_source": "ssc",
+          "registry_key": "swindex",
+          "version": "SSC Distribution-Date 20210224 (no *! version header)",
+          "source_url": "http://fmwww.bc.edu/repec/bocode/s/swindex.ado",
+          "sha256": "49c4139f4c5fa6e8ddd066f6323b0f5db96270ad6b783ec12a54339dfae0e39e",
+          "contains_mata": true,
+          "community_ado": true
+        }
+      ],
+      "expected_disk_ados": [
+        {
+          "program": "swindex",
+          "relative_path": "ado/ssc/swindex.ado",
+          "sha256": "49c4139f4c5fa6e8ddd066f6323b0f5db96270ad6b783ec12a54339dfae0e39e",
+          "community_ado": true
+        }
+      ],
+      "expected_mata_functions": [
+        "st_view",
+        "tokens",
+        "variance",
+        "editmissing",
+        "invsym",
+        "rowsum",
+        "st_matrix",
+        "J",
+        "st_store"
+      ],
+      "excluded_preshipped_outputs": [
+        "04_output/tables/table1_regs_Eg_Ma.tex",
+        "04_output/tables/table2_a.tex",
+        "04_output/tables/table2_b.tex",
+        "04_output/tables/table2_c.tex",
+        "04_output/figures/figure1_kdensity_math_eng_uncondit.png",
+        "04_output/figures/figure1_kdensity_math_eng_uncondit.pdf",
+        "03_logs/p_and_p_log.smcl"
+      ],
+      "expected_outputs": [
+        {
+          "relative_staging_path": "04_output/tables/table1_regs_Eg_Ma.tex",
+          "kind": "tex",
+          "decoder": "latex_table",
+          "comparator": "decoded_table_numeric",
+          "tolerance": {
+            "rel": 1e-6,
+            "abs": 1e-8
+          },
+          "produced_by": "02_analysis/2_ssrp_tables_p_and_p.do:36 (estout A C using $outtab/table1_regs_Eg_Ma.tex)",
+          "sha256": "9ad2c35ea046915e7ba4d4bf511c1e721b3b0fc3c19d8be07857e704e609a758",
+          "byte_length": 1023,
+          "decoded_summary": "latex: 25 non-empty lines, 32 data values",
+          "semantic_reference": {
+            "decoder": "latex_table",
+            "dims": [
+              25,
+              9
+            ],
+            "schema_digest": "8edb0bcca33d41c01b142aad38771c5b0425b93757452d8dc90ca8818e7820ae",
+            "numeric_count": 39,
+            "missing_count": 0,
+            "numeric_sum": 705.742,
+            "numeric_abs_sum": 720.38,
+            "numeric_min": -3.278,
+            "numeric_max": 305.0,
+            "data_numeric_count": 32,
+            "exact_digest": "52dcfb143c443a1e975d767e594ed7f1020ada07ec90e400b7518fc814986036",
+            "quantized_digest": "0f86af40308595c295b6eefe9d8bcc908715ca7b736cc37280dcae0276b627e8",
+            "quantization_abs_tol": 1e-8,
+            "quantization_rel_tol": 1e-6
+          }
+        },
+        {
+          "relative_staging_path": "04_output/tables/table2_a.tex",
+          "kind": "tex",
+          "decoder": "latex_table",
+          "comparator": "decoded_table_numeric",
+          "tolerance": {
+            "rel": 1e-6,
+            "abs": 1e-8
+          },
+          "produced_by": "02_analysis/2_ssrp_tables_p_and_p.do:139 (esttab panela_1-3)",
+          "sha256": "b04dbbe92df6b05a334a17d1ff01b9ae63a8853e373c490c35e0e597a56609bd",
+          "byte_length": 427,
+          "decoded_summary": "latex: 7 non-empty lines, 19 data values",
+          "semantic_reference": {
+            "decoder": "latex_table",
+            "dims": [
+              7,
+              13
+            ],
+            "schema_digest": "f86a4b622da033e94ab9b9e4b4350eb1aaf6c57768df46f94099ae88d95efe4e",
+            "numeric_count": 23,
+            "missing_count": 0,
+            "numeric_sum": 989.718,
+            "numeric_abs_sum": 989.718,
+            "numeric_min": 0.008,
+            "numeric_max": 316.0,
+            "data_numeric_count": 19,
+            "exact_digest": "be499e859c1211216d198c9d1eab00547516b8c23b173872ca06cf572c8101cf",
+            "quantized_digest": "bd3c8a10f4c7412ce34104fca761682f0bbf8ef9ca336ca9323dbdf05218fac0",
+            "quantization_abs_tol": 1e-8,
+            "quantization_rel_tol": 1e-6
+          }
+        },
+        {
+          "relative_staging_path": "04_output/tables/table2_b.tex",
+          "kind": "tex",
+          "decoder": "latex_table",
+          "comparator": "decoded_table_numeric",
+          "tolerance": {
+            "rel": 1e-6,
+            "abs": 1e-8
+          },
+          "produced_by": "02_analysis/2_ssrp_tables_p_and_p.do:147 (esttab panelb_1-3)",
+          "sha256": "b0fc8c4c6bc3c083aac354a86374ade77783c25e452dc57c5bb51b05d5753bae",
+          "byte_length": 365,
+          "decoded_summary": "latex: 7 non-empty lines, 19 data values",
+          "semantic_reference": {
+            "decoder": "latex_table",
+            "dims": [
+              7,
+              13
+            ],
+            "schema_digest": "c3510cae2b43e9dd9424daba84dc7e9102c3bfc31717399c005776fae372cbc5",
+            "numeric_count": 19,
+            "missing_count": 0,
+            "numeric_sum": 711.284,
+            "numeric_abs_sum": 711.398,
+            "numeric_min": -0.057,
+            "numeric_max": 232.0,
+            "data_numeric_count": 19,
+            "exact_digest": "a4a1a16fce75d10fa4056e7d5c568eb933d2b99d8a3b7caecfd1a0047958738a",
+            "quantized_digest": "9ce01dc29099f08defd40c174886b3be16ce7b03b4e1f088563181477ebde115",
+            "quantization_abs_tol": 1e-8,
+            "quantization_rel_tol": 1e-6
+          }
+        },
+        {
+          "relative_staging_path": "04_output/tables/table2_c.tex",
+          "kind": "tex",
+          "decoder": "latex_table",
+          "comparator": "decoded_table_numeric",
+          "tolerance": {
+            "rel": 1e-6,
+            "abs": 1e-8
+          },
+          "produced_by": "02_analysis/2_ssrp_tables_p_and_p.do:155 (esttab panelc_1-3)",
+          "sha256": "705695e21a542c821effd95247546cd06f09ddd5a1e13cc0914554663a022c21",
+          "byte_length": 490,
+          "decoded_summary": "latex: 9 non-empty lines, 19 data values",
+          "semantic_reference": {
+            "decoder": "latex_table",
+            "dims": [
+              9,
+              13
+            ],
+            "schema_digest": "e63b1448c94d5cd35edee8fb36a23c154b28cc0d6824f5d3538f67f855f7ca83",
+            "numeric_count": 19,
+            "missing_count": 0,
+            "numeric_sum": 275.30600000000004,
+            "numeric_abs_sum": 275.30600000000004,
+            "numeric_min": 0.007,
+            "numeric_max": 84.0,
+            "data_numeric_count": 19,
+            "exact_digest": "3a8f6aecb7250e06d3806fef1675b563800080bc437b73fa5b679b5a6de231db",
+            "quantized_digest": "4c89c35d1d6ed28e067d00a5e2ae7cdc78631a43c3ec09b6702b84e46b50a25f",
+            "quantization_abs_tol": 1e-8,
+            "quantization_rel_tol": 1e-6
+          }
+        }
+      ],
+      "expected_estimates": [
+        {
+          "name": "t1_col1_english",
+          "command": "reg el_T_Cmp_Eg_pct_scored male_imp* age_sq_imp* age_imp* educ_bach_lower_imp* years_experience_imp* years_experience_sq_imp* standard_utkarsh flexible_utkarsh if el_T_Cmp_subject_teach_Eg==1, robust",
+          "depvar": "el_T_Cmp_Eg_pct_scored",
+          "coefficient_stripe": [
+            "male_imp_flag",
+            "male_imp",
+            "age_sq_imp_flag",
+            "age_sq_imp",
+            "age_imp_flag",
+            "age_imp",
+            "educ_bach_lower_imp_flag",
+            "educ_bach_lower_imp",
+            "years_experience_imp_flag",
+            "years_experience_imp",
+            "years_experience_sq_imp_flag",
+            "years_experience_sq_imp",
+            "standard_utkarsh",
+            "flexible_utkarsh",
+            "_cons"
+          ],
+          "vce": "robust",
+          "sample": "if el_T_Cmp_subject_teach_Eg==1",
+          "source_line": "02_analysis/2_ssrp_tables_p_and_p.do:23",
+          "source_relative_staging_path": "02_analysis/2_ssrp_tables_p_and_p.do",
+          "source_line_start": 23
+        },
+        {
+          "name": "t1_col2_math",
+          "command": "reg el_T_Cmp_Ma_pct_scored male_imp* age_sq_imp* age_imp* educ_bach_lower_imp* years_experience_imp* years_experience_sq_imp* standard_utkarsh flexible_utkarsh if el_T_Cmp_subject_teach_Ma==1, robust",
+          "depvar": "el_T_Cmp_Ma_pct_scored",
+          "coefficient_stripe": [
+            "male_imp_flag",
+            "male_imp",
+            "age_sq_imp_flag",
+            "age_sq_imp",
+            "age_imp_flag",
+            "age_imp",
+            "educ_bach_lower_imp_flag",
+            "educ_bach_lower_imp",
+            "years_experience_imp_flag",
+            "years_experience_imp",
+            "years_experience_sq_imp_flag",
+            "years_experience_sq_imp",
+            "standard_utkarsh",
+            "flexible_utkarsh",
+            "_cons"
+          ],
+          "vce": "robust",
+          "sample": "if el_T_Cmp_subject_teach_Ma==1",
+          "source_line": "02_analysis/2_ssrp_tables_p_and_p.do:30",
+          "source_relative_staging_path": "02_analysis/2_ssrp_tables_p_and_p.do",
+          "source_line_start": 30
+        },
+        {
+          "name": "t2_insample_def",
+          "command": "reghdfe el_irt_wgt_std_ pct_teacher_competency bl_irt_wgt_std_, cluster(unique_teacher_id) a(student_test_score_subject unique_student_id)",
+          "depvar": "el_irt_wgt_std_",
+          "coefficient_stripe": [
+            "pct_teacher_competency",
+            "bl_irt_wgt_std_",
+            "_cons"
+          ],
+          "vce": "cluster unique_teacher_id",
+          "sample": "all (defines insample=e(sample))",
+          "source_line": "02_analysis/2_ssrp_tables_p_and_p.do:62",
+          "source_relative_staging_path": "02_analysis/2_ssrp_tables_p_and_p.do",
+          "source_line_start": 62
+        },
+        {
+          "name": "t2a_col1",
+          "command": "reghdfe el_irt_wgt_std_ pct_teacher_competency bl_irt_wgt_std_ standard_utkarsh flexible_utkarsh if insample==1, cluster(unique_teacher_id) a(student_test_score_subject)",
+          "depvar": "el_irt_wgt_std_",
+          "coefficient_stripe": [
+            "pct_teacher_competency",
+            "bl_irt_wgt_std_",
+            "standard_utkarsh",
+            "flexible_utkarsh",
+            "_cons"
+          ],
+          "vce": "cluster unique_teacher_id",
+          "sample": "if insample==1",
+          "source_line": "02_analysis/2_ssrp_tables_p_and_p.do:68",
+          "source_relative_staging_path": "02_analysis/2_ssrp_tables_p_and_p.do",
+          "source_line_start": 68
+        },
+        {
+          "name": "t2a_col2_schoolfe",
+          "command": "reghdfe el_irt_wgt_std_ pct_teacher_competency bl_irt_wgt_std_ if insample==1, cluster(unique_teacher_id) a(student_test_score_subject school_id)",
+          "depvar": "el_irt_wgt_std_",
+          "coefficient_stripe": [
+            "pct_teacher_competency",
+            "bl_irt_wgt_std_",
+            "_cons"
+          ],
+          "vce": "cluster unique_teacher_id",
+          "sample": "if insample==1",
+          "source_line": "02_analysis/2_ssrp_tables_p_and_p.do:76",
+          "source_relative_staging_path": "02_analysis/2_ssrp_tables_p_and_p.do",
+          "source_line_start": 76
+        },
+        {
+          "name": "t2a_col3_studentfe",
+          "command": "reghdfe el_irt_wgt_std_ pct_teacher_competency bl_irt_wgt_std_ if insample==1, cluster(unique_teacher_id) a(student_test_score_subject unique_student_id)",
+          "depvar": "el_irt_wgt_std_",
+          "coefficient_stripe": [
+            "pct_teacher_competency",
+            "bl_irt_wgt_std_",
+            "_cons"
+          ],
+          "vce": "cluster unique_teacher_id",
+          "sample": "if insample==1",
+          "source_line": "02_analysis/2_ssrp_tables_p_and_p.do:83",
+          "source_relative_staging_path": "02_analysis/2_ssrp_tables_p_and_p.do",
+          "source_line_start": 83
+        },
+        {
+          "name": "t2b_col1_control",
+          "command": "reghdfe el_irt_wgt_std_ pct_teacher_competency bl_irt_wgt_std_ if treatment==0 & insample==1, cluster(unique_teacher_id) a(student_test_score_subject)",
+          "depvar": "el_irt_wgt_std_",
+          "coefficient_stripe": [
+            "pct_teacher_competency",
+            "bl_irt_wgt_std_",
+            "_cons"
+          ],
+          "vce": "cluster unique_teacher_id",
+          "sample": "if treatment==0 & insample==1",
+          "source_line": "02_analysis/2_ssrp_tables_p_and_p.do:92",
+          "source_relative_staging_path": "02_analysis/2_ssrp_tables_p_and_p.do",
+          "source_line_start": 92
+        },
+        {
+          "name": "t2c_col3_treat_studentfe",
+          "command": "reghdfe el_irt_wgt_std_ pct_teacher_competency bl_irt_wgt_std_ if treatment!=0 & insample==1, cluster(unique_teacher_id) a(student_test_score_subject unique_student_id)",
+          "depvar": "el_irt_wgt_std_",
+          "coefficient_stripe": [
+            "pct_teacher_competency",
+            "bl_irt_wgt_std_",
+            "_cons"
+          ],
+          "vce": "cluster unique_teacher_id",
+          "sample": "if treatment!=0 & insample==1",
+          "source_line": "02_analysis/2_ssrp_tables_p_and_p.do:129",
+          "source_relative_staging_path": "02_analysis/2_ssrp_tables_p_and_p.do",
+          "source_line_start": 129
+        }
+      ],
+      "harness_do_script_sha256": "804a02e96995ebad04784847f5bd537437605d3f8ef6633756c7410326a02943",
+      "stata_se_qualification": {
+        "engine": "stata-se",
+        "sandbox": "bwrap --ro-bind / / --tmpfs <host ~/ado> --tmpfs <host ~/.stata*> --ro-bind /dev/null <host ~/profile.do> --bind <stage> <stage> --ro-bind <staged input> <staged input> --ro-bind <reference SSC plus> <stage>/.home/ado/plus --dev /dev --proc /proc --unshare-net --unshare-pid --die-with-parent --chdir <stage> (private HOME=<stage>/.home, S_ADO unset)",
+        "timeout_secs": 120,
+        "runtime_secs": 0.6,
+        "eof_completed": true,
+        "eof_rc": 0,
+        "fresh_outputs_verified": 4,
+        "terminal_estimation": {
+          "cmd": "reghdfe",
+          "depvar": "el_irt_wgt_std_",
+          "n": 6084.0,
+          "b_columns": 3
+        }
+      }
+    },
+    {
+      "slot": "W2-1",
+      "stratum": "W2",
+      "mata_slot": false,
+      "qualification_outcome": "qualified_w2",
+      "order": 4,
+      "workflow_id": "y9tzqi-eviction-poverty-american-cities",
+      "doi": "doi:10.7910/DVN/Y9TZQI",
+      "dataset_version": "1.1",
+      "title": "Replication Data for: 'Eviction and Poverty in American Cities'",
+      "bundle_license": {
+        "name": "CC0 1.0",
+        "uri": "http://creativecommons.org/publicdomain/zero/1.0"
+      },
+      "source_access_terms": {
+        "repository": "Harvard Dataverse",
+        "retrieval": "anonymous HTTPS GET (no login, no API token, no guestbook response)",
+        "file_endpoint": "https://dataverse.harvard.edu/api/access/datafile/{file_id} (+ ?format=original for tabular-ingested Stata files)",
+        "metadata_endpoint": "https://dataverse.harvard.edu/api/datasets/:persistentId/?persistentId=doi:10.7910/DVN/Y9TZQI",
+        "guestbook_required": false,
+        "login_required": false,
+        "restricted_files_in_version": 0,
+        "terms_of_access": null,
+        "deposit_total_bytes": 3972510,
+        "anonymous_probe": {
+          "probe": "anonymous GET of smallest deposit file",
+          "result": "http416"
+        }
+      },
+      "data_input_terms": {
+        "rights": "Deposited data files are covered by the dataset-level CC0 1.0 rights statement on Harvard Dataverse; no file in the declared input set is restricted.",
+        "all_declared_inputs_unrestricted": true,
+        "external_data_required": false,
+        "notes": ""
+      },
+      "timeout_secs": 120,
+      "entrypoint": "0_Code/6_format_output/24_Make_tables_I2.do",
+      "entrypoint_kind": "deposit_file",
+      "working_directory": "",
+      "adopath_prepend": [],
+      "staging_directories": [
+        "3_Outputs"
+      ],
+      "root_normalization": {
+        "relative_path": "0_Code/6_format_output/24_Make_tables_I2.do",
+        "line_number": 8,
+        "original_line": "gl Outputs \"$folder\\3_Outputs\"",
+        "replacement_template": "gl Outputs \"{STAGE}/3_Outputs\"",
+        "rendered_line": "gl Outputs \"${RUSTATA_STAGE_ROOT}/3_Outputs\"",
+        "applied_in": "deposit_file",
+        "before_sha256": "9868339267c9da3333b3c18655283a8ecbfa15948b6acdbac906916ea784cdbe",
+        "normalized_relative_staging_path": "0_Code/6_format_output/24_Make_tables_I2.do",
+        "after_sha256": "03594786a23b447cf1c35f0882fd7e8f995758c4894b06984fe1db2196c8eae8",
+        "original_line_sha256": "075ea2228443d110f76fa863f04c9afcb1325cda6ba86d2fe7f927f9845e42dc",
+        "rendered_line_sha256": "27803aadf9188628dbb12ee0fd1c0a96ea185b956436223cd13646d2113d9304"
+      },
+      "option2_wrapper": null,
+      "input_files": [
+        {
+          "relative_staging_path": "0_Code/6_format_output/24_Make_tables_I2.do",
+          "origin": "deposit_file",
+          "source_url": "https://dataverse.harvard.edu/api/access/datafile/7277453",
+          "file_id": 7277453,
+          "cache_path": "downloads/Y9TZQI/v1.1/7277453/24_Make_tables_I2.do",
+          "byte_length": 2301,
+          "sha256": "9868339267c9da3333b3c18655283a8ecbfa15948b6acdbac906916ea784cdbe",
+          "staged_sha256": "03594786a23b447cf1c35f0882fd7e8f995758c4894b06984fe1db2196c8eae8",
+          "normalized": true,
+          "pin": null
+        }
+      ],
+      "stata_dependency_packages": [
+        {
+          "name": "estout",
+          "bundled_in_deposit": false,
+          "rustata_builtin": true,
+          "files": [],
+          "license": "MIT (benjann/estout); eststo/estadd/esttab",
+          "pinned_source": "rustata_builtin",
+          "reference_stata_install": "installed SSC copy in the stata-se reference environment (see AGENTS.md)"
+        }
+      ],
+      "expected_disk_ados": [],
+      "expected_mata_functions": [],
+      "excluded_preshipped_outputs": [
+        "3_Outputs/Supplementary data_Table_I2.tex"
+      ],
+      "expected_outputs": [
+        {
+          "relative_staging_path": "3_Outputs/Supplementary data_Table_I2.tex",
+          "kind": "tex",
+          "decoder": "latex_table",
+          "comparator": "text_numeric_tokens",
+          "tolerance": {
+            "rel": 1e-6,
+            "abs": 1e-8
+          },
+          "produced_by": "24_Make_tables_I2.do:65-71 (esttab sim1-sim5 using ..., booktabs label se(2) b(2) stats(obs r2 ymean sd))",
+          "sha256": "facd9a6723454d0fc5970c5e7cae5c78dc28f7cbd3abac84035e67805554db56",
+          "byte_length": 1278,
+          "decoded_summary": "latex: 17 non-empty lines, 49 data values",
+          "semantic_reference": {
+            "decoder": "latex_table",
+            "dims": [
+              17,
+              39
+            ],
+            "schema_digest": "411187017559a99bd37c4967efbcf7cd94f700c7e9a53e89359e7b0dd3874fcb",
+            "numeric_count": 69,
+            "missing_count": 0,
+            "numeric_sum": 53770.994999999995,
+            "numeric_abs_sum": 57859.975000000006,
+            "numeric_min": -431.86,
+            "numeric_max": 5816.0,
+            "data_numeric_count": 49,
+            "exact_digest": "ee348921c4d1cf790c47befac224e15e44762aa38f4a3bec9d710125ec80a7c7",
+            "quantized_digest": "4765605ce2634775dbffc7b39565ce176d1b980c9ddbcd28cbd2f6bae4a559ec",
+            "quantization_abs_tol": 1e-8,
+            "quantization_rel_tol": 1e-6
+          }
+        }
+      ],
+      "expected_estimates": [
+        {
+          "name": "i2_sim1_baseline",
+          "command": "eststo sim1: reg earnings evicted",
+          "depvar": "earnings",
+          "coefficient_stripe": [
+            "evicted",
+            "_cons"
+          ],
+          "vce": "ols",
+          "sample": "all 301000 simulated obs (set seed 5172022)",
+          "source_line": "24_Make_tables_I2.do:30",
+          "source_relative_staging_path": "0_Code/6_format_output/24_Make_tables_I2.do",
+          "source_line_start": 30
+        },
+        {
+          "name": "i2_cond_gap_earn100",
+          "command": "reg earnings evicted if move==0",
+          "depvar": "earnings",
+          "coefficient_stripe": [
+            "evicted",
+            "_cons"
+          ],
+          "vce": "ols",
+          "sample": "move==0, after earnings -= 100*move*(1-evicted)",
+          "source_line": "24_Make_tables_I2.do:47 (loop iteration 1)",
+          "source_relative_staging_path": "0_Code/6_format_output/24_Make_tables_I2.do",
+          "source_line_start": 47
+        },
+        {
+          "name": "i2_sim2_earn100",
+          "command": "eststo sim2: reg earnings evicted",
+          "depvar": "earnings",
+          "coefficient_stripe": [
+            "evicted",
+            "_cons"
+          ],
+          "vce": "ols",
+          "sample": "all obs, after first selection shift (100)",
+          "source_line": "24_Make_tables_I2.do:50 (loop iteration 1)",
+          "source_relative_staging_path": "0_Code/6_format_output/24_Make_tables_I2.do",
+          "source_line_start": 50
+        },
+        {
+          "name": "i2_sim5_earn1000",
+          "command": "eststo sim5: reg earnings evicted",
+          "depvar": "earnings",
+          "coefficient_stripe": [
+            "evicted",
+            "_cons"
+          ],
+          "vce": "ols",
+          "sample": "all obs, after cumulative shifts 100+200+500+1000",
+          "source_line": "24_Make_tables_I2.do:50 (loop iteration 4)",
+          "source_relative_staging_path": "0_Code/6_format_output/24_Make_tables_I2.do",
+          "source_line_start": 50
+        }
+      ],
+      "harness_do_script_sha256": "e342bfb8736d4966355aab5c552099e56b743c7536898fe82618d085439566d7",
+      "stata_se_qualification": {
+        "engine": "stata-se",
+        "sandbox": "bwrap --ro-bind / / --tmpfs <host ~/ado> --tmpfs <host ~/.stata*> --ro-bind /dev/null <host ~/profile.do> --bind <stage> <stage> --ro-bind <staged input> <staged input> --ro-bind <reference SSC plus> <stage>/.home/ado/plus --dev /dev --proc /proc --unshare-net --unshare-pid --die-with-parent --chdir <stage> (private HOME=<stage>/.home, S_ADO unset)",
+        "timeout_secs": 120,
+        "runtime_secs": 1.8,
+        "eof_completed": true,
+        "eof_rc": 0,
+        "fresh_outputs_verified": 1,
+        "terminal_estimation": {
+          "cmd": "regress",
+          "depvar": "earnings",
+          "n": 301000.0,
+          "b_columns": 2
+        }
+      }
+    },
+    {
+      "slot": "W2-2",
+      "stratum": "W2",
+      "mata_slot": false,
+      "qualification_outcome": "qualified_w2",
+      "order": 14,
+      "workflow_id": "yvr9wm-flexible-heterogeneous-treatment-effects-difference-differences",
+      "doi": "doi:10.7910/DVN/YVR9WM",
+      "dataset_version": "1.0",
+      "title": "Replication data for: A Flexible, Heterogeneous Treatment Effects Difference-in-Differences Estimator for Repeated Cross-Sections",
+      "bundle_license": {
+        "name": "CC0 1.0",
+        "uri": "http://creativecommons.org/publicdomain/zero/1.0"
+      },
+      "source_access_terms": {
+        "repository": "Harvard Dataverse",
+        "retrieval": "anonymous HTTPS GET (no login, no API token, no guestbook response)",
+        "file_endpoint": "https://dataverse.harvard.edu/api/access/datafile/{file_id} (+ ?format=original for tabular-ingested Stata files)",
+        "metadata_endpoint": "https://dataverse.harvard.edu/api/datasets/:persistentId/?persistentId=doi:10.7910/DVN/YVR9WM",
+        "guestbook_required": false,
+        "login_required": false,
+        "restricted_files_in_version": 0,
+        "terms_of_access": null,
+        "deposit_total_bytes": 1891339,
+        "anonymous_probe": {
+          "probe": "anonymous GET of smallest deposit file",
+          "result": "ok206"
+        }
+      },
+      "data_input_terms": {
+        "rights": "Deposited data files are covered by the dataset-level CC0 1.0 rights statement on Harvard Dataverse; no file in the declared input set is restricted.",
+        "all_declared_inputs_unrestricted": true,
+        "external_data_required": false,
+        "notes": ""
+      },
+      "timeout_secs": 120,
+      "entrypoint": "tables1&2.do",
+      "entrypoint_kind": "deposit_file",
+      "working_directory": "",
+      "adopath_prepend": [],
+      "staging_directories": [],
+      "root_normalization": null,
+      "option2_wrapper": null,
+      "input_files": [
+        {
+          "relative_staging_path": "tables1&2.do",
+          "origin": "deposit_file",
+          "source_url": "https://dataverse.harvard.edu/api/access/datafile/14404642",
+          "file_id": 14404642,
+          "cache_path": "downloads/YVR9WM/v1.0/14404642/tables1&2.do",
+          "byte_length": 1187,
+          "sha256": "a4cbdd3241bd06666a11c551d016954227248b4bee321e5e6850b99eb2dd704c",
+          "staged_sha256": "a4cbdd3241bd06666a11c551d016954227248b4bee321e5e6850b99eb2dd704c",
+          "normalized": false,
+          "pin": null
+        },
+        {
+          "relative_staging_path": "dnwz-flex.dta",
+          "origin": "deposit_file",
+          "source_url": "https://dataverse.harvard.edu/api/access/datafile/14404634?format=original",
+          "file_id": 14404634,
+          "cache_path": "downloads/YVR9WM/v1.0/14404634/dnwz-flex.dta",
+          "byte_length": 1592106,
+          "sha256": "2c185e58d07e048686518906ce9e5d54272d4716f0ac6528ff0acc9f38ef26ee",
+          "staged_sha256": "2c185e58d07e048686518906ce9e5d54272d4716f0ac6528ff0acc9f38ef26ee",
+          "normalized": false,
+          "pin": null
+        }
+      ],
+      "stata_dependency_packages": [
+        {
+          "name": "estout",
+          "bundled_in_deposit": false,
+          "rustata_builtin": true,
+          "files": [],
+          "license": "MIT (benjann/estout); estpost tabstat, eststo, esttab",
+          "pinned_source": "rustata_builtin",
+          "reference_stata_install": "installed SSC copy in the stata-se reference environment (see AGENTS.md)"
+        }
+      ],
+      "expected_disk_ados": [],
+      "expected_mata_functions": [],
+      "excluded_preshipped_outputs": [
+        "table1.tex",
+        "table2.tex"
+      ],
+      "expected_outputs": [
+        {
+          "relative_staging_path": "table1.tex",
+          "kind": "tex",
+          "decoder": "latex_table",
+          "comparator": "decoded_table_numeric",
+          "tolerance": {
+            "rel": 1e-6,
+            "abs": 1e-8
+          },
+          "produced_by": "tables1&2.do:16 (esttab using \"table1.tex\", replace tex plain cell(\"schrt chrt\"))",
+          "sha256": "55d9fa192ddd233d9e29a3339fb2dd21d40b189ec60bad00a26a8e37d17ea722",
+          "byte_length": 344,
+          "decoded_summary": "latex: 10 non-empty lines, 16 data values",
+          "semantic_reference": {
+            "decoder": "latex_table",
+            "dims": [
+              10,
+              6
+            ],
+            "schema_digest": "912beb96640d95f3c191bb37203c09012d1e90200876249fafe265244b50dcdb",
+            "numeric_count": 16,
+            "missing_count": 0,
+            "numeric_sum": 234608.0,
+            "numeric_abs_sum": 234608.0,
+            "numeric_min": 22.0,
+            "numeric_max": 112912.0,
+            "data_numeric_count": 16,
+            "exact_digest": "4e0b231d81eb2e9b6bea7af9a184bedee020e4d1c5912a352e27e8962fe6c7bb",
+            "quantized_digest": "081b2e20ac2422cd04c7fb19d28e2c87f0e23ebe5890c2318f637c6ad1300044",
+            "quantization_abs_tol": 1e-8,
+            "quantization_rel_tol": 1e-6
+          }
+        },
+        {
+          "relative_staging_path": "table2.tex",
+          "kind": "tex",
+          "decoder": "latex_table",
+          "comparator": "decoded_table_numeric",
+          "tolerance": {
+            "rel": 1e-6,
+            "abs": 1e-8
+          },
+          "produced_by": "tables1&2.do:29 (esttab using \"table2.tex\", replace plain b(3) label)",
+          "sha256": "457d4ca2553e7a21657ed628f4ce7595aa80431846423962bc7495d9454a0fba",
+          "byte_length": 481,
+          "decoded_summary": "latex: 12 non-empty lines, 15 data values",
+          "semantic_reference": {
+            "decoder": "latex_table",
+            "dims": [
+              12,
+              5
+            ],
+            "schema_digest": "dc27820502a1f0577c5999d6122765e522a4b38fa1e184a98a3b0aefbfb403b4",
+            "numeric_count": 15,
+            "missing_count": 0,
+            "numeric_sum": 113371.135,
+            "numeric_abs_sum": 113371.135,
+            "numeric_min": 0.0,
+            "numeric_max": 97859.0,
+            "data_numeric_count": 15,
+            "exact_digest": "9cc86c0c7fd31d3598ea4967856faf4f5695a7c29195cb635d6b1b7cebc1965d",
+            "quantized_digest": "948e84cd835177dd93ccf033b56410acfa65e189925db067932a24adcb9c0773",
+            "quantization_abs_tol": 1e-8,
+            "quantization_rel_tol": 1e-6
+          }
+        }
+      ],
+      "expected_estimates": [
+        {
+          "name": "t1_cohort_counts",
+          "command": "estpost tabstat schrt chrt, by(chrt) stat(count)",
+          "depvar": "",
+          "coefficient_stripe": [
+            "schrt",
+            "chrt"
+          ],
+          "vce": "none",
+          "sample": "all obs (schrt nonmissing only for first obs per puma via egen tag)",
+          "source_line": "tables1&2.do:14",
+          "source_relative_staging_path": "tables1&2.do",
+          "source_line_start": 14
+        },
+        {
+          "name": "t2_est1_mean_treated",
+          "command": "bysort nevertreated: eststo: mean foodstmp securecomm female age poverty somehs",
+          "depvar": "",
+          "coefficient_stripe": [
+            "foodstmp",
+            "securecomm",
+            "female",
+            "age",
+            "poverty",
+            "somehs"
+          ],
+          "vce": "analytic",
+          "sample": "if nevertreated==0 (eststo est1)",
+          "source_line": "tables1&2.do:27",
+          "source_relative_staging_path": "tables1&2.do",
+          "source_line_start": 27
+        },
+        {
+          "name": "t2_est2_mean_nevertreated",
+          "command": "bysort nevertreated: eststo: mean foodstmp securecomm female age poverty somehs",
+          "depvar": "",
+          "coefficient_stripe": [
+            "foodstmp",
+            "securecomm",
+            "female",
+            "age",
+            "poverty",
+            "somehs"
+          ],
+          "vce": "analytic",
+          "sample": "if nevertreated==1 (eststo est2)",
+          "source_line": "tables1&2.do:27",
+          "source_relative_staging_path": "tables1&2.do",
+          "source_line_start": 27
+        }
+      ],
+      "harness_do_script_sha256": "a47a0bca8137d099dad027e7d1df0bce67ad9825698e04c083a7f1d80890e7b2",
+      "stata_se_qualification": {
+        "engine": "stata-se",
+        "sandbox": "bwrap --ro-bind / / --tmpfs <host ~/ado> --tmpfs <host ~/.stata*> --ro-bind /dev/null <host ~/profile.do> --bind <stage> <stage> --ro-bind <staged input> <staged input> --ro-bind <reference SSC plus> <stage>/.home/ado/plus --dev /dev --proc /proc --unshare-net --unshare-pid --die-with-parent --chdir <stage> (private HOME=<stage>/.home, S_ADO unset)",
+        "timeout_secs": 120,
+        "runtime_secs": 1.4,
+        "eof_completed": true,
+        "eof_rc": 0,
+        "fresh_outputs_verified": 2,
+        "terminal_estimation": {
+          "cmd": "mean",
+          "depvar": "Mean",
+          "n": 15053.0,
+          "b_columns": 6
+        }
+      }
+    },
+    {
+      "slot": "W2-3",
+      "stratum": "W2",
+      "mata_slot": false,
+      "qualification_outcome": "qualified_w2",
+      "order": 17,
+      "workflow_id": "0ftwnu-sex-power-adolescence-intimate-partner-violence",
+      "doi": "doi:10.7910/DVN/0FTWNU",
+      "dataset_version": "1.0",
+      "title": "Replication Data for: Sex, Power, and Adolescence: Intimate Partner Violence and Sexual Behaviors",
+      "bundle_license": {
+        "name": "CC0 1.0",
+        "uri": "http://creativecommons.org/publicdomain/zero/1.0"
+      },
+      "source_access_terms": {
+        "repository": "Harvard Dataverse",
+        "retrieval": "anonymous HTTPS GET (no login, no API token, no guestbook response)",
+        "file_endpoint": "https://dataverse.harvard.edu/api/access/datafile/{file_id} (+ ?format=original for tabular-ingested Stata files)",
+        "metadata_endpoint": "https://dataverse.harvard.edu/api/datasets/:persistentId/?persistentId=doi:10.7910/DVN/0FTWNU",
+        "guestbook_required": false,
+        "login_required": false,
+        "restricted_files_in_version": 0,
+        "terms_of_access": null,
+        "deposit_total_bytes": 2664444,
+        "anonymous_probe": {
+          "probe": "anonymous GET of smallest deposit file",
+          "result": "ok206"
+        }
+      },
+      "data_input_terms": {
+        "rights": "Deposited data files are covered by the dataset-level CC0 1.0 rights statement on Harvard Dataverse; no file in the declared input set is restricted.",
+        "all_declared_inputs_unrestricted": true,
+        "external_data_required": false,
+        "notes": ""
+      },
+      "timeout_secs": 120,
+      "entrypoint": "Sex Power and Adolescence Replication/do/2a_main_paper_exhibits.do",
+      "entrypoint_kind": "deposit_file",
+      "working_directory": "Sex Power and Adolescence Replication",
+      "adopath_prepend": [],
+      "staging_directories": [
+        "Sex Power and Adolescence Replication/output"
+      ],
+      "root_normalization": {
+        "relative_path": "Sex Power and Adolescence Replication/do/2a_main_paper_exhibits.do",
+        "line_number": 17,
+        "original_line": "cd \"$directory\"",
+        "replacement_template": "cd \"{STAGE}/Sex Power and Adolescence Replication\"",
+        "rendered_line": "cd \"${RUSTATA_STAGE_ROOT}/Sex Power and Adolescence Replication\"",
+        "applied_in": "deposit_file",
+        "before_sha256": "fb2eda13bf5973e48b8ae8ccbdee80b131b449120c5794657fb635d3b5a5a0b2",
+        "normalized_relative_staging_path": "Sex Power and Adolescence Replication/do/2a_main_paper_exhibits.do",
+        "after_sha256": "367cba99439084bfbeacde1bd1f1267eac929f32ac8f7571be240fde408b4435",
+        "original_line_sha256": "50cb95acef313d512f8d4eb15b8480563c7889b03b4c166f8997f94e689f1f14",
+        "rendered_line_sha256": "5188cfb5b6226726264f6c3729953ffadce79827eac9d3a0fac0cdf335462d2e"
+      },
+      "option2_wrapper": null,
+      "input_files": [
+        {
+          "relative_staging_path": "Sex Power and Adolescence Replication/do/2a_main_paper_exhibits.do",
+          "origin": "deposit_file",
+          "source_url": "https://dataverse.harvard.edu/api/access/datafile/13091836",
+          "file_id": 13091836,
+          "cache_path": "downloads/0FTWNU/v1.0/13091836/2a_main_paper_exhibits.do",
+          "byte_length": 10812,
+          "sha256": "fb2eda13bf5973e48b8ae8ccbdee80b131b449120c5794657fb635d3b5a5a0b2",
+          "staged_sha256": "367cba99439084bfbeacde1bd1f1267eac929f32ac8f7571be240fde408b4435",
+          "normalized": true,
+          "pin": null
+        },
+        {
+          "relative_staging_path": "Sex Power and Adolescence Replication/data/girls-replication-data.dta",
+          "origin": "deposit_file",
+          "source_url": "https://dataverse.harvard.edu/api/access/datafile/13091837?format=original",
+          "file_id": 13091837,
+          "cache_path": "downloads/0FTWNU/v1.0/13091837/girls-replication-data.dta",
+          "byte_length": 1286800,
+          "sha256": "d5641e88e644466e16b82de3a68d4548aab04733727d9d385209d7c0fff86c73",
+          "staged_sha256": "d5641e88e644466e16b82de3a68d4548aab04733727d9d385209d7c0fff86c73",
+          "normalized": false,
+          "pin": null
+        },
+        {
+          "relative_staging_path": "Sex Power and Adolescence Replication/data/boys-replication-data.dta",
+          "origin": "deposit_file",
+          "source_url": "https://dataverse.harvard.edu/api/access/datafile/13091839?format=original",
+          "file_id": 13091839,
+          "cache_path": "downloads/0FTWNU/v1.0/13091839/boys-replication-data.dta",
+          "byte_length": 418330,
+          "sha256": "779b92578bd7cbd746232ce4b00b184f8a6b24c263cf700f833334e8758db06b",
+          "staged_sha256": "779b92578bd7cbd746232ce4b00b184f8a6b24c263cf700f833334e8758db06b",
+          "normalized": false,
+          "pin": null
+        },
+        {
+          "relative_staging_path": "Sex Power and Adolescence Replication/data/girls-partners-replication-data.dta",
+          "origin": "deposit_file",
+          "source_url": "https://dataverse.harvard.edu/api/access/datafile/13091838?format=original",
+          "file_id": 13091838,
+          "cache_path": "downloads/0FTWNU/v1.0/13091838/girls-partners-replication-data.dta",
+          "byte_length": 664306,
+          "sha256": "cc9be41d5e639ef1255e5b404417daab02e6944c80cc3478b71baa01972af3aa",
+          "staged_sha256": "cc9be41d5e639ef1255e5b404417daab02e6944c80cc3478b71baa01972af3aa",
+          "normalized": false,
+          "pin": null
+        }
+      ],
+      "stata_dependency_packages": [
+        {
+          "name": "estout",
+          "bundled_in_deposit": false,
+          "rustata_builtin": true,
+          "files": [],
+          "license": "MIT (benjann/estout); esttab/eststo/estadd (scalar, matrix) and r(coefs)/r(stats) returns",
+          "pinned_source": "rustata_builtin",
+          "reference_stata_install": "installed SSC copy in the stata-se reference environment (see AGENTS.md)"
+        }
+      ],
+      "expected_disk_ados": [],
+      "expected_mata_functions": [],
+      "excluded_preshipped_outputs": [],
+      "expected_outputs": [
+        {
+          "relative_staging_path": "Sex Power and Adolescence Replication/output/Table_1.tex",
+          "kind": "tex",
+          "decoder": "latex_table",
+          "comparator": "text_numeric_tokens",
+          "tolerance": {
+            "rel": 1e-6,
+            "abs": 1e-8
+          },
+          "produced_by": "2a_main_paper_exhibits.do:139 (esttab using \"output/Table_1.tex\", reconstructed transposed models from r(coefs)/r(stats))",
+          "sha256": "b47c5bb7d741851f4ae250004992fb76b8e082718e5205746c271393681b01d5",
+          "byte_length": 4010,
+          "decoded_summary": "latex: 30 non-empty lines, 106 data values",
+          "semantic_reference": {
+            "decoder": "latex_table",
+            "dims": [
+              30,
+              29
+            ],
+            "schema_digest": "abafee48861c4d28b5338842d1f6474501bbc5df0eddfe258c06b630982aec97",
+            "numeric_count": 127,
+            "missing_count": 0,
+            "numeric_sum": 10182.876000000004,
+            "numeric_abs_sum": 10183.812000000005,
+            "numeric_min": -0.087,
+            "numeric_max": 2591.0,
+            "data_numeric_count": 106,
+            "exact_digest": "e9ddd46d03d5bf2ad7e8799740f50cbee6e8cde047c0bab9c136b76ff106504d",
+            "quantized_digest": "edb93a613d771ed02a7d4ecf98c95a02e9dc7f81c87c20a23ffa914f3eb200a0",
+            "quantization_abs_tol": 1e-8,
+            "quantization_rel_tol": 1e-6
+          }
+        },
+        {
+          "relative_staging_path": "Sex Power and Adolescence Replication/output/Table_2.tex",
+          "kind": "tex",
+          "decoder": "latex_table",
+          "comparator": "text_numeric_tokens",
+          "tolerance": {
+            "rel": 1e-6,
+            "abs": 1e-8
+          },
+          "produced_by": "2a_main_paper_exhibits.do:263 (esttab using \"output/Table_2.tex\")",
+          "sha256": "c6db7cb37c05b3d7c90e48b29d9be6ef747aa9b2bbe496d6018b1cb3f7c41eb1",
+          "byte_length": 4015,
+          "decoded_summary": "latex: 30 non-empty lines, 106 data values",
+          "semantic_reference": {
+            "decoder": "latex_table",
+            "dims": [
+              30,
+              29
+            ],
+            "schema_digest": "faf5fc7822b6cabe8c00e9dcb654e4c7e06030f8902e40407cbd26b17a16c468",
+            "numeric_count": 127,
+            "missing_count": 0,
+            "numeric_sum": 5855.204999999999,
+            "numeric_abs_sum": 5856.890999999997,
+            "numeric_min": -0.151,
+            "numeric_max": 1157.0,
+            "data_numeric_count": 106,
+            "exact_digest": "0dfb76061343bdd74bfbdc5557c6072ebdf6e4351bec6e3317f255d1c2467875",
+            "quantized_digest": "1febb5ea7e97e5239a7acadd2829e2a5193b531a1f814927272367481a864c70",
+            "quantization_abs_tol": 1e-8,
+            "quantization_rel_tol": 1e-6
+          }
+        },
+        {
+          "relative_staging_path": "Sex Power and Adolescence Replication/output/Table_3.tex",
+          "kind": "tex",
+          "decoder": "latex_table",
+          "comparator": "text_numeric_tokens",
+          "tolerance": {
+            "rel": 1e-6,
+            "abs": 1e-8
+          },
+          "produced_by": "2a_main_paper_exhibits.do:300 (esttab br_* using \"output/Table_3.tex\", style(tab))",
+          "sha256": "fef5092272a22b88faeaad8ea54a59505148786039bbd8eaa99253bdd9d7b147",
+          "byte_length": 1200,
+          "decoded_summary": "latex: 20 non-empty lines, 28 data values",
+          "semantic_reference": {
+            "decoder": "latex_table",
+            "dims": [
+              20,
+              13
+            ],
+            "schema_digest": "6ae136996e21988c997ad48609bd7104778f6014251ee043d32eb4a4f880eb34",
+            "numeric_count": 37,
+            "missing_count": 0,
+            "numeric_sum": 7558.878000000001,
+            "numeric_abs_sum": 7559.414000000001,
+            "numeric_min": -0.115,
+            "numeric_max": 2591.0,
+            "data_numeric_count": 28,
+            "exact_digest": "8d2d6b31efefc837d66352c96306b9d45c3b626095a8dc83081ad9817041dc99",
+            "quantized_digest": "c85823de9cb2c6b852c0c731b43fbf8aaff3bd77946104a28a5dba570ff8e92e",
+            "quantization_abs_tol": 1e-8,
+            "quantization_rel_tol": 1e-6
+          }
+        },
+        {
+          "relative_staging_path": "Sex Power and Adolescence Replication/output/Table_4.tex",
+          "kind": "tex",
+          "decoder": "latex_table",
+          "comparator": "text_numeric_tokens",
+          "tolerance": {
+            "rel": 1e-6,
+            "abs": 1e-8
+          },
+          "produced_by": "2a_main_paper_exhibits.do:440 (esttab using \"output/Table_4.tex\")",
+          "sha256": "6edb6efb7de7902cea4bd4573d6c756b4963420b32125cbb28cf6716a758fdd3",
+          "byte_length": 2952,
+          "decoded_summary": "latex: 24 non-empty lines, 72 data values",
+          "semantic_reference": {
+            "decoder": "latex_table",
+            "dims": [
+              24,
+              29
+            ],
+            "schema_digest": "3270f6ed7a0569ba23533db3c47acd476a42a64ba0858274ef0ee3dabd5afcf9",
+            "numeric_count": 93,
+            "missing_count": 0,
+            "numeric_sum": 7837.0239999999985,
+            "numeric_abs_sum": 7837.9800000000005,
+            "numeric_min": -0.305,
+            "numeric_max": 2591.0,
+            "data_numeric_count": 72,
+            "exact_digest": "40b4746ffcc16e513fa42f97224d1d3d502466ae9a2abaaea781c0f6ab4d0973",
+            "quantized_digest": "4f41faa30d14f38cfa25df24ab5613b70c4d55fbd4da22506095c23fa5614d12",
+            "quantization_abs_tol": 1e-8,
+            "quantization_rel_tol": 1e-6
+          }
+        }
+      ],
+      "expected_estimates": [
+        {
+          "name": "t1_ipv_often_full",
+          "command": "areg ipv_often treat_boys treat_goal treat_supply treat_boys_goal treat_supply_goal $controls_bl ipv_often_bl, cluster(clubs) abs(region)",
+          "depvar": "ipv_often",
+          "coefficient_stripe": [
+            "treat_boys",
+            "treat_goal",
+            "treat_supply",
+            "treat_boys_goal",
+            "treat_supply_goal"
+          ],
+          "vce": "cluster clubs",
+          "sample": "girls-replication-data.dta, panel_bal==2 & endline==1 (controls demeaned)",
+          "source_line": "2a_main_paper_exhibits.do:46 (sample 1)",
+          "source_relative_staging_path": "Sex Power and Adolescence Replication/do/2a_main_paper_exhibits.do",
+          "source_line_start": 46
+        },
+        {
+          "name": "t1_ipv_12mo_active",
+          "command": "areg ipv_12mo treat_boys treat_goal treat_supply treat_boys_goal treat_supply_goal $controls_bl ipv_12mo_bl, cluster(clubs) abs(region)",
+          "depvar": "ipv_12mo",
+          "coefficient_stripe": [
+            "treat_boys",
+            "treat_goal",
+            "treat_supply",
+            "treat_boys_goal",
+            "treat_supply_goal"
+          ],
+          "vce": "cluster clubs",
+          "sample": "panel_bal==2 & endline==1 & partner_past2yr_bl==1 & had_sex_bl==1",
+          "source_line": "2a_main_paper_exhibits.do:46 (sample 2)",
+          "source_relative_staging_path": "Sex Power and Adolescence Replication/do/2a_main_paper_exhibits.do",
+          "source_line_start": 46
+        },
+        {
+          "name": "t2_knowlindex_full",
+          "command": "areg knowlindex treat_boys treat_goal treat_supply treat_boys_goal treat_supply_goal $controls_boys_bl knowlindex_bl, abs(region) cluster(girlid)",
+          "depvar": "knowlindex",
+          "coefficient_stripe": [
+            "treat_boys",
+            "treat_goal",
+            "treat_supply",
+            "treat_boys_goal",
+            "treat_supply_goal"
+          ],
+          "vce": "cluster girlid",
+          "sample": "boys-replication-data.dta, panel_bal==2 & endline==1",
+          "source_line": "2a_main_paper_exhibits.do:179",
+          "source_relative_staging_path": "Sex Power and Adolescence Replication/do/2a_main_paper_exhibits.do",
+          "source_line_start": 179
+        },
+        {
+          "name": "t3_abstain1",
+          "command": "areg abstain1 goalabst goalcond goaloth if endline==1&panel_bal==2, cluster(clubs) abs(region)",
+          "depvar": "abstain1",
+          "coefficient_stripe": [
+            "goalabst",
+            "goalcond",
+            "goaloth"
+          ],
+          "vce": "cluster clubs",
+          "sample": "endline==1 & panel_bal==2",
+          "source_line": "2a_main_paper_exhibits.do:288",
+          "source_relative_staging_path": "Sex Power and Adolescence Replication/do/2a_main_paper_exhibits.do",
+          "source_line_start": 288
+        },
+        {
+          "name": "t4_prtnr_index",
+          "command": "areg prtnr_index treat_boys treat_goal treat_supply treat_boys_goal treat_supply_goal $controlsbl prtnr_index_bl, cluster(clubs) abs(region)",
+          "depvar": "prtnr_index",
+          "coefficient_stripe": [
+            "treat_boys",
+            "treat_goal",
+            "treat_supply",
+            "treat_boys_goal",
+            "treat_supply_goal"
+          ],
+          "vce": "cluster clubs",
+          "sample": "girls data, endline==1 & panel_bal==2",
+          "source_line": "2a_main_paper_exhibits.do:326",
+          "source_relative_staging_path": "Sex Power and Adolescence Replication/do/2a_main_paper_exhibits.do",
+          "source_line_start": 326
+        },
+        {
+          "name": "t4_old_all",
+          "command": "areg old treat_boys treat_goal treat_supply treat_boys_goal treat_supply_goal $controlsbl, cluster(clubs) abs(region)",
+          "depvar": "old",
+          "coefficient_stripe": [
+            "treat_boys",
+            "treat_goal",
+            "treat_supply",
+            "treat_boys_goal",
+            "treat_supply_goal"
+          ],
+          "vce": "cluster clubs",
+          "sample": "girls-partners-replication-data.dta, all obs",
+          "source_line": "2a_main_paper_exhibits.do:358 (sample 1)",
+          "source_relative_staging_path": "Sex Power and Adolescence Replication/do/2a_main_paper_exhibits.do",
+          "source_line_start": 358
+        }
+      ],
+      "harness_do_script_sha256": "b09d3263c5bbd814942ceec365be89019a6e1a8065177554a882ca51f94654ed",
+      "stata_se_qualification": {
+        "engine": "stata-se",
+        "sandbox": "bwrap --ro-bind / / --tmpfs <host ~/ado> --tmpfs <host ~/.stata*> --ro-bind /dev/null <host ~/profile.do> --bind <stage> <stage> --ro-bind <staged input> <staged input> --ro-bind <reference SSC plus> <stage>/.home/ado/plus --dev /dev --proc /proc --unshare-net --unshare-pid --die-with-parent --chdir <stage> (private HOME=<stage>/.home, S_ADO unset)",
+        "timeout_secs": 120,
+        "runtime_secs": 0.5,
+        "eof_completed": true,
+        "eof_rc": 0,
+        "fresh_outputs_verified": 4,
+        "terminal_estimation": {
+          "cmd": ".",
+          "depvar": null,
+          "n": null,
+          "b_columns": 4
+        }
+      }
+    },
+    {
+      "slot": "W2-4",
+      "stratum": "W2",
+      "mata_slot": false,
+      "qualification_outcome": "qualified_w2",
+      "order": 18,
+      "workflow_id": "rdtn4l-inflation-literacy-inflation-expectations-trust-central",
+      "doi": "doi:10.7910/DVN/RDTN4L",
+      "dataset_version": "1.0",
+      "title": "Replication Data for: Inflation Literacy, Inflation Expectations, and Trust in the Central Bank: A Survey Experiment",
+      "bundle_license": {
+        "name": "CC0 1.0",
+        "uri": "http://creativecommons.org/publicdomain/zero/1.0"
+      },
+      "source_access_terms": {
+        "repository": "Harvard Dataverse",
+        "retrieval": "anonymous HTTPS GET (no login, no API token, no guestbook response)",
+        "file_endpoint": "https://dataverse.harvard.edu/api/access/datafile/{file_id} (+ ?format=original for tabular-ingested Stata files)",
+        "metadata_endpoint": "https://dataverse.harvard.edu/api/datasets/:persistentId/?persistentId=doi:10.7910/DVN/RDTN4L",
+        "guestbook_required": false,
+        "login_required": false,
+        "restricted_files_in_version": 0,
+        "terms_of_access": null,
+        "deposit_total_bytes": 10199012,
+        "anonymous_probe": {
+          "probe": "anonymous GET of smallest deposit file",
+          "result": "ok206"
+        }
+      },
+      "data_input_terms": {
+        "rights": "Deposited data files are covered by the dataset-level CC0 1.0 rights statement on Harvard Dataverse; no file in the declared input set is restricted.",
+        "all_declared_inputs_unrestricted": true,
+        "external_data_required": false,
+        "notes": ""
+      },
+      "timeout_secs": 120,
+      "entrypoint": "Online_Appendix_A_5_Robustness_Checks.do",
+      "entrypoint_kind": "deposit_file",
+      "working_directory": "",
+      "adopath_prepend": [],
+      "staging_directories": [],
+      "root_normalization": null,
+      "option2_wrapper": null,
+      "input_files": [
+        {
+          "relative_staging_path": "Online_Appendix_A_5_Robustness_Checks.do",
+          "origin": "deposit_file",
+          "source_url": "https://dataverse.harvard.edu/api/access/datafile/10851958",
+          "file_id": 10851958,
+          "cache_path": "downloads/RDTN4L/v1.0/10851958/Online_Appendix_A_5_Robustness_Checks.do",
+          "byte_length": 15583,
+          "sha256": "0d21b2869743f09f2fad38df11dedf037c2367a5aee90a62dcf5fe62e92a883e",
+          "staged_sha256": "0d21b2869743f09f2fad38df11dedf037c2367a5aee90a62dcf5fe62e92a883e",
+          "normalized": false,
+          "pin": null
+        },
+        {
+          "relative_staging_path": "Inflation_literacy_Jan2025_final.dta",
+          "origin": "deposit_file",
+          "source_url": "https://dataverse.harvard.edu/api/access/datafile/10851963?format=original",
+          "file_id": 10851963,
+          "cache_path": "downloads/RDTN4L/v1.0/10851963/Inflation_literacy_Jan2025_final.dta",
+          "byte_length": 5998600,
+          "sha256": "b28fb28e6df7c8cb3d1226bf6b143759786cc7c8128b58a9c5cbccb9051f9cdf",
+          "staged_sha256": "b28fb28e6df7c8cb3d1226bf6b143759786cc7c8128b58a9c5cbccb9051f9cdf",
+          "normalized": false,
+          "pin": null
+        }
+      ],
+      "stata_dependency_packages": [
+        {
+          "name": "estout",
+          "bundled_in_deposit": false,
+          "rustata_builtin": true,
+          "files": [],
+          "license": "MIT (benjann/estout); estpost margins, bare estpost replay, eststo, estadd scalar ..., replace, esttab",
+          "pinned_source": "rustata_builtin",
+          "reference_stata_install": "installed SSC copy in the stata-se reference environment (see AGENTS.md)"
+        }
+      ],
+      "expected_disk_ados": [],
+      "expected_mata_functions": [],
+      "excluded_preshipped_outputs": [],
+      "expected_outputs": [
+        {
+          "relative_staging_path": "TableA26.tex",
+          "kind": "tex",
+          "decoder": "latex_table",
+          "comparator": "text_numeric_tokens",
+          "tolerance": {
+            "rel": 1e-6,
+            "abs": 1e-8
+          },
+          "produced_by": "Online_Appendix_A_5_Robustness_Checks.do:50 (esttab using \"TableA26.tex\")",
+          "sha256": "7f20a8748192d66a18ca65eecf5c7c591bfb314c93584fcc1cb3cc2087ef699b",
+          "byte_length": 969,
+          "decoded_summary": "latex: 18 non-empty lines, 20 data values",
+          "semantic_reference": {
+            "decoder": "latex_table",
+            "dims": [
+              18,
+              13
+            ],
+            "schema_digest": "70035327b3f6cb0daa391ea5d7c6076da2a4a3e6966081cfbde4d4a4de92976d",
+            "numeric_count": 28,
+            "missing_count": 0,
+            "numeric_sum": 10876.972,
+            "numeric_abs_sum": 10876.972,
+            "numeric_min": 0.001,
+            "numeric_max": 4000.0,
+            "data_numeric_count": 20,
+            "exact_digest": "2b1468280b1a07ab88362633b84c8317afd704ecc325149b928cb24fe5a0889c",
+            "quantized_digest": "e0a28c0d1a042c75fd733288bab1ecd8dda1aa55aa94c00e6fd87cc9c3803460",
+            "quantization_abs_tol": 1e-8,
+            "quantization_rel_tol": 1e-6
+          }
+        },
+        {
+          "relative_staging_path": "TableA27.tex",
+          "kind": "tex",
+          "decoder": "latex_table",
+          "comparator": "text_numeric_tokens",
+          "tolerance": {
+            "rel": 1e-6,
+            "abs": 1e-8
+          },
+          "produced_by": "Online_Appendix_A_5_Robustness_Checks.do:87",
+          "sha256": "f7de8c9bb22777cdf3fba2318f609d43994db092c775dad16827ac4f8de95a20",
+          "byte_length": 2244,
+          "decoded_summary": "latex: 19 non-empty lines, 49 data values",
+          "semantic_reference": {
+            "decoder": "latex_table",
+            "dims": [
+              19,
+              41
+            ],
+            "schema_digest": "5da46c53801096dfd933fc100ff1ce477a348678cc57709c5927a4e88733f464",
+            "numeric_count": 71,
+            "missing_count": 0,
+            "numeric_sum": 24799.479999999996,
+            "numeric_abs_sum": 24800.019999999997,
+            "numeric_min": -0.13,
+            "numeric_max": 4000.0,
+            "data_numeric_count": 49,
+            "exact_digest": "374699e0336995b57103fef28e30483e270d3e2a7c0b55456bdd5df800fe602c",
+            "quantized_digest": "156e84e3e5a7370dfa19860a8d768f52c3e0766ff336a7901783d53fe8db16d2",
+            "quantization_abs_tol": 1e-8,
+            "quantization_rel_tol": 1e-6
+          }
+        },
+        {
+          "relative_staging_path": "TableA28.tex",
+          "kind": "tex",
+          "decoder": "latex_table",
+          "comparator": "text_numeric_tokens",
+          "tolerance": {
+            "rel": 1e-6,
+            "abs": 1e-8
+          },
+          "produced_by": "Online_Appendix_A_5_Robustness_Checks.do:130",
+          "sha256": "7518884b16071f50af7a8195ed3e54ceb06bb3fd7a9d52c88c2cd61e49e00fa2",
+          "byte_length": 7060,
+          "decoded_summary": "latex: 69 non-empty lines, 194 data values",
+          "semantic_reference": {
+            "decoder": "latex_table",
+            "dims": [
+              69,
+              25
+            ],
+            "schema_digest": "3a1a1397b703b32c3a62e2739cfc536be2eba5eef1c6e340eb5570b9a6d8aa0d",
+            "numeric_count": 208,
+            "missing_count": 0,
+            "numeric_sum": 11351.56469,
+            "numeric_abs_sum": 11372.93469,
+            "numeric_min": -0.81,
+            "numeric_max": 1880.0,
+            "data_numeric_count": 194,
+            "exact_digest": "2ecb98175a89370de6922a77b8d2a038eb5792a0c67c2c7cee8a54ab29268776",
+            "quantized_digest": "877c2e203c018ae47bf9830d437890e7fb2b4ea84cbfeca706172bb20517e4b3",
+            "quantization_abs_tol": 1e-8,
+            "quantization_rel_tol": 1e-6
+          }
+        },
+        {
+          "relative_staging_path": "TableA29.tex",
+          "kind": "tex",
+          "decoder": "latex_table",
+          "comparator": "text_numeric_tokens",
+          "tolerance": {
+            "rel": 1e-6,
+            "abs": 1e-8
+          },
+          "produced_by": "Online_Appendix_A_5_Robustness_Checks.do:154",
+          "sha256": "ecfdf9fa170deb0e7d6930b5a0e763644bdf972af9e5150671067c43e82896e6",
+          "byte_length": 1138,
+          "decoded_summary": "latex: 18 non-empty lines, 25 data values",
+          "semantic_reference": {
+            "decoder": "latex_table",
+            "dims": [
+              18,
+              17
+            ],
+            "schema_digest": "01dc2a6f73034fc17bb314dcee8b530200db0be232dadcce499edebce15fcb66",
+            "numeric_count": 35,
+            "missing_count": 0,
+            "numeric_sum": 7594.349000000001,
+            "numeric_abs_sum": 7594.847000000001,
+            "numeric_min": -0.14,
+            "numeric_max": 1986.0,
+            "data_numeric_count": 25,
+            "exact_digest": "13024a60a946b2829dd02366d7319f11119cf50e2674cf667b9bc151311deef3",
+            "quantized_digest": "1ed106021525e8f9ac0723cfda1772dd8bde15e3bf0d91c61a4cdecd0a2a0e38",
+            "quantization_abs_tol": 1e-8,
+            "quantization_rel_tol": 1e-6
+          }
+        },
+        {
+          "relative_staging_path": "TableA30.tex",
+          "kind": "tex",
+          "decoder": "latex_table",
+          "comparator": "text_numeric_tokens",
+          "tolerance": {
+            "rel": 1e-6,
+            "abs": 1e-8
+          },
+          "produced_by": "Online_Appendix_A_5_Robustness_Checks.do:196",
+          "sha256": "24f5fa8c8a1f89491a7438b7b0a46e0db14248086bce0169bc2ca27e848178ef",
+          "byte_length": 13258,
+          "decoded_summary": "latex: 126 non-empty lines, 412 data values",
+          "semantic_reference": {
+            "decoder": "latex_table",
+            "dims": [
+              126,
+              25
+            ],
+            "schema_digest": "c2f5e9ea3d9682c333efed3815b91bc8460f6820b0e40308716ebaab05466933",
+            "numeric_count": 428,
+            "missing_count": 0,
+            "numeric_sum": 12454.546199999999,
+            "numeric_abs_sum": 12500.248599999999,
+            "numeric_min": -0.97,
+            "numeric_max": 1986.0,
+            "data_numeric_count": 412,
+            "exact_digest": "59afbb0c790be45ad819087020fd9b332f4392032cbb6c1aeb8c0b0803109d14",
+            "quantized_digest": "e820eb278d3dd82f5e05d3831ce5085ca8ed669e32a815866dbb40d195a40829",
+            "quantization_abs_tol": 1e-8,
+            "quantization_rel_tol": 1e-6
+          }
+        },
+        {
+          "relative_staging_path": "TableA31.tex",
+          "kind": "tex",
+          "decoder": "latex_table",
+          "comparator": "text_numeric_tokens",
+          "tolerance": {
+            "rel": 1e-6,
+            "abs": 1e-8
+          },
+          "produced_by": "Online_Appendix_A_5_Robustness_Checks.do:217 (qreg median regressions)",
+          "sha256": "4c97a4cef14409eee53c1631d05ddf342d4f6cb0026cb1fd0bd54966f4ccc4a6",
+          "byte_length": 1125,
+          "decoded_summary": "latex: 18 non-empty lines, 24 data values",
+          "semantic_reference": {
+            "decoder": "latex_table",
+            "dims": [
+              18,
+              17
+            ],
+            "schema_digest": "163473ed664eff48438637db33854cade05fd3b5598ba60be96f82c0023e81e7",
+            "numeric_count": 34,
+            "missing_count": 0,
+            "numeric_sum": 7195.3910000000005,
+            "numeric_abs_sum": 7195.8910000000005,
+            "numeric_min": -0.15,
+            "numeric_max": 1880.0,
+            "data_numeric_count": 24,
+            "exact_digest": "e3d53651fe0fad28d9beedd7d3af48f4f3a890bdb6d66a203c1f753e0e499625",
+            "quantized_digest": "59e022bd8f2fb16520d36bd96c5f05de444af06ba3497ab99bac2dc8277478db",
+            "quantization_abs_tol": 1e-8,
+            "quantization_rel_tol": 1e-6
+          }
+        },
+        {
+          "relative_staging_path": "TableA32.tex",
+          "kind": "tex",
+          "decoder": "latex_table",
+          "comparator": "text_numeric_tokens",
+          "tolerance": {
+            "rel": 1e-6,
+            "abs": 1e-8
+          },
+          "produced_by": "Online_Appendix_A_5_Robustness_Checks.do:247 (qreg median regressions)",
+          "sha256": "80472290ff89f23bfb841578d1f1d6be1cabef767251309f82d7f9eb045d427c",
+          "byte_length": 9788,
+          "decoded_summary": "latex: 126 non-empty lines, 284 data values",
+          "semantic_reference": {
+            "decoder": "latex_table",
+            "dims": [
+              126,
+              17
+            ],
+            "schema_digest": "258fff431aacf6c671c2ff8024d81ae7c19925338a8b61a67470b6789e9c3c84",
+            "numeric_count": 294,
+            "missing_count": 0,
+            "numeric_sum": 8030.0277000000015,
+            "numeric_abs_sum": 8059.2617,
+            "numeric_min": -0.97,
+            "numeric_max": 1880.0,
+            "data_numeric_count": 284,
+            "exact_digest": "216da2a49c610c1b6f7abb6ff4204da2f3fe93dabf1549c3ce6492bed249275d",
+            "quantized_digest": "fb8d853ed0ac958c1b8e1a91dacf2b7e956b9e80c1dc07143c7654add41b4979",
+            "quantization_abs_tol": 1e-8,
+            "quantization_rel_tol": 1e-6
+          }
+        },
+        {
+          "relative_staging_path": "TableA33.tex",
+          "kind": "tex",
+          "decoder": "latex_table",
+          "comparator": "text_numeric_tokens",
+          "tolerance": {
+            "rel": 1e-6,
+            "abs": 1e-8
+          },
+          "produced_by": "Online_Appendix_A_5_Robustness_Checks.do:273",
+          "sha256": "caa1e0c3f373023a48d98f39618035dfc732855e83fbd8e36b823191c2bceeb6",
+          "byte_length": 1583,
+          "decoded_summary": "latex: 27 non-empty lines, 35 data values",
+          "semantic_reference": {
+            "decoder": "latex_table",
+            "dims": [
+              27,
+              13
+            ],
+            "schema_digest": "91909010b34ef18884e7601cd70cb8e04ea7c30ea806731e2bbbe7e6317d377c",
+            "numeric_count": 43,
+            "missing_count": 0,
+            "numeric_sum": 10878.253,
+            "numeric_abs_sum": 10879.393,
+            "numeric_min": -0.23,
+            "numeric_max": 4000.0,
+            "data_numeric_count": 35,
+            "exact_digest": "0db7a5447804fd28880bd8d92f0c29314a001b0c36abed2f0efe0490a19a0380",
+            "quantized_digest": "93eee0d712f322b728f63d661027d3e8909a91122bf4dbe3769186f019097d06",
+            "quantization_abs_tol": 1e-8,
+            "quantization_rel_tol": 1e-6
+          }
+        },
+        {
+          "relative_staging_path": "TableA34.tex",
+          "kind": "tex",
+          "decoder": "latex_table",
+          "comparator": "text_numeric_tokens",
+          "tolerance": {
+            "rel": 1e-6,
+            "abs": 1e-8
+          },
+          "produced_by": "Online_Appendix_A_5_Robustness_Checks.do:312",
+          "sha256": "1d7f53be56a770671766decccc586075d3187642b8635305389e53d42457b0e8",
+          "byte_length": 3782,
+          "decoded_summary": "latex: 28 non-empty lines, 99 data values",
+          "semantic_reference": {
+            "decoder": "latex_table",
+            "dims": [
+              28,
+              41
+            ],
+            "schema_digest": "04319aa28362f263b24c1392e5425c576ca453b59f7a5cee251dd0bf701b61a8",
+            "numeric_count": 121,
+            "missing_count": 0,
+            "numeric_sum": 24804.779999999995,
+            "numeric_abs_sum": 24807.672,
+            "numeric_min": -0.29,
+            "numeric_max": 4000.0,
+            "data_numeric_count": 99,
+            "exact_digest": "8c53dd3d30b59e2c316ff1544246c0303c53c32033e711f4e7538657fd15bf19",
+            "quantized_digest": "fd5ba5d021f2d9f4b90242bfeb4b3e3995ef8ed4b4d9ab71a477704d5ca9e15c",
+            "quantization_abs_tol": 1e-8,
+            "quantization_rel_tol": 1e-6
+          }
+        },
+        {
+          "relative_staging_path": "TableA35.tex",
+          "kind": "tex",
+          "decoder": "latex_table",
+          "comparator": "text_numeric_tokens",
+          "tolerance": {
+            "rel": 1e-6,
+            "abs": 1e-8
+          },
+          "produced_by": "Online_Appendix_A_5_Robustness_Checks.do:354",
+          "sha256": "92751a9ce83ddf45701e53e495da71daa2c162a658302d11bcf284e7aa5fc4f2",
+          "byte_length": 13259,
+          "decoded_summary": "latex: 126 non-empty lines, 414 data values",
+          "semantic_reference": {
+            "decoder": "latex_table",
+            "dims": [
+              126,
+              25
+            ],
+            "schema_digest": "e0c68f0de8dc3f0a15ea871f262e821281f8febb6c9e0851aa87745c08f1acb6",
+            "numeric_count": 428,
+            "missing_count": 0,
+            "numeric_sum": 11198.89814,
+            "numeric_abs_sum": 11244.26826,
+            "numeric_min": -0.88,
+            "numeric_max": 1777.0,
+            "data_numeric_count": 414,
+            "exact_digest": "0e61a99610d062cccc91705fe3ca84bfbc1db90154fb352c873813f6b5017dbf",
+            "quantized_digest": "320fc187218a174bf41d46063f6208b415b192e8c0dfaca965c5032f68838e46",
+            "quantization_abs_tol": 1e-8,
+            "quantization_rel_tol": 1e-6
+          }
+        },
+        {
+          "relative_staging_path": "TableA36.tex",
+          "kind": "tex",
+          "decoder": "latex_table",
+          "comparator": "text_numeric_tokens",
+          "tolerance": {
+            "rel": 1e-6,
+            "abs": 1e-8
+          },
+          "produced_by": "Online_Appendix_A_5_Robustness_Checks.do:377",
+          "sha256": "6253d5c512cb707619dafe7e626ae3b4dcd93cd812845e3fff94d141b7fc51e3",
+          "byte_length": 1258,
+          "decoded_summary": "latex: 19 non-empty lines, 28 data values",
+          "semantic_reference": {
+            "decoder": "latex_table",
+            "dims": [
+              19,
+              17
+            ],
+            "schema_digest": "6e6de3d535c827700db5c2ba1287cbd293147cc33a6c647103d065c793b09096",
+            "numeric_count": 38,
+            "missing_count": 0,
+            "numeric_sum": 1626.6299999999999,
+            "numeric_abs_sum": 1644.37,
+            "numeric_min": -3.07,
+            "numeric_max": 388.0,
+            "data_numeric_count": 28,
+            "exact_digest": "bbe417c0976e62378d361d0d2740ccb4a5609763dfd7f7f804a9a71a40f8c043",
+            "quantized_digest": "ce1309d1d75942e9aecab975a77cc676669d80ce037f149fe828c49642354fe1",
+            "quantization_abs_tol": 1e-8,
+            "quantization_rel_tol": 1e-6
+          }
+        },
+        {
+          "relative_staging_path": "TableA37.tex",
+          "kind": "tex",
+          "decoder": "latex_table",
+          "comparator": "text_numeric_tokens",
+          "tolerance": {
+            "rel": 1e-6,
+            "abs": 1e-8
+          },
+          "produced_by": "Online_Appendix_A_5_Robustness_Checks.do:395",
+          "sha256": "83d3aa85b7083cb577f15d257b299a6e60fb7e3f7b86f04d6e624929692cf3d0",
+          "byte_length": 1994,
+          "decoded_summary": "latex: 18 non-empty lines, 48 data values",
+          "semantic_reference": {
+            "decoder": "latex_table",
+            "dims": [
+              18,
+              41
+            ],
+            "schema_digest": "d037fef3d777e551906cbac97220a9ff049a1a82e82be8d11a787dcdd9007ce8",
+            "numeric_count": 70,
+            "missing_count": 0,
+            "numeric_sum": 34358.4219,
+            "numeric_abs_sum": 34358.4219,
+            "numeric_min": 0.0079,
+            "numeric_max": 4000.0,
+            "data_numeric_count": 48,
+            "exact_digest": "049fc9ecfe6734cc8aa64102a2ef28810ae978367bdca243ea4d4f996685028e",
+            "quantized_digest": "806deb11fbe499871b3149ebe574b984d2ba9b105985de758cef3e30c567ccf8",
+            "quantization_abs_tol": 1e-8,
+            "quantization_rel_tol": 1e-6
+          }
+        }
+      ],
+      "expected_estimates": [
+        {
+          "name": "a26_c1_ols_literacy",
+          "command": "reg literacy_grade_inf basic_treatment if wave==1, robust; estpost margins, dydx(basic_treatment)",
+          "depvar": "literacy_grade_inf",
+          "coefficient_stripe": [
+            "basic_treatment"
+          ],
+          "vce": "robust",
+          "sample": "wave==1",
+          "source_line": "Online_Appendix_A_5_Robustness_Checks.do:41-42",
+          "source_relative_staging_path": "Online_Appendix_A_5_Robustness_Checks.do",
+          "source_line_start": 41
+        },
+        {
+          "name": "a27_c1_probit_answer",
+          "command": "probit inf_perc_point_ans basic_treatment if wave == 1; estpost margins, dydx(basic_treatment)",
+          "depvar": "inf_perc_point_ans",
+          "coefficient_stripe": [
+            "basic_treatment"
+          ],
+          "vce": "oim (delta-method margins)",
+          "sample": "wave==1",
+          "source_line": "Online_Appendix_A_5_Robustness_Checks.do:61-62",
+          "source_relative_staging_path": "Online_Appendix_A_5_Robustness_Checks.do",
+          "source_line_start": 61
+        },
+        {
+          "name": "a27_c5_rreg_point",
+          "command": "rreg inf_perc_point basic_treatment if wave ==1 & sample_robust_w1_298 == 1; estpost margins, dydx(basic_treatment)",
+          "depvar": "inf_perc_point",
+          "coefficient_stripe": [
+            "basic_treatment"
+          ],
+          "vce": "rreg default",
+          "sample": "wave==1 & sample_robust_w1_298==1",
+          "source_line": "Online_Appendix_A_5_Robustness_Checks.do:71-73",
+          "source_relative_staging_path": "Online_Appendix_A_5_Robustness_Checks.do",
+          "source_line_start": 71
+        },
+        {
+          "name": "a28_c1_rreg_prob_interaction",
+          "command": "rreg inf_exp1y_prob inf_prior i.further_treatment##i.basic_treatment if wave== 1 & sample_robust_w1_298 == 1",
+          "depvar": "inf_exp1y_prob",
+          "coefficient_stripe": [
+            "inf_prior",
+            "1.basic_treatment",
+            "further_treatment levels",
+            "further_treatment#basic_treatment",
+            "_cons"
+          ],
+          "vce": "rreg default",
+          "sample": "wave==1 & sample_robust_w1_298==1; inf_prior = inf_exp1y_point",
+          "source_line": "Online_Appendix_A_5_Robustness_Checks.do:102",
+          "source_relative_staging_path": "Online_Appendix_A_5_Robustness_Checks.do",
+          "source_line_start": 102
+        },
+        {
+          "name": "a31_c1_qreg_median",
+          "command": "qreg inf_perc_point basic_treatment `controls' if wave ==1 & sample_robust_w1_298 == 1; estpost margins, dydx(basic_treatment)",
+          "depvar": "inf_perc_point",
+          "coefficient_stripe": [
+            "basic_treatment"
+          ],
+          "vce": "qreg iid default",
+          "sample": "wave==1 & sample_robust_w1_298==1",
+          "source_line": "Online_Appendix_A_5_Robustness_Checks.do:211-213",
+          "source_relative_staging_path": "Online_Appendix_A_5_Robustness_Checks.do",
+          "source_line_start": 211
+        },
+        {
+          "name": "a34_c1_probit_basic_time",
+          "command": "probit inf_perc_point_ans i.basic_time `controls' if wave == 1; estpost margins, dydx(basic_time)",
+          "depvar": "inf_perc_point_ans",
+          "coefficient_stripe": [
+            "2.basic_time",
+            "3.basic_time"
+          ],
+          "vce": "oim (delta-method margins)",
+          "sample": "wave==1",
+          "source_line": "Online_Appendix_A_5_Robustness_Checks.do:286-287",
+          "source_relative_staging_path": "Online_Appendix_A_5_Robustness_Checks.do",
+          "source_line_start": 286
+        },
+        {
+          "name": "a36_c1_rreg_t_spent_ft1",
+          "command": "rreg t_spent basic_treatment `controls' if further_treatment == 1 & sample_robust_w1_298 == 1; estpost margins, dydx(basic_treatment)",
+          "depvar": "t_spent",
+          "coefficient_stripe": [
+            "basic_treatment"
+          ],
+          "vce": "rreg default",
+          "sample": "further_treatment==1 & sample_robust_w1_298==1",
+          "source_line": "Online_Appendix_A_5_Robustness_Checks.do:366-367 (ft=1)",
+          "source_relative_staging_path": "Online_Appendix_A_5_Robustness_Checks.do",
+          "source_line_start": 366
+        },
+        {
+          "name": "a37_c6_probit_forward_literacy1",
+          "command": "probit f.literacy1_true basic_treatment `controls' if wave ==1; estpost margins, dydx(basic_treatment)",
+          "depvar": "F.literacy1_true",
+          "coefficient_stripe": [
+            "basic_treatment"
+          ],
+          "vce": "oim (delta-method margins)",
+          "sample": "wave==1 (forward lead to wave 2, xtset ID wave)",
+          "source_line": "Online_Appendix_A_5_Robustness_Checks.do:390-391",
+          "source_relative_staging_path": "Online_Appendix_A_5_Robustness_Checks.do",
+          "source_line_start": 390
+        }
+      ],
+      "harness_do_script_sha256": "7d24eef72a5250f24b0860e1771d10d72f11c8f4e21eb7a6b5359a418df56d55",
+      "stata_se_qualification": {
+        "engine": "stata-se",
+        "sandbox": "bwrap --ro-bind / / --tmpfs <host ~/ado> --tmpfs <host ~/.stata*> --ro-bind /dev/null <host ~/profile.do> --bind <stage> <stage> --ro-bind <staged input> <staged input> --ro-bind <reference SSC plus> <stage>/.home/ado/plus --dev /dev --proc /proc --unshare-net --unshare-pid --die-with-parent --chdir <stage> (private HOME=<stage>/.home, S_ADO unset)",
+        "timeout_secs": 120,
+        "runtime_secs": 8.8,
+        "eof_completed": true,
+        "eof_rc": 0,
+        "fresh_outputs_verified": 12,
+        "terminal_estimation": {
+          "cmd": "margins",
+          "depvar": "F.literacy4_true",
+          "n": 2851.0,
+          "b_columns": 1
+        }
+      }
+    },
+    {
+      "slot": "W3-2",
+      "stratum": "W3",
+      "mata_slot": false,
+      "qualification_outcome": "qualified_w3_ado",
+      "order": 19,
+      "workflow_id": "xp63f9-exposure-covid-19-stock-market-crash",
+      "doi": "doi:10.7910/DVN/XP63F9",
+      "dataset_version": "1.1",
+      "title": "Replication Data for: Exposure to the COVID-19 Stock Market Crash and its Effect on Household Expectations",
+      "bundle_license": {
+        "name": "CC0 1.0",
+        "uri": "http://creativecommons.org/publicdomain/zero/1.0"
+      },
+      "source_access_terms": {
+        "repository": "Harvard Dataverse",
+        "retrieval": "anonymous HTTPS GET (no login, no API token, no guestbook response)",
+        "file_endpoint": "https://dataverse.harvard.edu/api/access/datafile/{file_id} (+ ?format=original for tabular-ingested Stata files)",
+        "metadata_endpoint": "https://dataverse.harvard.edu/api/datasets/:persistentId/?persistentId=doi:10.7910/DVN/XP63F9",
+        "guestbook_required": false,
+        "login_required": false,
+        "restricted_files_in_version": 0,
+        "terms_of_access": null,
+        "deposit_total_bytes": 45072469,
+        "anonymous_probe": {
+          "probe": "anonymous GET of smallest deposit file",
+          "result": "ok206"
+        }
+      },
+      "data_input_terms": {
+        "rights": "Deposited data files are covered by the dataset-level CC0 1.0 rights statement on Harvard Dataverse; no file in the declared input set is restricted.",
+        "all_declared_inputs_unrestricted": true,
+        "external_data_required": false,
+        "notes": ""
+      },
+      "timeout_secs": 120,
+      "entrypoint": "Replication_files_HanspalWeberWohlfart2020/do_files/generate_tables/Replication_TableA7.do",
+      "entrypoint_kind": "deposit_file",
+      "working_directory": "Replication_files_HanspalWeberWohlfart2020",
+      "adopath_prepend": [
+        "Replication_files_HanspalWeberWohlfart2020/ado"
+      ],
+      "staging_directories": [
+        "Replication_files_HanspalWeberWohlfart2020/Tables"
+      ],
+      "root_normalization": null,
+      "option2_wrapper": null,
+      "input_files": [
+        {
+          "relative_staging_path": "Replication_files_HanspalWeberWohlfart2020/do_files/generate_tables/Replication_TableA7.do",
+          "origin": "deposit_file",
+          "source_url": "https://dataverse.harvard.edu/api/access/datafile/4202635",
+          "file_id": 4202635,
+          "cache_path": "downloads/XP63F9/v1.1/4202635/Replication_TableA7.do",
+          "byte_length": 4018,
+          "sha256": "8b18cb8967a2015cf862efcaebf8ae647766700d58fe6fbdf0769668c0f032c8",
+          "staged_sha256": "8b18cb8967a2015cf862efcaebf8ae647766700d58fe6fbdf0769668c0f032c8",
+          "normalized": false,
+          "pin": null
+        },
+        {
+          "relative_staging_path": "Replication_files_HanspalWeberWohlfart2020/data/processed/data_1.dta",
+          "origin": "deposit_file",
+          "source_url": "https://dataverse.harvard.edu/api/access/datafile/4202639?format=original",
+          "file_id": 4202639,
+          "cache_path": "downloads/XP63F9/v1.1/4202639/data_1.dta",
+          "byte_length": 28316716,
+          "sha256": "159a52cc1bacaf996100393f2266ae59c0d805f95bea0ab37361ef77ce01c9ac",
+          "staged_sha256": "159a52cc1bacaf996100393f2266ae59c0d805f95bea0ab37361ef77ce01c9ac",
+          "normalized": false,
+          "pin": null
+        },
+        {
+          "relative_staging_path": "Replication_files_HanspalWeberWohlfart2020/ado/sigstar.ado",
+          "origin": "deposit_file",
+          "source_url": "https://dataverse.harvard.edu/api/access/datafile/4202691",
+          "file_id": 4202691,
+          "cache_path": "downloads/XP63F9/v1.1/4202691/sigstar.ado",
+          "byte_length": 731,
+          "sha256": "205d375f6e4388337d60c65608cd979621fe3e33c184d6caad6b3cc059c35343",
+          "staged_sha256": "205d375f6e4388337d60c65608cd979621fe3e33c184d6caad6b3cc059c35343",
+          "normalized": false,
+          "pin": "strict"
+        },
+        {
+          "relative_staging_path": "Replication_files_HanspalWeberWohlfart2020/ado/scheme-lean2.scheme",
+          "origin": "deposit_file",
+          "source_url": "https://dataverse.harvard.edu/api/access/datafile/4202623",
+          "file_id": 4202623,
+          "cache_path": "downloads/XP63F9/v1.1/4202623/scheme-lean2.scheme",
+          "byte_length": 4986,
+          "sha256": "0dc689020466883c46c8b1aa789278bdb0182d4e3da2b6502b276168f83af712",
+          "staged_sha256": "0dc689020466883c46c8b1aa789278bdb0182d4e3da2b6502b276168f83af712",
+          "normalized": false,
+          "pin": null
+        }
+      ],
+      "stata_dependency_packages": [
+        {
+          "name": "estout",
+          "bundled_in_deposit": true,
+          "rustata_builtin": true,
+          "files": [],
+          "license": "MIT (benjann/estout)",
+          "pinned_source": "rustata_builtin",
+          "reference_stata_install": "installed SSC copy in the stata-se reference environment (see AGENTS.md)",
+          "deposit_copy_staged": false,
+          "deposit_copy_not_staged_reason": "the deposit's ado/estout.ado (line 274) and ado/estadd.ado (line 903) call `findfile`, which the strict policy rejects; under the approved ab48cb1 Option 1 policy all six deposit estout-family files pass as community_ado (re-scanned 2026-12-08), but they stay unstaged by design so the frozen staged set and execution path are unchanged: esttab resolves to the Rustata built-in and to the installed SSC estout in the stata-se reference environment"
+        },
+        {
+          "name": "sigstar",
+          "bundled_in_deposit": true,
+          "rustata_builtin": false,
+          "files": [
+            {
+              "relative_path": "Replication_files_HanspalWeberWohlfart2020/ado/sigstar.ado",
+              "sha256": "205d375f6e4388337d60c65608cd979621fe3e33c184d6caad6b3cc059c35343"
+            }
+          ],
+          "license": "author helper (no header); defines program sigstar, rclass",
+          "pinned_source": "deposit",
+          "version": "as shipped in doi:10.7910/DVN/XP63F9 dataset version 1.1",
+          "source_url": "https://dataverse.harvard.edu/api/access/datafile/4202691",
+          "sha256": "205d375f6e4388337d60c65608cd979621fe3e33c184d6caad6b3cc059c35343",
+          "community_ado": false
+        },
+        {
+          "name": "lean2 scheme",
+          "bundled_in_deposit": true,
+          "rustata_builtin": false,
+          "files": [
+            {
+              "relative_path": "Replication_files_HanspalWeberWohlfart2020/ado/scheme-lean2.scheme",
+              "sha256": "0dc689020466883c46c8b1aa789278bdb0182d4e3da2b6502b276168f83af712"
+            }
+          ],
+          "license": "community graph scheme (Svend Juul); only needed by `set scheme lean2`",
+          "pinned_source": "deposit",
+          "version": "as shipped in doi:10.7910/DVN/XP63F9 dataset version 1.1",
+          "source_url": "https://dataverse.harvard.edu/api/access/datafile/4202623",
+          "sha256": "0dc689020466883c46c8b1aa789278bdb0182d4e3da2b6502b276168f83af712",
+          "community_ado": false
+        }
+      ],
+      "expected_disk_ados": [
+        {
+          "program": "sigstar",
+          "relative_path": "Replication_files_HanspalWeberWohlfart2020/ado/sigstar.ado",
+          "sha256": "205d375f6e4388337d60c65608cd979621fe3e33c184d6caad6b3cc059c35343",
+          "community_ado": false
+        }
+      ],
+      "expected_mata_functions": [],
+      "excluded_preshipped_outputs": [
+        "Replication_files_HanspalWeberWohlfart2020/tables/TableA7.tex"
+      ],
+      "expected_outputs": [
+        {
+          "relative_staging_path": "Replication_files_HanspalWeberWohlfart2020/Tables/TableA7.tex",
+          "kind": "tex",
+          "decoder": "latex_table",
+          "comparator": "decoded_table_numeric",
+          "tolerance": {
+            "rel": 1e-6,
+            "abs": 1e-8
+          },
+          "produced_by": "Replication_TableA7.do:116 (esttab * using \"Tables/TableA7.tex\")",
+          "sha256": "a820a0b58c53e480d34eb0ac7fbd25a1bd5c6d414f8bcb4e1a703fe9a2b9e3c6",
+          "byte_length": 3274,
+          "decoded_summary": "latex: 32 non-empty lines, 90 data values",
+          "semantic_reference": {
+            "decoder": "latex_table",
+            "dims": [
+              32,
+              55
+            ],
+            "schema_digest": "bfe529fcc7ff42b94c07877ff637d183e4419b1560c03c9a0b93ff4528c46491",
+            "numeric_count": 122,
+            "missing_count": 0,
+            "numeric_sum": 33536.945,
+            "numeric_abs_sum": 33598.943,
+            "numeric_min": -30.0,
+            "numeric_max": 2020.0,
+            "data_numeric_count": 90,
+            "exact_digest": "2028d4087f38783df65ecccb6df63178b06aa2c865be0871fbefb990ec72f1f7",
+            "quantized_digest": "e665f811cda3dde7073d7cdfdaaf70f092ec833dde13392a852b98e79d9f68cf",
+            "quantization_abs_tol": 1e-8,
+            "quantization_rel_tol": 1e-6
+          }
+        }
+      ],
+      "expected_estimates": [
+        {
+          "name": "tA7_c1_fincrisis",
+          "command": "reg recovery_duration prior $controls, r, if arm_fincrisis==1 & treated==0",
+          "depvar": "recovery_duration",
+          "coefficient_stripe": [
+            "prior"
+          ],
+          "vce": "robust",
+          "sample": "if arm_fincrisis==1 & treated==0",
+          "source_line": "Replication_TableA7.do:64",
+          "source_relative_staging_path": "Replication_files_HanspalWeberWohlfart2020/do_files/generate_tables/Replication_TableA7.do",
+          "source_line_start": 64
+        },
+        {
+          "name": "tA7_c1_dotcom",
+          "command": "reg recovery_duration prior $controls, r, if arm_dotcom==1 & treated==0",
+          "depvar": "recovery_duration",
+          "coefficient_stripe": [
+            "prior"
+          ],
+          "vce": "robust",
+          "sample": "if arm_dotcom==1 & treated==0",
+          "source_line": "Replication_TableA7.do:75",
+          "source_relative_staging_path": "Replication_files_HanspalWeberWohlfart2020/do_files/generate_tables/Replication_TableA7.do",
+          "source_line_start": 75
+        },
+        {
+          "name": "tA7_c1_black",
+          "command": "reg recovery_duration prior $controls, r, if arm_black==1 & treated==0",
+          "depvar": "recovery_duration",
+          "coefficient_stripe": [
+            "prior"
+          ],
+          "vce": "robust",
+          "sample": "if arm_black==1 & treated==0",
+          "source_line": "Replication_TableA7.do:86",
+          "source_relative_staging_path": "Replication_files_HanspalWeberWohlfart2020/do_files/generate_tables/Replication_TableA7.do",
+          "source_line_start": 86
+        },
+        {
+          "name": "tA7_c5_fincrisis",
+          "command": "reg exp_ret_mean prior $controls, r, if arm_fincrisis==1 & treated==0",
+          "depvar": "exp_ret_mean",
+          "coefficient_stripe": [
+            "prior"
+          ],
+          "vce": "robust",
+          "sample": "if arm_fincrisis==1 & treated==0",
+          "source_line": "Replication_TableA7.do:64",
+          "source_relative_staging_path": "Replication_files_HanspalWeberWohlfart2020/do_files/generate_tables/Replication_TableA7.do",
+          "source_line_start": 64
+        },
+        {
+          "name": "tA7_c6_dotcom",
+          "command": "reg exp_ret_sd prior $controls, r, if arm_dotcom==1 & treated==0",
+          "depvar": "exp_ret_sd",
+          "coefficient_stripe": [
+            "prior"
+          ],
+          "vce": "robust",
+          "sample": "if arm_dotcom==1 & treated==0",
+          "source_line": "Replication_TableA7.do:75",
+          "source_relative_staging_path": "Replication_files_HanspalWeberWohlfart2020/do_files/generate_tables/Replication_TableA7.do",
+          "source_line_start": 75
+        },
+        {
+          "name": "tA7_c8_black",
+          "command": "reg retdist_pos30 prior $controls, r, if arm_black==1 & treated==0",
+          "depvar": "retdist_pos30",
+          "coefficient_stripe": [
+            "prior"
+          ],
+          "vce": "robust",
+          "sample": "if arm_black==1 & treated==0",
+          "source_line": "Replication_TableA7.do:86",
+          "source_relative_staging_path": "Replication_files_HanspalWeberWohlfart2020/do_files/generate_tables/Replication_TableA7.do",
+          "source_line_start": 86
+        }
+      ],
+      "harness_do_script_sha256": "8d4a29d1fef3a4562b21d29cf56465b60a774ce54b87c6d4c4df6fc8c30337d1",
+      "stata_se_qualification": {
+        "engine": "stata-se",
+        "sandbox": "bwrap --ro-bind / / --tmpfs <host ~/ado> --tmpfs <host ~/.stata*> --ro-bind /dev/null <host ~/profile.do> --bind <stage> <stage> --ro-bind <staged input> <staged input> --ro-bind <reference SSC plus> <stage>/.home/ado/plus --dev /dev --proc /proc --unshare-net --unshare-pid --die-with-parent --chdir <stage> (private HOME=<stage>/.home, S_ADO unset)",
+        "timeout_secs": 120,
+        "runtime_secs": 2.3,
+        "eof_completed": true,
+        "eof_rc": 0,
+        "fresh_outputs_verified": 1,
+        "terminal_estimation": {
+          "cmd": "regress",
+          "depvar": "retdist_pos30",
+          "n": 1058.0,
+          "b_columns": 48
+        }
+      }
+    },
+    {
+      "slot": "W3-3",
+      "stratum": "W3",
+      "mata_slot": false,
+      "qualification_outcome": "qualified_w3_ado",
+      "order": 22,
+      "workflow_id": "28269-partial-identification-distributional-preferences-welfare-ranking",
+      "doi": "doi:10.7910/DVN/28269",
+      "dataset_version": "1.2",
+      "title": "Replication data for: Partial Identification, Distributional Preferences, and the Welfare Ranking of Policies",
+      "bundle_license": {
+        "name": "CC0 1.0",
+        "uri": "http://creativecommons.org/publicdomain/zero/1.0"
+      },
+      "source_access_terms": {
+        "repository": "Harvard Dataverse",
+        "retrieval": "anonymous HTTPS GET (no login, no API token, no guestbook response)",
+        "file_endpoint": "https://dataverse.harvard.edu/api/access/datafile/{file_id} (+ ?format=original for tabular-ingested Stata files)",
+        "metadata_endpoint": "https://dataverse.harvard.edu/api/datasets/:persistentId/?persistentId=doi:10.7910/DVN/28269",
+        "guestbook_required": false,
+        "login_required": false,
+        "restricted_files_in_version": 0,
+        "terms_of_access": null,
+        "deposit_total_bytes": 2360952,
+        "anonymous_probe": {
+          "probe": "anonymous GET of smallest deposit file",
+          "result": "ok206"
+        }
+      },
+      "data_input_terms": {
+        "rights": "Deposited data files are covered by the dataset-level CC0 1.0 rights statement on Harvard Dataverse; no file in the declared input set is restricted.",
+        "all_declared_inputs_unrestricted": true,
+        "external_data_required": false,
+        "notes": ""
+      },
+      "timeout_secs": 120,
+      "entrypoint": "STARexportformatlab.do",
+      "entrypoint_kind": "deposit_file",
+      "working_directory": "",
+      "adopath_prepend": [],
+      "staging_directories": [],
+      "root_normalization": null,
+      "option2_wrapper": null,
+      "input_files": [
+        {
+          "relative_staging_path": "STARexportformatlab.do",
+          "origin": "deposit_file",
+          "source_url": "https://dataverse.harvard.edu/api/access/datafile/2525970",
+          "file_id": 2525970,
+          "cache_path": "downloads/28269/v1.2/2525970/STARexportformatlab.do",
+          "byte_length": 781,
+          "sha256": "d39992818c7815619c21d3da3404009679f7b569c1ca225755a4251ac6333604",
+          "staged_sha256": "d39992818c7815619c21d3da3404009679f7b569c1ca225755a4251ac6333604",
+          "normalized": false,
+          "pin": null
+        },
+        {
+          "relative_staging_path": "STARdata.do",
+          "origin": "deposit_file",
+          "source_url": "https://dataverse.harvard.edu/api/access/datafile/2525962",
+          "file_id": 2525962,
+          "cache_path": "downloads/28269/v1.2/2525962/STARdata.do",
+          "byte_length": 3729,
+          "sha256": "d0f65baf3f52b29e75552466a3ed29d88e95580fb7ff5695dc2ac2369f06b6bb",
+          "staged_sha256": "d0f65baf3f52b29e75552466a3ed29d88e95580fb7ff5695dc2ac2369f06b6bb",
+          "normalized": false,
+          "pin": null
+        },
+        {
+          "relative_staging_path": "generateIF.ado",
+          "origin": "deposit_file",
+          "source_url": "https://dataverse.harvard.edu/api/access/datafile/2525966",
+          "file_id": 2525966,
+          "cache_path": "downloads/28269/v1.2/2525966/generateIF.ado",
+          "byte_length": 1774,
+          "sha256": "be53460002ed47ee0a1877d2837698588412e04392debd24d68fe16550c2577c",
+          "staged_sha256": "be53460002ed47ee0a1877d2837698588412e04392debd24d68fe16550c2577c",
+          "normalized": false,
+          "pin": "strict"
+        },
+        {
+          "relative_staging_path": "webstar.dta",
+          "origin": "deposit_file",
+          "source_url": "https://dataverse.harvard.edu/api/access/datafile/2525971",
+          "file_id": 2525971,
+          "cache_path": "downloads/28269/v1.2/2525971/webstar.dta",
+          "byte_length": 852425,
+          "sha256": "74969f857bf4cb781097e690ad2af378b8583fd2adf58e3a72c3cc23f5ed7939",
+          "staged_sha256": "74969f857bf4cb781097e690ad2af378b8583fd2adf58e3a72c3cc23f5ed7939",
+          "normalized": false,
+          "pin": null
+        }
+      ],
+      "stata_dependency_packages": [
+        {
+          "name": "estout",
+          "bundled_in_deposit": false,
+          "rustata_builtin": true,
+          "files": [],
+          "license": "MIT (benjann/estout)",
+          "pinned_source": "rustata_builtin",
+          "reference_stata_install": "installed SSC copy in the stata-se reference environment (see AGENTS.md)"
+        },
+        {
+          "name": "generateIF",
+          "bundled_in_deposit": true,
+          "rustata_builtin": false,
+          "files": [
+            {
+              "relative_path": "generateIF.ado",
+              "sha256": "be53460002ed47ee0a1877d2837698588412e04392debd24d68fe16550c2577c"
+            }
+          ],
+          "license": "author-written, CC0 deposit",
+          "pinned_source": "deposit",
+          "version": "as shipped in doi:10.7910/DVN/28269 dataset version 1.2",
+          "source_url": "https://dataverse.harvard.edu/api/access/datafile/2525966",
+          "sha256": "be53460002ed47ee0a1877d2837698588412e04392debd24d68fe16550c2577c",
+          "community_ado": false
+        }
+      ],
+      "expected_disk_ados": [
+        {
+          "program": "generateIF",
+          "relative_path": "generateIF.ado",
+          "sha256": "be53460002ed47ee0a1877d2837698588412e04392debd24d68fe16550c2577c",
+          "community_ado": false
+        }
+      ],
+      "expected_mata_functions": [],
+      "excluded_preshipped_outputs": [
+        "IFbounds.csv",
+        "regressors.csv"
+      ],
+      "expected_outputs": [
+        {
+          "relative_staging_path": "sumstat.tex",
+          "kind": "tex",
+          "decoder": "latex_table",
+          "comparator": "text_numeric_tokens",
+          "tolerance": {
+            "rel": 1e-6,
+            "abs": 1e-8
+          },
+          "produced_by": "STARdata.do:112 (esttab after estpost tabstat)",
+          "sha256": "cdd09b7111918fd04904b78098bcd44184f218a1e0392a1e5ed05db2b3150ca5",
+          "byte_length": 1278,
+          "decoded_summary": "latex: 30 non-empty lines, 49 data values",
+          "semantic_reference": {
+            "decoder": "latex_table",
+            "dims": [
+              30,
+              7
+            ],
+            "schema_digest": "57b852877eb89c046ebf5f723cc812d791b9b05804c07dbbd2f5578f7988079d",
+            "numeric_count": 52,
+            "missing_count": 0,
+            "numeric_sum": 7695.871,
+            "numeric_abs_sum": 7696.111,
+            "numeric_min": -0.063,
+            "numeric_max": 3090.0,
+            "data_numeric_count": 49,
+            "exact_digest": "42764f7065ee1f15f1e02c3fa30367168f41d88b275be448e88935a8cea4611e",
+            "quantized_digest": "87dcc8fbf96c1d764355a02f67cd6041c33b05efd5c1d366f2033cd8d8bf9c17",
+            "quantization_abs_tol": 1e-8,
+            "quantization_rel_tol": 1e-6
+          }
+        },
+        {
+          "relative_staging_path": "regressors.csv",
+          "kind": "csv",
+          "decoder": "csv_table",
+          "comparator": "decoded_table_numeric",
+          "tolerance": {
+            "rel": 1e-6,
+            "abs": 1e-8
+          },
+          "produced_by": "STARexportformatlab.do:22 (outsheet)",
+          "sha256": "bc299adc8616f6a026f88f2e6cebc007522e2a36af53e78d7314bb7a33f4fa58",
+          "byte_length": 1345127,
+          "decoded_summary": "csv: 4247 non-empty lines, 668528 data values",
+          "semantic_reference": {
+            "decoder": "csv_table",
+            "dims": [
+              4247,
+              158
+            ],
+            "schema_digest": "25963ea622a45ce29277444663b77f79f425ac3637c8d351b5aadd6b9a7192e3",
+            "numeric_count": 668528,
+            "missing_count": 0,
+            "numeric_sum": 193245.0,
+            "numeric_abs_sum": 193245.0,
+            "numeric_min": 0.0,
+            "numeric_max": 80.0,
+            "data_numeric_count": 668528,
+            "exact_digest": "48ef177f83da66fe1221f471b4743ebd12182cb75cc25a4cb805060b4740add1",
+            "quantized_digest": "efe2e8cf3b4a1c6b36dfee53c63e3e551b33f481ae198e2bfc0c0f1a5ec07de5",
+            "quantization_abs_tol": 1e-8,
+            "quantization_rel_tol": 1e-6
+          },
+          "row_order_invariant": true
+        },
+        {
+          "relative_staging_path": "IFbounds.csv",
+          "kind": "csv",
+          "decoder": "csv_table",
+          "comparator": "decoded_table_numeric",
+          "tolerance": {
+            "rel": 1e-6,
+            "abs": 1e-8
+          },
+          "produced_by": "STARexportformatlab.do:26 (outsheet of generateIF-derived influence-function bounds)",
+          "sha256": "1db356756fc099634c44fbf4f8d164c0fac999b6cdce6e7fe712dfcccfcfdba5",
+          "byte_length": 143637,
+          "decoded_summary": "csv: 3799 non-empty lines, 15192 data values",
+          "semantic_reference": {
+            "decoder": "csv_table",
+            "dims": [
+              3799,
+              4
+            ],
+            "schema_digest": "15fef2888be012b78951a440b1ec0de0952ee279c452aabbfe9930dbda3451ef",
+            "numeric_count": 15192,
+            "missing_count": 0,
+            "numeric_sum": 1862.5535579999814,
+            "numeric_abs_sum": 19568.405015996792,
+            "numeric_min": -1.288073,
+            "numeric_max": 1.288073,
+            "data_numeric_count": 15192,
+            "exact_digest": "8d8de5e90b93a8d32c3097f096acc1d554f0afb30175895f8fec3d86d5ff93db",
+            "quantized_digest": "6b461671f7110ac2fd66e9466c7a7bd1cd06bd85c8e0f21f5afa1f9d31735c67",
+            "quantization_abs_tol": 1e-8,
+            "quantization_rel_tol": 1e-6
+          },
+          "row_order_invariant": true
+        }
+      ],
+      "expected_estimates": [
+        {
+          "name": "sumstat_by_Z",
+          "command": "estpost tabstat poor black girl D math read total, by(Z) listwise s(mean sd) columns(statistics)",
+          "depvar": null,
+          "coefficient_stripe": [
+            "poor",
+            "black",
+            "girl",
+            "D",
+            "math",
+            "read",
+            "total"
+          ],
+          "vce": null,
+          "sample": "star1==1 & star2==1 & star3==1",
+          "source_line": "STARdata.do:111",
+          "source_relative_staging_path": "STARdata.do",
+          "source_line_start": 111
+        },
+        {
+          "name": "first_stage_corr",
+          "command": "corr Z D",
+          "depvar": null,
+          "coefficient_stripe": [
+            "Z",
+            "D"
+          ],
+          "vce": null,
+          "sample": "all",
+          "source_line": "STARdata.do:19",
+          "source_relative_staging_path": "STARdata.do",
+          "source_line_start": 19
+        },
+        {
+          "name": "generateIF_median",
+          "command": "_pctile Y, p(50)  [inside generateIF Y, quantile(0.5)]",
+          "depvar": "Y",
+          "coefficient_stripe": [
+            "r(r1)"
+          ],
+          "vce": null,
+          "sample": "all",
+          "source_line": "generateIF.ado:36",
+          "source_relative_staging_path": "generateIF.ado",
+          "source_line_start": 36
+        },
+        {
+          "name": "generateIF_density_at_median",
+          "command": "kdensity Y, at(yqtmp) gen(yquan ydens) nograph",
+          "depvar": "Y",
+          "coefficient_stripe": [
+            "ydens"
+          ],
+          "vce": null,
+          "sample": "all",
+          "source_line": "generateIF.ado:39",
+          "source_relative_staging_path": "generateIF.ado",
+          "source_line_start": 39,
+          "row_order_invariant": true
+        }
+      ],
+      "harness_do_script_sha256": "509adb7141b2c5fbacb007a3f5ef41304033098b6f08ed3cb9aa5d4b251abb31",
+      "stata_se_qualification": {
+        "engine": "stata-se",
+        "sandbox": "bwrap --ro-bind / / --tmpfs <host ~/ado> --tmpfs <host ~/.stata*> --ro-bind /dev/null <host ~/profile.do> --bind <stage> <stage> --ro-bind <staged input> <staged input> --ro-bind <reference SSC plus> <stage>/.home/ado/plus --dev /dev --proc /proc --unshare-net --unshare-pid --die-with-parent --chdir <stage> (private HOME=<stage>/.home, S_ADO unset)",
+        "timeout_secs": 120,
+        "runtime_secs": 0.6,
+        "eof_completed": true,
+        "eof_rc": 0,
+        "fresh_outputs_verified": 3,
+        "terminal_estimation": {
+          "cmd": "estpost",
+          "depvar": null,
+          "n": 3767.0,
+          "b_columns": null
+        }
+      }
+    },
+    {
+      "slot": "W2-5",
+      "stratum": "W2",
+      "mata_slot": false,
+      "qualification_outcome": "qualified_w2",
+      "order": 23,
+      "workflow_id": "26967-facial-attractiveness-lifetime-earnings-cohort-study",
+      "doi": "doi:10.7910/DVN/26967",
+      "dataset_version": "3.0",
+      "title": "Replication data for: Facial Attractiveness and Lifetime Earnings: Evidence from a Cohort Study",
+      "bundle_license": {
+        "name": "CC0 1.0",
+        "uri": "http://creativecommons.org/publicdomain/zero/1.0"
+      },
+      "source_access_terms": {
+        "repository": "Harvard Dataverse",
+        "retrieval": "anonymous HTTPS GET (no login, no API token, no guestbook response)",
+        "file_endpoint": "https://dataverse.harvard.edu/api/access/datafile/{file_id} (+ ?format=original for tabular-ingested Stata files)",
+        "metadata_endpoint": "https://dataverse.harvard.edu/api/datasets/:persistentId/?persistentId=doi:10.7910/DVN/26967",
+        "guestbook_required": false,
+        "login_required": false,
+        "restricted_files_in_version": 0,
+        "terms_of_access": null,
+        "deposit_total_bytes": 25307968,
+        "anonymous_probe": {
+          "probe": "anonymous GET of smallest deposit file",
+          "result": "ok206"
+        }
+      },
+      "data_input_terms": {
+        "rights": "Deposited data files are covered by the dataset-level CC0 1.0 rights statement on Harvard Dataverse; no file in the declared input set is restricted.",
+        "all_declared_inputs_unrestricted": true,
+        "external_data_required": false,
+        "notes": ""
+      },
+      "timeout_secs": 120,
+      "entrypoint": "Scholz-Sicinski DOT data prep.do",
+      "entrypoint_kind": "deposit_file",
+      "working_directory": "",
+      "adopath_prepend": [],
+      "staging_directories": [],
+      "root_normalization": null,
+      "option2_wrapper": null,
+      "input_files": [
+        {
+          "relative_staging_path": "Scholz-Sicinski DOT data prep.do",
+          "origin": "deposit_file",
+          "source_url": "https://dataverse.harvard.edu/api/access/datafile/2497321",
+          "file_id": 2497321,
+          "cache_path": "downloads/26967/v3.0/2497321/Scholz-Sicinski DOT data prep.do",
+          "byte_length": 4240,
+          "sha256": "5a4ed274a5ddb618ff3c7f0711d972ca1956d06ede3a9d50a15f57a13cd3c66e",
+          "staged_sha256": "5a4ed274a5ddb618ff3c7f0711d972ca1956d06ede3a9d50a15f57a13cd3c66e",
+          "normalized": false,
+          "pin": null
+        },
+        {
+          "relative_staging_path": "07845-0001-Data.dta",
+          "origin": "deposit_file",
+          "source_url": "https://dataverse.harvard.edu/api/access/datafile/2497322?format=original",
+          "file_id": 2497322,
+          "cache_path": "downloads/26967/v3.0/2497322/07845-0001-Data.dta",
+          "byte_length": 23955164,
+          "sha256": "baf43145d0cfb7382a06227498ff40b6aa1fc1b47032069a2e627f0014415033",
+          "staged_sha256": "baf43145d0cfb7382a06227498ff40b6aa1fc1b47032069a2e627f0014415033",
+          "normalized": false,
+          "pin": null
+        }
+      ],
+      "stata_dependency_packages": [],
+      "expected_disk_ados": [],
+      "expected_mata_functions": [],
+      "excluded_preshipped_outputs": [
+        "Scholz-Sicinski main code.log"
+      ],
+      "expected_outputs": [
+        {
+          "relative_staging_path": "DOT_1970_v2.dta",
+          "kind": "dta",
+          "decoder": "dta",
+          "comparator": "decoded_dta_snapshot",
+          "tolerance": {
+            "rel": 1e-6,
+            "abs": 1e-8
+          },
+          "produced_by": "Scholz-Sicinski DOT data prep.do:135 (save)",
+          "sha256": "c7a17070ea5c2e15ba86cd25ee247cdb7b610367bb97609b31f96fcaa57d6cce",
+          "byte_length": 70376,
+          "decoded_summary": "dta: 486 obs x 27 vars",
+          "semantic_reference": {
+            "decoder": "dta",
+            "dims": [
+              486,
+              27
+            ],
+            "schema_digest": "48d5bf8cb63ec2b363177a2dc6af0d2cc53c1b86612644b1d2936befe91e9665",
+            "numeric_count": 12986,
+            "missing_count": 136,
+            "numeric_sum": 2090789905.7446249,
+            "numeric_abs_sum": 2090789905.7446249,
+            "numeric_min": 0.0,
+            "numeric_max": 9840000.0,
+            "data_numeric_count": 0,
+            "exact_digest": "2de0f3c40480bf673186e0f818ee82bd90b9a8aff163e095e019c8c4669a04a5",
+            "quantized_digest": "95584f4372341c7dc8393479c4c6a728f7d8f7dd99e893354b49f3eecdc321ae",
+            "quantization_abs_tol": 1e-8,
+            "quantization_rel_tol": 1e-6,
+            "dta_metadata_digest": "e6cb1dcd64a7b03c1cc78ffb155d1ba2dff4d2ae02e5ad6a6973698bb11ab8a1"
+          }
+        }
+      ],
+      "expected_estimates": [
+        {
+          "name": "abcode_weighted_means",
+          "command": "sum <var> if abcode==<group> [aweight=WeightCPS], mean  (26 DOT measures x each abcode level)",
+          "depvar": "data..NoPeop",
+          "coefficient_stripe": [
+            "r(mean)"
+          ],
+          "vce": null,
+          "sample": "V012 in (1,2) & 28<=V020<=45 & V023==1 & HS completed & V032==1",
+          "source_line": "Scholz-Sicinski DOT data prep.do:127",
+          "source_relative_staging_path": "Scholz-Sicinski DOT data prep.do",
+          "source_line_start": 127
+        },
+        {
+          "name": "abcode_collapse",
+          "command": "duplicates drop abcode, force after keep abcode datam-NoPeopm",
+          "depvar": null,
+          "coefficient_stripe": [],
+          "vce": null,
+          "sample": "same",
+          "source_line": "Scholz-Sicinski DOT data prep.do:131-133",
+          "source_relative_staging_path": "Scholz-Sicinski DOT data prep.do",
+          "source_line_start": 131
+        }
+      ],
+      "harness_do_script_sha256": "07d8bcd94e1bbe4d4865c6c446313f2cac81298d84cf38a79c4174a8421e77fd",
+      "stata_se_qualification": {
+        "engine": "stata-se",
+        "sandbox": "bwrap --ro-bind / / --tmpfs <host ~/ado> --tmpfs <host ~/.stata*> --ro-bind /dev/null <host ~/profile.do> --bind <stage> <stage> --ro-bind <staged input> <staged input> --ro-bind <reference SSC plus> <stage>/.home/ado/plus --dev /dev --proc /proc --unshare-net --unshare-pid --die-with-parent --chdir <stage> (private HOME=<stage>/.home, S_ADO unset)",
+        "timeout_secs": 120,
+        "runtime_secs": 3.0,
+        "eof_completed": true,
+        "eof_rc": 0,
+        "fresh_outputs_verified": 1,
+        "terminal_estimation": null
+      }
+    },
+    {
+      "slot": "W3-4",
+      "stratum": "W3",
+      "mata_slot": false,
+      "qualification_outcome": "qualified_w3_ado",
+      "order": 24,
+      "workflow_id": "oadrdm-fighting-learning-crisis-developing-countries-randomized",
+      "doi": "doi:10.7910/DVN/OADRDM",
+      "dataset_version": "1.1",
+      "title": "Replication Data for: Fighting the Learning Crisis in Developing Countries: A Randomized Experiment of Self-Learning at the Right Level",
+      "bundle_license": {
+        "name": "CC0 1.0",
+        "uri": "http://creativecommons.org/publicdomain/zero/1.0"
+      },
+      "source_access_terms": {
+        "repository": "Harvard Dataverse",
+        "retrieval": "anonymous HTTPS GET (no login, no API token, no guestbook response)",
+        "file_endpoint": "https://dataverse.harvard.edu/api/access/datafile/{file_id} (+ ?format=original for tabular-ingested Stata files)",
+        "metadata_endpoint": "https://dataverse.harvard.edu/api/datasets/:persistentId/?persistentId=doi:10.7910/DVN/OADRDM",
+        "guestbook_required": false,
+        "login_required": false,
+        "restricted_files_in_version": 0,
+        "terms_of_access": null,
+        "deposit_total_bytes": 6795249,
+        "anonymous_probe": {
+          "probe": "anonymous GET of smallest deposit file",
+          "result": null
+        }
+      },
+      "data_input_terms": {
+        "rights": "Deposited data files are covered by the dataset-level CC0 1.0 rights statement on Harvard Dataverse; no file in the declared input set is restricted.",
+        "all_declared_inputs_unrestricted": true,
+        "external_data_required": false,
+        "notes": ""
+      },
+      "timeout_secs": 300,
+      "entrypoint": "rustata_option2_sequence.do",
+      "entrypoint_kind": "harness_option2_wrapper",
+      "working_directory": "",
+      "adopath_prepend": [
+        "ado/ssc",
+        "replication_package/ado"
+      ],
+      "staging_directories": [
+        "replication_package/temp",
+        "replication_package/data/temp",
+        "replication_package/outputs"
+      ],
+      "root_normalization": {
+        "relative_path": "replication_package/do_files/0_all.do",
+        "line_number": 19,
+        "original_line": "global path_data \"CHANGE TO YOUR PATH\"",
+        "replacement_template": "global path_data \"{STAGE}/replication_package\"",
+        "rendered_line": "global path_data \"${RUSTATA_STAGE_ROOT}/replication_package\"",
+        "applied_in": "option2_wrapper",
+        "before_sha256": "ee7b7fbb0c63464fc096306842b7a74918933b3819450877641fd6252d60956b",
+        "normalized_relative_staging_path": "rustata_option2_sequence.do",
+        "after_sha256": "c51cea75586bb9805e7403034f93d140dab0dcfa228498d55d623734f75cbe2b",
+        "original_line_sha256": "43907a93f405698226a555698c137cb16ee6dbdfd7d7e311f3e0a328c04e6220",
+        "rendered_line_sha256": "f3a97c8aa50f72de3a30c005109f888c5ad0ecce6184b95cbd3ed1827381e9f4"
+      },
+      "option2_wrapper": {
+        "wrapper_relative_staging_path": "rustata_option2_sequence.do",
+        "before_sha256": "1cf91e6037b115eddd4b78e535ef277f8469fc0f2a2092928e70e03ad02e477c",
+        "after_sha256": "c51cea75586bb9805e7403034f93d140dab0dcfa228498d55d623734f75cbe2b",
+        "prelude_source_relative_path": "replication_package/do_files/0_all.do",
+        "prelude_source_sha256": "ee7b7fbb0c63464fc096306842b7a74918933b3819450877641fd6252d60956b",
+        "verbatim_master_lines_verified": 12,
+        "sequence": [
+          "replication_package/do_files/1_cleaning.do",
+          "replication_package/do_files/2_table_1.do"
+        ]
+      },
+      "input_files": [
+        {
+          "relative_staging_path": "replication_package/do_files/1_cleaning.do",
+          "origin": "deposit_file",
+          "source_url": "https://dataverse.harvard.edu/api/access/datafile/7060807",
+          "file_id": 7060807,
+          "cache_path": "downloads/OADRDM/v1.1/7060807/1_cleaning.do",
+          "byte_length": 53324,
+          "sha256": "16c8965f8401fa8d1047cddb0525b1b7ce3167e824d10d14394ddb33ea6bcb79",
+          "staged_sha256": "16c8965f8401fa8d1047cddb0525b1b7ce3167e824d10d14394ddb33ea6bcb79",
+          "normalized": false,
+          "pin": null
+        },
+        {
+          "relative_staging_path": "replication_package/do_files/2_table_1.do",
+          "origin": "deposit_file",
+          "source_url": "https://dataverse.harvard.edu/api/access/datafile/7060834",
+          "file_id": 7060834,
+          "cache_path": "downloads/OADRDM/v1.1/7060834/2_table_1.do",
+          "byte_length": 15185,
+          "sha256": "bb014309996a7be81f861235a9f3d16dbadd64f23caf7cec750679e891fd17f1",
+          "staged_sha256": "bb014309996a7be81f861235a9f3d16dbadd64f23caf7cec750679e891fd17f1",
+          "normalized": false,
+          "pin": null
+        },
+        {
+          "relative_staging_path": "replication_package/ado/cgmwildboot_2.ado",
+          "origin": "deposit_file",
+          "source_url": "https://dataverse.harvard.edu/api/access/datafile/7060822",
+          "file_id": 7060822,
+          "cache_path": "downloads/OADRDM/v1.1/7060822/cgmwildboot_2.ado",
+          "byte_length": 13143,
+          "sha256": "43af82cf89cb5fb0e0fe0d5ab028a802ed3f93c7a2e739b1a4b2f5fa96a589cd",
+          "staged_sha256": "43af82cf89cb5fb0e0fe0d5ab028a802ed3f93c7a2e739b1a4b2f5fa96a589cd",
+          "normalized": false,
+          "pin": "community_ado"
+        },
+        {
+          "relative_staging_path": "replication_package/data/main_data.dta",
+          "origin": "deposit_file",
+          "source_url": "https://dataverse.harvard.edu/api/access/datafile/7060835",
+          "file_id": 7060835,
+          "cache_path": "downloads/OADRDM/v1.1/7060835/main_data.dta",
+          "byte_length": 834479,
+          "sha256": "970c4b9a8db1b4e44a2682a9551399a98e7505a900b0630d903775bae8b44426",
+          "staged_sha256": "970c4b9a8db1b4e44a2682a9551399a98e7505a900b0630d903775bae8b44426",
+          "normalized": false,
+          "pin": null
+        },
+        {
+          "relative_staging_path": "replication_package/data/psc_score.dta",
+          "origin": "deposit_file",
+          "source_url": "https://dataverse.harvard.edu/api/access/datafile/7060820",
+          "file_id": 7060820,
+          "cache_path": "downloads/OADRDM/v1.1/7060820/psc_score.dta",
+          "byte_length": 71204,
+          "sha256": "716e7e70474eac096c2e9d83b97cbc31d614287d5aa6ee7b89f3d4eddb90ad86",
+          "staged_sha256": "716e7e70474eac096c2e9d83b97cbc31d614287d5aa6ee7b89f3d4eddb90ad86",
+          "normalized": false,
+          "pin": null
+        },
+        {
+          "relative_staging_path": "ado/ssc/unique.ado",
+          "origin": "pinned_dependency",
+          "source_url": "http://fmwww.bc.edu/repec/bocode/u/unique.ado",
+          "file_id": null,
+          "cache_path": "dependencies/ssc/unique.ado",
+          "byte_length": 1444,
+          "sha256": "c6384d05a27cec32f7301e902eea5d5776e5cbe50af56cfea77aa63bd94fdca5",
+          "staged_sha256": "c6384d05a27cec32f7301e902eea5d5776e5cbe50af56cfea77aa63bd94fdca5",
+          "normalized": false,
+          "pin": "community_ado"
+        },
+        {
+          "relative_staging_path": "rustata_option2_sequence.do",
+          "origin": "harness_wrapper",
+          "source_url": null,
+          "file_id": null,
+          "cache_path": null,
+          "byte_length": 5318,
+          "sha256": "1cf91e6037b115eddd4b78e535ef277f8469fc0f2a2092928e70e03ad02e477c",
+          "staged_sha256": "c51cea75586bb9805e7403034f93d140dab0dcfa228498d55d623734f75cbe2b",
+          "normalized": true,
+          "pin": null
+        }
+      ],
+      "stata_dependency_packages": [
+        {
+          "name": "cgmwildboot_2",
+          "bundled_in_deposit": true,
+          "rustata_builtin": false,
+          "files": [
+            {
+              "relative_path": "replication_package/ado/cgmwildboot_2.ado",
+              "sha256": "43af82cf89cb5fb0e0fe0d5ab028a802ed3f93c7a2e739b1a4b2f5fa96a589cd"
+            }
+          ],
+          "license": "third-party community cgmwildboot (wild cluster bootstrap after Cameron, Gelbach and Miller 2008; header credits the cgmwildboot authors, not the depositors), renamed cgmwildboot_2 and redistributed in the CC0 deposit",
+          "pinned_source": "deposit",
+          "version": "as shipped in doi:10.7910/DVN/OADRDM dataset version 1.1",
+          "source_url": "https://dataverse.harvard.edu/api/access/datafile/7060822",
+          "sha256": "43af82cf89cb5fb0e0fe0d5ab028a802ed3f93c7a2e739b1a4b2f5fa96a589cd",
+          "community_ado": true
+        },
+        {
+          "name": "unique",
+          "bundled_in_deposit": false,
+          "rustata_builtin": false,
+          "license": "unspecified: the SSC package carries no license statement; redistribution rights not asserted, so files are fetched from the pinned URL at provisioning time and never committed",
+          "pinned_source": "ssc",
+          "registry_key": "unique",
+          "version": "unique 1.2.4, Jun 17 2020 (SSC Distribution-Date 20200618)",
+          "source_url": "http://fmwww.bc.edu/repec/bocode/u/unique.ado",
+          "sha256": "c6384d05a27cec32f7301e902eea5d5776e5cbe50af56cfea77aa63bd94fdca5",
+          "contains_mata": false,
+          "community_ado": true
+        }
+      ],
+      "expected_disk_ados": [
+        {
+          "program": "cgmwildboot_2",
+          "relative_path": "replication_package/ado/cgmwildboot_2.ado",
+          "sha256": "43af82cf89cb5fb0e0fe0d5ab028a802ed3f93c7a2e739b1a4b2f5fa96a589cd",
+          "community_ado": true
+        }
+      ],
+      "expected_mata_functions": [],
+      "excluded_preshipped_outputs": [],
+      "expected_outputs": [
+        {
+          "relative_staging_path": "replication_package/data/temp/attrition_check.dta",
+          "kind": "dta",
+          "decoder": "dta",
+          "comparator": "decoded_dta_snapshot",
+          "tolerance": {
+            "rel": 1e-6,
+            "abs": 1e-8
+          },
+          "produced_by": "replication_package/do_files/1_cleaning.do:546 (save)",
+          "sha256": "3f82afbb05bc6bbb1e9d6a41e953ce2141fabbb8c453f0445e8215a6f267850f",
+          "byte_length": 2537511,
+          "decoded_summary": "dta: 1011 obs x 641 vars",
+          "semantic_reference": {
+            "decoder": "dta",
+            "dims": [
+              1011,
+              641
+            ],
+            "schema_digest": "77795128a89a03e2f933968de1ddde0e9aa79ac976003f649bf2d04d5d152611",
+            "numeric_count": 447595,
+            "missing_count": 184280,
+            "numeric_sum": 13191657.480842061,
+            "numeric_abs_sum": 13252455.707421549,
+            "numeric_min": -63.0,
+            "numeric_max": 80000.0,
+            "data_numeric_count": 0,
+            "exact_digest": "fa5ecae661b563286ee63c813da043c9ec3b34f820f5d6f4290ba62eed078316",
+            "quantized_digest": "4d537a61d25a9bd3009d0c88b065ffdce1a8a88dc887d41dadd7bb14c852c31a",
+            "quantization_abs_tol": 1e-8,
+            "quantization_rel_tol": 1e-6,
+            "dta_metadata_digest": "be0523b1a144e7ccdaabdf386b9885c65b12217376a9ead9b55e2d760b727190"
+          },
+          "row_order_invariant": true
+        },
+        {
+          "relative_staging_path": "replication_package/data/temp/main_reg_data.dta",
+          "kind": "dta",
+          "decoder": "dta",
+          "comparator": "decoded_dta_snapshot",
+          "tolerance": {
+            "rel": 1e-6,
+            "abs": 1e-8
+          },
+          "produced_by": "replication_package/do_files/1_cleaning.do:1251 (save)",
+          "sha256": "a02d615852c2a9ddbc46877ed07479e9418e73bd27a915e927e8aecd67e76c5f",
+          "byte_length": 2543231,
+          "decoded_summary": "dta: 1011 obs x 649 vars",
+          "semantic_reference": {
+            "decoder": "dta",
+            "dims": [
+              1011,
+              649
+            ],
+            "schema_digest": "1fd717a6a096572e680fc6d36bf897a4159ce8ee78f9069a6a391a54b3518594",
+            "numeric_count": 444364,
+            "missing_count": 196610,
+            "numeric_sum": 15473852.764307205,
+            "numeric_abs_sum": 15561768.329156581,
+            "numeric_min": -15.621115684509277,
+            "numeric_max": 80000.0,
+            "data_numeric_count": 0,
+            "exact_digest": "22abebdeac139ef66e8aefb8a62385452a094e6feb6d4890316bfb424f01c5b4",
+            "quantized_digest": "3921ffc6eeb704c519d9a64b70f9413ee6ce0ecebef6d843773373ceca201420",
+            "quantization_abs_tol": 1e-8,
+            "quantization_rel_tol": 1e-6,
+            "dta_metadata_digest": "75ff0d1b9a7aeb1d8cc3cadd43aa915cac1aa62635319187661be1f48e4a13a6"
+          },
+          "row_order_invariant": true
+        },
+        {
+          "relative_staging_path": "replication_package/temp/hh_a1_a12_merge.dta",
+          "kind": "dta",
+          "decoder": "dta",
+          "comparator": "decoded_dta_snapshot",
+          "tolerance": {
+            "rel": 1e-6,
+            "abs": 1e-8
+          },
+          "produced_by": "replication_package/do_files/1_cleaning.do:606 (save, overwrites line 51)",
+          "sha256": "49136a22bbc7bc6ff9d050778b661b6496cbac02cda9157d60d60980c5feebd6",
+          "byte_length": 44506,
+          "decoded_summary": "dta: 603 obs x 10 vars",
+          "semantic_reference": {
+            "decoder": "dta",
+            "dims": [
+              603,
+              10
+            ],
+            "schema_digest": "531d095b04ff143b61f98a27d6ff45abca40cea2c06735892f32578baa832ef8",
+            "numeric_count": 6030,
+            "missing_count": 0,
+            "numeric_sum": 3877549.187569812,
+            "numeric_abs_sum": 3877705.187569812,
+            "numeric_min": -1.0,
+            "numeric_max": 80000.0,
+            "data_numeric_count": 0,
+            "exact_digest": "773faa829463205eb148e7ff3814943070d60ad0c456c7dddca440503bb2b318",
+            "quantized_digest": "d2a1e7eaed7f8a0ef44f27860a0ecb924b752139c3fcca2a35487b5929d24f80",
+            "quantization_abs_tol": 1e-8,
+            "quantization_rel_tol": 1e-6,
+            "dta_metadata_digest": "fdbdcf6daee21f19927b2a79563081fb25aa3fc1be2c2ab3023fd988ff456570"
+          }
+        },
+        {
+          "relative_staging_path": "replication_package/outputs/table1.tex",
+          "kind": "tex",
+          "decoder": "latex_table",
+          "comparator": "decoded_table_numeric",
+          "tolerance": {
+            "rel": 1e-6,
+            "abs": 1e-8
+          },
+          "produced_by": "replication_package/do_files/2_table_1.do:536-612 (file open/write/close of the balance table: means, OLS and cgmwildboot_2 wild-bootstrap p-values)",
+          "sha256": "9a4b154626cd9fac30449fe4aa49a8b98b4d37ef5af46c8e7d3947b3c12ce1bc",
+          "byte_length": 2292,
+          "decoded_summary": "latex: 33 non-empty lines, 64 data values",
+          "semantic_reference": {
+            "decoder": "latex_table",
+            "dims": [
+              31,
+              9
+            ],
+            "schema_digest": "c70acdd0f97d5698572023aafb9532e55184a550f1cf3dbec80af4386f586a20",
+            "numeric_count": 64,
+            "missing_count": 0,
+            "numeric_sum": 8099.661999999999,
+            "numeric_abs_sum": 8110.584,
+            "numeric_min": -4.124,
+            "numeric_max": 843.0,
+            "data_numeric_count": 64,
+            "exact_digest": "4403bfc4aef775597a62ea612c5b62e91525d781632e25da2c00c18598df26e4",
+            "quantized_digest": "2e71043b52ff9f2fac78f78919114493fb74cbf521b353a0444ffd740bb495d8",
+            "quantization_abs_tol": 1e-8,
+            "quantization_rel_tol": 1e-6
+          }
+        }
+      ],
+      "expected_estimates": [
+        {
+          "name": "t1_dt_balance_reg",
+          "command": "reg `dep' treatment, cluster(school_no)",
+          "depvar": "DT_per_min_pre DT_score_pre DT_time_pre DT_per_min_post DT_score_post DT_time_post (loop, line 64)",
+          "coefficient_stripe": [
+            "treatment",
+            "_cons"
+          ],
+          "vce": "cluster(school_no)",
+          "sample": "attrition_check.dta with DT_per_min_post non-missing",
+          "source_line": "replication_package/do_files/2_table_1.do:69",
+          "source_relative_staging_path": "replication_package/do_files/2_table_1.do",
+          "source_line_start": 69
+        },
+        {
+          "name": "t1_pts_balance_reg",
+          "command": "reg `dep' treatment, cluster(school_no)",
+          "depvar": "pts_pre pts_post (loop, line 155)",
+          "coefficient_stripe": [
+            "treatment",
+            "_cons"
+          ],
+          "vce": "cluster(school_no)",
+          "sample": "pts_post non-missing",
+          "source_line": "replication_package/do_files/2_table_1.do:160",
+          "source_relative_staging_path": "replication_package/do_files/2_table_1.do",
+          "source_line_start": 160
+        },
+        {
+          "name": "t1_rosen_balance_reg",
+          "command": "reg `dep' treatment if rosen_el != ., cluster(school_no)",
+          "depvar": "rosen_pre rosen_post (loop, line 248)",
+          "coefficient_stripe": [
+            "treatment",
+            "_cons"
+          ],
+          "vce": "cluster(school_no)",
+          "sample": "rosen_el non-missing",
+          "source_line": "replication_package/do_files/2_table_1.do:253",
+          "source_relative_staging_path": "replication_package/do_files/2_table_1.do",
+          "source_line_start": 253
+        },
+        {
+          "name": "t1_cpcs_balance_reg",
+          "command": "reg `dep' treatment if  cpcs_el != ., cluster(school_no)",
+          "depvar": "cpcs_pre cpcs_post (loop, line 321)",
+          "coefficient_stripe": [
+            "treatment",
+            "_cons"
+          ],
+          "vce": "cluster(school_no)",
+          "sample": "cpcs_el non-missing",
+          "source_line": "replication_package/do_files/2_table_1.do:327",
+          "source_relative_staging_path": "replication_package/do_files/2_table_1.do",
+          "source_line_start": 327
+        }
+      ],
+      "harness_do_script_sha256": "47ad9ee379370f83b7f9d3b497336c4df41fa0ad8e388b1ffef92009b0abdec9",
+      "stata_se_qualification": {
+        "engine": "stata-se",
+        "sandbox": "bwrap --ro-bind / / --tmpfs <host ~/ado> --tmpfs <host ~/.stata*> --ro-bind /dev/null <host ~/profile.do> --bind <stage> <stage> --ro-bind <staged input> <staged input> --ro-bind <reference SSC plus> <stage>/.home/ado/plus --dev /dev --proc /proc --unshare-net --unshare-pid --die-with-parent --chdir <stage> (private HOME=<stage>/.home, S_ADO unset)",
+        "timeout_secs": 300,
+        "runtime_secs": 1.3,
+        "eof_completed": true,
+        "eof_rc": 0,
+        "fresh_outputs_verified": 4,
+        "terminal_estimation": {
+          "cmd": "regress",
+          "depvar": "age_sq_pre",
+          "n": 839.0,
+          "b_columns": 2
+        }
+      }
+    },
+    {
+      "slot": "W3-5",
+      "stratum": "W3",
+      "mata_slot": true,
+      "qualification_outcome": "qualified_w3_ado_mata",
+      "order": 26,
+      "workflow_id": "2klnfx-party-competition-political-activism-randcmd-tables-1-2",
+      "doi": "doi:10.7910/DVN/2KLNFX",
+      "dataset_version": "1.0",
+      "title": "Replication Data for: Does Party Competition Affect Political Activism?",
+      "bundle_license": {
+        "name": "CC0 1.0",
+        "uri": "http://creativecommons.org/publicdomain/zero/1.0"
+      },
+      "source_access_terms": {
+        "repository": "Harvard Dataverse",
+        "retrieval": "anonymous HTTPS GET (no login, no API token, no guestbook response)",
+        "file_endpoint": "https://dataverse.harvard.edu/api/access/datafile/{file_id} (+ ?format=original for tabular-ingested Stata files)",
+        "metadata_endpoint": "https://dataverse.harvard.edu/api/datasets/:persistentId/?persistentId=doi:10.7910/DVN/2KLNFX",
+        "guestbook_required": false,
+        "login_required": false,
+        "restricted_files_in_version": 0,
+        "terms_of_access": null,
+        "deposit_total_bytes": 833652,
+        "anonymous_probe": {
+          "probe": "anonymous GET of smallest deposit file",
+          "result": null
+        }
+      },
+      "data_input_terms": {
+        "rights": "Deposited data files are covered by the dataset-level CC0 1.0 rights statement on Harvard Dataverse; no file in the declared input set is restricted.",
+        "all_declared_inputs_unrestricted": true,
+        "external_data_required": false,
+        "notes": "clean_all.dta is the cleaned final dataset shipped in the deposit (0_readme.txt); the raw data are confidential and the cleaning do-file is commented out in the master and not shipped, so it is not part of the workflow."
+      },
+      "timeout_secs": 300,
+      "entrypoint": "rustata_option2_sequence.do",
+      "entrypoint_kind": "harness_option2_wrapper",
+      "working_directory": "",
+      "adopath_prepend": [
+        "Replication_JOP_final/do-files/ado"
+      ],
+      "staging_directories": [
+        "Replication_JOP_final/output/tables"
+      ],
+      "root_normalization": {
+        "relative_path": "Replication_JOP_final/do-files/01_masterdofile.do",
+        "line_number": 11,
+        "original_line": "global filepath \"\" // Adjust to your folder structure",
+        "replacement_template": "global filepath \"{STAGE}/Replication_JOP_final\"",
+        "rendered_line": "global filepath \"${RUSTATA_STAGE_ROOT}/Replication_JOP_final\"",
+        "applied_in": "option2_wrapper",
+        "before_sha256": "e0c24fb74f1fda79fd48338cca3ab6863c03d6de69efbf39abe8a1f249dc44b7",
+        "normalized_relative_staging_path": "rustata_option2_sequence.do",
+        "after_sha256": "7e6ebde10e85930d72c3b9b1da40a089092c8e0e1a49ae18fd661401f7468f75",
+        "original_line_sha256": "4027a8160de4d95e2b04085ad8cdb7212861c0fa8172d59e8af6b7b6b743ee78",
+        "rendered_line_sha256": "69f142201cb1a39a9d63f3e9ce5abc8442c064da1d2c42d59fd91d058e40041b"
+      },
+      "option2_wrapper": {
+        "wrapper_relative_staging_path": "rustata_option2_sequence.do",
+        "before_sha256": "172d7484404189a5396d61cb7763ecf363867516fbe6d20cc3e4df28641b8788",
+        "after_sha256": "7e6ebde10e85930d72c3b9b1da40a089092c8e0e1a49ae18fd661401f7468f75",
+        "prelude_source_relative_path": "Replication_JOP_final/do-files/01_masterdofile.do",
+        "prelude_source_sha256": "e0c24fb74f1fda79fd48338cca3ab6863c03d6de69efbf39abe8a1f249dc44b7",
+        "verbatim_master_lines_verified": 14,
+        "sequence": [
+          "Replication_JOP_final/do-files/tables/Table_1.do",
+          "Replication_JOP_final/do-files/tables/Table_2.do"
+        ]
+      },
+      "input_files": [
+        {
+          "relative_staging_path": "Replication_JOP_final/do-files/tables/Table_1.do",
+          "origin": "deposit_file",
+          "source_url": "https://dataverse.harvard.edu/api/access/datafile/3893698",
+          "file_id": 3893698,
+          "cache_path": "downloads/2KLNFX/v1.0/3893698/Table_1.do",
+          "byte_length": 2490,
+          "sha256": "61b968497c3c48bd42c68f2f1473df43f76cddfab9e1a5ebd1453e724b0f2361",
+          "staged_sha256": "61b968497c3c48bd42c68f2f1473df43f76cddfab9e1a5ebd1453e724b0f2361",
+          "normalized": false,
+          "pin": null
+        },
+        {
+          "relative_staging_path": "Replication_JOP_final/do-files/tables/Table_2.do",
+          "origin": "deposit_file",
+          "source_url": "https://dataverse.harvard.edu/api/access/datafile/3893679",
+          "file_id": 3893679,
+          "cache_path": "downloads/2KLNFX/v1.0/3893679/Table_2.do",
+          "byte_length": 3133,
+          "sha256": "20638daa806135dd2cc99d3d1b9df31d9dacc4fe98f004f54da1bdda6b64bad9",
+          "staged_sha256": "20638daa806135dd2cc99d3d1b9df31d9dacc4fe98f004f54da1bdda6b64bad9",
+          "normalized": false,
+          "pin": null
+        },
+        {
+          "relative_staging_path": "Replication_JOP_final/data/clean/clean_all.dta",
+          "origin": "deposit_file",
+          "source_url": "https://dataverse.harvard.edu/api/access/datafile/3893685?format=original",
+          "file_id": 3893685,
+          "cache_path": "downloads/2KLNFX/v1.0/3893685/clean_all.dta",
+          "byte_length": 397055,
+          "sha256": "80fb454fe33de137e55198877c18dbb8e4f957ba37a029476e2efb349b389bf1",
+          "staged_sha256": "80fb454fe33de137e55198877c18dbb8e4f957ba37a029476e2efb349b389bf1",
+          "normalized": false,
+          "pin": null
+        },
+        {
+          "relative_staging_path": "Replication_JOP_final/do-files/ado/randcmd.ado",
+          "origin": "deposit_file",
+          "source_url": "https://dataverse.harvard.edu/api/access/datafile/3893672",
+          "file_id": 3893672,
+          "cache_path": "downloads/2KLNFX/v1.0/3893672/randcmd.ado",
+          "byte_length": 13779,
+          "sha256": "2e7b96aa8c5ef551f59f6400527009d954b80326c64b9e8bf7a1f75303412246",
+          "staged_sha256": "2e7b96aa8c5ef551f59f6400527009d954b80326c64b9e8bf7a1f75303412246",
+          "normalized": false,
+          "pin": "strict"
+        },
+        {
+          "relative_staging_path": "Replication_JOP_final/do-files/ado/sigstar.ado",
+          "origin": "deposit_file",
+          "source_url": "https://dataverse.harvard.edu/api/access/datafile/3893666",
+          "file_id": 3893666,
+          "cache_path": "downloads/2KLNFX/v1.0/3893666/sigstar.ado",
+          "byte_length": 1042,
+          "sha256": "cfb50eaa68f8869bbc83dac217528826db4bf005e525c65f288abc1f9f82d7b3",
+          "staged_sha256": "cfb50eaa68f8869bbc83dac217528826db4bf005e525c65f288abc1f9f82d7b3",
+          "normalized": false,
+          "pin": "strict"
+        },
+        {
+          "relative_staging_path": "rustata_option2_sequence.do",
+          "origin": "harness_wrapper",
+          "source_url": null,
+          "file_id": null,
+          "cache_path": null,
+          "byte_length": 605,
+          "sha256": "172d7484404189a5396d61cb7763ecf363867516fbe6d20cc3e4df28641b8788",
+          "staged_sha256": "7e6ebde10e85930d72c3b9b1da40a089092c8e0e1a49ae18fd661401f7468f75",
+          "normalized": true,
+          "pin": null
+        }
+      ],
+      "stata_dependency_packages": [
+        {
+          "name": "estout",
+          "bundled_in_deposit": true,
+          "rustata_builtin": true,
+          "files": [],
+          "license": "MIT (benjann/estout)",
+          "pinned_source": "rustata_builtin",
+          "reference_stata_install": "installed SSC copy in the stata-se reference environment (see AGENTS.md)",
+          "deposit_copy_staged": false,
+          "deposit_copy_not_staged_reason": "the deposit ships estout.ado, esttab.ado, estadd.ado and eststo.ado (with .hlp files) under Replication_JOP_final/do-files/ado; they were not fetched pre-freeze and stay unstaged by design (as for XP63F9): esttab/estadd/eststo resolve to the Rustata built-in and to the installed SSC estout in the stata-se reference environment"
+        },
+        {
+          "name": "randcmd",
+          "bundled_in_deposit": true,
+          "rustata_builtin": false,
+          "files": [
+            {
+              "relative_path": "Replication_JOP_final/do-files/ado/randcmd.ado",
+              "sha256": "2e7b96aa8c5ef551f59f6400527009d954b80326c64b9e8bf7a1f75303412246"
+            }
+          ],
+          "license": "third-party community randcmd (randomization inference; SSC package by Alwyn Young), header `*! version 1.0.0 13July 2017`, redistributed in the CC0 deposit; no separate license statement",
+          "pinned_source": "deposit",
+          "version": "as shipped in doi:10.7910/DVN/2KLNFX dataset version 1.0 (*! version 1.0.0 13July 2017)",
+          "source_url": "https://dataverse.harvard.edu/api/access/datafile/3893672",
+          "sha256": "2e7b96aa8c5ef551f59f6400527009d954b80326c64b9e8bf7a1f75303412246",
+          "contains_mata": true,
+          "community_ado": false
+        },
+        {
+          "name": "sigstar",
+          "bundled_in_deposit": true,
+          "rustata_builtin": false,
+          "files": [
+            {
+              "relative_path": "Replication_JOP_final/do-files/ado/sigstar.ado",
+              "sha256": "cfb50eaa68f8869bbc83dac217528826db4bf005e525c65f288abc1f9f82d7b3"
+            }
+          ],
+          "license": "author helper shipped in the CC0 deposit (no header); defines program sigstar, rclass",
+          "pinned_source": "deposit",
+          "version": "as shipped in doi:10.7910/DVN/2KLNFX dataset version 1.0",
+          "source_url": "https://dataverse.harvard.edu/api/access/datafile/3893666",
+          "sha256": "cfb50eaa68f8869bbc83dac217528826db4bf005e525c65f288abc1f9f82d7b3",
+          "community_ado": false
+        }
+      ],
+      "expected_disk_ados": [
+        {
+          "program": "randcmd",
+          "relative_path": "Replication_JOP_final/do-files/ado/randcmd.ado",
+          "sha256": "2e7b96aa8c5ef551f59f6400527009d954b80326c64b9e8bf7a1f75303412246",
+          "community_ado": false
+        },
+        {
+          "program": "sigstar",
+          "relative_path": "Replication_JOP_final/do-files/ado/sigstar.ado",
+          "sha256": "cfb50eaa68f8869bbc83dac217528826db4bf005e525c65f288abc1f9f82d7b3",
+          "community_ado": false
+        }
+      ],
+      "expected_mata_functions": [
+        "J",
+        "st_data",
+        "st_store",
+        "st_matrix",
+        "select",
+        "abs",
+        "colsum",
+        "rows",
+        "mean",
+        "invsym",
+        "rowsum",
+        "uniform"
+      ],
+      "excluded_preshipped_outputs": [],
+      "expected_outputs": [
+        {
+          "relative_staging_path": "Replication_JOP_final/output/tables/Table_1.tex",
+          "kind": "tex",
+          "decoder": "latex_table",
+          "comparator": "decoded_table_numeric",
+          "tolerance": {
+            "rel": 1e-6,
+            "abs": 1e-8
+          },
+          "produced_by": "Replication_JOP_final/do-files/tables/Table_1.do:105 (esttab * using \"$tables/Table_1.tex\")",
+          "sha256": "1cb9b5d93b57ce1686e7381aa0b4f7b96cf1c617031371ca69596cdb2c202d34",
+          "byte_length": 964,
+          "decoded_summary": "latex: 17 non-empty lines, 37 data values",
+          "semantic_reference": {
+            "decoder": "latex_table",
+            "dims": [
+              17,
+              19
+            ],
+            "schema_digest": "ea719de92d95ee3857b0c3dd99ca9bedfe4473cc8e7788555f4cf15d2874b47a",
+            "numeric_count": 43,
+            "missing_count": 0,
+            "numeric_sum": 8627.9565,
+            "numeric_abs_sum": 8635.6805,
+            "numeric_min": -3.623,
+            "numeric_max": 1417.0,
+            "data_numeric_count": 37,
+            "exact_digest": "5de734a391ef8538402adaee232b6a70d4dd109b8c123047d0280c3d8722cda6",
+            "quantized_digest": "a5600793fb8668faa0529804f10ae2aab804319c0f8f239e3baa5b1688d9aabe",
+            "quantization_abs_tol": 1e-8,
+            "quantization_rel_tol": 1e-6
+          }
+        },
+        {
+          "relative_staging_path": "Replication_JOP_final/output/tables/Table_2.tex",
+          "kind": "tex",
+          "decoder": "latex_table",
+          "comparator": "decoded_table_numeric",
+          "tolerance": {
+            "rel": 1e-6,
+            "abs": 1e-8
+          },
+          "produced_by": "Replication_JOP_final/do-files/tables/Table_2.do:141 (esttab * using \"$tables/Table_2.tex\")",
+          "sha256": "d796d2536f32f403fe86d6ecb20f1691333861b252bde1d6bc249558c36bb4eb",
+          "byte_length": 793,
+          "decoded_summary": "latex: 17 non-empty lines, 22 data values",
+          "semantic_reference": {
+            "decoder": "latex_table",
+            "dims": [
+              17,
+              17
+            ],
+            "schema_digest": "693c01386cffd1d54069475f082fcc12d593c5c1ee7852a2aade72099af04615",
+            "numeric_count": 34,
+            "missing_count": 0,
+            "numeric_sum": 790.979,
+            "numeric_abs_sum": 793.321,
+            "numeric_min": -0.339,
+            "numeric_max": 196.0,
+            "data_numeric_count": 22,
+            "exact_digest": "e16b05085629c822c4f9da4bd6bd2516e46460ad12bcae1ea78acdbed9a6e093",
+            "quantized_digest": "dba0649fe911b97da55d678956aef9a99509766b564b2ec7adef73892f9b2da9",
+            "quantization_abs_tol": 1e-8,
+            "quantization_rel_tol": 1e-6
+          }
+        }
+      ],
+      "expected_estimates": [
+        {
+          "name": "t1_reg_nocontrols",
+          "command": "xi:  reg `choice' treatment , vce(r)",
+          "depvar": "canvass_any_main_unres days_unres_main doors_unres_main_wins (foreach loop over `experiments', Table_1.do:6/37)",
+          "coefficient_stripe": [
+            "treatment",
+            "_cons"
+          ],
+          "vce": "robust",
+          "sample": "clean_all.dta (1,417 rows); observations with non-missing depvar and treatment",
+          "source_line": "Replication_JOP_final/do-files/tables/Table_1.do:41",
+          "source_relative_staging_path": "Replication_JOP_final/do-files/tables/Table_1.do",
+          "source_line_start": 41
+        },
+        {
+          "name": "t1_randcmd_nocontrols",
+          "command": "randcmd((treatment) reg `choice' treatment , robust), treatvars(treatment) reps(10000)",
+          "depvar": "canvass_any_main_unres days_unres_main doors_unres_main_wins (foreach loop over `experiments', Table_1.do:6/37)",
+          "coefficient_stripe": [
+            "treatment"
+          ],
+          "vce": "robust; randcmd randomization inference on treatment: e(RCoef) row `1:treatment` = min-c, max-c, rand-c, min-t, max-t, rand-t p-values and iterations; Table 1 reports e(RCoef)[1,6] (rand-t) as [p=...]; reps(10000), default seed(1)",
+          "sample": "randcmd drops observations with missing treatvars; clean_all.dta (1,417 rows)",
+          "source_line": "Replication_JOP_final/do-files/tables/Table_1.do:48",
+          "source_relative_staging_path": "Replication_JOP_final/do-files/tables/Table_1.do",
+          "source_line_start": 48
+        },
+        {
+          "name": "t1_reg_controls",
+          "command": "xi:  reg `choice' treatment $contr , vce(r)",
+          "depvar": "canvass_any_main_unres days_unres_main doors_unres_main_wins (foreach loop over `experiments', Table_1.do:6/37)",
+          "coefficient_stripe": [
+            "treatment",
+            "female",
+            "age",
+            "member",
+            "years_member",
+            "experience",
+            "canv_workshop",
+            "canvass_any_before_main_unres",
+            "app_before_main",
+            "_cons"
+          ],
+          "vce": "robust",
+          "sample": "clean_all.dta (1,417 rows); observations with non-missing depvar, treatment and $contr (master line 52)",
+          "source_line": "Replication_JOP_final/do-files/tables/Table_1.do:65",
+          "source_relative_staging_path": "Replication_JOP_final/do-files/tables/Table_1.do",
+          "source_line_start": 65
+        },
+        {
+          "name": "t1_randcmd_controls",
+          "command": "randcmd((treatment) reg `choice' treatment $contr , robust), treatvars(treatment) reps(10000)",
+          "depvar": "canvass_any_main_unres days_unres_main doors_unres_main_wins (foreach loop over `experiments', Table_1.do:6/37)",
+          "coefficient_stripe": [
+            "treatment"
+          ],
+          "vce": "robust; randcmd randomization inference on treatment: e(RCoef) row `1:treatment` = min-c, max-c, rand-c, min-t, max-t, rand-t p-values and iterations; Table 1 reports e(RCoef)[1,6] (rand-t) as [p=...]; reps(10000), default seed(1)",
+          "sample": "randcmd drops observations with missing treatvars; clean_all.dta (1,417 rows)",
+          "source_line": "Replication_JOP_final/do-files/tables/Table_1.do:72",
+          "source_relative_staging_path": "Replication_JOP_final/do-files/tables/Table_1.do",
+          "source_line_start": 72
+        },
+        {
+          "name": "t2_reg_pooled_nocontrols",
+          "command": "xi:  reg `choice' treatment  , vce(r)",
+          "depvar": "selfefficacy",
+          "coefficient_stripe": [
+            "treatment",
+            "_cons"
+          ],
+          "vce": "robust",
+          "sample": "full clean_all.dta",
+          "source_line": "Replication_JOP_final/do-files/tables/Table_2.do:40",
+          "source_relative_staging_path": "Replication_JOP_final/do-files/tables/Table_2.do",
+          "source_line_start": 40
+        },
+        {
+          "name": "t2_reg_pooled_controls",
+          "command": "xi:  reg `choice' treatment $contr , vce(r)",
+          "depvar": "selfefficacy",
+          "coefficient_stripe": [
+            "treatment",
+            "female",
+            "age",
+            "member",
+            "years_member",
+            "experience",
+            "canv_workshop",
+            "canvass_any_before_main_unres",
+            "app_before_main",
+            "_cons"
+          ],
+          "vce": "robust",
+          "sample": "full clean_all.dta",
+          "source_line": "Replication_JOP_final/do-files/tables/Table_2.do:58",
+          "source_relative_staging_path": "Replication_JOP_final/do-files/tables/Table_2.do",
+          "source_line_start": 58
+        },
+        {
+          "name": "t2_reg_underestimators_nocontrols",
+          "command": "xi:  reg `choice' treatment if prior_comp<=57 , vce(r)",
+          "depvar": "selfefficacy",
+          "coefficient_stripe": [
+            "treatment",
+            "_cons"
+          ],
+          "vce": "robust",
+          "sample": "if prior_comp<=57",
+          "source_line": "Replication_JOP_final/do-files/tables/Table_2.do:89",
+          "source_relative_staging_path": "Replication_JOP_final/do-files/tables/Table_2.do",
+          "source_line_start": 89
+        },
+        {
+          "name": "t2_reg_underestimators_controls",
+          "command": "xi:  reg `choice' treatment $contr if prior_comp<=57 , vce(r)",
+          "depvar": "selfefficacy",
+          "coefficient_stripe": [
+            "treatment",
+            "female",
+            "age",
+            "member",
+            "years_member",
+            "experience",
+            "canv_workshop",
+            "canvass_any_before_main_unres",
+            "app_before_main",
+            "_cons"
+          ],
+          "vce": "robust",
+          "sample": "if prior_comp<=57",
+          "source_line": "Replication_JOP_final/do-files/tables/Table_2.do:107",
+          "source_relative_staging_path": "Replication_JOP_final/do-files/tables/Table_2.do",
+          "source_line_start": 107
+        }
+      ],
+      "harness_do_script_sha256": "532b6a45f790b0d8c3cd772e2e279750c101be73c894a53fc16ff85529bd578e",
+      "stata_se_qualification": {
+        "engine": "stata-se",
+        "sandbox": "bwrap --ro-bind / / --tmpfs <host ~/ado> --tmpfs <host ~/.stata*> --ro-bind /dev/null <host ~/profile.do> --bind <stage> <stage> --ro-bind <staged input> <staged input> --ro-bind <reference SSC plus> <stage>/.home/ado/plus --dev /dev --proc /proc --unshare-net --unshare-pid --die-with-parent --chdir <stage> (private HOME=<stage>/.home, S_ADO unset)",
+        "timeout_secs": 300,
+        "runtime_secs": 217.8,
+        "eof_completed": true,
+        "eof_rc": 0,
+        "fresh_outputs_verified": 2,
+        "terminal_estimation": {
+          "cmd": "regress",
+          "depvar": "selfefficacy",
+          "n": 180.0,
+          "b_columns": 10
+        }
+      }
+    }
+  ],
+  "manifest_amendments": [
+    {
+      "ticket": "AIE-102",
+      "date": "2026-12-09",
+      "workflow_id": "oadrdm-fighting-learning-crisis-developing-countries-randomized",
+      "field": "expected_disk_ados",
+      "before": [
+        {
+          "community_ado": true,
+          "program": "cgmwildboot_2",
+          "relative_path": "replication_package/ado/cgmwildboot_2.ado",
+          "sha256": "43af82cf89cb5fb0e0fe0d5ab028a802ed3f93c7a2e739b1a4b2f5fa96a589cd"
+        },
+        {
+          "community_ado": true,
+          "program": "unique",
+          "relative_path": "ado/ssc/unique.ado",
+          "sha256": "c6384d05a27cec32f7301e902eea5d5776e5cbe50af56cfea77aa63bd94fdca5"
+        }
+      ],
+      "after": [
+        {
+          "community_ado": true,
+          "program": "cgmwildboot_2",
+          "relative_path": "replication_package/ado/cgmwildboot_2.ado",
+          "sha256": "43af82cf89cb5fb0e0fe0d5ab028a802ed3f93c7a2e739b1a4b2f5fa96a589cd"
+        }
+      ],
+      "reason": "OADRDM ships no cgmreg.ado: cgmwildboot_2.ado line 122 `capture cgmreg ...` fails, so stata-se exits cgmwildboot_2 at line 128 (`exit`, _rc 0) before line 239 `qui unique`; unique.ado never executes in the reference run and cannot be required by the execution trace. unique.ado stays pinned in input_files and stata_dependency_packages because line 55 `capture which unique` must find it."
+    },
+    {
+      "ticket": "AIE-102",
+      "date": "2026-12-09",
+      "workflow_id": "oadrdm-fighting-learning-crisis-developing-countries-randomized",
+      "field": "expected_estimates",
+      "before": [
+        {
+          "coefficient_stripe": [
+            "treatment",
+            "_cons"
+          ],
+          "command": "cgmwildboot_2 `dep' treatment, cluster(school_no) bootcluster(school_no) null(0) reps(999) seed(1)",
+          "depvar": "DT_per_min_pre DT_score_pre DT_time_pre DT_per_min_post DT_score_post DT_time_post (loop, line 64)",
+          "name": "t1_dt_balance_wildboot",
+          "sample": "attrition_check.dta with DT_per_min_post non-missing",
+          "source_line": "replication_package/do_files/2_table_1.do:89",
+          "vce": "cluster(school_no) + wild cluster bootstrap p-values (999 reps, seed 1)"
+        },
+        {
+          "coefficient_stripe": [
+            "treatment",
+            "_cons"
+          ],
+          "command": "cgmwildboot_2 `dep' treatment, cluster(school_no) bootcluster(school_no) null(0) reps(999) seed(1)",
+          "depvar": "pts_pre pts_post (loop, line 155)",
+          "name": "t1_pts_balance_wildboot",
+          "sample": "pts_post non-missing",
+          "source_line": "replication_package/do_files/2_table_1.do:176",
+          "vce": "cluster(school_no) + wild cluster bootstrap p-values (999 reps, seed 1)"
+        },
+        {
+          "coefficient_stripe": [
+            "treatment",
+            "_cons"
+          ],
+          "command": "cgmwildboot_2 `dep' treatment if rosen_el != ., cluster(school_no) bootcluster(school_no) null(0) reps(999) seed(1)",
+          "depvar": "rosen_pre rosen_post (loop, line 248)",
+          "name": "t1_rosen_balance_wildboot",
+          "sample": "rosen_el non-missing",
+          "source_line": "replication_package/do_files/2_table_1.do:270",
+          "vce": "cluster(school_no) + wild cluster bootstrap p-values (999 reps, seed 1)"
+        },
+        {
+          "coefficient_stripe": [
+            "treatment",
+            "_cons"
+          ],
+          "command": "cgmwildboot_2 `dep' treatment if cpcs_el != ., cluster(school_no) bootcluster(school_no) null(0) reps(999) seed(1)",
+          "depvar": "cpcs_pre cpcs_post (loop, line 321)",
+          "name": "t1_cpcs_balance_wildboot",
+          "sample": "cpcs_el non-missing",
+          "source_line": "replication_package/do_files/2_table_1.do:343",
+          "vce": "cluster(school_no) + wild cluster bootstrap p-values (999 reps, seed 1)"
+        }
+      ],
+      "after": [
+        {
+          "coefficient_stripe": [
+            "treatment",
+            "_cons"
+          ],
+          "command": "reg `dep' treatment, cluster(school_no)",
+          "depvar": "DT_per_min_pre DT_score_pre DT_time_pre DT_per_min_post DT_score_post DT_time_post (loop, line 64)",
+          "name": "t1_dt_balance_reg",
+          "sample": "attrition_check.dta with DT_per_min_post non-missing",
+          "source_line": "replication_package/do_files/2_table_1.do:69",
+          "vce": "cluster(school_no)"
+        },
+        {
+          "coefficient_stripe": [
+            "treatment",
+            "_cons"
+          ],
+          "command": "reg `dep' treatment, cluster(school_no)",
+          "depvar": "pts_pre pts_post (loop, line 155)",
+          "name": "t1_pts_balance_reg",
+          "sample": "pts_post non-missing",
+          "source_line": "replication_package/do_files/2_table_1.do:160",
+          "vce": "cluster(school_no)"
+        },
+        {
+          "coefficient_stripe": [
+            "treatment",
+            "_cons"
+          ],
+          "command": "reg `dep' treatment if rosen_el != ., cluster(school_no)",
+          "depvar": "rosen_pre rosen_post (loop, line 248)",
+          "name": "t1_rosen_balance_reg",
+          "sample": "rosen_el non-missing",
+          "source_line": "replication_package/do_files/2_table_1.do:253",
+          "vce": "cluster(school_no)"
+        },
+        {
+          "coefficient_stripe": [
+            "treatment",
+            "_cons"
+          ],
+          "command": "reg `dep' treatment if  cpcs_el != ., cluster(school_no)",
+          "depvar": "cpcs_pre cpcs_post (loop, line 321)",
+          "name": "t1_cpcs_balance_reg",
+          "sample": "cpcs_el non-missing",
+          "source_line": "replication_package/do_files/2_table_1.do:327",
+          "vce": "cluster(school_no)"
+        }
+      ],
+      "reason": "The frozen entries cite the cgmwildboot_2 lines (89, 176, 270, 343), but cgmwildboot_2 exits at its line 128 without estimating (no cgmreg.ado), so no wild-bootstrap estimate exists to verify. Each entry moves to the `reg `dep' treatment ..., cluster(school_no)` of the same loop (lines 69, 160, 253 and 327; 326 and 327 are identical and 327 is the one whose r(table) the do-file reads), keeping the same 12 depvars, the treatment / _cons stripe and the school_no clustering of a real estimation that posts e(sample)."
+    },
+    {
+      "ticket": "AIE-102",
+      "date": "2026-12-09",
+      "workflow_id": "28269-partial-identification-distributional-preferences-welfare-ranking",
+      "field": "expected_outputs[regressors.csv].row_order_invariant",
+      "before": false,
+      "after": true,
+      "reason": "Row order is not an observable: STARdata.do sorts with unstable `bys schid: egen` and `bysort Z: gen total = _N` (no `, stable`), so tied rows within schid / Z come out in the engine's sort-tie order and STARexportformatlab.do `outsheet`s the data in that order. stata-se still reproduces the frozen reference row for row; Rustata is verified against live stata-se as a 1-to-1 row multiset (exact header in order, every row and cell matched within the output tolerance) plus the frozen reference's order-invariant aggregates."
+    },
+    {
+      "ticket": "AIE-102",
+      "date": "2026-12-09",
+      "workflow_id": "28269-partial-identification-distributional-preferences-welfare-ranking",
+      "field": "expected_outputs[IFbounds.csv].row_order_invariant",
+      "before": false,
+      "after": true,
+      "reason": "Row order is not an observable: STARdata.do sorts with unstable `bys schid: egen` and `bysort Z: gen total = _N` (no `, stable`), so tied rows within schid / Z come out in the engine's sort-tie order and STARexportformatlab.do `outsheet`s the data in that order. stata-se still reproduces the frozen reference row for row; Rustata is verified against live stata-se as a 1-to-1 row multiset (exact header in order, every row and cell matched within the output tolerance) plus the frozen reference's order-invariant aggregates."
+    },
+    {
+      "ticket": "AIE-102",
+      "date": "2026-12-09",
+      "workflow_id": "28269-partial-identification-distributional-preferences-welfare-ranking",
+      "field": "expected_estimates[generateIF_density_at_median].row_order_invariant",
+      "before": false,
+      "after": true,
+      "reason": "The dataset checkpoint after `kdensity Y, at(yqtmp) gen(yquan ydens)` (generateIF.ado:39) holds the data in the row order left by STARdata.do's unstable `bys schid:` / `bysort Z:` sorts (sort-tie order). It is compared with Rustata as a 1-to-1 row multiset over every variable (exact metadata in order; every observation and cell matched within the tolerance), never by row position."
+    },
+    {
+      "ticket": "AIE-102",
+      "date": "2026-12-09",
+      "workflow_id": "oadrdm-fighting-learning-crisis-developing-countries-randomized",
+      "field": "expected_outputs[replication_package/data/temp/attrition_check.dta].row_order_invariant",
+      "before": false,
+      "after": true,
+      "reason": "Row order is not an observable: 1_cleaning.do runs unstable `bys treatment: sum(...)` (lines 286-296, no `, stable`) before it saves this dataset, so tied observations within treatment are written in the engine's sort-tie order (the wrapper's `set sortseed 2000` fixes it only for stata-se). stata-se still reproduces the frozen reference row for row; Rustata is verified against live stata-se as a 1-to-1 row multiset (exact variable metadata in order, every observation and cell matched within the output tolerance) plus the frozen reference's order-invariant aggregates."
+    },
+    {
+      "ticket": "AIE-102",
+      "date": "2026-12-09",
+      "workflow_id": "oadrdm-fighting-learning-crisis-developing-countries-randomized",
+      "field": "expected_outputs[replication_package/data/temp/main_reg_data.dta].row_order_invariant",
+      "before": false,
+      "after": true,
+      "reason": "Row order is not an observable: 1_cleaning.do runs unstable `bys treatment: sum(...)` (lines 286-296, no `, stable`) before it saves this dataset, so tied observations within treatment are written in the engine's sort-tie order (the wrapper's `set sortseed 2000` fixes it only for stata-se). stata-se still reproduces the frozen reference row for row; Rustata is verified against live stata-se as a 1-to-1 row multiset (exact variable metadata in order, every observation and cell matched within the output tolerance) plus the frozen reference's order-invariant aggregates."
+    }
+  ]
+}

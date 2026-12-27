@@ -1,0 +1,669 @@
+{
+  "schema_version": 1,
+  "case_id": "crater_m1_vce_robust_cluster_combinations",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(rc_dup_cl)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_dup_rob)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_vce_cl)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_vce_rob)": {
+        "kind": "float",
+        "value": 198.0
+      }
+    },
+    "matrices": {
+      "V_areg": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0005818139634105032
+          },
+          {
+            "kind": "finite",
+            "value": -0.0001485254912610419
+          },
+          {
+            "kind": "finite",
+            "value": 0.0000333766032692465
+          },
+          {
+            "kind": "finite",
+            "value": -0.0001485254912610419
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005082424212810208
+          },
+          {
+            "kind": "finite",
+            "value": -0.00014412110244626424
+          },
+          {
+            "kind": "finite",
+            "value": 0.0000333766032692465
+          },
+          {
+            "kind": "finite",
+            "value": -0.00014412110244626424
+          },
+          {
+            "kind": "finite",
+            "value": 0.00004100997039247409
+          }
+        ]
+      },
+      "V_iv": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "xe"
+          ],
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "xe"
+          ],
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.00020693197355212625
+          },
+          {
+            "kind": "finite",
+            "value": 0.00002289535776417408
+          },
+          {
+            "kind": "finite",
+            "value": -0.00011538877967392441
+          },
+          {
+            "kind": "finite",
+            "value": 0.00002289535776417408
+          },
+          {
+            "kind": "finite",
+            "value": 0.0001929945353190334
+          },
+          {
+            "kind": "finite",
+            "value": -0.00012126736306809797
+          },
+          {
+            "kind": "finite",
+            "value": -0.00011538877967392441
+          },
+          {
+            "kind": "finite",
+            "value": -0.00012126736306809797
+          },
+          {
+            "kind": "finite",
+            "value": 0.0002306342522760066
+          }
+        ]
+      },
+      "V_logit": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "y_bin",
+            "x1"
+          ],
+          [
+            "y_bin",
+            "x2"
+          ],
+          [
+            "y_bin",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y_bin",
+            "x1"
+          ],
+          [
+            "y_bin",
+            "x2"
+          ],
+          [
+            "y_bin",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.7701729742488662
+          },
+          {
+            "kind": "finite",
+            "value": -0.21966284780937345
+          },
+          {
+            "kind": "finite",
+            "value": -0.18434491897805555
+          },
+          {
+            "kind": "finite",
+            "value": -0.21966284780937345
+          },
+          {
+            "kind": "finite",
+            "value": 0.20865791160782463
+          },
+          {
+            "kind": "finite",
+            "value": 0.03826443857092565
+          },
+          {
+            "kind": "finite",
+            "value": -0.18434491897805555
+          },
+          {
+            "kind": "finite",
+            "value": 0.03826443857092565
+          },
+          {
+            "kind": "finite",
+            "value": 0.2766173729804696
+          }
+        ]
+      },
+      "V_pois": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "y_cnt",
+            "x1"
+          ],
+          [
+            "y_cnt",
+            "x2"
+          ],
+          [
+            "y_cnt",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y_cnt",
+            "x1"
+          ],
+          [
+            "y_cnt",
+            "x2"
+          ],
+          [
+            "y_cnt",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0025957306999306834
+          },
+          {
+            "kind": "finite",
+            "value": -0.0017204305285984606
+          },
+          {
+            "kind": "finite",
+            "value": -0.0018274131773571298
+          },
+          {
+            "kind": "finite",
+            "value": -0.0017204305285984606
+          },
+          {
+            "kind": "finite",
+            "value": 0.0021407222063792044
+          },
+          {
+            "kind": "finite",
+            "value": 0.001273164176773217
+          },
+          {
+            "kind": "finite",
+            "value": -0.0018274131773571298
+          },
+          {
+            "kind": "finite",
+            "value": 0.001273164176773217
+          },
+          {
+            "kind": "finite",
+            "value": 0.0039054127926272412
+          }
+        ]
+      },
+      "V_probit": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "y_bin",
+            "x1"
+          ],
+          [
+            "y_bin",
+            "x2"
+          ],
+          [
+            "y_bin",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y_bin",
+            "x1"
+          ],
+          [
+            "y_bin",
+            "x2"
+          ],
+          [
+            "y_bin",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.1526533050664737
+          },
+          {
+            "kind": "finite",
+            "value": -0.04931698792877233
+          },
+          {
+            "kind": "finite",
+            "value": -0.02795486403563939
+          },
+          {
+            "kind": "finite",
+            "value": -0.04931698792877233
+          },
+          {
+            "kind": "finite",
+            "value": 0.06562804864091759
+          },
+          {
+            "kind": "finite",
+            "value": -0.0028646207336099905
+          },
+          {
+            "kind": "finite",
+            "value": -0.02795486403563939
+          },
+          {
+            "kind": "finite",
+            "value": -0.0028646207336099905
+          },
+          {
+            "kind": "finite",
+            "value": 0.08036517299710359
+          }
+        ]
+      },
+      "V_reg1": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.001878899425137949
+          },
+          {
+            "kind": "finite",
+            "value": -0.0002788609253415428
+          },
+          {
+            "kind": "finite",
+            "value": -0.004209887029303519
+          },
+          {
+            "kind": "finite",
+            "value": -0.0002788609253415428
+          },
+          {
+            "kind": "finite",
+            "value": 0.0013423535055151403
+          },
+          {
+            "kind": "finite",
+            "value": -0.0010768341001923592
+          },
+          {
+            "kind": "finite",
+            "value": -0.004209887029303519
+          },
+          {
+            "kind": "finite",
+            "value": -0.0010768341001923592
+          },
+          {
+            "kind": "finite",
+            "value": 0.02116167597106312
+          }
+        ]
+      },
+      "V_reg2": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.001878899425137949
+          },
+          {
+            "kind": "finite",
+            "value": -0.0002788609253415428
+          },
+          {
+            "kind": "finite",
+            "value": -0.004209887029303519
+          },
+          {
+            "kind": "finite",
+            "value": -0.0002788609253415428
+          },
+          {
+            "kind": "finite",
+            "value": 0.0013423535055151403
+          },
+          {
+            "kind": "finite",
+            "value": -0.0010768341001923592
+          },
+          {
+            "kind": "finite",
+            "value": -0.004209887029303519
+          },
+          {
+            "kind": "finite",
+            "value": -0.0010768341001923592
+          },
+          {
+            "kind": "finite",
+            "value": 0.02116167597106312
+          }
+        ]
+      },
+      "V_xt": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.000432429297129428
+          },
+          {
+            "kind": "finite",
+            "value": -0.00011039056782915276
+          },
+          {
+            "kind": "finite",
+            "value": 0.000024806934862277807
+          },
+          {
+            "kind": "finite",
+            "value": -0.00011039056782915276
+          },
+          {
+            "kind": "finite",
+            "value": 0.0003777477455467046
+          },
+          {
+            "kind": "finite",
+            "value": -0.00010711703560195316
+          },
+          {
+            "kind": "finite",
+            "value": 0.000024806934862277807
+          },
+          {
+            "kind": "finite",
+            "value": -0.00010711703560195316
+          },
+          {
+            "kind": "finite",
+            "value": 0.000030480383399811824
+          }
+        ]
+      },
+      "b_reg1": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.4768698728980205
+          },
+          {
+            "kind": "finite",
+            "value": -0.8219254505701015
+          },
+          {
+            "kind": "finite",
+            "value": 1.2361721245128516
+          }
+        ]
+      },
+      "b_reg2": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.4768698728980205
+          },
+          {
+            "kind": "finite",
+            "value": -0.8219254505701015
+          },
+          {
+            "kind": "finite",
+            "value": 1.2361721245128516
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 80.\n. drop if _n == 4 | _n == 12 | _n == 28\n(3 observations deleted)\n\nPanel variable: id (unbalanced)\n Time variable: t, 1 to 4\n         Delta: 1 unit\n. regress y x1 x2, robust cluster(cl)\n\nLinear regression                               Number of obs     =         77\n                                                F(2, 9)           =     720.05\n                                                Prob > F          =     0.0000\n                                                R-squared         =     0.9117\n                                                Root MSE          =     .53081\n\n                                    (Std. err. adjusted for 10 clusters in cl)\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    1.47687   .0433463    34.07   0.000     1.378814    1.574926\n          x2 |  -.8219255   .0366381   -22.43   0.000    -.9048067   -.7390442\n       _cons |   1.236172   .1454705     8.50   0.000     .9070949    1.565249\n------------------------------------------------------------------------------\n\nLinear regression                               Number of obs     =         77\n                                                F(2, 9)           =     720.05\n                                                Prob > F          =     0.0000\n                                                R-squared         =     0.9117\n                                                Root MSE          =     .53081\n\n                                    (Std. err. adjusted for 10 clusters in cl)\n------------------------------------------------------------------------------\n             |               Robust\n           y |         OR   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   4.379217   .1898227    34.07   0.000     3.970189    4.830384\n          x2 |   .4395844   .0161056   -22.43   0.000     .4046201    .4775702\n       _cons |   3.442411   .5007694     8.50   0.000     2.477116    4.783868\n------------------------------------------------------------------------------\n\nLinear regression, absorbing indicators            Number of obs     =      77\nAbsorbed variable: id                              No. of categories =      20\n                                                   F(2, 9)           = 2084.96\n                                                   Prob > F          =  0.0000\n                                                   R-squared         =  0.9864\n                                                   Adj R-squared     =  0.9813\n                                                   Root MSE          =  0.2414\n\n                                    (Std. err. adjusted for 10 clusters in cl)\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.492905   .0241208    61.89   0.000      1.43834     1.54747\n          x2 |  -.7805272   .0225442   -34.62   0.000    -.8315258   -.7295286\n       _cons |   1.223976   .0064039   191.13   0.000      1.20949    1.238463\n------------------------------------------------------------------------------\n\nIteration 0:  Log pseudolikelihood = -53.053711  \nIteration 1:  Log pseudolikelihood = -14.733611  \nIteration 2:  Log pseudolikelihood = -13.864164  \nIteration 3:  Log pseudolikelihood = -13.834441  \nIteration 4:  Log pseudolikelihood = -13.834399  \nIteration 5:  Log pseudolikelihood = -13.834399  \n\nLogistic regression                                     Number of obs =     77\n                                                        Wald chi2(2)  =  51.71\n                                                        Prob > chi2   = 0.0000\nLog pseudolikelihood = -13.834399                       Pseudo R2     = 0.7392\n\n                                    (Std. err. adjusted for 10 clusters in cl)\n------------------------------------------------------------------------------\n             |               Robust\n       y_bin | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   4.874238    .877595     5.55   0.000     3.154184    6.594293\n          x2 |  -3.135325   .4567909    -6.86   0.000    -4.030619   -2.240031\n       _cons |   1.092307   .5259443     2.08   0.038     .0614753    2.123139\n------------------------------------------------------------------------------\n\nIteration 0:  Log pseudolikelihood = -53.053711  \nIteration 1:  Log pseudolikelihood = -14.642511  \nIteration 2:  Log pseudolikelihood = -13.654158  \nIteration 3:  Log pseudolikelihood = -13.635826  \nIteration 4:  Log pseudolikelihood = -13.635767  \nIteration 5:  Log pseudolikelihood = -13.635767  \n\nProbit regression                                       Number of obs =     77\n                                                        Wald chi2(2)  =  66.89\n                                                        Prob > chi2   = 0.0000\nLog pseudolikelihood = -13.635767                       Pseudo R2     = 0.7430\n\n                                    (Std. err. adjusted for 10 clusters in cl)\n------------------------------------------------------------------------------\n             |               Robust\n       y_bin | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   2.748744   .3907087     7.04   0.000     1.982969    3.514519\n          x2 |  -1.817658   .2561797    -7.10   0.000    -2.319761   -1.315555\n       _cons |   .6837499   .2834875     2.41   0.016     .1281245    1.239375\n------------------------------------------------------------------------------\nNote: 3 failures and 2 successes completely determined.\n\nIteration 0:  Log pseudolikelihood = -73.649065  \nIteration 1:  Log pseudolikelihood = -73.648254  \nIteration 2:  Log pseudolikelihood = -73.648254  \n\nPoisson regression                                      Number of obs =     77\n                                                        Wald chi2(2)  = 151.52\nLog pseudolikelihood = -73.648254                       Prob > chi2   = 0.0000\n\n                                    (Std. err. adjusted for 10 clusters in cl)\n------------------------------------------------------------------------------\n             |               Robust\n       y_cnt | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .6212465   .0509483    12.19   0.000     .5213896    .7211034\n          x2 |  -.4650379   .0462679   -10.05   0.000    -.5557214   -.3743544\n       _cons |  -.1309815   .0624933    -2.10   0.036    -.2534662   -.0084969\n------------------------------------------------------------------------------\n\nInstrumental-variables 2SLS regression            Number of obs   =         77\n                                                  Wald chi2(2)    =   17322.13\n                                                  Prob > chi2     =     0.0000\n                                                  R-squared       =     0.9848\n                                                  Root MSE        =     .16641\n\n                                    (Std. err. adjusted for 10 clusters in cl)\n------------------------------------------------------------------------------\n             |               Robust\n        y_iv | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          xe |   1.719545   .0143851   119.54   0.000      1.69135    1.747739\n          x1 |  -.5698183   .0138922   -41.02   0.000    -.5970466     -.54259\n       _cons |   .9466477   .0151866    62.33   0.000     .9168824     .976413\n------------------------------------------------------------------------------\nEndogenous: xe\nExogenous:  x1 z1 z2\n\nFixed-effects (within) regression               Number of obs     =         77\nGroup variable: id                              Number of groups  =         20\n\nR-squared:                                      Obs per group:\n     Within  = 0.9823                                         min =          3\n     Between = 0.6926                                         avg =        3.9\n     Overall = 0.9112                                         max =          4\n\n                                                F(2, 9)           =    2805.22\ncorr(u_i, Xb) = 0.0174                          Prob > F          =     0.0000\n\n                                    (Std. err. adjusted for 10 clusters in cl)\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.492905   .0207949    71.79   0.000     1.445863    1.539946\n          x2 |  -.7805272   .0194357   -40.16   0.000    -.8244938   -.7365605\n       _cons |   1.223976   .0055209   221.70   0.000     1.211487    1.236465\n-------------+----------------------------------------------------------------\n     sigma_u |  .49053467\n     sigma_e |  .24135354\n         rho |  .80509786   (fraction of variance due to u_i)\n------------------------------------------------------------------------------\n. capture regress y x1 x2, robust robust\n",
+    "output_files": {},
+    "completed": true
+  }
+}

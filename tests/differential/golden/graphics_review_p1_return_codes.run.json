@@ -1,0 +1,261 @@
+{
+  "schema_version": 1,
+  "case_id": "graphics_review_p1_return_codes",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(rc_ci_atobs)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_ci_bogus)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_ci_nofit)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_ci_rcap)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_ci_rline)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_ci_stdp_stdf)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_ci_three)": {
+            "kind": "float",
+            "value": 103.0
+          },
+          "scalar(rc_e_hist_bare)": {
+            "kind": "float",
+            "value": 100.0
+          },
+          "scalar(rc_e_hist_star)": {
+            "kind": "float",
+            "value": 111.0
+          },
+          "scalar(rc_e_lfitci)": {
+            "kind": "float",
+            "value": 102.0
+          },
+          "scalar(rc_e_line)": {
+            "kind": "float",
+            "value": 102.0
+          },
+          "scalar(rc_e_rarea)": {
+            "kind": "float",
+            "value": 102.0
+          },
+          "scalar(rc_e_scatter)": {
+            "kind": "float",
+            "value": 102.0
+          },
+          "scalar(rc_e_tw_scatter)": {
+            "kind": "float",
+            "value": 102.0
+          },
+          "scalar(rc_fn_bare)": {
+            "kind": "float",
+            "value": 100.0
+          },
+          "scalar(rc_fn_bare_equals)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_fn_bogus)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_fn_n0)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_fn_nfrac)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_fn_no_expr)": {
+            "kind": "float",
+            "value": 111.0
+          },
+          "scalar(rc_fn_no_name)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_fn_ok)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_fn_range_one)": {
+            "kind": "float",
+            "value": 122.0
+          },
+          "scalar(rc_fn_range_var)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_fn_trailing_op)": {
+            "kind": "float",
+            "value": 111.0
+          },
+          "scalar(rc_fn_unbalanced)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_fn_unknown)": {
+            "kind": "float",
+            "value": 111.0
+          },
+          "scalar(rc_hi_disc_bin)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_hi_disc_low)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_hi_disc_start)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_hi_disc_width)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_hi_two_vars)": {
+            "kind": "float",
+            "value": 103.0
+          },
+          "scalar(rc_lf_bogus)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_lf_estopts_foo)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_lf_n0)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_lf_noc)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_lf_noc_abbrev)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_lf_range_one)": {
+            "kind": "float",
+            "value": 122.0
+          },
+          "scalar(rc_lf_range_three)": {
+            "kind": "float",
+            "value": 123.0
+          },
+          "scalar(rc_lf_stdf)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_lf_vce)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_ra_bogus)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_ra_four)": {
+            "kind": "float",
+            "value": 103.0
+          },
+          "scalar(rc_ra_same)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_ra_sort)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_ra_two)": {
+            "kind": "float",
+            "value": 102.0
+          },
+          "scalar(rc_rep_line)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_rep_scatter)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_rep_two_y)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_rl_ok)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_so_abbrev)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_so_empty)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_so_expr)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_so_multi)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_so_range)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_so_range_rev)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_so_twice)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_so_unknown)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_so_wild)": {
+            "kind": "float",
+            "value": 198.0
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\nNumber of observations (_N) was 0, now 6.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

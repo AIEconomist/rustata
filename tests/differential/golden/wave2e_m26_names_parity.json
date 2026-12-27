@@ -1,0 +1,168 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2e_m26_names_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(m26_re_0)": {
+        "kind": "string",
+        "value": "0|111||x1a x1b x2 inc80 mpg"
+      },
+      "scalar(m26_re_1)": {
+        "kind": "string",
+        "value": "0|0|za zb|za zb x2 inc80 mpg"
+      },
+      "scalar(m26_re_10)": {
+        "kind": "string",
+        "value": "0|0|z|z x1b x2 inc80 mpg"
+      },
+      "scalar(m26_re_11)": {
+        "kind": "string",
+        "value": "0|111||x1a x1b x2 inc80 mpg"
+      },
+      "scalar(m26_re_12)": {
+        "kind": "string",
+        "value": "0|0|za zb z|za zb z inc80 mpg"
+      },
+      "scalar(m26_re_13)": {
+        "kind": "string",
+        "value": "0|0|za zb z|za zb z inc80 mpg"
+      },
+      "scalar(m26_re_2)": {
+        "kind": "string",
+        "value": "0|0|za zb|za zb x2 inc80 mpg"
+      },
+      "scalar(m26_re_3)": {
+        "kind": "string",
+        "value": "0|101||x1a x1b x2 inc80 mpg"
+      },
+      "scalar(m26_re_4)": {
+        "kind": "string",
+        "value": "0|101||x1a x1b x2 inc80 mpg"
+      },
+      "scalar(m26_re_5)": {
+        "kind": "string",
+        "value": "0|0|a80|x1a x1b x2 a80 mpg"
+      },
+      "scalar(m26_re_6)": {
+        "kind": "string",
+        "value": "0|198||x1a x1b x2 inc80 mpg"
+      },
+      "scalar(m26_re_7)": {
+        "kind": "string",
+        "value": "0|0|zx1a zx1b zx2 zinc80 zmpg|zx1a zx1b zx2 zinc80 zmpg"
+      },
+      "scalar(m26_re_8)": {
+        "kind": "string",
+        "value": "0|110||x1a x1b x2 inc80 mpg"
+      },
+      "scalar(m26_re_9)": {
+        "kind": "string",
+        "value": "0|111||x1a x1b x2 inc80 mpg"
+      },
+      "scalar(m26_ss_0)": {
+        "kind": "string",
+        "value": "0|0 4 2.5"
+      },
+      "scalar(m26_ss_1)": {
+        "kind": "string",
+        "value": "0|111 4 5"
+      },
+      "scalar(m26_ss_10)": {
+        "kind": "string",
+        "value": "0|0 4 5"
+      },
+      "scalar(m26_ss_11)": {
+        "kind": "string",
+        "value": "0|0 4 2.5"
+      },
+      "scalar(m26_ss_12)": {
+        "kind": "string",
+        "value": "0|111 4 5"
+      },
+      "scalar(m26_ss_13)": {
+        "kind": "string",
+        "value": "0|111 4 5"
+      },
+      "scalar(m26_ss_14)": {
+        "kind": "string",
+        "value": "0|0 2 3.5"
+      },
+      "scalar(m26_ss_15)": {
+        "kind": "string",
+        "value": "0|111 4 5"
+      },
+      "scalar(m26_ss_16)": {
+        "kind": "string",
+        "value": "0|0 4 2.5"
+      },
+      "scalar(m26_ss_17)": {
+        "kind": "string",
+        "value": "0|111 4 5"
+      },
+      "scalar(m26_ss_18)": {
+        "kind": "string",
+        "value": "0|111 4 5"
+      },
+      "scalar(m26_ss_19)": {
+        "kind": "string",
+        "value": "0|111 4 5"
+      },
+      "scalar(m26_ss_2)": {
+        "kind": "string",
+        "value": "0|0 4 5"
+      },
+      "scalar(m26_ss_20)": {
+        "kind": "string",
+        "value": "0|111 4 5"
+      },
+      "scalar(m26_ss_21)": {
+        "kind": "string",
+        "value": "0|111 4 5"
+      },
+      "scalar(m26_ss_22)": {
+        "kind": "string",
+        "value": "0|111 4 5"
+      },
+      "scalar(m26_ss_23)": {
+        "kind": "string",
+        "value": "0|111 4 5"
+      },
+      "scalar(m26_ss_3)": {
+        "kind": "string",
+        "value": "0|111 4 5"
+      },
+      "scalar(m26_ss_4)": {
+        "kind": "string",
+        "value": "0|111 4 5"
+      },
+      "scalar(m26_ss_5)": {
+        "kind": "string",
+        "value": "0|111 4 5"
+      },
+      "scalar(m26_ss_6)": {
+        "kind": "string",
+        "value": "0|111 4 5"
+      },
+      "scalar(m26_ss_7)": {
+        "kind": "string",
+        "value": "0|111 4 5"
+      },
+      "scalar(m26_ss_8)": {
+        "kind": "string",
+        "value": "0|0 2 3.5"
+      },
+      "scalar(m26_ss_9)": {
+        "kind": "string",
+        "value": "0|0 4 2.5"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n(5 missing values generated)\n. program define m19_ri, rclass\n  1.     return add\n  2.     matrix X = return(b)\n  3.     return scalar inner = X[1, 2] + return(s)\n  4. end\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -1,0 +1,39 @@
+# Working on Rustata
+
+Rustata runs Stata do-files. Read [CONTRIBUTING.md](CONTRIBUTING.md) before you change anything: it explains how to write a test, record what Stata does and check a fix. [GLOSSARY.md](GLOSSARY.md) defines the words used for replication papers.
+
+## The clean-room rule
+
+This rule has no exceptions. Never read, trace, quote or commit:
+
+- StataCorp's `.ado`, `.mata` or `.mlib` files, or anything else from a Stata installation
+- the output of `viewsource`, `which` or `set trace on`
+- raw Stata `.log` or `.smcl` files, or a Stata license
+- data or code from someone else's replication package
+
+Learn how Stata behaves only by running do-files on made-up data, or from published manuals and papers. Don't copy or translate the code of community packages.
+
+## Layout
+
+- The root Cargo workspace is pure Rust: `rustata-kernel`, `rustata-mata`, `rustata-protocol`, `rustata-cli`, `rustata-stata-test` and `rustata-test-features`. It never needs Python, Node or a system web view, neither to build nor to run.
+- `ui/` is the workbench, in React and TypeScript. `ui/dist/` is not in git and is never built into the command-line program.
+- `crates/rustata-app` (desktop, Tauri) and `crates/rustata-wasm` (browser) are outside the workspace, each with its own `Cargo.lock`.
+- [docs/adr](docs/adr) holds the decisions behind this, and the rules for numbers and threads.
+
+## Checks
+
+- Once per clone: `git config core.hooksPath .githooks`. The hook then runs the full offline check before each push. Never skip it with `--no-verify`.
+- While you work, run one suite with a filter, such as `cargo test --locked -p rustata-stata-test --test data_parity my_case`.
+- `scripts/run-gates.sh tests` runs every offline test, several programs at a time.
+- With Stata installed, `RUSTATA_STATA_MODE=live` runs a test in both programs.
+- The hook doesn't cover `ui/` and the desktop app. For `ui/`, run `npm ci`, `npm run build` and `npx vitest run` there. For the app, build `ui/` first, then run `cargo test --locked --manifest-path crates/rustata-app/Cargo.toml`.
+- [docs/agents/validation-tiers.md](docs/agents/validation-tiers.md) has the slower checks for speed changes and releases.
+- Build in this checkout's own `target/`. A target folder shared by two checkouts can test old code.
+- Before you review a change, read [docs/agents/review.md](docs/agents/review.md).
+
+## Changes
+
+- A wrong number is much worse than a missing feature. An option that isn't supported stops with a clear error.
+- Never edit a golden by hand, loosen a tolerance, or remove or skip a test to get a pass.
+- Say what you couldn't check against Stata.
+- Don't commit plans or notes. Decisions that should last go to `docs/adr/`.

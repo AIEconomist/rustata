@@ -1,0 +1,144 @@
+{
+  "schema_version": 1,
+  "case_id": "mata_host_v2_paths_and_dir",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(dir_all)": {
+        "kind": "string",
+        "value": "4x1:|.hidden|a.txt|b.txt|c d.txt"
+      },
+      "scalar(dir_bracket)": {
+        "kind": "string",
+        "value": "0x1:"
+      },
+      "scalar(dir_cols)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(dir_dirs)": {
+        "kind": "string",
+        "value": "1x1:|zdir"
+      },
+      "scalar(dir_missing)": {
+        "kind": "string",
+        "value": "0x1:"
+      },
+      "scalar(dir_none)": {
+        "kind": "string",
+        "value": "0x1:"
+      },
+      "scalar(dir_prefix)": {
+        "kind": "string",
+        "value": "1x1:|hv_sub/a.txt"
+      },
+      "scalar(dir_top)": {
+        "kind": "string",
+        "value": "1x1:|hv_sub"
+      },
+      "scalar(dir_txt)": {
+        "kind": "string",
+        "value": "3x1:|a.txt|b.txt|c d.txt"
+      },
+      "scalar(io_exists)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(io_gone)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(io_l1)": {
+        "kind": "string",
+        "value": "first"
+      },
+      "scalar(io_l2)": {
+        "kind": "string",
+        "value": "second"
+      },
+      "scalar(io_listed)": {
+        "kind": "string",
+        "value": "1x1:|io.txt"
+      },
+      "scalar(io_open_missing)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pj_both)": {
+        "kind": "string",
+        "value": "a/b"
+      },
+      "scalar(pj_bs)": {
+        "kind": "string",
+        "value": "a/x/y"
+      },
+      "scalar(pj_bslead)": {
+        "kind": "string",
+        "value": "a/b"
+      },
+      "scalar(pj_double)": {
+        "kind": "string",
+        "value": "a//b"
+      },
+      "scalar(pj_empty1)": {
+        "kind": "string",
+        "value": "b"
+      },
+      "scalar(pj_empty2)": {
+        "kind": "string",
+        "value": "a"
+      },
+      "scalar(pj_empty3)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(pj_lead)": {
+        "kind": "string",
+        "value": "a/b"
+      },
+      "scalar(pj_nested)": {
+        "kind": "string",
+        "value": "a/b/c.txt"
+      },
+      "scalar(pj_plain)": {
+        "kind": "string",
+        "value": "a/b"
+      },
+      "scalar(pj_root)": {
+        "kind": "string",
+        "value": "/b"
+      },
+      "scalar(pj_slash)": {
+        "kind": "string",
+        "value": "a/"
+      },
+      "scalar(pj_space)": {
+        "kind": "string",
+        "value": "a b/c d"
+      },
+      "scalar(pj_trail)": {
+        "kind": "string",
+        "value": "a/b"
+      },
+      "scalar(rc_dir_type)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_pj_type)": {
+        "kind": "float",
+        "value": 3254.0
+      },
+      "scalar(rc_unlink_missing)": {
+        "kind": "float",
+        "value": 0.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "(file hv_sub/b.txt not found)\n(file hv_sub/a.txt not found)\n(file hv_sub/c d.txt not found)\n(file hv_sub/.hidden not found)\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: string scalar hv_join(string matrix v)\n> {\n>     string scalar s\n>     real scalar i\n>     s = strofreal(rows(v)) + \"x\" + strofreal(cols(v)) + \":\"\n>     for (i = 1; i <= rows(v); i++) s = s + \"|\" + v[i, 1]\n>     return(s)\n> }\n\n: st_strscalar(\"pj_plain\", pathjoin(\"a\", \"b\"))\n\n: st_strscalar(\"pj_trail\", pathjoin(\"a/\", \"b\"))\n\n: st_strscalar(\"pj_lead\", pathjoin(\"a\", \"/b\"))\n\n: st_strscalar(\"pj_both\", pathjoin(\"a/\", \"/b\"))\n\n: st_strscalar(\"pj_double\", pathjoin(\"a\", \"//b\"))\n\n: st_strscalar(\"pj_empty1\", pathjoin(\"\", \"b\"))\n\n: st_strscalar(\"pj_empty2\", pathjoin(\"a\", \"\"))\n\n: st_strscalar(\"pj_empty3\", pathjoin(\"\", \"\"))\n\n: st_strscalar(\"pj_root\", pathjoin(\"/\", \"b\"))\n\n: st_strscalar(\"pj_space\", pathjoin(\"a b\", \"c d\"))\n\n: st_strscalar(\"pj_slash\", pathjoin(\"a\", \"/\"))\n\n: st_strscalar(\"pj_bs\", pathjoin(\"a\", \"x\" + char(92) + \"y\"))\n\n: st_strscalar(\"pj_bslead\", pathjoin(\"a\", char(92) + \"b\"))\n\n: st_strscalar(\"pj_nested\", pathjoin(pathjoin(\"a\", \"b\"), \"c.txt\"))\n\n: st_strscalar(\"dir_all\", hv_join(sort(dir(\"hv_sub\", \"files\", \"*\"), 1)))\n\n: st_strscalar(\"dir_txt\", hv_join(sort(dir(\"hv_sub\", \"files\", \"*.txt\"), 1)))\n\n: st_strscalar(\"dir_dirs\", hv_join(sort(dir(\"hv_sub\", \"dirs\", \"*\"), 1)))\n\n: st_strscalar(\"dir_bracket\", hv_join(sort(dir(\"hv_sub\", \"files\", \"[ab].txt\"), 1)))\n\n: st_strscalar(\"dir_prefix\", hv_join(sort(dir(\"hv_sub\", \"files\", \"a*\", 1), 1)))\n\n: st_strscalar(\"dir_none\", hv_join(dir(\"hv_sub\", \"files\", \"zzz*\")))\n\n: st_strscalar(\"dir_missing\", hv_join(dir(\"hv_nosuch\", \"files\", \"*\")))\n\n: st_strscalar(\"dir_top\", hv_join(sort(dir(\".\", \"dirs\", \"hv_*\"), 1)))\n\n: st_numscalar(\"dir_cols\", cols(dir(\"hv_sub\", \"files\", \"*\")))\n\n: fh = fopen(pathjoin(\"hv_sub\", \"io.txt\"), \"w\")\n\n: fput(fh, \"first\")\n\n: fput(fh, \"second\")\n\n: fclose(fh)\n\n: st_numscalar(\"io_exists\", fileexists(pathjoin(\"hv_sub\", \"io.txt\")))\n\n: st_strscalar(\"io_listed\", hv_join(sort(dir(\"hv_sub\", \"files\", \"io*\"), 1)))\n\n: fh = fopen(pathjoin(\"hv_sub\", \"io.txt\"), \"r\")\n\n: st_strscalar(\"io_l1\", fget(fh))\n\n: st_strscalar(\"io_l2\", fget(fh))\n\n: fclose(fh)\n\n: st_numscalar(\"io_open_missing\", _fopen(pathjoin(\"hv_nosuch\", \"io.txt\"), \"r\") < 0)\n\n: unlink(pathjoin(\"hv_sub\", \"io.txt\"))\n\n: st_numscalar(\"io_gone\", fileexists(pathjoin(\"hv_sub\", \"io.txt\")))\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

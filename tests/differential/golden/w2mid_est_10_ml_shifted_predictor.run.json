@@ -1,0 +1,149 @@
+{
+  "schema_version": 1,
+  "case_id": "w2mid_est_10_ml_shifted_predictor",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(b_a)": {
+            "kind": "float",
+            "value": 2.5084239250281133e-6
+          },
+          "scalar(b_b)": {
+            "kind": "float",
+            "value": 2.508423925152398e-6
+          },
+          "scalar(b_c)": {
+            "kind": "float",
+            "value": 0.00009514347737233403
+          },
+          "scalar(b_d)": {
+            "kind": "float",
+            "value": 0.00005938767408679779
+          },
+          "scalar(b_e)": {
+            "kind": "float",
+            "value": 0.00011334873563216066
+          },
+          "scalar(b_f)": {
+            "kind": "float",
+            "value": 0.00006920579879109177
+          },
+          "scalar(b_i)": {
+            "kind": "float",
+            "value": 2.5084239251336706
+          },
+          "scalar(b_k)": {
+            "kind": "float",
+            "value": 0.00008832994080267189
+          },
+          "scalar(c_a)": {
+            "kind": "float",
+            "value": 0.8441788878085963
+          },
+          "scalar(conv_a)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(ll_a)": {
+            "kind": "float",
+            "value": -425.52116472031094
+          },
+          "scalar(rc_a)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_b)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_c)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_d)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_e)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_f)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_g)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_i)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_k)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_l)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(sc_a)": {
+            "kind": "float",
+            "value": 70.90091211806428
+          },
+          "scalar(se_a)": {
+            "kind": "float",
+            "value": 0.0007082971054394827
+          },
+          "scalar(se_b)": {
+            "kind": "float",
+            "value": 0.0007082971044275088
+          },
+          "scalar(se_c)": {
+            "kind": "float",
+            "value": 0.0024775683302648626
+          },
+          "scalar(se_d)": {
+            "kind": "float",
+            "value": 0.001545754071135825
+          },
+          "scalar(se_e)": {
+            "kind": "float",
+            "value": 0.002247241166590387
+          },
+          "scalar(se_f)": {
+            "kind": "float",
+            "value": 0.0013741928849682198
+          },
+          "scalar(se_i)": {
+            "kind": "float",
+            "value": 708.297105200776
+          },
+          "scalar(se_k)": {
+            "kind": "float",
+            "value": 0.0019100406842173373
+          },
+          "scalar(se_l)": {
+            "kind": "float",
+            "value": 0.0008057604863127896
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 200.\n\nIteration 0:  Log likelihood = -425.52116  \nIteration 1:  Log likelihood = -425.52116  \n\nPoisson regression                                      Number of obs =    200\n                                                        LR chi2(1)    =   0.00\n                                                        Prob > chi2   = 0.9972\nLog likelihood = -425.52116                             Pseudo R2     = 0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   2.51e-06   .0007083     0.00   0.997    -.0013857    .0013907\n       _cons |   .8441789   70.90091     0.01   0.991    -138.1191    139.8074\n------------------------------------------------------------------------------\n\nIteration 0:  Log likelihood = -426.51617  \nIteration 1:  Log likelihood = -425.52193  \nIteration 2:  Log likelihood = -425.52116  \nIteration 3:  Log likelihood = -425.52116  \n\nGeneralized linear models                         Number of obs   =        200\nOptimization     : ML                             Residual df     =        198\n                                                  Scale parameter =          1\nDeviance         =  335.9107162                   (1/df) Deviance =   1.696519\nPearson          =  264.2073548                   (1/df) Pearson  =   1.334381\n\nVariance function: V(u) = u                       [Poisson]\nLink function    : g(u) = ln(u)                   [Log]\n\n                                                  AIC             =   4.275212\nLog likelihood   = -425.5211647                   BIC             =  -713.1561\n\n------------------------------------------------------------------------------\n             |                 OIM\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   2.51e-06   .0007083     0.00   0.997    -.0013857    .0013907\n       _cons |   .8441789   70.90091     0.01   0.991    -138.1191    139.8074\n------------------------------------------------------------------------------\n\nIteration 0:  Log likelihood = -136.37092  \nIteration 1:  Log likelihood = -136.37018  \nIteration 2:  Log likelihood = -136.37018  \n\nLogistic regression                                     Number of obs =    200\n                                                        LR chi2(1)    =   0.00\n                                                        Prob > chi2   = 0.9694\nLog likelihood = -136.37018                             Pseudo R2     = 0.0000\n\n------------------------------------------------------------------------------\n          yb | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .0000951   .0024776     0.04   0.969    -.0047608    .0049511\n       _cons |  -9.826193    248.006    -0.04   0.968     -495.909    476.2566\n------------------------------------------------------------------------------\n\nIteration 0:  Log likelihood = -136.37092  \nIteration 1:  Log likelihood = -136.37018  \nIteration 2:  Log likelihood = -136.37018  \n\nProbit regression                                       Number of obs =    200\n                                                        LR chi2(1)    =   0.00\n                                                        Prob > chi2   = 0.9694\nLog likelihood = -136.37018                             Pseudo R2     = 0.0000\n\n------------------------------------------------------------------------------\n          yb | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .0000594   .0015458     0.04   0.969    -.0029702     .003089\n       _cons |  -6.133855   154.7308    -0.04   0.968    -309.4007     297.133\n------------------------------------------------------------------------------\n\nIteration 0:  Log likelihood = -219.71745  \nIteration 1:  Log likelihood = -219.71618  \nIteration 2:  Log likelihood = -219.71618  \n\nOrdered logistic regression                             Number of obs =    200\n                                                        LR chi2(1)    =   0.00\n                                                        Prob > chi2   = 0.9598\nLog likelihood = -219.71618                             Pseudo R2     = 0.0000\n\n------------------------------------------------------------------------------\n          y3 | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .0001133   .0022472     0.05   0.960    -.0042912    .0045179\n-------------+----------------------------------------------------------------\n       /cut1 |   10.63806   224.9495                     -430.2549    451.5311\n       /cut2 |   12.03191   224.9499                     -428.8618    452.9257\n------------------------------------------------------------------------------\n\nIteration 0:  Log likelihood = -219.71745  \nIteration 1:  Log likelihood = -219.71618  \nIteration 2:  Log likelihood = -219.71618  \n\nOrdered probit regression                               Number of obs =    200\n                                                        LR chi2(1)    =   0.00\n                                                        Prob > chi2   = 0.9598\nLog likelihood = -219.71618                             Pseudo R2     = 0.0000\n\n------------------------------------------------------------------------------\n          y3 | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .0000692   .0013742     0.05   0.960    -.0026242    .0027626\n-------------+----------------------------------------------------------------\n       /cut1 |   6.487615   137.5573                     -263.1197     276.095\n       /cut2 |   7.353683   137.5574                     -262.2539    276.9613\n------------------------------------------------------------------------------\n\nIteration 0:  Log likelihood = -219.71745  \nIteration 1:  Log likelihood = -219.71242  \nIteration 2:  Log likelihood = -219.71242  \n\nMultinomial logistic regression                         Number of obs =    200\n                                                        LR chi2(2)    =   0.01\n                                                        Prob > chi2   = 0.9950\nLog likelihood = -219.71242                             Pseudo R2     = 0.0000\n\n------------------------------------------------------------------------------\n          y3 | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n0            |\n           x |     .00015    .003004     0.05   0.960    -.0057376    .0060377\n       _cons |  -15.03098    300.697    -0.05   0.960    -604.3863    574.3244\n-------------+----------------------------------------------------------------\n1            |  (base outcome)\n-------------+----------------------------------------------------------------\n2            |\n           x |      .0003   .0029927     0.10   0.920    -.0055656    .0061656\n       _cons |  -30.03195   299.5731    -0.10   0.920    -617.1845    557.1206\n------------------------------------------------------------------------------\n\nIteration 0:  Log likelihood = -425.52116  \nIteration 1:  Log likelihood = -425.52116  \n\nPoisson regression                                      Number of obs =    200\n                                                        LR chi2(1)    =   0.00\n                                                        Prob > chi2   = 0.9972\nLog likelihood = -425.52116                             Pseudo R2     = 0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          xs |   2.508424   708.2971     0.00   0.997    -1385.728    1390.745\n       _cons |   1.095021   .0820989    13.34   0.000     .9341104    1.255932\n------------------------------------------------------------------------------\n\nSurvival-time data settings\n\n         Failure event: yb!=0 & yb<.\nObserved time interval: (0, t]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n        200  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n        200  observations remaining, representing\n         85  failures in single-record/single-failure data\n        798  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =         7\n\n        Failure _d: yb\n  Analysis time _t: t\n\nIteration 0:  Log likelihood = -334.84846\nIteration 1:  Log likelihood = -334.84739\nRefining estimates:\nIteration 0:  Log likelihood = -334.84739\n\nCox regression with Breslow method for ties\n\nNo. of subjects = 200                                   Number of obs =    200\nNo. of failures =  85\nTime at risk    = 798\n                                                        LR chi2(1)    =   0.00\nLog likelihood = -334.84739                             Prob > chi2   = 0.9631\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.000088   .0019102     0.05   0.963     .9963514    1.003839\n------------------------------------------------------------------------------\n\nIteration 0:  Log pseudolikelihood = -425.52116  \nIteration 1:  Log pseudolikelihood = -425.52116  \n\nPoisson regression                                      Number of obs =    200\n                                                        Wald chi2(1)  =   0.00\n                                                        Prob > chi2   = 0.9975\nLog pseudolikelihood = -425.52116                       Pseudo R2     = 0.0000\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   2.51e-06   .0008058     0.00   0.998    -.0015768    .0015818\n       _cons |   .8441789   80.65706     0.01   0.992    -157.2408    158.9291\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

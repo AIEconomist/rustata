@@ -1,0 +1,193 @@
+{
+  "schema_version": 1,
+  "case_id": "aie314_xi_levels_in_byte_order",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(both)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cont)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(l1)": {
+        "kind": "string",
+        "value": "s==T"
+      },
+      "scalar(l2)": {
+        "kind": "string",
+        "value": "s==b"
+      },
+      "scalar(l3)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rc_omit)": {
+        "kind": "float",
+        "value": 111.0
+      }
+    },
+    "matrices": {
+      "e(V)": {
+        "rows": 4,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "_Is_2"
+          ],
+          [
+            "",
+            "_Is_3"
+          ],
+          [
+            "",
+            "_Is_4"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "_Is_2"
+          ],
+          [
+            "",
+            "_Is_3"
+          ],
+          [
+            "",
+            "_Is_4"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 9.333333333333332
+          },
+          {
+            "kind": "finite",
+            "value": 4.666666666666666
+          },
+          {
+            "kind": "finite",
+            "value": 4.666666666666666
+          },
+          {
+            "kind": "finite",
+            "value": -4.666666666666666
+          },
+          {
+            "kind": "finite",
+            "value": 4.666666666666666
+          },
+          {
+            "kind": "finite",
+            "value": 9.333333333333332
+          },
+          {
+            "kind": "finite",
+            "value": 4.666666666666666
+          },
+          {
+            "kind": "finite",
+            "value": -4.666666666666666
+          },
+          {
+            "kind": "finite",
+            "value": 4.666666666666666
+          },
+          {
+            "kind": "finite",
+            "value": 4.666666666666666
+          },
+          {
+            "kind": "finite",
+            "value": 9.333333333333332
+          },
+          {
+            "kind": "finite",
+            "value": -4.666666666666666
+          },
+          {
+            "kind": "finite",
+            "value": -4.666666666666666
+          },
+          {
+            "kind": "finite",
+            "value": -4.666666666666666
+          },
+          {
+            "kind": "finite",
+            "value": -4.666666666666666
+          },
+          {
+            "kind": "finite",
+            "value": 4.666666666666666
+          }
+        ]
+      },
+      "e(b)": {
+        "rows": 1,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "_Is_2"
+          ],
+          [
+            "",
+            "_Is_3"
+          ],
+          [
+            "",
+            "_Is_4"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 3.3333333333333353
+          },
+          {
+            "kind": "finite",
+            "value": 0.6666666666666683
+          },
+          {
+            "kind": "finite",
+            "value": -0.33333333333333176
+          },
+          {
+            "kind": "finite",
+            "value": 4.999999999999999
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 12.\ni.s               _Is_1-4             (_Is_1 for s==T omitted)\n\n      Source |       SS           df       MS      Number of obs   =        12\n-------------+----------------------------------   F(3, 8)         =      0.59\n       Model |  24.9166667         3  8.30555556   Prob > F        =    0.6367\n    Residual |         112         8          14   R-squared       =    0.1820\n-------------+----------------------------------   Adj R-squared   =   -0.1248\n       Total |  136.916667        11  12.4469697   Root MSE        =    3.7417\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _Is_2 |   3.333333    3.05505     1.09   0.307    -3.711626    10.37829\n       _Is_3 |   .6666667    3.05505     0.22   0.833    -6.378292    7.711626\n       _Is_4 |  -.3333333    3.05505    -0.11   0.916    -7.378292    6.711626\n       _cons |          5   2.160247     2.31   0.049     .0184617    9.981538\n------------------------------------------------------------------------------\ni.g               _Ig_0-1             (naturally coded; _Ig_0 omitted)\ni.s               _Is_1-4             (_Is_1 for s==T omitted)\ni.g*i.s           _IgXs_#_#           (coded as above)\ni.s               _Is_1-4             (_Is_1 for s==T omitted)\ni.s*x             _IsXx_#             (coded as above)\ni.s               _Is_1-4             (_Is_3 for s==caf� omitted)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

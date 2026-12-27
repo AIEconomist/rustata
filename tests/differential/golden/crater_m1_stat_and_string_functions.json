@@ -1,0 +1,386 @@
+{
+  "schema_version": 1,
+  "case_id": "crater_m1_stat_and_string_functions",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(s_F)": {
+        "kind": "float",
+        "value": 0.8908452876049937
+      },
+      "scalar(s_Fden)": {
+        "kind": "float",
+        "value": 0.09117723197251981
+      },
+      "scalar(s_Fden_0_1)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(s_Fden_0_2)": {
+        "kind": "float",
+        "value": 1.0000000000000004
+      },
+      "scalar(s_Fden_0_3)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(s_Fden_big)": {
+        "kind": "float",
+        "value": 2.817423950462896
+      },
+      "scalar(s_invF)": {
+        "kind": "float",
+        "value": 3.4902948194976027
+      },
+      "scalar(s_invF_2_1e9)": {
+        "kind": "float",
+        "value": 0.051293294390181446
+      },
+      "scalar(s_invF_big)": {
+        "kind": "float",
+        "value": 3.841458913685446
+      },
+      "scalar(s_invFtail)": {
+        "kind": "float",
+        "value": 3.4902948194976027
+      },
+      "scalar(s_invFtail_1_1e7)": {
+        "kind": "float",
+        "value": 3.841459750607533
+      },
+      "scalar(s_invFtail_1_1e8)": {
+        "kind": "float",
+        "value": 3.841458913685446
+      },
+      "scalar(s_invFtail_1_3e6)": {
+        "kind": "float",
+        "value": 3.841461920406762
+      },
+      "scalar(s_invFtail_1_5e5)": {
+        "kind": "float",
+        "value": 3.8414774190255807
+      },
+      "scalar(s_invFtail_1e12_2)": {
+        "kind": "float",
+        "value": 99999.4999991669
+      },
+      "scalar(s_invFtail_1e5_2)": {
+        "kind": "float",
+        "value": 9999999.499989979
+      },
+      "scalar(s_invFtail_1e5_5)": {
+        "kind": "float",
+        "value": 1.5463793430536012e+40
+      },
+      "scalar(s_invFtail_1e6_2)": {
+        "kind": "float",
+        "value": 90909090.40908968
+      },
+      "scalar(s_invFtail_1e7_5)": {
+        "kind": "float",
+        "value": 4.36499715129076
+      },
+      "scalar(s_invFtail_1e8_5)": {
+        "kind": "float",
+        "value": 4.364996787016233
+      },
+      "scalar(s_invFtail_20_40)": {
+        "kind": "float",
+        "value": 44777779577.682205
+      },
+      "scalar(s_invFtail_2_2)": {
+        "kind": "float",
+        "value": 9.999999999999942e+199
+      },
+      "scalar(s_invFtail_3_10)": {
+        "kind": "float",
+        "value": 4.067966793383869e+20
+      },
+      "scalar(s_invFtail_3_2e7)": {
+        "kind": "float",
+        "value": 2.083796483960721
+      },
+      "scalar(s_invFtail_3_3)": {
+        "kind": "float",
+        "value": 1.4230906660705739e+200
+      },
+      "scalar(s_invFtail_50k_1e5)": {
+        "kind": "float",
+        "value": 1.012806707402154
+      },
+      "scalar(s_invFtail_5_1e5)": {
+        "kind": "float",
+        "value": 95.50175020877526
+      },
+      "scalar(s_invFtail_8_8)": {
+        "kind": "float",
+        "value": 7.691605673134754e+62
+      },
+      "scalar(s_invFtail_both)": {
+        "kind": "float",
+        "value": 1.0010408381216416
+      },
+      "scalar(s_invFtail_ext)": {
+        "kind": "float",
+        "value": 49995.00000000006
+      },
+      "scalar(s_invchi2)": {
+        "kind": "float",
+        "value": 11.070497693516355
+      },
+      "scalar(s_invchi2_1_20)": {
+        "kind": "float",
+        "value": 1.5707963267948935e-40
+      },
+      "scalar(s_invchi2_5_100)": {
+        "kind": "float",
+        "value": 3.2334077805831205e-40
+      },
+      "scalar(s_invchi2tail)": {
+        "kind": "float",
+        "value": 11.070497693516355
+      },
+      "scalar(s_invchi2tail_1_100)": {
+        "kind": "float",
+        "value": 453.9430822387991
+      },
+      "scalar(s_invchi2tail_5_300)": {
+        "kind": "float",
+        "value": 1400.6405856530278
+      },
+      "scalar(s_invchi2tail_ext10)": {
+        "kind": "float",
+        "value": 78.47164656283846
+      },
+      "scalar(s_invchi2tail_ext2)": {
+        "kind": "float",
+        "value": 92.10340371976179
+      },
+      "scalar(s_invt)": {
+        "kind": "float",
+        "value": 2.228138851986273
+      },
+      "scalar(s_invt_1e8)": {
+        "kind": "float",
+        "value": -1.9599640082627654
+      },
+      "scalar(s_invt_lo)": {
+        "kind": "float",
+        "value": -2.228138851986273
+      },
+      "scalar(s_invttail_1_20)": {
+        "kind": "float",
+        "value": 3.183098861837906e+19
+      },
+      "scalar(s_invttail_1e7)": {
+        "kind": "float",
+        "value": 1.9599642217672069
+      },
+      "scalar(s_invttail_1e8)": {
+        "kind": "float",
+        "value": 1.9599640082627654
+      },
+      "scalar(s_invttail_2_300)": {
+        "kind": "float",
+        "value": 7.071067811865475e+149
+      },
+      "scalar(s_invttail_5_300)": {
+        "kind": "float",
+        "value": 1.5683925590993086e+60
+      },
+      "scalar(s_invttail_ext)": {
+        "kind": "float",
+        "value": 40.53209617866261
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 4,
+      "variables": [
+        {
+          "name": "x",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.5
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.5
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "g_F",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.3790786769408447
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.5981224279835391
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.7306709256570958
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.8140655679181293
+              }
+            }
+          ]
+        },
+        {
+          "name": "g_Fden",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.5644739300537773
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.33489797668038407
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.20717621103300332
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.13281030862990756
+              }
+            }
+          ]
+        },
+        {
+          "name": "u_esc",
+          "storage_type": {
+            "kind": "str",
+            "width": 32
+          },
+          "label": null,
+          "display_format": "%32s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "hello world!"
+            },
+            {
+              "kind": "str",
+              "value": "hello world!"
+            },
+            {
+              "kind": "str",
+              "value": "hello world!"
+            },
+            {
+              "kind": "str",
+              "value": "hello world!"
+            }
+          ]
+        },
+        {
+          "name": "u_hex",
+          "storage_type": {
+            "kind": "str",
+            "width": 32
+          },
+          "label": null,
+          "display_format": "%32s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "ABC"
+            },
+            {
+              "kind": "str",
+              "value": "ABC"
+            },
+            {
+              "kind": "str",
+              "value": "ABC"
+            },
+            {
+              "kind": "str",
+              "value": "ABC"
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "Number of observations (_N) was 0, now 4.\n",
+    "output_files": {},
+    "completed": true
+  }
+}

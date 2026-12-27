@@ -1,0 +1,210 @@
+{
+  "schema_version": 1,
+  "case_id": "crater_m3b_runtime_parser_wrangle_and_power",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(char_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(in_prog_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(len_v12)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(len_v13)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(n_frames_after)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pw_om_p)": {
+        "kind": "float",
+        "value": 0.869398135023859
+      },
+      "scalar(pw_op_N)": {
+        "kind": "float",
+        "value": 63.0
+      },
+      "scalar(pw_tm_N)": {
+        "kind": "float",
+        "value": 128.0
+      },
+      "scalar(pw_tm_N1)": {
+        "kind": "float",
+        "value": 64.0
+      },
+      "scalar(pw_tm_p)": {
+        "kind": "float",
+        "value": 0.8
+      },
+      "scalar(pw_tm_pa)": {
+        "kind": "float",
+        "value": 0.8014595579222538
+      },
+      "scalar(pw_tp_N)": {
+        "kind": "float",
+        "value": 276.0
+      },
+      "scalar(rc_cf_def)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_cf_miss)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_cnf_bad)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_cnf_def)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(rc_cnf_ok)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(ret_macro_mean)": {
+        "kind": "float",
+        "value": 5.5
+      },
+      "scalar(ret_non_macro_len)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rsh_v18_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rsh_v19_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rsum_last)": {
+        "kind": "float",
+        "value": 0.4583333333333333
+      },
+      "scalar(rsum_mid)": {
+        "kind": "float",
+        "value": 0.42857142857142855
+      },
+      "scalar(sep_hi1_sum)": {
+        "kind": "float",
+        "value": 22.5
+      },
+      "scalar(sep_v0_n)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(stk_N)": {
+        "kind": "float",
+        "value": 8.0
+      },
+      "scalar(stk_g_sum)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(stk_x_sum)": {
+        "kind": "float",
+        "value": 1010.0
+      },
+      "scalar(stk_y_sum)": {
+        "kind": "float",
+        "value": 10100.0
+      },
+      "scalar(tab_diag_sum)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(tab_off_sum)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(vlab_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(xt_delta)": {
+        "kind": "float",
+        "value": 2.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Unknown #command\n. \n. * 1. Multi-site running sum(a)/sum(b)\n. set obs 10\nNumber of observations (_N) was 0, now 10.\n. display = 3 + 4 * 5\n23\n. program define m3b_tmp_frame\n  1.     # hash comment inside program\nUnknown #command\n.     tempname tf\n  2.     frame create `tf'\n  3.     confirm frame `tf'\n  4.     capture confirm frame `tf'\n  5.     scalar in_prog_rc = _rc\n  6.     frame `tf' {\n  7.         set obs 3\n  8.         gen int id = _n\n  9.         gen int val = _n * 10\n 10.         char val[tag] \"meta42\"\n 11.         label define vlab 10 \"Ten\" 20 \"Twenty\" 30 \"Thirty\"\n 12.         label values val vlab\n 13.     }\n 14.     clear\n 15.     set obs 3\n 16.     gen int id = _n\n 17.     frlink 1:1 id, frame(`tf')\n 18.     frget val = val, from(`tf')\n 19.     local ctag : char val[tag]\n 20.     global got_char \"`ctag'\"\n 21.     global got_vlab : label (val) 20\n 22. end\nNumber of observations (_N) was 0, now 3.\nNumber of observations (_N) was 0, now 3.\n(all observations in frame default matched)\n(1 variable copied from linked frame)\n* default  3 x 2\n\nNote: Frames marked with * contain unsaved data.\n. clear\nNumber of observations (_N) was 0, now 8.\n(2 missing values generated)\n\nPanel variable: id (unbalanced)\n Time variable: t, 2 to 8, but with a gap\n         Delta: 2 units\n. clear\nNumber of observations (_N) was 0, now 12.\n\n           |                k\n         k |         0          1          2 |     Total\n-----------+---------------------------------+----------\n         0 |         4          0          0 |         4 \n         1 |         0          4          0 |         4 \n         2 |         0          0          4 |         4 \n-----------+---------------------------------+----------\n     Total |         4          4          4 |        12 \n. clear\nNumber of observations (_N) was 0, now 6.\n\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\nv0              byte    %10.0g                v, g == 0\nv1              double  %10.0g                v, g == 1\n\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\nhi0             double  %10.0g                v, !(v > 4)\nhi1             double  %10.0g                v, v > 4\nNumber of observations (_N) was 0, now 4.\n. power twomeans 0 0.5, power(0.8) sd(1)\n\nPerforming iteration ...\n\nEstimated sample sizes for a two-sample means test\nt test assuming sd1 = sd2 = sd\nH0: m2 = m1  versus  Ha: m2 != m1\n\nStudy parameters:\n\n        alpha =    0.0500\n        power =    0.8000\n        delta =    0.5000\n           m1 =    0.0000\n           m2 =    0.5000\n           sd =    1.0000\n\nEstimated sample sizes:\n\n            N =       128\n  N per group =        64\n\nEstimated power for a one-sample mean test\nt test\nH0: m = m0  versus  Ha: m != m0\n\nStudy parameters:\n\n        alpha =    0.0500\n            N =        40\n        delta =    0.5000\n           m0 =    0.0000\n           ma =    0.5000\n           sd =    1.0000\n\nEstimated power:\n\n        power =    0.8694\n\nPerforming iteration ...\n\nEstimated sample size for a one-sample proportion test\nScore z test\nH0: p = p0  versus  Ha: p != p0\n\nStudy parameters:\n\n        alpha =    0.0500\n        power =    0.8000\n        delta =    0.1500\n           p0 =    0.2000\n           pa =    0.3500\n\nEstimated sample size:\n\n            N =        63\n\nPerforming iteration ...\n\nEstimated sample sizes for a two-sample proportions test\nPearson's chi-squared test \nH0: p2 = p1  versus  Ha: p2 != p1\n\nStudy parameters:\n\n        alpha =    0.0500\n        power =    0.8000\n        delta =    0.1500  (difference)\n           p1 =    0.2000\n           p2 =    0.3500\n\nEstimated sample sizes:\n\n            N =       276\n  N per group =       138\n. clear\nNumber of observations (_N) was 0, now 3.\n(file m3b_exp_lab.csv not found)\nfile m3b_exp_lab.csv saved\n(file m3b_exp_nolab.csv not found)\nfile m3b_exp_nolab.csv saved\n(file m3b_exp_dfmt.csv not found)\nfile m3b_exp_dfmt.csv saved\n. clear\nNumber of observations (_N) was 0, now 2.\n(j = 1 2)\n\nData                               Wide   ->   Long\n-----------------------------------------------------------------------------\nNumber of observations                2   ->   4           \nNumber of variables                   5   ->   4           \nj variable (2 values)                     ->   t\nxij variables:\n                                  a1 a2   ->   a\n                                  z1 z2   ->   z\n-----------------------------------------------------------------------------\n(j = 1 2)\n\nData                               Wide   ->   Long\n-----------------------------------------------------------------------------\nNumber of observations                2   ->   4           \nNumber of variables                   5   ->   4           \nj variable (2 values)                     ->   t\nxij variables:\n                                  a1 a2   ->   a\n                                  z1 z2   ->   z\n-----------------------------------------------------------------------------\n",
+    "output_files": {
+      "m3b_exp_dfmt.csv": [
+        99,
+        111,
+        100,
+        101,
+        10,
+        65,
+        108,
+        112,
+        104,
+        97,
+        10,
+        66,
+        101,
+        116,
+        97,
+        10,
+        71,
+        97,
+        109,
+        109,
+        97,
+        10
+      ],
+      "m3b_exp_lab.csv": [
+        99,
+        111,
+        100,
+        101,
+        10,
+        65,
+        108,
+        112,
+        104,
+        97,
+        10,
+        66,
+        101,
+        116,
+        97,
+        10,
+        71,
+        97,
+        109,
+        109,
+        97,
+        10
+      ],
+      "m3b_exp_nolab.csv": [
+        99,
+        111,
+        100,
+        101,
+        10,
+        49,
+        10,
+        50,
+        10,
+        51,
+        10
+      ]
+    },
+    "completed": true
+  }
+}

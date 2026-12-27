@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "case_id": "aie279_m3_heavy_ml_analytic_hessians",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(hp_b1)": {
+        "kind": "float",
+        "value": 0.43430806331089755
+      },
+      "scalar(hp_ll)": {
+        "kind": "float",
+        "value": -425.0390263203057
+      },
+      "scalar(hp_rho)": {
+        "kind": "float",
+        "value": 0.1588850726939069
+      },
+      "scalar(hp_se1)": {
+        "kind": "float",
+        "value": 0.09950659097035772
+      },
+      "scalar(hp_sz)": {
+        "kind": "float",
+        "value": 0.5604654178778987
+      },
+      "scalar(mel_b1)": {
+        "kind": "float",
+        "value": 0.43249358039452523
+      },
+      "scalar(mel_ll)": {
+        "kind": "float",
+        "value": -151.79802907712394
+      },
+      "scalar(mel_se1)": {
+        "kind": "float",
+        "value": 0.1647378125723199
+      },
+      "scalar(meol_b1)": {
+        "kind": "float",
+        "value": 0.4878196372820349
+      },
+      "scalar(meol_ll)": {
+        "kind": "float",
+        "value": -242.18125310467568
+      },
+      "scalar(meol_se1)": {
+        "kind": "float",
+        "value": 0.14807897916008061
+      },
+      "scalar(meop_b1)": {
+        "kind": "float",
+        "value": 0.556650301811841
+      },
+      "scalar(meop_ll)": {
+        "kind": "float",
+        "value": -223.03940743756732
+      },
+      "scalar(meop_se1)": {
+        "kind": "float",
+        "value": 0.10011680367164799
+      },
+      "scalar(mepoi_b1)": {
+        "kind": "float",
+        "value": 0.5682606057181048
+      },
+      "scalar(mepoi_ll)": {
+        "kind": "float",
+        "value": -226.40574413520937
+      },
+      "scalar(mepoi_se1)": {
+        "kind": "float",
+        "value": 0.07569425348131441
+      },
+      "scalar(xtl_b1)": {
+        "kind": "float",
+        "value": 0.7950935324071002
+      },
+      "scalar(xtl_ll)": {
+        "kind": "float",
+        "value": -196.75055805128122
+      },
+      "scalar(xtl_se1)": {
+        "kind": "float",
+        "value": 0.15499279348482325
+      },
+      "scalar(xtl_sig)": {
+        "kind": "float",
+        "value": 0.8547890221447827
+      },
+      "scalar(xtp_b1)": {
+        "kind": "float",
+        "value": 0.7368417329923925
+      },
+      "scalar(xtp_ll)": {
+        "kind": "float",
+        "value": -157.7146761454668
+      },
+      "scalar(xtp_se1)": {
+        "kind": "float",
+        "value": 0.12623397968115124
+      },
+      "scalar(xtp_sig)": {
+        "kind": "float",
+        "value": 1.1857963622511691
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": ". set obs 320\nNumber of observations (_N) was 0, now 320.\n(280 missing values generated)\n(280 real changes made)\n\nPanel variable: id (strongly balanced)\n Time variable: t, 1 to 8\n         Delta: 1 unit\n\nFitting comparison model:\n\nIteration 0:  Log likelihood = -221.70709  \nIteration 1:  Log likelihood = -193.32458  \nIteration 2:  Log likelihood = -193.25442  \nIteration 3:  Log likelihood = -193.25441  \n\nFitting full model:\n\nrho =  0.0    Log likelihood = -193.25441\nrho =  0.1    Log likelihood = -177.42823\nrho =  0.2    Log likelihood = -169.12895\nrho =  0.3    Log likelihood = -164.43777\nrho =  0.4    Log likelihood = -161.93181\nrho =  0.5    Log likelihood = -161.00531\nrho =  0.6    Log likelihood =  -161.3942\n\nIteration 0:  Log likelihood = -161.02139  \nIteration 1:  Log likelihood = -157.74033  \nIteration 2:  Log likelihood = -157.71469  \nIteration 3:  Log likelihood = -157.71468  \n\nRandom-effects probit regression                     Number of obs    =    320\nGroup variable: id                                   Number of groups =     40\n\nRandom effects u_i ~ Gaussian                        Obs per group:\n                                                                  min =      8\n                                                                  avg =    8.0\n                                                                  max =      8\n\nIntegration method: mvaghermite                      Integration pts. =     12\n\n                                                     Wald chi2(2)     =  47.04\nLog likelihood = -157.71468                          Prob > chi2      = 0.0000\n\n------------------------------------------------------------------------------\n          yp | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .7368417    .126234     5.84   0.000     .4894277    .9842558\n          x2 |  -.5064469   .1085844    -4.66   0.000    -.7192684   -.2936254\n       _cons |   .0972388   .2111869     0.46   0.645      -.31668    .5111576\n-------------+----------------------------------------------------------------\n    /lnsig2u |   .3408292   .3523275                     -.3497199    1.031378\n-------------+----------------------------------------------------------------\n     sigma_u |   1.185796   .2088943                      .8395746    1.674792\n         rho |   .5843919   .0855726                      .4134503     .737183\n------------------------------------------------------------------------------\nLR test of rho=0: chibar2(01) = 71.08                  Prob >= chibar2 = 0.000\n\nFitting comparison model:\n\nIteration 0:  Log likelihood = -221.30058  \nIteration 1:  Log likelihood = -202.77237  \nIteration 2:  Log likelihood = -202.76067  \nIteration 3:  Log likelihood = -202.76067  \n\nFitting full model:\n\ntau =  0.0    Log likelihood = -202.76067\ntau =  0.1    Log likelihood = -200.15373\ntau =  0.2    Log likelihood = -198.36831\ntau =  0.3    Log likelihood = -197.28257\ntau =  0.4    Log likelihood = -196.85615\ntau =  0.5    Log likelihood = -197.12683\n\nIteration 0:  Log likelihood = -196.85615  \nIteration 1:  Log likelihood = -196.75064  \nIteration 2:  Log likelihood = -196.75056  \nIteration 3:  Log likelihood = -196.75056  \n\nRandom-effects logistic regression                   Number of obs    =    320\nGroup variable: id                                   Number of groups =     40\n\nRandom effects u_i ~ Gaussian                        Obs per group:\n                                                                  min =      8\n                                                                  avg =    8.0\n                                                                  max =      8\n\nIntegration method: ghermite                         Integration pts. =     12\n\n                                                     Wald chi2(2)     =  29.77\nLog likelihood = -196.75056                          Prob > chi2      = 0.0000\n\n------------------------------------------------------------------------------\n          yl | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .7950935   .1549928     5.13   0.000     .4913132    1.098874\n          x2 |  -.2162991   .1355668    -1.60   0.111    -.4820051     .049407\n       _cons |   -.134608   .1861653    -0.72   0.470    -.4994852    .2302692\n-------------+----------------------------------------------------------------\n    /lnsig2u |  -.3138012   .4951706                     -1.284318    .6567153\n-------------+----------------------------------------------------------------\n     sigma_u |    .854789   .2116332                      .5261553    1.388686\n         rho |   .1817332    .073635                      .0776176    .3695536\n------------------------------------------------------------------------------\nLR test of rho=0: chibar2(01) = 12.02                  Prob >= chibar2 = 0.000\n. clear\nNumber of observations (_N) was 0, now 450.\n(183 missing values generated)\n\nFitting probit model:\n\nIteration 0:  Log likelihood = -184.52873  \nIteration 1:  Log likelihood =  -164.1274  \nIteration 2:  Log likelihood = -164.12343  \nIteration 3:  Log likelihood = -164.12343  \n\nFitting selection model:\n\nIteration 0:  Log likelihood = -304.03005  \nIteration 1:  Log likelihood = -261.15635  \nIteration 2:  Log likelihood = -261.03975  \nIteration 3:  Log likelihood = -261.03973  \n\nComparison:   Log likelihood = -425.16316\n\nFitting starting values:\n\nIteration 0:  Log likelihood =  -185.0703  \nIteration 1:  Log likelihood = -164.01513  \nIteration 2:  Log likelihood = -164.01093  \nIteration 3:  Log likelihood = -164.01093  \n\nFitting full model:\n\nIteration 0:  Log likelihood = -425.04071  \nIteration 1:  Log likelihood = -425.03903  \nIteration 2:  Log likelihood = -425.03903  \n\nProbit model with sample selection              Number of obs     =        450\n                                                      Selected    =        267\n                                                      Nonselected =        183\n\n                                                Wald chi2(2)      =      31.51\nLog likelihood =  -425.039                      Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\ny            |\n          x1 |   .4343081   .0995066     4.36   0.000     .2392787    .6293374\n          x2 |  -.3748901   .0913503    -4.10   0.000    -.5539334   -.1958468\n       _cons |  -.1222359   .1908401    -0.64   0.522    -.4962757    .2518039\n-------------+----------------------------------------------------------------\nsel          |\n          z1 |   .5604654   .0692541     8.09   0.000     .4247298     .696201\n          x1 |  -.2581839   .0663653    -3.89   0.000    -.3882575   -.1281102\n          x2 |  -.0489547   .0678123    -0.72   0.470    -.1818644    .0839549\n       _cons |    .303663   .0644029     4.72   0.000     .1774357    .4298902\n-------------+----------------------------------------------------------------\n     /athrho |   .1602427   .3216838     0.50   0.618     -.470246    .7907314\n-------------+----------------------------------------------------------------\n         rho |   .1588851   .3135631                      -.438398    .6588232\n------------------------------------------------------------------------------\nLR test of indep. eqns. (rho = 0): chi2(1) = 0.25         Prob > chi2 = 0.6183\n. clear\nNumber of observations (_N) was 0, now 240.\n(210 missing values generated)\n(210 real changes made)\n\nFitting fixed-effects model:\n\nIteration 0:  Log likelihood = -255.57898  \nIteration 1:  Log likelihood = -246.62444  \nIteration 2:  Log likelihood = -246.60832  \nIteration 3:  Log likelihood = -246.60832  \n\nRefining starting values:\n\nGrid node 0:  Log likelihood = -244.00942\n\nFitting full model:\n\nIteration 0:  Log likelihood = -244.00942  \nIteration 1:  Log likelihood = -242.63468  \nIteration 2:  Log likelihood = -242.18274  \nIteration 3:  Log likelihood = -242.18125  \nIteration 4:  Log likelihood = -242.18125  \n\nMixed-effects ologit regression                 Number of obs     =        240\nGroup variable: grp                             Number of groups  =         30\n\n                                                Obs per group:\n                                                              min =          8\n                                                              avg =        8.0\n                                                              max =          8\n\nIntegration method: mcaghermite                 Integration pts.  =          7\n\n                                                Wald chi2(2)      =      19.61\nLog likelihood = -242.18125                     Prob > chi2       =     0.0001\n------------------------------------------------------------------------------\n        yo_l | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .4878196    .148079     3.29   0.001     .1975902    .7780491\n          x2 |  -.3944797   .1337241    -2.95   0.003     -.656574   -.1323853\n-------------+----------------------------------------------------------------\n       /cut1 |  -.7155611   .2015042                     -1.110502     -.32062\n       /cut2 |   .3337189   .1953874                     -.0492334    .7166713\n-------------+----------------------------------------------------------------\ngrp          |\n   var(_cons)|   .5329688     .29354                      .1810884    1.568602\n------------------------------------------------------------------------------\nLR test vs. ologit model: chibar2(01) = 8.85          Prob >= chibar2 = 0.0015\n\nFitting fixed-effects model:\n\nIteration 0:  Log likelihood = -259.53207  \nIteration 1:  Log likelihood = -240.20808  \nIteration 2:  Log likelihood = -240.15676  \nIteration 3:  Log likelihood = -240.15676  \n\nRefining starting values:\n\nGrid node 0:  Log likelihood = -228.55781\n\nFitting full model:\n\nIteration 0:  Log likelihood = -228.55781  \nIteration 1:  Log likelihood =  -226.6588  (backed up)\nIteration 2:  Log likelihood =  -223.0668  \nIteration 3:  Log likelihood = -223.03943  \nIteration 4:  Log likelihood = -223.03941  \nIteration 5:  Log likelihood = -223.03941  \n\nMixed-effects oprobit regression                Number of obs     =        240\nGroup variable: grp                             Number of groups  =         30\n\n                                                Obs per group:\n                                                              min =          8\n                                                              avg =        8.0\n                                                              max =          8\n\nIntegration method: mcaghermite                 Integration pts.  =          7\n\n                                                Wald chi2(2)      =      47.14\nLog likelihood = -223.03941                     Prob > chi2       =     0.0000\n------------------------------------------------------------------------------\n        yo_p | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .5566503   .1001168     5.56   0.000      .360425    .7528756\n          x2 |  -.3978336   .0888222    -4.48   0.000     -.571922   -.2237453\n-------------+----------------------------------------------------------------\n       /cut1 |  -.4141119   .1678249                     -.7430426   -.0851812\n       /cut2 |   .5424383   .1688474                      .2115036    .8733731\n-------------+----------------------------------------------------------------\ngrp          |\n   var(_cons)|   .5630017   .2180576                      .2635292    1.202792\n------------------------------------------------------------------------------\nLR test vs. oprobit model: chibar2(01) = 34.23        Prob >= chibar2 = 0.0000\n\nFitting fixed-effects model:\n\nIteration 0:  Log likelihood = -155.44535  \nIteration 1:  Log likelihood = -155.30101  \nIteration 2:  Log likelihood = -155.30089  \nIteration 3:  Log likelihood = -155.30089  \n\nRefining starting values:\n\nGrid node 0:  Log likelihood = -152.47476\n\nFitting full model:\n\nIteration 0:  Log likelihood = -152.47476  \nIteration 1:  Log likelihood = -151.85021  \nIteration 2:  Log likelihood =  -151.7981  \nIteration 3:  Log likelihood = -151.79803  \nIteration 4:  Log likelihood = -151.79803  \n\nMixed-effects logistic regression               Number of obs     =        240\nGroup variable: grp                             Number of groups  =         30\n\n                                                Obs per group:\n                                                              min =          8\n                                                              avg =        8.0\n                                                              max =          8\n\nIntegration method: mvaghermite                 Integration pts.  =          7\n\n                                                Wald chi2(2)      =      19.83\nLog likelihood = -151.79803                     Prob > chi2       =     0.0000\n------------------------------------------------------------------------------\n          yb | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .4324936   .1647378     2.63   0.009     .1096134    .7553738\n          x2 |  -.5805314   .1561161    -3.72   0.000    -.8865133   -.2745495\n       _cons |   .1503522   .2037206     0.74   0.460    -.2489327    .5496372\n-------------+----------------------------------------------------------------\ngrp          |\n   var(_cons)|   .5960146   .3637597                      .1801986    1.971344\n------------------------------------------------------------------------------\nLR test vs. logistic model: chibar2(01) = 7.01        Prob >= chibar2 = 0.0041\n\nFitting fixed-effects model:\n\nIteration 0:  Log likelihood = -234.50985  \nIteration 1:  Log likelihood = -227.89901  \nIteration 2:  Log likelihood = -227.88625  \nIteration 3:  Log likelihood = -227.88625  \n\nRefining starting values:\n\nGrid node 0:  Log likelihood = -237.60037\n\nFitting full model:\n\nIteration 0:  Log likelihood = -237.60037  (not concave)\nIteration 1:  Log likelihood = -231.91843  (not concave)\nIteration 2:  Log likelihood =  -226.9943  \nIteration 3:  Log likelihood = -226.43271  \nIteration 4:  Log likelihood = -226.40576  \nIteration 5:  Log likelihood = -226.40574  \n\nMixed-effects Poisson regression                Number of obs     =        240\nGroup variable: grp                             Number of groups  =         30\n\n                                                Obs per group:\n                                                              min =          8\n                                                              avg =        8.0\n                                                              max =          8\n\nIntegration method: mvaghermite                 Integration pts.  =          7\n\n                                                Wald chi2(2)      =      73.76\nLog likelihood = -226.40574                     Prob > chi2       =     0.0000\n------------------------------------------------------------------------------\n          yc | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .5682606   .0756943     7.51   0.000     .4199026    .7166186\n          x2 |  -.3357799   .0760672    -4.41   0.000    -.4848689   -.1866909\n       _cons |  -.2989431   .0975525    -3.06   0.002    -.4901426   -.1077436\n-------------+----------------------------------------------------------------\ngrp          |\n   var(_cons)|   .0807624   .0632534                      .0173998     .374864\n------------------------------------------------------------------------------\nLR test vs. Poisson model: chibar2(01) = 2.96         Prob >= chibar2 = 0.0426\n",
+    "output_files": {},
+    "completed": true
+  }
+}

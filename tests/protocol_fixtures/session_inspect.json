@@ -1,0 +1,99 @@
+{
+  "fixture_version": 1,
+  "protocol_version": "1.0",
+  "name": "session_inspect",
+  "description": "session.inspect snapshots r()/e() (scalars, macros, matrices), user scalars, matrices with row/column names, globals, stored estimates, plots and the working directory relative to the workspace root.",
+  "setup": {
+    "workspace_dirs": ["sub"],
+    "eval": [
+      "set obs 3",
+      "generate x = _n",
+      "scalar s1 = 2",
+      "scalar s2 = \"txt\"",
+      "scalar s3 = .b",
+      "global g1 \"hello\"",
+      "local controls \"x\"",
+      "matrix M = (1, 2 \\ 3, .)",
+      "summarize x"
+    ]
+  },
+  "steps": [
+    {
+      "name": "inspect",
+      "request": { "jsonrpc": "2.0", "id": 1, "method": "session.inspect" },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 1,
+        "result": {
+          "session_id": "fixture-session_inspect",
+          "working_directory": ".",
+          "dataset": { "n_obs": 3, "n_vars": 1, "dataset_revision": "$number", "structural_revision": "$number", "changed": true },
+          "r": {
+            "scalars": { "N": 3, "sum_w": 3, "mean": 2, "Var": 1, "sd": 1, "min": 1, "max": 3, "sum": 6 },
+            "macros": {},
+            "matrices": {}
+          },
+          "e": { "scalars": {}, "macros": {}, "matrices": {} },
+          "has_esample": false,
+          "estimation_generation": "$number",
+          "stored_estimates": [],
+          "globals": { "g1": "hello" },
+          "local_names": ["controls"],
+          "scalars": { "s1": 2, "s2": "txt", "s3": { "missing": ".b" } },
+          "matrices": {
+            "M": { "rows": 2, "cols": 2, "row_names": ["r1", "r2"], "col_names": ["c1", "c2"], "values": [[1, 2], [3, { "missing": "." }]], "truncated": false }
+          },
+          "plots": [],
+          "histogram_build_count": 0
+        }
+      }
+    },
+    {
+      "name": "cd_into_subdirectory",
+      "request": { "jsonrpc": "2.0", "id": 2, "method": "session.eval", "params": { "code": "quietly cd sub" } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 2,
+        "result": {
+          "rc": 0, "ok": true, "cancelled": false, "output": "", "output_truncated": false, "error": null,
+          "dataset_revision": "$number", "structural_revision": "$number", "n_obs": 3, "n_vars": 1,
+          "estimation_changed": false, "estimation_card": null, "plots_added": [], "duration_ms": "$number"
+        }
+      }
+    },
+    {
+      "name": "cd_outside_denied",
+      "request": { "jsonrpc": "2.0", "id": 3, "method": "session.eval", "params": { "code": "cd \"{outside}\"" } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 3,
+        "result": {
+          "rc": 603, "ok": false, "cancelled": false, "output": "", "output_truncated": false,
+          "error": { "rc": 603, "message": "$contains:workspace root violation:" },
+          "dataset_revision": "$number", "structural_revision": "$number", "n_obs": 3, "n_vars": 1,
+          "estimation_changed": false, "estimation_card": null, "plots_added": [], "duration_ms": "$number"
+        }
+      }
+    },
+    {
+      "name": "inspect_reports_relative_cwd",
+      "request": { "jsonrpc": "2.0", "id": 4, "method": "session.inspect" },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 4,
+        "result": {
+          "session_id": "fixture-session_inspect",
+          "working_directory": "sub",
+          "dataset": "$object",
+          "r": "$object",
+          "e": "$object",
+          "has_esample": false,
+          "estimation_generation": "$number",
+          "stored_estimates": [],
+          "globals": "$object",
+          "local_names": ["controls"],
+          "scalars": "$object",
+          "matrices": "$object",
+          "plots": [],
+          "histogram_build_count": 0
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,154 @@
+{
+  "schema_version": 1,
+  "case_id": "fuzz_s4_reshape_errors",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(rc_novars)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_wide_neg)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_x1a)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(rc_x_1)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(rc_x_exists)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(rc_xa_xb)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(rc_zero_obs)": {
+        "kind": "float",
+        "value": 3301.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 2,
+      "variables": [
+        {
+          "name": "id",
+          "storage_type": {
+            "kind": "int"
+          },
+          "label": null,
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "t",
+          "storage_type": {
+            "kind": "int"
+          },
+          "label": null,
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "x",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [
+        {
+          "target": "_dta",
+          "name": "ReS_Xij",
+          "value": "x"
+        },
+        {
+          "target": "_dta",
+          "name": "ReS_i",
+          "value": "id"
+        },
+        {
+          "target": "_dta",
+          "name": "ReS_j",
+          "value": "t"
+        },
+        {
+          "target": "_dta",
+          "name": "ReS_str",
+          "value": "0"
+        },
+        {
+          "target": "_dta",
+          "name": "ReS_ver",
+          "value": "v.2"
+        }
+      ],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "Number of observations (_N) was 0, now 2.\nNumber of observations (_N) was 0, now 2.\nNumber of observations (_N) was 0, now 2.\nNumber of observations (_N) was 0, now 2.\nNumber of observations (_N) was 0, now 2.\nNumber of observations (_N) was 0, now 0.\nNumber of observations (_N) was 0, now 2.\n",
+    "output_files": {},
+    "completed": true
+  }
+}

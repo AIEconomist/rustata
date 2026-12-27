@@ -1,0 +1,1590 @@
+{
+  "schema_version": 1,
+  "case_id": "estimators_v2_glm_scale_models",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(N)": {
+            "kind": "float",
+            "value": 100.0
+          },
+          "e(aic)": {
+            "kind": "float",
+            "value": 2.657510292596736
+          },
+          "e(bic)": {
+            "kind": "float",
+            "value": -439.6943909447678
+          },
+          "e(canonical)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "e(chi2type)": {
+            "kind": "string",
+            "value": "Wald"
+          },
+          "e(cmd)": {
+            "kind": "string",
+            "value": "glm"
+          },
+          "e(cmdline)": {
+            "kind": "string",
+            "value": "glm ypos x1 x2, family(gamma) link(log) vce(eim)"
+          },
+          "e(converged)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(crittype)": {
+            "kind": "string",
+            "value": "log likelihood"
+          },
+          "e(depvar)": {
+            "kind": "string",
+            "value": "ypos"
+          },
+          "e(deviance)": {
+            "kind": "float",
+            "value": 7.007117096077069
+          },
+          "e(deviance_p)": {
+            "kind": "float",
+            "value": 6.726797892718015
+          },
+          "e(deviance_ps)": {
+            "kind": "float",
+            "value": 96.99999999999997
+          },
+          "e(deviance_s)": {
+            "kind": "float",
+            "value": 101.04218517628769
+          },
+          "e(df)": {
+            "kind": "float",
+            "value": 97.0
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(dispers)": {
+            "kind": "float",
+            "value": 0.0722383205781141
+          },
+          "e(dispers_p)": {
+            "kind": "float",
+            "value": 0.06934843188369089
+          },
+          "e(dispers_ps)": {
+            "kind": "float",
+            "value": 0.9999999999999997
+          },
+          "e(dispers_s)": {
+            "kind": "float",
+            "value": 1.0416720121266771
+          },
+          "e(k)": {
+            "kind": "float",
+            "value": 3.0
+          },
+          "e(k_autoCns)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "e(k_dv)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(k_eq)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(k_eq_model)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "e(link)": {
+            "kind": "string",
+            "value": "glim_l03"
+          },
+          "e(linkf)": {
+            "kind": "string",
+            "value": "ln(u)"
+          },
+          "e(linkt)": {
+            "kind": "string",
+            "value": "Log"
+          },
+          "e(ll)": {
+            "kind": "float",
+            "value": -129.8755146298368
+          },
+          "e(opt1)": {
+            "kind": "string",
+            "value": "ML"
+          },
+          "e(phi)": {
+            "kind": "float",
+            "value": 0.0693484318836909
+          },
+          "e(power)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "e(predict)": {
+            "kind": "string",
+            "value": "glim_p"
+          },
+          "e(properties)": {
+            "kind": "string",
+            "value": "b V"
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 3.0
+          },
+          "e(rc)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "e(title)": {
+            "kind": "string",
+            "value": "Generalized linear models"
+          },
+          "e(varfunc)": {
+            "kind": "string",
+            "value": "glim_v4"
+          },
+          "e(varfuncf)": {
+            "kind": "string",
+            "value": "u^2"
+          },
+          "e(varfunct)": {
+            "kind": "string",
+            "value": "Gamma"
+          },
+          "e(vce)": {
+            "kind": "string",
+            "value": "eim"
+          },
+          "e(vcetype)": {
+            "kind": "string",
+            "value": "EIM"
+          },
+          "e(vf)": {
+            "kind": "float",
+            "value": 1.0
+          }
+        },
+        "matrices": {
+          "e(V)": {
+            "rows": 3,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "ypos",
+                "x1"
+              ],
+              [
+                "ypos",
+                "x2"
+              ],
+              [
+                "ypos",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "ypos",
+                "x1"
+              ],
+              [
+                "ypos",
+                "x2"
+              ],
+              [
+                "ypos",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0017442564514241485
+              },
+              {
+                "kind": "finite",
+                "value": -4.179945565070333e-6
+              },
+              {
+                "kind": "finite",
+                "value": -6.966575941783988e-6
+              },
+              {
+                "kind": "finite",
+                "value": -4.179945565070333e-6
+              },
+              {
+                "kind": "finite",
+                "value": 0.001678666138932252
+              },
+              {
+                "kind": "finite",
+                "value": -4.17994556507034e-6
+              },
+              {
+                "kind": "finite",
+                "value": -6.966575941783988e-6
+              },
+              {
+                "kind": "finite",
+                "value": -4.17994556507034e-6
+              },
+              {
+                "kind": "finite",
+                "value": 0.0006935226350045889
+              }
+            ]
+          },
+          "e(b)": {
+            "rows": 1,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "ypos",
+                "x1"
+              ],
+              [
+                "ypos",
+                "x2"
+              ],
+              [
+                "ypos",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.39792453271190836
+              },
+              {
+                "kind": "finite",
+                "value": -0.15732836122208393
+              },
+              {
+                "kind": "finite",
+                "value": 0.2975567120127489
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 100.\n\nIteration 0:  Log likelihood = -129.90026  \nIteration 1:  Log likelihood = -129.87552  \nIteration 2:  Log likelihood = -129.87551  \n\nGeneralized linear models                         Number of obs   =        100\nOptimization     : ML                             Residual df     =         97\n                                                  Scale parameter =   .0693484\nDeviance         =  7.007117096                   (1/df) Deviance =   .0722383\nPearson          =  6.726797893                   (1/df) Pearson  =   .0693484\n\nVariance function: V(u) = u^2                     [Gamma]\nLink function    : g(u) = ln(u)                   [Log]\n\n                                                  AIC             =    2.65751\nLog likelihood   = -129.8755146                   BIC             =  -439.6944\n\n------------------------------------------------------------------------------\n             |                 EIM\n        ypos | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3979245   .0417643     9.53   0.000      .316068     .479781\n          x2 |  -.1573284   .0409715    -3.84   0.000    -.2376311   -.0770256\n       _cons |   .2975567   .0263348    11.30   0.000     .2459414     .349172\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(N)": {
+            "kind": "float",
+            "value": 100.0
+          },
+          "e(aic)": {
+            "kind": "float",
+            "value": 2.6595898306670547
+          },
+          "e(bic)": {
+            "kind": "float",
+            "value": -439.48643713773595
+          },
+          "e(canonical)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(chi2type)": {
+            "kind": "string",
+            "value": "Wald"
+          },
+          "e(cmd)": {
+            "kind": "string",
+            "value": "glm"
+          },
+          "e(cmdline)": {
+            "kind": "string",
+            "value": "glm ypos x1 x2, family(gamma)"
+          },
+          "e(converged)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(crittype)": {
+            "kind": "string",
+            "value": "log likelihood"
+          },
+          "e(depvar)": {
+            "kind": "string",
+            "value": "ypos"
+          },
+          "e(deviance)": {
+            "kind": "float",
+            "value": 7.215070903108929
+          },
+          "e(deviance_p)": {
+            "kind": "float",
+            "value": 6.990844410528675
+          },
+          "e(deviance_ps)": {
+            "kind": "float",
+            "value": 97.00000000000001
+          },
+          "e(deviance_s)": {
+            "kind": "float",
+            "value": 100.11120781740297
+          },
+          "e(df)": {
+            "kind": "float",
+            "value": 97.0
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(dispers)": {
+            "kind": "float",
+            "value": 0.07438217425885493
+          },
+          "e(dispers_p)": {
+            "kind": "float",
+            "value": 0.07207056093328532
+          },
+          "e(dispers_ps)": {
+            "kind": "float",
+            "value": 1.0000000000000002
+          },
+          "e(dispers_s)": {
+            "kind": "float",
+            "value": 1.0320743073959069
+          },
+          "e(k)": {
+            "kind": "float",
+            "value": 3.0
+          },
+          "e(k_autoCns)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "e(k_dv)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(k_eq)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(k_eq_model)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "e(link)": {
+            "kind": "string",
+            "value": "glim_l09"
+          },
+          "e(linkf)": {
+            "kind": "string",
+            "value": "1/u"
+          },
+          "e(linkt)": {
+            "kind": "string",
+            "value": "Reciprocal"
+          },
+          "e(ll)": {
+            "kind": "float",
+            "value": -129.97949153335273
+          },
+          "e(opt1)": {
+            "kind": "string",
+            "value": "ML"
+          },
+          "e(phi)": {
+            "kind": "float",
+            "value": 0.0720705609332853
+          },
+          "e(power)": {
+            "kind": "float",
+            "value": -1.0
+          },
+          "e(predict)": {
+            "kind": "string",
+            "value": "glim_p"
+          },
+          "e(properties)": {
+            "kind": "string",
+            "value": "b V"
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 3.0
+          },
+          "e(rc)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "e(title)": {
+            "kind": "string",
+            "value": "Generalized linear models"
+          },
+          "e(varfunc)": {
+            "kind": "string",
+            "value": "glim_v4"
+          },
+          "e(varfuncf)": {
+            "kind": "string",
+            "value": "u^2"
+          },
+          "e(varfunct)": {
+            "kind": "string",
+            "value": "Gamma"
+          },
+          "e(vce)": {
+            "kind": "string",
+            "value": "oim"
+          },
+          "e(vcetype)": {
+            "kind": "string",
+            "value": "OIM"
+          },
+          "e(vf)": {
+            "kind": "float",
+            "value": 1.0
+          }
+        },
+        "matrices": {
+          "e(V)": {
+            "rows": 3,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "ypos",
+                "x1"
+              ],
+              [
+                "ypos",
+                "x2"
+              ],
+              [
+                "ypos",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "ypos",
+                "x1"
+              ],
+              [
+                "ypos",
+                "x2"
+              ],
+              [
+                "ypos",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0009656185322275056
+              },
+              {
+                "kind": "finite",
+                "value": 0.00003946949928754404
+              },
+              {
+                "kind": "finite",
+                "value": -0.00029857828179863437
+              },
+              {
+                "kind": "finite",
+                "value": 0.00003946949928754404
+              },
+              {
+                "kind": "finite",
+                "value": 0.0008436281920332795
+              },
+              {
+                "kind": "finite",
+                "value": 0.00009008995738604506
+              },
+              {
+                "kind": "finite",
+                "value": -0.00029857828179863437
+              },
+              {
+                "kind": "finite",
+                "value": 0.00009008995738604506
+              },
+              {
+                "kind": "finite",
+                "value": 0.0004480441673262747
+              }
+            ]
+          },
+          "e(b)": {
+            "rows": 1,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "ypos",
+                "x1"
+              ],
+              [
+                "ypos",
+                "x2"
+              ],
+              [
+                "ypos",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": -0.2835566818536262
+              },
+              {
+                "kind": "finite",
+                "value": 0.09558496993071003
+              },
+              {
+                "kind": "finite",
+                "value": 0.7663324150108283
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": null,
+        "stdout": "\nIteration 0:  Log likelihood = -130.05846  \nIteration 1:  Log likelihood = -129.97974  \nIteration 2:  Log likelihood = -129.97949  \nIteration 3:  Log likelihood = -129.97949  \n\nGeneralized linear models                         Number of obs   =        100\nOptimization     : ML                             Residual df     =         97\n                                                  Scale parameter =   .0720706\nDeviance         =  7.215070903                   (1/df) Deviance =   .0743822\nPearson          =  6.990844411                   (1/df) Pearson  =   .0720706\n\nVariance function: V(u) = u^2                     [Gamma]\nLink function    : g(u) = 1/u                     [Reciprocal]\n\n                                                  AIC             =    2.65959\nLog likelihood   = -129.9794915                   BIC             =  -439.4864\n\n------------------------------------------------------------------------------\n             |                 OIM\n        ypos | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |  -.2835567   .0310744    -9.13   0.000    -.3444614    -.222652\n          x2 |    .095585   .0290453     3.29   0.001     .0386573    .1525127\n       _cons |   .7663324   .0211671    36.20   0.000     .7248458    .8078191\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(N)": {
+            "kind": "float",
+            "value": 100.0
+          },
+          "e(aic)": {
+            "kind": "float",
+            "value": 2.743975308964225
+          },
+          "e(bic)": {
+            "kind": "float",
+            "value": -441.2075520307517
+          },
+          "e(canonical)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "e(chi2type)": {
+            "kind": "string",
+            "value": "Wald"
+          },
+          "e(cmd)": {
+            "kind": "string",
+            "value": "glm"
+          },
+          "e(cmdline)": {
+            "kind": "string",
+            "value": "glm ypos x1 x2, family(igaussian) link(log)"
+          },
+          "e(converged)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(crittype)": {
+            "kind": "string",
+            "value": "log likelihood"
+          },
+          "e(depvar)": {
+            "kind": "string",
+            "value": "ypos"
+          },
+          "e(deviance)": {
+            "kind": "float",
+            "value": 5.493956010093192
+          },
+          "e(deviance_p)": {
+            "kind": "float",
+            "value": 4.951148240182761
+          },
+          "e(deviance_ps)": {
+            "kind": "float",
+            "value": 96.99999999999994
+          },
+          "e(deviance_s)": {
+            "kind": "float",
+            "value": 107.63437229650954
+          },
+          "e(df)": {
+            "kind": "float",
+            "value": 97.0
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(dispers)": {
+            "kind": "float",
+            "value": 0.05663872175353806
+          },
+          "e(dispers_p)": {
+            "kind": "float",
+            "value": 0.051042765362708874
+          },
+          "e(dispers_ps)": {
+            "kind": "float",
+            "value": 0.9999999999999994
+          },
+          "e(dispers_s)": {
+            "kind": "float",
+            "value": 1.1096327040877272
+          },
+          "e(k)": {
+            "kind": "float",
+            "value": 3.0
+          },
+          "e(k_autoCns)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "e(k_dv)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(k_eq)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(k_eq_model)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "e(link)": {
+            "kind": "string",
+            "value": "glim_l03"
+          },
+          "e(linkf)": {
+            "kind": "string",
+            "value": "ln(u)"
+          },
+          "e(linkt)": {
+            "kind": "string",
+            "value": "Log"
+          },
+          "e(ll)": {
+            "kind": "float",
+            "value": -134.19876544821125
+          },
+          "e(opt1)": {
+            "kind": "string",
+            "value": "ML"
+          },
+          "e(phi)": {
+            "kind": "float",
+            "value": 0.0510427653627089
+          },
+          "e(power)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "e(predict)": {
+            "kind": "string",
+            "value": "glim_p"
+          },
+          "e(properties)": {
+            "kind": "string",
+            "value": "b V"
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 3.0
+          },
+          "e(rc)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "e(title)": {
+            "kind": "string",
+            "value": "Generalized linear models"
+          },
+          "e(varfunc)": {
+            "kind": "string",
+            "value": "glim_v5"
+          },
+          "e(varfuncf)": {
+            "kind": "string",
+            "value": "u^3"
+          },
+          "e(varfunct)": {
+            "kind": "string",
+            "value": "Inverse Gaussian"
+          },
+          "e(vce)": {
+            "kind": "string",
+            "value": "oim"
+          },
+          "e(vcetype)": {
+            "kind": "string",
+            "value": "OIM"
+          },
+          "e(vf)": {
+            "kind": "float",
+            "value": 1.0
+          }
+        },
+        "matrices": {
+          "e(V)": {
+            "rows": 3,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "ypos",
+                "x1"
+              ],
+              [
+                "ypos",
+                "x2"
+              ],
+              [
+                "ypos",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "ypos",
+                "x1"
+              ],
+              [
+                "ypos",
+                "x2"
+              ],
+              [
+                "ypos",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0017227154034155428
+              },
+              {
+                "kind": "finite",
+                "value": -2.492533946467045e-6
+              },
+              {
+                "kind": "finite",
+                "value": 0.0002623684487758382
+              },
+              {
+                "kind": "finite",
+                "value": -2.492533946467045e-6
+              },
+              {
+                "kind": "finite",
+                "value": 0.0019226642192470861
+              },
+              {
+                "kind": "finite",
+                "value": -0.00014179993407191187
+              },
+              {
+                "kind": "finite",
+                "value": 0.0002623684487758382
+              },
+              {
+                "kind": "finite",
+                "value": -0.00014179993407191187
+              },
+              {
+                "kind": "finite",
+                "value": 0.0007136083916886891
+              }
+            ]
+          },
+          "e(b)": {
+            "rows": 1,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "ypos",
+                "x1"
+              ],
+              [
+                "ypos",
+                "x2"
+              ],
+              [
+                "ypos",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.3974602965315854
+              },
+              {
+                "kind": "finite",
+                "value": -0.1733042610171821
+              },
+              {
+                "kind": "finite",
+                "value": 0.2981182486598245
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": null,
+        "stdout": "\nIteration 0:  Log likelihood =  -134.3214  \nIteration 1:  Log likelihood =  -134.1988  \nIteration 2:  Log likelihood = -134.19877  \nIteration 3:  Log likelihood = -134.19877  \n\nGeneralized linear models                         Number of obs   =        100\nOptimization     : ML                             Residual df     =         97\n                                                  Scale parameter =   .0510428\nDeviance         =   5.49395601                   (1/df) Deviance =   .0566387\nPearson          =   4.95114824                   (1/df) Pearson  =   .0510428\n\nVariance function: V(u) = u^3                     [Inverse Gaussian]\nLink function    : g(u) = ln(u)                   [Log]\n\n                                                  AIC             =   2.743975\nLog likelihood   = -134.1987654                   BIC             =  -441.2076\n\n------------------------------------------------------------------------------\n             |                 OIM\n        ypos | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3974603   .0415056     9.58   0.000     .3161108    .4788098\n          x2 |  -.1733043   .0438482    -3.95   0.000    -.2592451   -.0873634\n       _cons |   .2981182   .0267134    11.16   0.000     .2457608    .3504756\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(N)": {
+            "kind": "float",
+            "value": 100.0
+          },
+          "e(aic)": {
+            "kind": "float",
+            "value": 3.6211064986106294
+          },
+          "e(bic)": {
+            "kind": "float",
+            "value": -437.04573654006805
+          },
+          "e(canonical)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "e(chi2type)": {
+            "kind": "string",
+            "value": "Wald"
+          },
+          "e(cmd)": {
+            "kind": "string",
+            "value": "glm"
+          },
+          "e(cmdline)": {
+            "kind": "string",
+            "value": "glm ypos x1 x2 [pw=pw], family(gamma) link(log)"
+          },
+          "e(converged)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(crittype)": {
+            "kind": "string",
+            "value": "log pseudolikelihood"
+          },
+          "e(depvar)": {
+            "kind": "string",
+            "value": "ypos"
+          },
+          "e(deviance)": {
+            "kind": "float",
+            "value": 9.65577150077682
+          },
+          "e(deviance_p)": {
+            "kind": "float",
+            "value": 9.307443786648784
+          },
+          "e(deviance_ps)": {
+            "kind": "float",
+            "value": 96.99999999999999
+          },
+          "e(deviance_s)": {
+            "kind": "float",
+            "value": 100.63018988295012
+          },
+          "e(df)": {
+            "kind": "float",
+            "value": 97.0
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(dispers)": {
+            "kind": "float",
+            "value": 0.09954403609048268
+          },
+          "e(dispers_p)": {
+            "kind": "float",
+            "value": 0.09595302872833798
+          },
+          "e(dispers_ps)": {
+            "kind": "float",
+            "value": 0.9999999999999999
+          },
+          "e(dispers_s)": {
+            "kind": "float",
+            "value": 1.0374246379685579
+          },
+          "e(k)": {
+            "kind": "float",
+            "value": 3.0
+          },
+          "e(k_autoCns)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "e(k_dv)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(k_eq)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(k_eq_model)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "e(link)": {
+            "kind": "string",
+            "value": "glim_l03"
+          },
+          "e(linkf)": {
+            "kind": "string",
+            "value": "ln(u)"
+          },
+          "e(linkt)": {
+            "kind": "string",
+            "value": "Log"
+          },
+          "e(ll)": {
+            "kind": "float",
+            "value": -178.05532493053147
+          },
+          "e(opt1)": {
+            "kind": "string",
+            "value": "ML"
+          },
+          "e(phi)": {
+            "kind": "float",
+            "value": 0.095953028728338
+          },
+          "e(power)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "e(predict)": {
+            "kind": "string",
+            "value": "glim_p"
+          },
+          "e(properties)": {
+            "kind": "string",
+            "value": "b V"
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 3.0
+          },
+          "e(rc)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "e(title)": {
+            "kind": "string",
+            "value": "Generalized linear models"
+          },
+          "e(varfunc)": {
+            "kind": "string",
+            "value": "glim_v4"
+          },
+          "e(varfuncf)": {
+            "kind": "string",
+            "value": "u^2"
+          },
+          "e(varfunct)": {
+            "kind": "string",
+            "value": "Gamma"
+          },
+          "e(vcetype)": {
+            "kind": "string",
+            "value": "Robust"
+          },
+          "e(vf)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(wexp)": {
+            "kind": "string",
+            "value": "= pw"
+          },
+          "e(wtype)": {
+            "kind": "string",
+            "value": "pweight"
+          }
+        },
+        "matrices": {
+          "e(V)": {
+            "rows": 3,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "ypos",
+                "x1"
+              ],
+              [
+                "ypos",
+                "x2"
+              ],
+              [
+                "ypos",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "ypos",
+                "x1"
+              ],
+              [
+                "ypos",
+                "x2"
+              ],
+              [
+                "ypos",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0017700359964670377
+              },
+              {
+                "kind": "finite",
+                "value": 0.00012546352199517238
+              },
+              {
+                "kind": "finite",
+                "value": -0.00003509974714869294
+              },
+              {
+                "kind": "finite",
+                "value": 0.00012546352199517238
+              },
+              {
+                "kind": "finite",
+                "value": 0.002111343456858586
+              },
+              {
+                "kind": "finite",
+                "value": -0.00038465969526729857
+              },
+              {
+                "kind": "finite",
+                "value": -0.00003509974714869294
+              },
+              {
+                "kind": "finite",
+                "value": -0.00038465969526729857
+              },
+              {
+                "kind": "finite",
+                "value": 0.0007081748833846615
+              }
+            ]
+          },
+          "e(b)": {
+            "rows": 1,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "ypos",
+                "x1"
+              ],
+              [
+                "ypos",
+                "x2"
+              ],
+              [
+                "ypos",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.413086494390597
+              },
+              {
+                "kind": "finite",
+                "value": -0.15564657645278468
+              },
+              {
+                "kind": "finite",
+                "value": 0.2932867114305488
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": null,
+        "stdout": "\nIteration 0:  Log pseudolikelihood = -178.08505  \nIteration 1:  Log pseudolikelihood = -178.05533  \nIteration 2:  Log pseudolikelihood = -178.05532  \n\nGeneralized linear models                         Number of obs   =        100\nOptimization     : ML                             Residual df     =         97\n                                                  Scale parameter =    .095953\nDeviance         =  9.655771501                   (1/df) Deviance =    .099544\nPearson          =  9.307443787                   (1/df) Pearson  =    .095953\n\nVariance function: V(u) = u^2                     [Gamma]\nLink function    : g(u) = ln(u)                   [Log]\n\n                                                  AIC             =   3.621106\nLog pseudolikelihood = -178.0553249               BIC             =  -437.0457\n\n------------------------------------------------------------------------------\n             |               Robust\n        ypos | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .4130865   .0420718     9.82   0.000     .3306273    .4955457\n          x2 |  -.1556466   .0459494    -3.39   0.001    -.2457057   -.0655875\n       _cons |   .2932867   .0266116    11.02   0.000      .241129    .3454444\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

@@ -1,0 +1,792 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2d_m11_graphics_wrangle",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(cr_bare_rc)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(cr_em_diff_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cr_em_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cr_emptyusing_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(cr_eu_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cr_if_rc)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(cr_in_rc)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(cr_meta_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cr_missing_rc)": {
+        "kind": "float",
+        "value": 601.0
+      },
+      "scalar(cr_n)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(cr_nm_diff_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cr_nousing_rc)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(cr_opt_rc)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(cr_order_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cr_overlap_master)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cr_r_preserved)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cr_varlist_rc)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(grc_2locals_rc)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(grc_2names_rc)": {
+        "kind": "float",
+        "value": 103.0
+      },
+      "scalar(grc_after_g1_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(grc_after_switch_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(grc_closed_q_rc)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(grc_closed_rc)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(grc_dr_abbrev_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(grc_draw_g2_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(grc_empty_rc)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(grc_fb_graph_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(grc_fb_graph_q_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(grc_g1_dropped_rc)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(grc_ng_abbrev_rc)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(grc_ng_empty_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(grc_ng_exists_rc)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(grc_ng_g1_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(grc_ng_q_empty_rc)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(grc_ng_rep_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(grc_nocolon_rc)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(grc_nodr_abbrev_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(grc_preserves_r)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(grc_q_empty_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(grc_q_g1_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(grc_q_noswitch_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(grc_quoted_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(grc_rep_abbrev_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(grc_switch_g1_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(low_aw_rc)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(low_fw_rc)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(lp_aw0_bw)": {
+        "kind": "float",
+        "value": 0.4943279738565685
+      },
+      "scalar(lp_aw0_n)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(lp_aw0_ng)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(lp_aw0_pw)": {
+        "kind": "float",
+        "value": 0.7414919607848528
+      },
+      "scalar(lp_aw0_se1)": {
+        "kind": "float",
+        "value": 0.153787488734371
+      },
+      "scalar(lp_aw0_se3)": {
+        "kind": "float",
+        "value": 0.25287390715062835
+      },
+      "scalar(lp_aw0_se5_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(lp_aw0_y1)": {
+        "kind": "float",
+        "value": 2.444464324216752
+      },
+      "scalar(lp_aw0_y3)": {
+        "kind": "float",
+        "value": 7.0071199776551065
+      },
+      "scalar(lp_aw1g_bw)": {
+        "kind": "float",
+        "value": 0.49920256774678556
+      },
+      "scalar(lp_aw1g_se2)": {
+        "kind": "float",
+        "value": 0.22472798692211224
+      },
+      "scalar(lp_aw1g_y2)": {
+        "kind": "float",
+        "value": 5.907653691735177
+      },
+      "scalar(lp_aw2e_bw)": {
+        "kind": "float",
+        "value": 1.7550532237871344
+      },
+      "scalar(lp_aw2e_se2)": {
+        "kind": "float",
+        "value": 0.25473946519645585
+      },
+      "scalar(lp_aw2e_y2)": {
+        "kind": "float",
+        "value": 5.895145372451552
+      },
+      "scalar(lp_aw_fix_se2)": {
+        "kind": "float",
+        "value": 0.12046409431371402
+      },
+      "scalar(lp_aw_fix_se4)": {
+        "kind": "float",
+        "value": 0.3367189129023631
+      },
+      "scalar(lp_aw_fix_y2)": {
+        "kind": "float",
+        "value": 5.628983059065064
+      },
+      "scalar(lp_aw_neg_excl_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(lp_aw_neg_missx_rc)": {
+        "kind": "float",
+        "value": 402.0
+      },
+      "scalar(lp_aw_neg_rc)": {
+        "kind": "float",
+        "value": 402.0
+      },
+      "scalar(lp_aw_scale_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(lp_aw_zero_n)": {
+        "kind": "float",
+        "value": 19.0
+      },
+      "scalar(lp_bare_w_is_fw)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(lp_fw1_bw)": {
+        "kind": "float",
+        "value": 0.4065938527139912
+      },
+      "scalar(lp_fw1_n)": {
+        "kind": "float",
+        "value": 50.0
+      },
+      "scalar(lp_fw1_pw)": {
+        "kind": "float",
+        "value": 0.6098907790709868
+      },
+      "scalar(lp_fw1_se2)": {
+        "kind": "float",
+        "value": 0.036528128320473634
+      },
+      "scalar(lp_fw1_se4)": {
+        "kind": "float",
+        "value": 0.07321397076173194
+      },
+      "scalar(lp_fw1_y2)": {
+        "kind": "float",
+        "value": 4.906701331901738
+      },
+      "scalar(lp_fw1_y4)": {
+        "kind": "float",
+        "value": 7.747719188527995
+      },
+      "scalar(lp_fw_1pt_win_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(lp_fw_1row_rc)": {
+        "kind": "float",
+        "value": 2001.0
+      },
+      "scalar(lp_fw_eq_exp_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(lp_fw_ncap)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(lp_fw_neg_rc)": {
+        "kind": "float",
+        "value": 402.0
+      },
+      "scalar(lp_fw_nonint_rc)": {
+        "kind": "float",
+        "value": 401.0
+      },
+      "scalar(lp_fw_zero_n)": {
+        "kind": "float",
+        "value": 48.0
+      },
+      "scalar(lp_iw_rc)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(lp_pw_rc)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(pl_0var_rc)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(pl_1_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(pl_1var_rc)": {
+        "kind": "float",
+        "value": 102.0
+      },
+      "scalar(pl_3_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(pl_4_rc)": {
+        "kind": "float",
+        "value": 103.0
+      },
+      "scalar(pl_bounds_hi_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pl_bounds_lo_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pl_by_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(pl_col_hi_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(pl_col_lo_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(pl_empty_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(pl_h_abbrev_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(pl_hl_hi_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(pl_lin_hi_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(pl_lin_lo_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(pl_preserves_r)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pl_str_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(pl_v_abbrev_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(pl_vl_hi_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(pl_wt_rc)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(r2_atwl_noat_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_by_lowess_rc)": {
+        "kind": "float",
+        "value": 190.0
+      },
+      "scalar(r2_by_lpoly_rc)": {
+        "kind": "float",
+        "value": 190.0
+      },
+      "scalar(r2_by_pl_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r2_cr_ifb_rc)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(r2_cr_ifp_rc)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(r2_cr_vchar_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_grc_copy_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_grc_dn_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r2_grc_query_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_pl_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r2_plo_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r2_plot_fv_rc)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(r2_plot_ts_rc)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(r2_rs_1l_jneg_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r2_rs_1l_jnum_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_rs_1l_jstr_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_rs_err_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r2_rs_erro_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r2_rs_favor_2_rc)": {
+        "kind": "float",
+        "value": 103.0
+      },
+      "scalar(r2_rs_favor_bad_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r2_rs_favor_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_rs_gr_negs_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r2_rs_j_neg_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r2_rs_j_negs_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r2_twlp_0obs_rc)": {
+        "kind": "float",
+        "value": 2000.0
+      },
+      "scalar(r2_twlp_0wt_rc)": {
+        "kind": "float",
+        "value": 2000.0
+      },
+      "scalar(r2_twlp_1obs_rc)": {
+        "kind": "float",
+        "value": 2001.0
+      },
+      "scalar(r2_twlp_all1_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r2_twlp_by1_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r2_twlp_ov0_rc)": {
+        "kind": "float",
+        "value": 2000.0
+      },
+      "scalar(r2_twlpci_0wt_rc)": {
+        "kind": "float",
+        "value": 2000.0
+      },
+      "scalar(r2_twlpci_by1_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r2_unab_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_w_low_awei_rc)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(r2_w_low_bogus_rc)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(r2_w_lp_a_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r2_w_lp_bogus_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r2_w_lp_dup_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r2_w_lp_iwei_rc)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(r2_w_lp_pwei_rc)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(r2_w_lp_uc_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r2_w_pl_awei_rc)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(r2_w_pl_bogus_rc)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(r2_w_valid_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_xi_listed_varies_rc)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(r2_xi_long_miss_rc)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(r2_xi_oneline_clears_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_xi_roundtrip_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_xi_wide_miss_rc)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(r3_copy_self_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_cross_p3_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_j_dash_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_plot_p3_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_tw_w_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_w_glued_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_w_if_group_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_w_tilde_sub_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_xi_mix_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r4_if_glued_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r4_imm_w_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r4_p3_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r4_rs_p2_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rs_after_clear_rc)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rs_bare_opt_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rs_cl_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rs_cons_bad_rc)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rs_cons_wc_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rs_er_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rs_gr_desc_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rs_gr_neg_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rs_gr_noval_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rs_i_empty_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rs_j_empty_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rs_q_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rs_rt_long_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rs_rt_wide_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rs_v1_long_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rs_v1_str_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rs_v1_wide_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rs_v2_step_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rs_v2_wide_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rs_xi_empty_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rs_xij_empty_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(tw_low_aw_rc)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(tw_lp_aw_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(tw_lp_pw_rc)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(tw_lpci_fw_rc)": {
+        "kind": "float",
+        "value": 0.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": ". * 1. Weighted `lpoly` ([aw], [fw], [w]) & strict r(101) weight rejection\n. * ============================================================================\n. clear\nNumber of observations (_N) was 0, now 20.\n. lpoly y x [aw=aw], deg(0) n(5) gen(gx0 gy0) se(gse0) nograph\n. lpoly y x [aw=aw], deg(1) k(gaussian) n(4) gen(g1x g1y) se(g1se) nograph\n. lpoly y x [fw=fw], deg(1) k(epanechnikov) n(5) gen(fx fy) se(fse) nograph\n(30 observations created)\n. lpoly y x [w=fw], deg(1) k(epanechnikov) n(5) nograph\n(frequency weights assumed)\n. capture lpoly y x [pw=aw], nograph\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\n(1 real change made)\n(1 real change made)\n. lpoly y x [fw=fw], n(30) nograph\n(n() set to 20)\n(19 observations deleted)\n(1 real change made)\nNumber of observations (_N) was 0, now 2.\n. capture twoway lpoly y x [aw=aw], nodraw\n. * 2. `gr_current`\n. * ============================================================================\n. * Reset Stata's internal current-graph state cleanly after the failed twoway calls above\n. twoway scatter y x, nodraw\n. graph drop _all\n. * 3. `plot`\n. * ============================================================================\n. clear\nNumber of observations (_N) was 0, now 10.\n. * 4. `cross using`\n. * ============================================================================\n. clear\nNumber of observations (_N) was 0, now 2.\n(file cross_u.dta not found)\nfile cross_u.dta saved\nNumber of observations (_N) was 0, now 0.\n(dataset contains 0 observations)\n(file cross_u_empty.dta not found)\nfile cross_u_empty.dta saved\n. clear\nNumber of observations (_N) was 0, now 3.\n. clear\nNumber of observations (_N) was 0, now 0.\n. clear\nNumber of observations (_N) was 0, now 0.\n. clear\nNumber of observations (_N) was 0, now 2.\n. clear\nNumber of observations (_N) was 0, now 3.\n. capture cross\n. * 5. Stepwise & legacy `reshape`\n. * ============================================================================\n. * 5a. Legacy v.1: groups / vars / cons, range 80-82, drops unlisted extra var, preserves v.1\n. clear\nNumber of observations (_N) was 0, now 3.\ngroup var:  t\nvalues:     80 81 82\ncons:       id\nvars:       inc ue\n. clear\nNumber of observations (_N) was 0, now 2.\n. clear\nNumber of observations (_N) was 0, now 2.\nid1 is unique; there is no problem on this score\n\nData                               Wide   ->   Long\n-----------------------------------------------------------------------------\nNumber of observations                2   ->   4           \nNumber of variables                   4   ->   4           \nj variable (2 values)                     ->   yr\nxij variables:\n                                a1b a2b   ->   a_b\n-----------------------------------------------------------------------------\n\nData                               Long   ->   Wide\n-----------------------------------------------------------------------------\nNumber of observations                4   ->   2           \nNumber of variables                   4   ->   4           \nj variable (2 values)                yr   ->   (dropped)\nxij variables:\n                                    a_b   ->   a1b a2b\n-----------------------------------------------------------------------------\n. clear\nNumber of observations (_N) was 0, now 2.\n(j = 1 2)\n\nData                               Wide   ->   Long\n-----------------------------------------------------------------------------\nNumber of observations                2   ->   4           \nNumber of variables                   3   ->   3           \nj variable (2 values)                     ->   t\nxij variables:\n                                  x1 x2   ->   x\n-----------------------------------------------------------------------------\n(j = 1 2)\n\nData                               Long   ->   Wide\n-----------------------------------------------------------------------------\nNumber of observations                4   ->   2           \nNumber of variables                   3   ->   3           \nj variable (2 values)                 t   ->   (dropped)\nxij variables:\n                                      x   ->   x1 x2\n-----------------------------------------------------------------------------\n(j = 1 2)\n\nData                               Wide   ->   Long\n-----------------------------------------------------------------------------\nNumber of observations                2   ->   4           \nNumber of variables                   3   ->   3           \nj variable (2 values)                     ->   t\nxij variables:\n                                  x1 x2   ->   x\n-----------------------------------------------------------------------------\n. * 6. R2 parity checks (reshape xi/atwl/err/j-range/favor, plot abbrev/unabcmd/FV,\n. *    gr_current query+newgraph+replace/draw-nodraw/copy, weight abbrev/subscripts,\n. *    twoway lpoly 0-obs/by-panel, cross var-chars/unspaced-if)\n. * ============================================================================\n. * 6a. P1-1: reshape xi persists _dta[Res_Xi], drops unlisted, fails r(111) if missing, cleared on 1-line/clear\n. clear\nNumber of observations (_N) was 0, now 4.\n(4 real changes made)\n(4 real changes made)\n(j = 1 2)\n\nData                               Long   ->   Wide\n-----------------------------------------------------------------------------\nNumber of observations                4   ->   2           \nNumber of variables                   6   ->   6           \nj variable (2 values)                 t   ->   (dropped)\nxij variables:\n                                      x   ->   x1 x2\n-----------------------------------------------------------------------------\nNumber of observations (_N) was 0, now 2.\n. clear\nNumber of observations (_N) was 0, now 2.\n\nData                               Wide   ->   Long\n-----------------------------------------------------------------------------\nNumber of observations                2   ->   4           \nNumber of variables                   5   ->   4           \nj variable (2 values)                     ->   t\nxij variables:\n                              inc1 inc2   ->   inc_\n                                a1b a2b   ->   a_b\n-----------------------------------------------------------------------------\n\nData                               Long   ->   Wide\n-----------------------------------------------------------------------------\nNumber of observations                4   ->   2           \nNumber of variables                   4   ->   5           \nj variable (2 values)                 t   ->   (dropped)\nxij variables:\n                                   inc_   ->   inc1 inc2\n                                    a_b   ->   a1b a2b\n-----------------------------------------------------------------------------\n\nData                               Wide   ->   Long\n-----------------------------------------------------------------------------\nNumber of observations                2   ->   4           \nNumber of variables                   5   ->   4           \nj variable (2 values)                     ->   t\nxij variables:\n                              inc1 inc2   ->   inc_\n                                a1b a2b   ->   a_b\n-----------------------------------------------------------------------------\n. clear\nNumber of observations (_N) was 0, now 6.\n\nPanel variable: id (strongly balanced)\n Time variable: t, 1 to 6\n         Delta: 1 unit\n. graph drop _all\nNumber of observations (_N) was 0, now 5.\n. clear\nNumber of observations (_N) was 0, now 10.\n. gen double aw0 = 0\n. clear\nNumber of observations (_N) was 0, now 2.\n\nData                               Wide   ->   Long\n-----------------------------------------------------------------------------\nNumber of observations                2   ->   6           \nNumber of variables                   4   ->   3           \nj variable (3 values)                     ->   t\nxij variables:\n                            x80 x81 x82   ->   x\n-----------------------------------------------------------------------------\n\nData                               Wide   ->   Long\n-----------------------------------------------------------------------------\nNumber of observations                2   ->   6           \nNumber of variables                   4   ->   3           \nj variable (3 values)                     ->   t\nxij variables:\n                            x80 x81 x82   ->   x\n-----------------------------------------------------------------------------\n. clear\nNumber of observations (_N) was 0, now 2.\nfile cross_u.dta saved\nNumber of observations (_N) was 0, now 2.\n. * 7. R3 parity checks (Carbon R2 P1-1, P2-1..P2-3, P3-1..P3-3)\n. * ============================================================================\n. * 7a. P1-1 & P2-1: `~=` in subscripts, `[...]` grouping in `if`, glued `x[]`/`x[bogus]`, `twoway lowess`/`scatteri`\n. clear\nNumber of observations (_N) was 0, now 12.\n. clear\nNumber of observations (_N) was 0, now 2.\n\nData                               Wide   ->   Long\n-----------------------------------------------------------------------------\nNumber of observations                2   ->   4           \nNumber of variables                   4   ->   5           \nj variable (2 values)                     ->   t\nxij variables:\n                                  x1 x2   ->   x\n-----------------------------------------------------------------------------\nNumber of observations (_N) was 0, now 4.\n(j = 1 2)\n\nData                               Long   ->   Wide\n-----------------------------------------------------------------------------\nNumber of observations                4   ->   2           \nNumber of variables                   5   ->   5           \nj variable (2 values)                 t   ->   (dropped)\nxij variables:\n                                x_const   ->   x_const1 x_const2\n-----------------------------------------------------------------------------\nNumber of observations (_N) was 0, now 2.\n. clear\nNumber of observations (_N) was 0, now 2.\n. graph drop _all\nNumber of observations (_N) was 0, now 5.\n. * 8. R4 parity checks (Carbon R3 P1-1, P2-1, P2-2, P3-1)\n. * ============================================================================\n. * 8a. P1-1: glued `[...]` inside `if` never parsed as weight; `if~` is a variable wildcard\n. clear\nNumber of observations (_N) was 0, now 12.\n. capture twoway scatteri 1 2 3 4, mcolor(red) , [aw=wv] nodraw\n. clear\nNumber of observations (_N) was 0, now 2.\n. clear\nNumber of observations (_N) was 0, now 5.\n",
+    "output_files": {},
+    "completed": true
+  }
+}

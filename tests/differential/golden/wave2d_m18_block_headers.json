@@ -1,0 +1,160 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2d_m18_block_headers",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(m18_e1)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m18_e2)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m18_e3)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m18_e4)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m18_l1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_p1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_p2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_p3)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_r1)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m18_r2)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(m18_r3)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(m18_r4)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m18_r5)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(m18_r6)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(m18_r7)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(m18_r8)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(m18_r9)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_s1)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m18_s2)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m18_s3)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(m18_s4)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_s5)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m18_s6)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_t1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_t2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_t3)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_t4)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_t5)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_w_all)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(m18_w_glued)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(m18_w_none)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(m18_w_op)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(m18_w_quiet)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(m18_w_text)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(m18_w_twice)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(m18_w_word)": {
+        "kind": "float",
+        "value": 3.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": ". local out\n.     local out `out' E\n. }\n.     local out `out' x\n. }\n.     local out `out' f\n. }\n.     local out `out' a\n. }\n.     local out `out' b\n. }\n.     local out `out' c\n. }\n.     local out `out' d\n. }\n.     local out `out' e\n. }\n. local out\n. program define m18_p, rclass\n  1.     args k t\n  2.     local out\n  3.     if `k' {\n  4.         local out `out' T\n  5.     }\n  6.     else forvalues i = 1/2 {\n  7.         local out `out' `i'\n  8.     }\n  9.     if\"`t'\"==\"v\" {\n 10.         local out `out' v\n 11.     }\n 12.     else if\"`t'\"==\"w\" foreach i in c d {\n 13.         local out `out' `i'\n 14.     }\n 15.     else {\n 16.         local out `out' z\n 17.     }\n 18.     if 0 {\n 19.     }\n 20.     else while 0 {\n 21.         local out `out' never\n 22.     }\n 23.     else local out `out' E\n 24.     local w 3\n 25.     if 0 {\n 26.     }\n 27.     else while `w' > 0 {\n 28.         local out `out' w`w'\n 29.         local --w\n 30.     }\n 31.     return local out `out'\n 32. end\n. capture do \"m18_e1.do\"\n. capture do \"m18_r1.do\"\n. program define m18_sub\n  1.     capture do \"m18_e2.do\"\n  2.     scalar m18_s1 = _rc\n  3.     capture include \"m18_e2.do\"\n  4.     scalar m18_s2 = _rc\n  5.     capture run \"m18_r2.do\"\n  6.     scalar m18_s3 = _rc\n  7.     global m18_w\n  8.     do \"m18_w.do\"\n  9.     scalar m18_s4 = (\"$m18_w\" == \"3 2 1 0 -1\")\n 10.     forvalues k = 1/1 {\n 11.         capture do \"m18_e1.do\"\n 12.         scalar m18_s5 = _rc\n 13.     }\n 14.     do \"m18_p.do\"\n 15.     scalar m18_s6 = r(ok)\n 16. end\n{ required\nend of do-file\nend of do-file\n. *    header: an operator, nothing at all, or the word `while` itself.\n. program define m18_w, rclass\n  1.     local op \"==\"\n  2.     local none\n  3.     local wh while\n  4.     local all 1 while\n  5.     local t while\n  6.     foreach form in op none quiet word all text glued twice {\n  7.         local w 3\n  8.         local g 0\n  9.         if \"`form'\" == \"op\" {\n 10.             if 1 `op' 1 while `w' > 0 {\n 11.                 local --w\n 12.                 if `++g' > 6 continue, break\n 13.             }\n 14.         }\n 15.         if \"`form'\" == \"none\" {\n 16.             if 1 `none' while `w' > 0 {\n 17.                 local --w\n 18.                 if `++g' > 6 continue, break\n 19.             }\n 20.         }\n 21.         if \"`form'\" == \"quiet\" {\n 22.             if 1 `op' 1 quietly while `w' > 0 {\n 23.                 local --w\n 24.                 if `++g' > 6 continue, break\n 25.             }\n 26.         }\n 27.         if \"`form'\" == \"word\" {\n 28.             if 1 `wh' `w' > 0 {\n 29.                 local --w\n 30.                 if `++g' > 6 continue, break\n 31.             }\n 32.         }\n 33.         if \"`form'\" == \"all\" {\n 34.             if `all' `w' > 0 {\n 35.                 local --w\n 36.                 if `++g' > 6 continue, break\n 37.             }\n 38.         }\n 39.         if \"`form'\" == \"text\" {\n 40.             if \"`t'\" == \"while\" while `w' > 0 {\n 41.                 local --w\n 42.                 if `++g' > 6 continue, break\n 43.             }\n 44.         }\n 45.         if \"`form'\" == \"glued\" {\n 46.             if 1 `op' 1 while!(`w' <= 0) {\n 47.                 local --w\n 48.                 if `++g' > 6 continue, break\n 49.             }\n 50.         }\n 51.         if \"`form'\" == \"twice\" {\n 52.             if 1 `op' 1 if 2 `op' 2 while `w' > 0 {\n 53.                 local --w\n 54.                 if `++g' > 6 continue, break\n 55.             }\n 56.         }\n 57.         return scalar `form' = `g'\n 58.     }\n 59. end\n",
+    "output_files": {},
+    "completed": true
+  }
+}

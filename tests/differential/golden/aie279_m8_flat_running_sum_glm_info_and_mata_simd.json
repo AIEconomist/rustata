@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "case_id": "aie279_m8_flat_running_sum_glm_info_and_mata_simd",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(m8_adv_rc)": {
+        "kind": "float",
+        "value": 3301.0
+      },
+      "scalar(m8_box_sum)": {
+        "kind": "float",
+        "value": 39999998.777820095
+      },
+      "scalar(m8_glm_cl_se1)": {
+        "kind": "float",
+        "value": 0.017759640165907163
+      },
+      "scalar(m8_glm_cl_se9)": {
+        "kind": "float",
+        "value": 0.01987753565767113
+      },
+      "scalar(m8_glm_eim_se1)": {
+        "kind": "float",
+        "value": 0.07781015277670549
+      },
+      "scalar(m8_glm_eim_se9)": {
+        "kind": "float",
+        "value": 0.07506487203423644
+      },
+      "scalar(m8_glm_oim_se1)": {
+        "kind": "float",
+        "value": 0.0778101556970205
+      },
+      "scalar(m8_glm_oim_se9)": {
+        "kind": "float",
+        "value": 0.0750648744856722
+      },
+      "scalar(m8_glm_opg_se1)": {
+        "kind": "float",
+        "value": 0.20806582223007372
+      },
+      "scalar(m8_glm_opg_se9)": {
+        "kind": "float",
+        "value": 0.1887335907748415
+      },
+      "scalar(m8_mata_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m8_qdev_sum)": {
+        "kind": "float",
+        "value": -338391279.22956884
+      },
+      "scalar(m8_qsym_sum)": {
+        "kind": "float",
+        "value": 6.479999991664416e+17
+      },
+      "scalar(m8_qwz_sum)": {
+        "kind": "float",
+        "value": -338391334.15430707
+      },
+      "scalar(m8_r1_sum)": {
+        "kind": "float",
+        "value": 637.8385962303728
+      },
+      "scalar(m8_r2_sum)": {
+        "kind": "float",
+        "value": 952.0767329855289
+      },
+      "scalar(m8_r3_sum)": {
+        "kind": "float",
+        "value": -120.75164919685496
+      },
+      "scalar(m8_rs_by_cond)": {
+        "kind": "float",
+        "value": 350.8147311807764
+      },
+      "scalar(m8_rs_by_ratio)": {
+        "kind": "float",
+        "value": 124.43501744063484
+      },
+      "scalar(m8_rs_cond)": {
+        "kind": "float",
+        "value": 117.08012155283413
+      },
+      "scalar(m8_rs_nested)": {
+        "kind": "float",
+        "value": 1514895.504459005
+      },
+      "scalar(m8_rs_ratio)": {
+        "kind": "float",
+        "value": 132.32166633632593
+      },
+      "scalar(m8_rs_tgt)": {
+        "kind": "float",
+        "value": 1455.5865128947755
+      },
+      "scalar(m8_wald_chi2)": {
+        "kind": "float",
+        "value": 1287.5429763757456
+      },
+      "scalar(m8_wald_df)": {
+        "kind": "float",
+        "value": 12.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 200.\n(1 real change made, 1 to missing)\n(1 real change made, 1 to missing)\n(1 real change made, 1 to missing)\n. gen double rs_ratio = sum(a) / sum(b)\n(1 missing value generated)\n(2 missing values generated)\n(2 missing values generated)\n(120 real changes made)\n(96 real changes made)\n. //    -> GlmProblem::information, ml_common::sandwich/opg_variance/matmul/sym_eigen(n>=12)/sym_ginv\n. gen int grp40 = floor((_n - 1) / 5) + 1\n. //    and struct-field EolReadIndex / PlaceWritePop with validated bounds + adversarial shrinking OOB\n. mata:\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: mata clear\n\n: struct M8Box {\n>     real matrix M\n> }\n\n: real scalar m8_shrink_box(struct M8Box scalar box) {\n>     box.M = box.M[1..3, .]\n>     return(5)\n> }\n\n: real scalar m8_mata_driver() {\n>     real matrix X, Z, Qsym, Qwz, Qdev, N2, N3, R1, R2, R3\n>     real colvector w, cvec, idx_big, idx_frac\n>     struct M8Box scalar box\n>     real scalar n, i, j, k\n> \n>     n = 160\n>     X = J(n, 9, 0)\n>     Z = J(n, 7, 0)\n>     w = J(n, 1, 0)\n>     for (i = 1; i <= n; i++) {\n>         w[i] = 0.5 + mod(i, 5) * 0.25\n>         for (j = 1; j <= 9; j++) {\n>             X[i, j] = cos(i * 0.17 + j * 0.23) + (mod(i, 4) == 0 ? 1e7 : (mod(i, 4) == 2 ? -1e7 : 0))\n>         }\n>         for (j = 1; j <= 7; j++) {\n>             Z[i, j] = sin(i * 0.13 - j * 0.29)\n>         }\n>     }\n>     Qsym = quadcross(X, 1, X, 1)\n>     Qwz = quadcross(X, 1, w, Z, 1)\n>     Qdev = quadcrossdev(X, 1, mean(X), w, Z, 1, mean(Z))\n> \n>     // Narrow N x 2 and N x 3 ColVec broadcasts across +, -, *, /\n>     N2 = X[., 1..2]\n>     N3 = Z[., 1..3]\n>     cvec = w :+ 1.0\n>     R1 = (N2 :+ cvec) :- (cvec :* N2)\n>     R2 = (N3 :/ cvec) :+ (cvec :- N3)\n> \n>     // Large non-contiguous DimSel::List (>1024 elems) hitting SIMD dim_sel_chunk_to_indices_simd\n>     idx_big = J(1200, 1, 0)\n>     for (k = 1; k <= 1200; k++) {\n>         idx_big[k] = mod(k * 37, n) + 1\n>     }\n>     // Fractional DimSel::List hitting rollback + scalar truncation fallback\n>     idx_frac = (2.9 \\ 1.1 \\ 150.7 \\ 2.4 \\ 77.8)\n> \n>     box.M = X\n>     R3 = box.M[idx_big, (9, 2, 5)]\n>     box.M[idx_frac, (1, 4)] = (1, 2 \\ 3, 4 \\ 5, 6 \\ 7, 8 \\ 9, 10)\n> \n>     st_numscalar(\"m8_qsym_sum\", sum(Qsym))\n>     st_numscalar(\"m8_qwz_sum\", sum(Qwz))\n>     st_numscalar(\"m8_qdev_sum\", sum(Qdev))\n>     st_numscalar(\"m8_r1_sum\", sum(R1))\n>     st_numscalar(\"m8_r2_sum\", sum(R2))\n>     st_numscalar(\"m8_r3_sum\", sum(R3))\n>     st_numscalar(\"m8_box_sum\", sum(box.M))\n>     return(1)\n> }\n\n: st_numscalar(\"m8_mata_ok\", m8_mata_driver())\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: m8_adv = M8Box()\n\n: m8_adv.M = J(10, 2, 1)\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

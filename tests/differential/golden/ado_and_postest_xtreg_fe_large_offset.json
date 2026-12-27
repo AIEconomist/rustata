@@ -1,0 +1,270 @@
+{
+  "schema_version": 1,
+  "case_id": "ado_and_postest_xtreg_fe_large_offset",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "e(F)": {
+        "kind": "float",
+        "value": 55.48154749293433
+      },
+      "e(F_f)": {
+        "kind": "float",
+        "value": 43.924228468967556
+      },
+      "e(N)": {
+        "kind": "float",
+        "value": 60.0
+      },
+      "e(N_g)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "e(corr)": {
+        "kind": "float",
+        "value": 0.14205008072709882
+      },
+      "e(df_m)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "e(df_r)": {
+        "kind": "float",
+        "value": 48.0
+      },
+      "e(ll)": {
+        "kind": "float",
+        "value": -11.69404627921256
+      },
+      "e(ll_0)": {
+        "kind": "float",
+        "value": -47.61817800013931
+      },
+      "e(p)": {
+        "kind": "float",
+        "value": 3.3012488364812e-13
+      },
+      "e(p_f)": {
+        "kind": "float",
+        "value": 3.64844596250728e-20
+      },
+      "e(r2_a)": {
+        "kind": "float",
+        "value": 0.6288446698572085
+      },
+      "e(r2_b)": {
+        "kind": "float",
+        "value": 0.4992634881627922
+      },
+      "e(r2_o)": {
+        "kind": "float",
+        "value": 0.2944621551304975
+      },
+      "e(r2_w)": {
+        "kind": "float",
+        "value": 0.6980431212397629
+      },
+      "e(rank)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "e(rho)": {
+        "kind": "float",
+        "value": 0.8830678797040561
+      },
+      "e(rmse)": {
+        "kind": "float",
+        "value": 0.3287472744314454
+      },
+      "e(rss)": {
+        "kind": "float",
+        "value": 5.187588981412996
+      },
+      "e(sigma_e)": {
+        "kind": "float",
+        "value": 0.3287472744314454
+      },
+      "e(sigma_u)": {
+        "kind": "float",
+        "value": 0.9034253916111443
+      }
+    },
+    "matrices": {
+      "e(V)": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x_shifted"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x_shifted"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.004781727763393621
+          },
+          {
+            "kind": "finite",
+            "value": 0.00006901463001043584
+          },
+          {
+            "kind": "finite",
+            "value": -478172.7777021546
+          },
+          {
+            "kind": "finite",
+            "value": 0.00006901463001043584
+          },
+          {
+            "kind": "finite",
+            "value": 0.004457687652267293
+          },
+          {
+            "kind": "finite",
+            "value": -6901.463020712755
+          },
+          {
+            "kind": "finite",
+            "value": -478172.7777021546
+          },
+          {
+            "kind": "finite",
+            "value": -6901.463020712755
+          },
+          {
+            "kind": "finite",
+            "value": 47817277906494.7
+          }
+        ]
+      },
+      "e(b)": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x_shifted"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.5834379139789737
+          },
+          {
+            "kind": "finite",
+            "value": -0.4126101741326821
+          },
+          {
+            "kind": "finite",
+            "value": -58343788.27817719
+          }
+        ]
+      }
+    },
+    "sample": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n\nPanel variable: firm (strongly balanced)\n Time variable: year, 1 to 6\n         Delta: 1 unit\n\nFixed-effects (within) regression               Number of obs     =         60\nGroup variable: firm                            Number of groups  =         10\n\nR-squared:                                      Obs per group:\n     Within  = 0.6980                                         min =          6\n     Between = 0.4993                                         avg =        6.0\n     Overall = 0.2945                                         max =          6\n\n                                                F(2, 48)          =      55.48\ncorr(u_i, Xb) = 0.1421                          Prob > F          =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n   x_shifted |   .5834379     .06915     8.44   0.000     .4444024    .7224734\n          x2 |  -.4126102   .0667659    -6.18   0.000     -.546852   -.2783683\n       _cons |  -5.83e+07    6915004    -8.44   0.000    -7.22e+07   -4.44e+07\n-------------+----------------------------------------------------------------\n     sigma_u |  .90342539\n     sigma_e |  .32874727\n         rho |  .88306788   (fraction of variance due to u_i)\n------------------------------------------------------------------------------\nF test that all u_i=0: F(9, 48) = 43.92                      Prob > F = 0.0000\n",
+    "output_files": {},
+    "completed": true
+  }
+}

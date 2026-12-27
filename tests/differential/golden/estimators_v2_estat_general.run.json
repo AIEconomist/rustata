@@ -1,0 +1,848 @@
+{
+  "schema_version": 1,
+  "case_id": "estimators_v2_estat_general",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {},
+        "matrices": {
+          "r(S)": {
+            "rows": 1,
+            "cols": 6,
+            "row_stripes": [
+              [
+                "",
+                "."
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "N"
+              ],
+              [
+                "",
+                "ll0"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "AIC"
+              ],
+              [
+                "",
+                "BIC"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 120.0
+              },
+              {
+                "kind": "finite",
+                "value": -151.7483328460029
+              },
+              {
+                "kind": "finite",
+                "value": -70.45431490467944
+              },
+              {
+                "kind": "finite",
+                "value": 5.0
+              },
+              {
+                "kind": "finite",
+                "value": 150.90862980935887
+              },
+              {
+                "kind": "finite",
+                "value": 164.8460885232691
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 120.\n(9 real changes made)\n\nAkaike's information criterion and Bayesian information criterion\n\n-----------------------------------------------------------------------------\n       Model |          N   ll(null)  ll(model)      df        AIC        BIC\n-------------+---------------------------------------------------------------\n           . |        120  -151.7483  -70.45431       5   150.9086   164.8461\n-----------------------------------------------------------------------------\nNote: BIC uses N = number of observations. See [R] IC note.\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {},
+        "matrices": {
+          "r(S)": {
+            "rows": 1,
+            "cols": 6,
+            "row_stripes": [
+              [
+                "",
+                "."
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "N"
+              ],
+              [
+                "",
+                "ll0"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "AIC"
+              ],
+              [
+                "",
+                "BIC"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 50.0
+              },
+              {
+                "kind": "finite",
+                "value": -299.9796906809645
+              },
+              {
+                "kind": "finite",
+                "value": -131.77150740846753
+              },
+              {
+                "kind": "finite",
+                "value": 5.0
+              },
+              {
+                "kind": "finite",
+                "value": 273.54301481693506
+              },
+              {
+                "kind": "finite",
+                "value": 283.1031298440758
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nAkaike's information criterion and Bayesian information criterion\n\n-----------------------------------------------------------------------------\n       Model |          N   ll(null)  ll(model)      df        AIC        BIC\n-------------+---------------------------------------------------------------\n           . |         50  -299.9797  -131.7715       5    273.543   283.1031\n-----------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {},
+        "matrices": {
+          "r(V)": {
+            "rows": 7,
+            "cols": 7,
+            "row_stripes": [
+              [
+                "y",
+                "x1"
+              ],
+              [
+                "y",
+                "x2"
+              ],
+              [
+                "y",
+                "2bn.g"
+              ],
+              [
+                "y",
+                "3.g"
+              ],
+              [
+                "/",
+                "cut1"
+              ],
+              [
+                "/",
+                "cut2"
+              ],
+              [
+                "/",
+                "cut3"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "y",
+                "x1"
+              ],
+              [
+                "y",
+                "x2"
+              ],
+              [
+                "y",
+                "2bn.g"
+              ],
+              [
+                "y",
+                "3.g"
+              ],
+              [
+                "/",
+                "cut1"
+              ],
+              [
+                "/",
+                "cut2"
+              ],
+              [
+                "/",
+                "cut3"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 1.0
+              },
+              {
+                "kind": "finite",
+                "value": -0.7150763559355328
+              },
+              {
+                "kind": "finite",
+                "value": 0.08647844092993058
+              },
+              {
+                "kind": "finite",
+                "value": 0.008306569298166169
+              },
+              {
+                "kind": "finite",
+                "value": -0.4016432630058711
+              },
+              {
+                "kind": "finite",
+                "value": 0.5903530405481904
+              },
+              {
+                "kind": "finite",
+                "value": 0.7673183186128734
+              },
+              {
+                "kind": "finite",
+                "value": -0.7150763559355328
+              },
+              {
+                "kind": "finite",
+                "value": 1.0
+              },
+              {
+                "kind": "finite",
+                "value": -0.22635303004919027
+              },
+              {
+                "kind": "finite",
+                "value": -0.07340560524763477
+              },
+              {
+                "kind": "finite",
+                "value": 0.2352840399756875
+              },
+              {
+                "kind": "finite",
+                "value": -0.5507427364301831
+              },
+              {
+                "kind": "finite",
+                "value": -0.7387032733333817
+              },
+              {
+                "kind": "finite",
+                "value": 0.08647844092993058
+              },
+              {
+                "kind": "finite",
+                "value": -0.22635303004919027
+              },
+              {
+                "kind": "finite",
+                "value": 1.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.4892879928693803
+              },
+              {
+                "kind": "finite",
+                "value": 0.5234904636034423
+              },
+              {
+                "kind": "finite",
+                "value": 0.5235132716402556
+              },
+              {
+                "kind": "finite",
+                "value": 0.3501226872380565
+              },
+              {
+                "kind": "finite",
+                "value": 0.008306569298166169
+              },
+              {
+                "kind": "finite",
+                "value": -0.07340560524763477
+              },
+              {
+                "kind": "finite",
+                "value": 0.4892879928693803
+              },
+              {
+                "kind": "finite",
+                "value": 1.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.5401361307287731
+              },
+              {
+                "kind": "finite",
+                "value": 0.4727536191093138
+              },
+              {
+                "kind": "finite",
+                "value": 0.28501531066795005
+              },
+              {
+                "kind": "finite",
+                "value": -0.4016432630058711
+              },
+              {
+                "kind": "finite",
+                "value": 0.2352840399756875
+              },
+              {
+                "kind": "finite",
+                "value": 0.5234904636034423
+              },
+              {
+                "kind": "finite",
+                "value": 0.5401361307287731
+              },
+              {
+                "kind": "finite",
+                "value": 1.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.12557790012666956
+              },
+              {
+                "kind": "finite",
+                "value": -0.10949045231334713
+              },
+              {
+                "kind": "finite",
+                "value": 0.5903530405481904
+              },
+              {
+                "kind": "finite",
+                "value": -0.5507427364301831
+              },
+              {
+                "kind": "finite",
+                "value": 0.5235132716402556
+              },
+              {
+                "kind": "finite",
+                "value": 0.4727536191093138
+              },
+              {
+                "kind": "finite",
+                "value": 0.12557790012666956
+              },
+              {
+                "kind": "finite",
+                "value": 1.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.6721905624316812
+              },
+              {
+                "kind": "finite",
+                "value": 0.7673183186128734
+              },
+              {
+                "kind": "finite",
+                "value": -0.7387032733333817
+              },
+              {
+                "kind": "finite",
+                "value": 0.3501226872380565
+              },
+              {
+                "kind": "finite",
+                "value": 0.28501531066795005
+              },
+              {
+                "kind": "finite",
+                "value": -0.10949045231334713
+              },
+              {
+                "kind": "finite",
+                "value": 0.6721905624316812
+              },
+              {
+                "kind": "finite",
+                "value": 1.0
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nCorrelation matrix of coefficients of ologit model\n\n             | y                                      | /                           \n             |                            2.        3.|                              \n        e(V) |       x1        x2         g         g |     cut1      cut2      cut3 \n-------------+----------------------------------------+-----------------------------\ny            |                                        |                             \n          x1 |   1.0000                               |                              \n          x2 |  -0.7151    1.0000                     |                              \n         2.g |   0.0865   -0.2264    1.0000           |                              \n         3.g |   0.0083   -0.0734    0.4893    1.0000 |                              \n-------------+----------------------------------------+-----------------------------\n/            |                                        |                             \n        cut1 |  -0.4016    0.2353    0.5235    0.5401 |   1.0000                     \n        cut2 |   0.5904   -0.5507    0.5235    0.4728 |   0.1256    1.0000           \n        cut3 |   0.7673   -0.7387    0.3501    0.2850 |  -0.1095    0.6722    1.0000 \n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {},
+        "matrices": {
+          "r(V)": {
+            "rows": 5,
+            "cols": 5,
+            "row_stripes": [
+              [
+                "y",
+                "x1"
+              ],
+              [
+                "y",
+                "x2"
+              ],
+              [
+                "/",
+                "cut1"
+              ],
+              [
+                "/",
+                "cut2"
+              ],
+              [
+                "/",
+                "cut3"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "y",
+                "x1"
+              ],
+              [
+                "y",
+                "x2"
+              ],
+              [
+                "/",
+                "cut1"
+              ],
+              [
+                "/",
+                "cut2"
+              ],
+              [
+                "/",
+                "cut3"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.15022035414652649
+              },
+              {
+                "kind": "finite",
+                "value": -0.0806795795720576
+              },
+              {
+                "kind": "finite",
+                "value": -0.04563191791336373
+              },
+              {
+                "kind": "finite",
+                "value": 0.06074223874468047
+              },
+              {
+                "kind": "finite",
+                "value": 0.14000789483845621
+              },
+              {
+                "kind": "finite",
+                "value": -0.0806795795720576
+              },
+              {
+                "kind": "finite",
+                "value": 0.09076077574203117
+              },
+              {
+                "kind": "finite",
+                "value": 0.028352259729625837
+              },
+              {
+                "kind": "finite",
+                "value": -0.03839070433331536
+              },
+              {
+                "kind": "finite",
+                "value": -0.10040573654273487
+              },
+              {
+                "kind": "finite",
+                "value": -0.04563191791336373
+              },
+              {
+                "kind": "finite",
+                "value": 0.028352259729625837
+              },
+              {
+                "kind": "finite",
+                "value": 0.050597041351372385
+              },
+              {
+                "kind": "finite",
+                "value": -0.01744231715063494
+              },
+              {
+                "kind": "finite",
+                "value": -0.04442672010515901
+              },
+              {
+                "kind": "finite",
+                "value": 0.06074223874468047
+              },
+              {
+                "kind": "finite",
+                "value": -0.03839070433331536
+              },
+              {
+                "kind": "finite",
+                "value": -0.01744231715063494
+              },
+              {
+                "kind": "finite",
+                "value": 0.060471125730411766
+              },
+              {
+                "kind": "finite",
+                "value": 0.06317195384447438
+              },
+              {
+                "kind": "finite",
+                "value": 0.14000789483845621
+              },
+              {
+                "kind": "finite",
+                "value": -0.10040573654273487
+              },
+              {
+                "kind": "finite",
+                "value": -0.04442672010515901
+              },
+              {
+                "kind": "finite",
+                "value": 0.06317195384447438
+              },
+              {
+                "kind": "finite",
+                "value": 0.21735191988011401
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nCovariance matrix of coefficients of oprobit model\n\n             | y                      | /                                 \n        e(V) |         x1          x2 |       cut1        cut2        cut3 \n-------------+------------------------+-----------------------------------\ny            |                        |                                   \n          x1 |  .15022035             |                                    \n          x2 | -.08067958   .09076078 |                                    \n-------------+------------------------+-----------------------------------\n/            |                        |                                   \n        cut1 | -.04563192   .02835226 |  .05059704                         \n        cut2 |  .06074224   -.0383907 | -.01744232   .06047113             \n        cut3 |  .14000789  -.10040574 | -.04442672   .06317195   .21735192 \n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {},
+        "matrices": {
+          "r(stats)": {
+            "rows": 5,
+            "cols": 4,
+            "row_stripes": [
+              [
+                "",
+                "y"
+              ],
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ],
+              [
+                "",
+                "2bn.g"
+              ],
+              [
+                "",
+                "3.g"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "mean"
+              ],
+              [
+                "",
+                "sd"
+              ],
+              [
+                "",
+                "min"
+              ],
+              [
+                "",
+                "max"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 2.1083333333333334
+              },
+              {
+                "kind": "finite",
+                "value": 1.1136723514762217
+              },
+              {
+                "kind": "finite",
+                "value": 1.0
+              },
+              {
+                "kind": "finite",
+                "value": 5.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.008333333333333385
+              },
+              {
+                "kind": "finite",
+                "value": 0.6310699642035643
+              },
+              {
+                "kind": "finite",
+                "value": -1.0
+              },
+              {
+                "kind": "finite",
+                "value": 1.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.645768384734565
+              },
+              {
+                "kind": "finite",
+                "value": -1.0
+              },
+              {
+                "kind": "finite",
+                "value": 1.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.3333333333333333
+              },
+              {
+                "kind": "finite",
+                "value": 0.4733810683311509
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 1.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.3333333333333333
+              },
+              {
+                "kind": "finite",
+                "value": 0.4733810683311509
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 1.0
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\n  Estimation sample ologit                 Number of obs =        120\n\n  -------------------------------------------------------------------\n      Variable |         Mean      Std. dev.         Min          Max\n  -------------+-----------------------------------------------------\n             y |     2.108333      1.113672            1            5\n            x1 |     .0083333        .63107           -1            1\n            x2 |            0      .6457684           -1            1\n               |\n             g |\n            2  |     .3333333      .4733811            0            1\n            3  |     .3333333      .4733811            0            1\n  -------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {},
+        "matrices": {
+          "r(stats)": {
+            "rows": 4,
+            "cols": 4,
+            "row_stripes": [
+              [
+                "",
+                "y"
+              ],
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ],
+              [
+                "",
+                "_weight"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "mean"
+              ],
+              [
+                "",
+                "sd"
+              ],
+              [
+                "",
+                "min"
+              ],
+              [
+                "",
+                "max"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 2.0863636363636364
+              },
+              {
+                "kind": "finite",
+                "value": 1.1138939693635
+              },
+              {
+                "kind": "finite",
+                "value": 1.0
+              },
+              {
+                "kind": "finite",
+                "value": 5.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.006363636363636413
+              },
+              {
+                "kind": "finite",
+                "value": 0.6336782804127656
+              },
+              {
+                "kind": "finite",
+                "value": -1.0
+              },
+              {
+                "kind": "finite",
+                "value": 1.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0011363636363636363
+              },
+              {
+                "kind": "finite",
+                "value": 0.6475394430999277
+              },
+              {
+                "kind": "finite",
+                "value": -1.0
+              },
+              {
+                "kind": "finite",
+                "value": 1.0
+              },
+              {
+                "kind": "finite",
+                "value": 1.375
+              },
+              {
+                "kind": "finite",
+                "value": 0.2806804457119199
+              },
+              {
+                "kind": "finite",
+                "value": 1.0
+              },
+              {
+                "kind": "finite",
+                "value": 1.75
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\n  Estimation sample oprobit                Number of obs =        120\n\n  -------------------------------------------------------------------\n      Variable |         Mean      Std. dev.         Min          Max\n  -------------+-----------------------------------------------------\n             y |     2.086364      1.113894            1            5\n            x1 |     .0063636      .6336783           -1            1\n            x2 |     .0011364      .6475394           -1            1\n  -------------+-----------------------------------------------------\n       _weight |        1.375      .2806804            1         1.75\n  -------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

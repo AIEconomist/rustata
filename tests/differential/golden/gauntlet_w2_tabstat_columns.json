@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "case_id": "gauntlet_w2_tabstat_columns",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(probe_text)": {
+        "kind": "string",
+        "value": "a scalars[] macros[] matrices[]|b scalars[] macros[] matrices[StatTotal]|  StatTotal 6x2 rows[N Sum Mean Min Max SD] cols[x y] 11=20 12=20|c scalars[] macros[name1 name2 name3] matrices[Stat1 Stat2 Stat3 StatTotal]|  Stat1 2x2 rows[N Mean] cols[x y] 11=6 12=6|  Stat2 2x2 rows[N Mean] cols[x y] 11=7 12=7|  Stat3 2x2 rows[N Mean] cols[x y] 11=7 12=7|  StatTotal 2x2 rows[N Mean] cols[x y] 11=20 12=20|d scalars[] macros[] matrices[StatTotal]|  StatTotal 2x1 rows[Mean SD] cols[x] 11=10.5 12=.|bad rc 198|"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 20.\n\n    Variable |         N       Sum      Mean       Min       Max        SD\n-------------+------------------------------------------------------------\n           x |        20       210      10.5         1        20   5.91608\n           y |        20        13       .65      -2.5       3.5  1.980829\n--------------------------------------------------------------------------\n(file __probe.txt not found)\n\n    Variable |         N       Sum      Mean       Min       Max        SD\n-------------+------------------------------------------------------------\n           x |        20       210      10.5         1        20   5.91608\n           y |        20        13       .65      -2.5       3.5  1.980829\n--------------------------------------------------------------------------\n\nSummary for variables: x y\nGroup variable: g \n\n       g |         N      Mean\n---------+--------------------\n       0 |         6      10.5\n         |         6         1\n---------+--------------------\n       1 |         7        10\n         |         7        .5\n---------+--------------------\n       2 |         7        11\n         |         7        .5\n---------+--------------------\n   Total |        20      10.5\n         |        20       .65\n------------------------------\n\n    Variable |      Mean        SD\n-------------+--------------------\n           x |      10.5   5.91608\n----------------------------------\noption columns(foo) invalid -- specify columns(variables) or columns(statistics)\n.     tempname zzin\n.     file open `zzin' using \"__probe.txt\", read text\n.     file read `zzin' zzline\n.     while r(eof) == 0 {\n  2.         local zzall `\"`macval(zzall)'`macval(zzline)'|\"'\n  3.         file read `zzin' zzline\n  4.     }\n.     file close `zzin'\n. }\n",
+    "output_files": {},
+    "completed": true
+  }
+}

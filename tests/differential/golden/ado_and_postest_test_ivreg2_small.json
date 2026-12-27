@@ -1,0 +1,168 @@
+{
+  "schema_version": 1,
+  "case_id": "ado_and_postest_test_ivreg2_small",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(l1df)": {
+        "kind": "float",
+        "value": 57.0
+      },
+      "scalar(l1est)": {
+        "kind": "float",
+        "value": 0.07083918117868604
+      },
+      "scalar(l1lb)": {
+        "kind": "float",
+        "value": -0.9132174932514133
+      },
+      "scalar(l1p)": {
+        "kind": "float",
+        "value": 0.8858894831843798
+      },
+      "scalar(l1se)": {
+        "kind": "float",
+        "value": 0.4914225460740353
+      },
+      "scalar(l1t)": {
+        "kind": "float",
+        "value": 0.1441512640081714
+      },
+      "scalar(l1ub)": {
+        "kind": "float",
+        "value": 1.0548958556087853
+      },
+      "scalar(l2est)": {
+        "kind": "float",
+        "value": 1.5910937631607212
+      },
+      "scalar(l2lb)": {
+        "kind": "float",
+        "value": 0.07677329451224524
+      },
+      "scalar(l2lev)": {
+        "kind": "float",
+        "value": 90.0
+      },
+      "scalar(l2se)": {
+        "kind": "float",
+        "value": 0.9056784120771727
+      },
+      "scalar(l2ub)": {
+        "kind": "float",
+        "value": 3.1054142318091973
+      },
+      "scalar(l3est)": {
+        "kind": "float",
+        "value": 1.0371161150475854
+      },
+      "scalar(l3se)": {
+        "kind": "float",
+        "value": 0.4796117889059603
+      },
+      "scalar(l4est)": {
+        "kind": "float",
+        "value": 0.05397764811313577
+      },
+      "scalar(l4se)": {
+        "kind": "float",
+        "value": 0.4457055243884724
+      },
+      "scalar(t1F)": {
+        "kind": "float",
+        "value": 1.5448575874072588
+      },
+      "scalar(t1df)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(t1dfr)": {
+        "kind": "float",
+        "value": 57.0
+      },
+      "scalar(t1p)": {
+        "kind": "float",
+        "value": 0.2189848327456133
+      },
+      "scalar(t2F)": {
+        "kind": "float",
+        "value": 4.026167217024568
+      },
+      "scalar(t2df)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(t2p)": {
+        "kind": "float",
+        "value": 0.023144144623386632
+      },
+      "scalar(t3F)": {
+        "kind": "float",
+        "value": 4.676006066467564
+      },
+      "scalar(t3p)": {
+        "kind": "float",
+        "value": 0.03479712209890853
+      },
+      "scalar(t4F)": {
+        "kind": "float",
+        "value": 4.026167217024565
+      },
+      "scalar(t4df)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(t4p)": {
+        "kind": "float",
+        "value": 0.023144144623386726
+      },
+      "scalar(t5F)": {
+        "kind": "float",
+        "value": 0.7626582544443492
+      },
+      "scalar(t5p)": {
+        "kind": "float",
+        "value": 0.38616225156218187
+      },
+      "scalar(t6F)": {
+        "kind": "float",
+        "value": 4.026167217024568
+      },
+      "scalar(t6df)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(t6p)": {
+        "kind": "float",
+        "value": 0.023144144623386632
+      },
+      "scalar(t7F)": {
+        "kind": "float",
+        "value": 0.8215209419384782
+      },
+      "scalar(t7p)": {
+        "kind": "float",
+        "value": 0.36855155103429404
+      },
+      "scalar(t8F)": {
+        "kind": "float",
+        "value": 1.5448575874072588
+      },
+      "scalar(t8df)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(t8drop)": {
+        "kind": "float",
+        "value": 1.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n\nIV (2SLS) estimation\n--------------------\n\nEstimates efficient for homoskedasticity only\nStatistics consistent for homoskedasticity only\n\n                                                      Number of obs =       60\n                                                      F(  2,    57) =     4.03\n                                                      Prob > F      =   0.0231\nTotal (centered) SS     =     72.40824                Centered R2   =   0.2924\nTotal (uncentered) SS   =      887.604                Uncentered R2 =   0.9423\nResidual SS             =  51.23585691                Root MSE      =    .9481\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .5539776   .4457055     1.24   0.219    -.3385323    1.446488\n          x2 |  -.4831385   .1926354    -2.51   0.015    -.8688841   -.0973928\n       _cons |   3.528116   .1763997    20.00   0.000     3.174882    3.881351\n------------------------------------------------------------------------------\nUnderidentification test (Anderson canon. corr. LM statistic):          11.128\n                                                   Chi-sq(1) P-val =    0.0009\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               12.979\nStock-Yogo weak ID test critical values: 10% maximal IV size             16.38\n                                         15% maximal IV size              8.96\n                                         20% maximal IV size              6.66\n                                         25% maximal IV size              5.53\nSource: Stock-Yogo (2005).  Reproduced by permission.\n------------------------------------------------------------------------------\nSargan statistic (overidentification test of all instruments):           0.000\n                                                 (equation exactly identified)\n------------------------------------------------------------------------------\nInstrumented:         x1\nIncluded instruments: x2\nExcluded instruments: zinst\n------------------------------------------------------------------------------\n\n ( 1)  x1 = 0\n\n       F(  1,    57) =    1.54\n            Prob > F =    0.2190\n\n ( 1)  x1 = 0\n ( 2)  x2 = 0\n\n       F(  2,    57) =    4.03\n            Prob > F =    0.0231\n\n ( 1)  x1 - x2 = 0\n\n       F(  1,    57) =    4.68\n            Prob > F =    0.0348\n\n ( 1)  x1 = 0\n ( 2)  - 2*x1 + x2 = 0\n\n       F(  2,    57) =    4.03\n            Prob > F =    0.0231\n\n ( 1)  x1 + x2 = .5\n\n       F(  1,    57) =    0.76\n            Prob > F =    0.3862\n\n ( 1)  x1 = 0\n\n       F(  1,    57) =    1.54\n            Prob > F =    0.2190\n\n ( 1)  x1 = 0\n ( 2)  x2 = 0\n\n       F(  2,    57) =    4.03\n            Prob > F =    0.0231\n\n ( 1)  2*x1 = .3\n\n       F(  1,    57) =    0.82\n            Prob > F =    0.3686\n\n ( 1)  x1 = 0\n ( 2)  2*x1 = 0\n       Constraint 1 dropped\n\n       F(  1,    57) =    1.54\n            Prob > F =    0.2190\n\n ( 1)  x1 + x2 = 0\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         (1) |   .0708392   .4914225     0.14   0.886    -.9132175    1.054896\n------------------------------------------------------------------------------\n\n ( 1)  2*x1 - x2 = 0\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [90% conf. interval]\n-------------+----------------------------------------------------------------\n         (1) |   1.591094   .9056784     1.76   0.084     .0767733    3.105414\n------------------------------------------------------------------------------\n\n ( 1)  x1 - x2 = 0\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         (1) |   1.037116   .4796118     2.16   0.035     .0767101    1.997522\n------------------------------------------------------------------------------\n\n ( 1)  x1 = .5\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         (1) |   .0539776   .4457055     0.12   0.904    -.8385323    .9464876\n------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -1,0 +1,887 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2e_m3_r2_view_selectvar_and_frames_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(d1_cols)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(d1_rows)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "scalar(def_a1_mutated)": {
+        "kind": "float",
+        "value": 777.0
+      },
+      "scalar(def_a1_still_777)": {
+        "kind": "float",
+        "value": 777.0
+      },
+      "scalar(def_b2_mutated)": {
+        "kind": "float",
+        "value": 888.0
+      },
+      "scalar(def_b3_mutated)": {
+        "kind": "float",
+        "value": 999.0
+      },
+      "scalar(def_changed_after)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(def_s2_mutated)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(f2_a1_mutated)": {
+        "kind": "float",
+        "value": 555.0
+      },
+      "scalar(f2_a1_untouched)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(f2_b2_untouched)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(f2_changed_after)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(f2_in_def_a1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(f2_pan_a2)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(f2_reattach_ren)": {
+        "kind": "float",
+        "value": 555.0
+      },
+      "scalar(f2_recreate_val)": {
+        "kind": "float",
+        "value": 422.0
+      },
+      "scalar(f2_s1_mutated)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(f2_s2_untouched)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(f2_sub_a1)": {
+        "kind": "float",
+        "value": 555.0
+      },
+      "scalar(f_def_r11)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(f_def_r42)": {
+        "kind": "float",
+        "value": 400.0
+      },
+      "scalar(f_def_s2_match)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(f_def_v21)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(f_def_v22)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(f_def_v23)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(f_def_v24)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(rc_bad_sel)": {
+        "kind": "float",
+        "value": 3500.0
+      },
+      "scalar(rc_both_bad)": {
+        "kind": "float",
+        "value": 3598.0
+      },
+      "scalar(rc_dneg)": {
+        "kind": "float",
+        "value": 3598.0
+      },
+      "scalar(rc_drop_read)": {
+        "kind": "float",
+        "value": 3211.0
+      },
+      "scalar(rc_drop_write)": {
+        "kind": "float",
+        "value": 3211.0
+      },
+      "scalar(rc_recreate)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ren_back)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ren_colsum)": {
+        "kind": "float",
+        "value": 3211.0
+      },
+      "scalar(rc_ren_mksub)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ren_pan)": {
+        "kind": "float",
+        "value": 3211.0
+      },
+      "scalar(rc_ren_read)": {
+        "kind": "float",
+        "value": 3211.0
+      },
+      "scalar(rc_ren_ro_read)": {
+        "kind": "float",
+        "value": 3211.0
+      },
+      "scalar(rc_ren_ro_write)": {
+        "kind": "float",
+        "value": 3206.0
+      },
+      "scalar(rc_ren_sread)": {
+        "kind": "float",
+        "value": 3211.0
+      },
+      "scalar(rc_ren_sub)": {
+        "kind": "float",
+        "value": 3211.0
+      },
+      "scalar(rc_ren_vo)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ren_vv)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ren_write)": {
+        "kind": "float",
+        "value": 3211.0
+      },
+      "scalar(rc_reset_def)": {
+        "kind": "float",
+        "value": 3212.0
+      },
+      "scalar(rc_reset_f2)": {
+        "kind": "float",
+        "value": 3211.0
+      },
+      "scalar(rc_sel_oob)": {
+        "kind": "float",
+        "value": 3300.0
+      },
+      "scalar(rc_strsel_data)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_strsel_sview)": {
+        "kind": "float",
+        "value": 3598.0
+      },
+      "scalar(rc_strsel_view_fv)": {
+        "kind": "float",
+        "value": 3598.0
+      },
+      "scalar(rc_strsel_view_plain)": {
+        "kind": "float",
+        "value": 3598.0
+      },
+      "scalar(rc_vlneg_hit)": {
+        "kind": "float",
+        "value": 3598.0
+      },
+      "scalar(rc_vlneg_ok)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_vneg)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(v10_cols)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(v10_rows)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "scalar(v1_cols)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(v1_rows)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "scalar(v2_cols)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(v2_rows)": {
+        "kind": "float",
+        "value": 42.0
+      },
+      "scalar(v3_cols)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(v3_rows)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "scalar(v4_cols)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(v4_rows)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(v5_cols)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(v6_cols)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(v7_cols)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(v7_rows)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(v8a_sum)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(v8b_sum)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(v8c_cols)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(v8c_s1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(v8c_s2)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(v8f_sum)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(v8fr_sum)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(v8l_sum)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(v8n1_sum)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(vfv1_sum)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(vfv_abs_cols)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(vidx_cols)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(vidx_rows)": {
+        "kind": "float",
+        "value": 40.0
+      }
+    },
+    "matrices": {
+      "B_reg": {
+        "rows": 1,
+        "cols": 6,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "2002b.yr"
+          ],
+          [
+            "",
+            "2003.yr"
+          ],
+          [
+            "",
+            "2004.yr"
+          ],
+          [
+            "",
+            "2005.yr"
+          ],
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.502637703646239
+          },
+          {
+            "kind": "finite",
+            "value": -0.0032971295577953
+          },
+          {
+            "kind": "finite",
+            "value": -0.9006594259115578
+          },
+          {
+            "kind": "finite",
+            "value": 0.8032971295577969
+          },
+          {
+            "kind": "finite",
+            "value": 2.1788983708300984
+          }
+        ]
+      },
+      "B_view_ols": {
+        "rows": 1,
+        "cols": 6,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ],
+          [
+            "",
+            "c4"
+          ],
+          [
+            "",
+            "c5"
+          ],
+          [
+            "",
+            "c6"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.5026377036462364
+          },
+          {
+            "kind": "finite",
+            "value": -0.0032971295578079207
+          },
+          {
+            "kind": "finite",
+            "value": -0.9006594259115666
+          },
+          {
+            "kind": "finite",
+            "value": 0.8032971295577962
+          },
+          {
+            "kind": "finite",
+            "value": 2.178898370830119
+          }
+        ]
+      },
+      "F_def_csum": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 100.0
+          },
+          {
+            "kind": "finite",
+            "value": 1000.0
+          }
+        ]
+      },
+      "V10_colsum": {
+        "rows": 1,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ],
+          [
+            "",
+            "c4"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 10.0
+          },
+          {
+            "kind": "finite",
+            "value": 10.0
+          },
+          {
+            "kind": "finite",
+            "value": 10.0
+          }
+        ]
+      },
+      "V1_colsum": {
+        "rows": 1,
+        "cols": 5,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ],
+          [
+            "",
+            "c4"
+          ],
+          [
+            "",
+            "c5"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 10.0
+          },
+          {
+            "kind": "finite",
+            "value": 10.0
+          },
+          {
+            "kind": "finite",
+            "value": 10.0
+          },
+          {
+            "kind": "finite",
+            "value": 260.0
+          }
+        ]
+      },
+      "V2_colsum": {
+        "rows": 1,
+        "cols": 6,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ],
+          [
+            "",
+            "c4"
+          ],
+          [
+            "",
+            "c5"
+          ],
+          [
+            "",
+            "c6"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 10.0
+          },
+          {
+            "kind": "finite",
+            "value": 10.0
+          },
+          {
+            "kind": "finite",
+            "value": 10.0
+          },
+          {
+            "kind": "finite",
+            "value": 10.0
+          }
+        ]
+      },
+      "V9_colsum": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 10.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      },
+      "Vec_colsum": {
+        "rows": 1,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ],
+          [
+            "",
+            "c4"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 30.0
+          }
+        ]
+      },
+      "Vfull1_colsum": {
+        "rows": 1,
+        "cols": 5,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ],
+          [
+            "",
+            "c4"
+          ],
+          [
+            "",
+            "c5"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 20.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 10.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 10.0
+          }
+        ]
+      },
+      "Vfv2_colsum": {
+        "rows": 1,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ],
+          [
+            "",
+            "c4"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 10.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 10.0
+          },
+          {
+            "kind": "finite",
+            "value": 10.0
+          }
+        ]
+      },
+      "Vfv_abs_colsum": {
+        "rows": 1,
+        "cols": 5,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ],
+          [
+            "",
+            "c4"
+          ],
+          [
+            "",
+            "c5"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 10.0
+          },
+          {
+            "kind": "finite",
+            "value": 10.0
+          },
+          {
+            "kind": "finite",
+            "value": 10.0
+          },
+          {
+            "kind": "finite",
+            "value": 10.0
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n\nPanel variable: id (strongly balanced)\n Time variable: t, 1 to 6\n         Delta: 1 unit\n(1 real change made, 1 to missing)\n(1 real change made, 1 to missing)\n(1 real change made)\n. quietly regress y i.yr x if touse\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: X = .; yv = .\n\n: st_view(X, ., \"i.yr x\", \"touse\")\n\n: st_view(yv, ., \"y\", \"touse\")\n\n: st_numscalar(\"v1_rows\", rows(X))\n\n: st_numscalar(\"v1_cols\", cols(X))\n\n: st_matrix(\"V1_colsum\", colsum(X))\n\n: Xc = (X, J(rows(X), 1, 1))\n\n: b_ols = invsym(cross(Xc, Xc)) * cross(Xc, yv)\n\n: st_matrix(\"B_view_ols\", b_ols')\n\n: \n: D1 = st_data(., \"i.yr x\", \"touse\")\n\n: st_numscalar(\"d1_rows\", rows(D1))\n\n: st_numscalar(\"d1_cols\", cols(D1))\n\n: \n: // Missing selectvar values count as selected\n: V2 = .; st_view(V2, ., \"i.yr\", \"touse_miss\")\n\n: st_numscalar(\"v2_rows\", rows(V2))\n\n: st_numscalar(\"v2_cols\", cols(V2))\n\n: st_matrix(\"V2_colsum\", colsum(V2))\n\n: \n: // Obs range alone does NOT narrow levels; obs range + selectvar uses full selectvar levels\n: V3 = .; st_view(V3, (21, 60), \"i.yr\")\n\n: st_numscalar(\"v3_rows\", rows(V3))\n\n: st_numscalar(\"v3_cols\", cols(V3))\n\n: V4 = .; st_view(V4, (31, 60), \"i.yr\", \"touse\")\n\n: st_numscalar(\"v4_rows\", rows(V4))\n\n: st_numscalar(\"v4_cols\", cols(V4))\n\n: \n: // selectvar = 0 and \"\" keep full dataset levels\n: V5 = .; st_view(V5, ., \"i.yr\", 0)\n\n: V6 = .; st_view(V6, ., \"i.yr\", \"\")\n\n: st_numscalar(\"v5_cols\", cols(V5))\n\n: st_numscalar(\"v6_cols\", cols(V6))\n\n: \n: // All-zero selectvar -> (0, 1)\n: V7 = .; st_view(V7, ., \"i.yr\", \"touse_zero\")\n\n: st_numscalar(\"v7_rows\", rows(V7))\n\n: st_numscalar(\"v7_cols\", cols(V7))\n\n: \n: // Single-level sample: default/first/last/freq/#1/none all give ones; explicit numeric base omits\n: V8a = .; st_view(V8a, ., \"i.yr\", \"touse_one\")\n\n: V8b = .; st_view(V8b, ., \"ib2003.yr\", \"touse_one\")\n\n: V8c = .; st_view(V8c, ., \"ib2002.yr\", \"touse_one\")\n\n: V8f = .; st_view(V8f, ., \"ib(first).yr\", \"touse_one\")\n\n: V8l = .; st_view(V8l, ., \"ib(last).yr\", \"touse_one\")\n\n: V8fr = .; st_view(V8fr, ., \"ib(freq).yr\", \"touse_one\")\n\n: V8n1 = .; st_view(V8n1, ., \"ib(#1).yr\", \"touse_one\")\n\n: st_numscalar(\"v8a_sum\", colsum(V8a)[1])\n\n: st_numscalar(\"v8b_sum\", colsum(V8b)[1])\n\n: st_numscalar(\"v8c_cols\", cols(V8c))\n\n: st_numscalar(\"v8c_s1\", colsum(V8c)[1])\n\n: st_numscalar(\"v8c_s2\", colsum(V8c)[2])\n\n: st_numscalar(\"v8f_sum\", colsum(V8f)[1])\n\n: st_numscalar(\"v8l_sum\", colsum(V8l)[1])\n\n: st_numscalar(\"v8fr_sum\", colsum(V8fr)[1])\n\n: st_numscalar(\"v8n1_sum\", colsum(V8n1)[1])\n\n: \n: // ib(freq) and variable-index selectvar inside sample\n: V9 = .; st_view(V9, ., \"ib(freq).fvar\", \"touse\")\n\n: st_matrix(\"V9_colsum\", colsum(V9))\n\n: Vidx = .; st_view(Vidx, ., \"i.yr\", st_varindex(\"touse\"))\n\n: st_numscalar(\"vidx_rows\", rows(Vidx))\n\n: st_numscalar(\"vidx_cols\", cols(Vidx))\n\n: \n: // L.i.yr inside sample\n: V10 = .; st_view(V10, ., \"L.i.yr\", \"touse\")\n\n: st_numscalar(\"v10_rows\", rows(V10))\n\n: st_numscalar(\"v10_cols\", cols(V10))\n\n: st_matrix(\"V10_colsum\", colsum(V10))\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. fvset base 2003 yr\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: Vfv1 = .; st_view(Vfv1, ., \"i.yr\", \"touse_one\")\n\n: Vfv2 = .; st_view(Vfv2, ., \"i.yr\", \"touse\")\n\n: st_numscalar(\"vfv1_sum\", colsum(Vfv1)[1])\n\n: st_matrix(\"Vfv2_colsum\", colsum(Vfv2))\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: Vfv_abs = .; st_view(Vfv_abs, ., \"i.yr\", \"touse\")\n\n: st_numscalar(\"vfv_abs_cols\", cols(Vfv_abs))\n\n: st_matrix(\"Vfv_abs_colsum\", colsum(Vfv_abs))\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. capture mata: Vneg = .; st_view(Vneg, ., \"i.gneg\", \"touse\")\n. gen double g2 = cond(_n <= 20, 1, 2)\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: Vec = .; st_view(Vec, ., \"i.g2#i.h2\", \"touse_ec\")\n\n: st_matrix(\"Vec_colsum\", colsum(Vec))\n\n: Vfull1 = .; st_view(Vfull1, ., \"i.g2##i.h3\", \"touse_g1\")\n\n: st_matrix(\"Vfull1_colsum\", colsum(Vfull1))\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. capture mata: Vs1 = .; st_view(Vs1, ., \"x\", \"ssel\")\n. clear\nNumber of observations (_N) was 0, now 4.\n\nPanel variable: id (weakly balanced)\n Time variable: t, 1 to 4\n         Delta: 1 unit\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: VF = .; st_view(VF, ., \"a b\")\n\n: VSF = .; st_sview(VSF, ., \"s\")\n\n: VVF = .; st_view(VVF, ., \"L.a i.g a\")\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\nNumber of observations (_N) was 0, now 3.\n\nPanel variable: id (unbalanced)\n Time variable: t, 1 to 3\n         Delta: 1 unit\n. mata:\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: st_numscalar(\"f_def_r11\", VF[1, 1])\n\n: st_numscalar(\"f_def_r42\", VF[4, 2])\n\n: st_matrix(\"F_def_csum\", colsum(VF))\n\n: st_numscalar(\"f_def_v21\", VVF[2, 1])\n\n: st_numscalar(\"f_def_v22\", VVF[2, 2])\n\n: st_numscalar(\"f_def_v23\", VVF[2, 3])\n\n: st_numscalar(\"f_def_v24\", VVF[2, 4])\n\n: VF[1, 1] = 777\n\n: VF[2..3, 2] = (888 \\ 999)\n\n: VSF[2, 1] = \"Z2\"\n\n: st_numscalar(\"f_def_s2_match\", VSF[2, 1] == \"Z2\")\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. frame change f2\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: VF2 = .; st_view(VF2, ., \"id a\")\n\n: VSF2 = .; st_sview(VSF2, ., \"s\")\n\n: VRO2 = .; st_view(VRO2, ., \"L.a\")\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: st_numscalar(\"f2_in_def_a1\", VF2[1, 2])\n\n: VF2[1, 2] = 555\n\n: VSF2[1, 1] = \"Q1\"\n\n: SW2 = .; st_subview(SW2, VF2, (1, 2), 2)\n\n: st_numscalar(\"f2_sub_a1\", SW2[1, 1])\n\n: info2 = panelsetup(VF2, 1)\n\n: PW2 = .; panelsubview(PW2, VF2, 1, info2)\n\n: st_numscalar(\"f2_pan_a2\", PW2[2, 2])\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. frame rename f2 f2_ren\n. frame rename f2_ren f2\n. frame drop f2\nNumber of observations (_N) was 0, now 3.\n. frames reset\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -1,0 +1,120 @@
+{
+  "fixture_version": 1,
+  "protocol_version": "1.0",
+  "name": "dataset_diagnostics",
+  "description": "Read-only dataset diagnostics: xtset panel metadata on dataset.meta, dataset.first_panel_gap on sorted panels, and dataset.merge_counts on merge indicator columns (codes 1..5, other, missing, and attached value labels).",
+  "setup": {
+    "eval": [
+      "set obs 6",
+      "generate int firm = cond(_n <= 2, 10, 27)",
+      "generate int year = 2018",
+      "replace year = 2019 in 2",
+      "replace year = 2017 in 3",
+      "replace year = 2018 in 4",
+      "replace year = 2020 in 5",
+      "replace year = 2021 in 6",
+      "generate byte link = 3",
+      "replace link = 1 in 2",
+      "replace link = 2 in 4",
+      "replace link = 5 in 5",
+      "replace link = .a in 6",
+      "label variable link \"Matching result from merge\"",
+      "label define _merge 1 \"Master only (1)\" 2 \"Using only (2)\" 3 \"Matched (3)\" 5 \"Matched (conflict) (5)\"",
+      "label values link _merge",
+      "xtset firm year"
+    ]
+  },
+  "steps": [
+    {
+      "name": "meta_exposes_panel_declaration",
+      "request": { "jsonrpc": "2.0", "id": 1, "method": "dataset.meta", "params": { "summaries": false } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 1,
+        "result": {
+          "n_obs": 6,
+          "n_vars": 3,
+          "dataset_revision": "$number",
+          "structural_revision": "$number",
+          "label": null,
+          "changed": true,
+          "sort_keys": ["firm", "year"],
+          "panel": { "panel_var": "firm", "time_var": "year", "delta": 1 },
+          "variables": "$array",
+          "value_label_names": ["_merge"],
+          "has_esample": false,
+          "estimation_generation": "$number",
+          "cached": true,
+          "histogram_build_count": 0
+        }
+      }
+    },
+    {
+      "name": "first_panel_gap_found",
+      "request": { "jsonrpc": "2.0", "id": 2, "method": "dataset.first_panel_gap" },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 2,
+        "result": {
+          "dataset_revision": "$number",
+          "panel_var": "firm",
+          "time_var": "year",
+          "delta": 1,
+          "found": true,
+          "row_1based": 5,
+          "panel_value": 27,
+          "panel_label": null,
+          "prev_time": 2018,
+          "next_time": 2020
+        }
+      }
+    },
+    {
+      "name": "merge_counts_tallies_observed_buckets",
+      "request": { "jsonrpc": "2.0", "id": 3, "method": "dataset.merge_counts", "params": { "var": "link" } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 3,
+        "result": {
+          "dataset_revision": "$number",
+          "var": "link",
+          "label": "Matching result from merge",
+          "value_label": "_merge",
+          "total_obs": 6,
+          "counts": [
+            { "kind": "code", "code": 1, "label": "Master only (1)", "count": 1, "first_obs": 2 },
+            { "kind": "code", "code": 2, "label": "Using only (2)", "count": 1, "first_obs": 4 },
+            { "kind": "code", "code": 3, "label": "Matched (3)", "count": 2, "first_obs": 1 },
+            { "kind": "code", "code": 5, "label": "Matched (conflict) (5)", "count": 1, "first_obs": 5 },
+            { "kind": "missing", "code": null, "label": null, "count": 1, "first_obs": 6 }
+          ]
+        }
+      }
+    },
+    {
+      "name": "merge_counts_unknown_var",
+      "request": { "jsonrpc": "2.0", "id": 4, "method": "dataset.merge_counts", "params": { "var": "nope" } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 4,
+        "error": { "code": -32602, "message": "variable nope not found", "data": { "variable": "nope", "rc": 111 } }
+      }
+    },
+    {
+      "name": "unsort_panel",
+      "request": { "jsonrpc": "2.0", "id": 5, "method": "session.eval", "params": { "code": "sort year" } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 5,
+        "result": {
+          "rc": 0, "ok": true, "cancelled": false, "output": "", "output_truncated": false, "error": null,
+          "dataset_revision": "$number", "structural_revision": "$number", "n_obs": 6, "n_vars": 3,
+          "estimation_changed": false, "estimation_card": null, "plots_added": [], "duration_ms": "$number"
+        }
+      }
+    },
+    {
+      "name": "first_panel_gap_rejects_unsorted",
+      "request": { "jsonrpc": "2.0", "id": 6, "method": "dataset.first_panel_gap" },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 6,
+        "error": { "code": -32602, "message": "not sorted", "data": { "rc": 5 } }
+      }
+    }
+  ]
+}

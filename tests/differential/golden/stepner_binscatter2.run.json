@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "case_id": "stepner_binscatter2",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(bs2_n)": {
+            "kind": "float",
+            "value": 10.0
+          },
+          "scalar(bs2_svg)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(bs2_x1)": {
+            "kind": "float",
+            "value": -1.7690707445144653
+          },
+          "scalar(bs2_ym)": {
+            "kind": "float",
+            "value": 1.0425991714000702
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 400.\n(file bs2_out.svg not found)\nfile bs2_out.svg saved as SVG format\n(file bs2_out.csv not found)\n(file bs2_out.csv written containing saved data)\n(file bs2_out.csv.do not found)\n(file bs2_out.csv.do written containing commands to process saved data)\n(encoding automatically selected: ISO-8859-1)\n(3 vars, 10 obs)\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

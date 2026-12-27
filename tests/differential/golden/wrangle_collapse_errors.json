@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "case_id": "wrangle_collapse_errors",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(n)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(rc_badstat)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_dup_target)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_noobs)": {
+        "kind": "float",
+        "value": 2000.0
+      },
+      "scalar(rc_nosource)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_pfrac)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_sd_pw)": {
+        "kind": "float",
+        "value": 135.0
+      },
+      "scalar(rc_seb_aw)": {
+        "kind": "float",
+        "value": 135.0
+      },
+      "scalar(rc_semean_iw)": {
+        "kind": "float",
+        "value": 135.0
+      },
+      "scalar(rc_semean_pw)": {
+        "kind": "float",
+        "value": 135.0
+      },
+      "scalar(rc_sep_aw)": {
+        "kind": "float",
+        "value": 135.0
+      },
+      "scalar(rc_sep_pw)": {
+        "kind": "float",
+        "value": 135.0
+      },
+      "scalar(rc_source_by)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_str_count)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(rc_str_mean)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(rc_str_min)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(rc_target_by)": {
+        "kind": "float",
+        "value": 198.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 2,
+      "variables": [
+        {
+          "name": "g",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "x",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": "(sd) x",
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.7071067690849304
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.7071067690849304
+              }
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [
+        "g"
+      ],
+      "unordered_tie_keys": null
+    },
+    "stdout": "Number of observations (_N) was 0, now 4.\n",
+    "output_files": {},
+    "completed": true
+  }
+}

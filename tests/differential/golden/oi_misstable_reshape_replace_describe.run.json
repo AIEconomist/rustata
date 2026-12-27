@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "case_id": "oi_misstable_reshape_replace_describe",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(s_desc_k)": {
+            "kind": "float",
+            "value": 3.0
+          },
+          "scalar(s_gen_sum)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "scalar(s_k_uniq)": {
+            "kind": "float",
+            "value": 4.0
+          },
+          "scalar(s_max)": {
+            "kind": "float",
+            "value": 60.0
+          },
+          "scalar(s_min)": {
+            "kind": "float",
+            "value": 10.0
+          },
+          "scalar(s_miss_none_is_dot)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(s_n_eq_dot)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(s_n_gt_dot)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(s_n_lt_dot)": {
+            "kind": "float",
+            "value": 4.0
+          },
+          "scalar(s_rep_g1)": {
+            "kind": "float",
+            "value": 77.0
+          },
+          "scalar(s_wide_N)": {
+            "kind": "float",
+            "value": 3.0
+          },
+          "scalar(s_wide_g1_3)": {
+            "kind": "float",
+            "value": 60.0
+          },
+          "scalar(s_wide_g2_1)": {
+            "kind": "float",
+            "value": 77.0
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 6.\n(variables nonmissing or string)\n(1 real change made, 1 to missing)\n(1 real change made, 1 to missing)\n                                                               Obs<.\n                                                +------------------------------\n               |                                | Unique\n      Variable |     Obs=.     Obs>.     Obs<.  | values        Min         Max\n  -------------+--------------------------------+------------------------------\n            g_ |         1         1         4  |      4         10          60\n  -----------------------------------------------------------------------------\n(1 real change made)\n\nContains data\n Observations:             6                  \n    Variables:             3                  \nSorted by: \n     Note: Dataset has changed since last saved.\n(j = 1 2)\n\nData                               Long   ->   Wide\n-----------------------------------------------------------------------------\nNumber of observations                6   ->   3           \nNumber of variables                   3   ->   3           \nj variable (2 values)                 t   ->   (dropped)\nxij variables:\n                                     g_   ->   g_1 g_2\n-----------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

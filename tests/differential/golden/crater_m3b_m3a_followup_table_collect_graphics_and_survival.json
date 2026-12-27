@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "case_id": "crater_m3b_m3a_followup_table_collect_graphics_and_survival",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(rc_bar_xlab)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_bar_xscale)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_col_any_xlsx)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_col_docx_mis)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_col_dup_rep)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_col_htm_as)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_col_htm_ext)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_col_md)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_col_pdf_mis)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_gexp_quoted)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_sc_s)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_sc_su)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_sc_sub)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_sc_t1_empty)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_stc_addplot)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_stc_ok)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_stc_w_empty)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_stc_w_multi)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_sts_addplot)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_sts_w_empty)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_sts_w_multi)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tbl_case)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(tbl_joint_00)": {
+        "kind": "float",
+        "value": 16.6666667
+      },
+      "scalar(tbl_space_a)": {
+        "kind": "float",
+        "value": 50.0
+      },
+      "scalar(tbl_space_b)": {
+        "kind": "float",
+        "value": 33.3333333
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 48.\n. table (a) (b), statistic(percent, across(a#b)) nototals nformat(%16.9g)\n\n-------------------------------------------\n    |                    b                 \n    |          10           20           30\n----+--------------------------------------\na   |                                      \n  1 |  16.6666667   16.6666667   16.6666667\n  2 |  16.6666667   16.6666667   16.6666667\n-------------------------------------------\n(collection Table exported to file m3b_tbl_joint.txt)\n\n---------------------------------------------\n      |                    b                 \n      |          10           20           30\n------+--------------------------------------\na     |                                      \n  1   |                                      \n    b |  33.3333333   33.3333333   33.3333333\n    a |          50           50           50\n  2   |                                      \n    b |  33.3333333   33.3333333   33.3333333\n    a |          50           50           50\n---------------------------------------------\n(collection Table exported to file m3b_tbl_space.txt)\n. scalar tbl_joint_00 = .\n. capture collect export \"m3b_col_any.dat\", as(xlsx) replace\nm3b_col_bad.xlsx is not a docx file\nm3b_col_bad.xlsx is not a pdf file\n. capture scatter y x, s(\"Sub One\") name(\"M3bPlot\", replace)\n. capture graph bar (mean) y, over(a) xlabel(0 1) nodraw\n. clear\nNumber of observations (_N) was 0, now 40.\n\nSurvival-time data settings\n\n         Failure event: fail!=0 & fail<.\nObserved time interval: (0, time]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         40  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         40  observations remaining, representing\n         27  failures in single-record/single-failure data\n      221.5  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        10\n",
+    "output_files": {},
+    "completed": true
+  }
+}

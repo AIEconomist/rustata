@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "case_id": "mata_parity_failed_ado_load",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(atomcnt)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(r1)": {
+        "kind": "float",
+        "value": 3499.0
+      },
+      "scalar(r2)": {
+        "kind": "float",
+        "value": 3499.0
+      },
+      "scalar(r3)": {
+        "kind": "float",
+        "value": 3499.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "                 <istmt>:  3499  _atomx_undefined_aie72() not found\n(0 lines skipped)\n                 <istmt>:  3499  _atomx_undefined_aie72() not found\n(0 lines skipped)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

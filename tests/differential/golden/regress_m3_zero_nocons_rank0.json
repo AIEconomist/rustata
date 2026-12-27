@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "case_id": "regress_m3_zero_nocons_rank0",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "e(F)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "e(N)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "e(df_m)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "e(df_r)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "e(r2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "e(rank)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "e(rmse)": {
+        "kind": "float",
+        "value": 10.606601717798211
+      },
+      "e(rss)": {
+        "kind": "float",
+        "value": 1350.0
+      }
+    },
+    "matrices": {
+      "e(V)": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "o.zero"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "o.zero"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      },
+      "e(b)": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "o.zero"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      }
+    },
+    "sample": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 12.\nnote: zero omitted because of collinearity.\n\n      Source |       SS           df       MS      Number of obs   =        12\n-------------+----------------------------------   F(0, 12)        =      0.00\n       Model |           0         0           .   Prob > F        =         .\n    Residual |        1350        12       112.5   R-squared       =    0.0000\n-------------+----------------------------------   Adj R-squared   =    0.0000\n       Total |        1350        12       112.5   Root MSE        =    10.607\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n        zero |          0  (omitted)\n------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

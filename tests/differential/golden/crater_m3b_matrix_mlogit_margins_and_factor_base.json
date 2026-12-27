@@ -1,0 +1,191 @@
+{
+  "schema_version": 1,
+  "case_id": "crater_m3b_matrix_mlogit_margins_and_factor_base",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(c_paren)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(fp_has_bn)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m1b_cols)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m1b_save_N)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m_con_esamp)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m_con_no_estvar)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(ml10_cols)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(ml10_k_eq)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(ml11_cols)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(ml11_k_eq)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(ml9_basecat)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(ml9_cols)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(ml9_k_cat)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(ml9_k_eq)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(mlm_at_rows)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(mlm_ats_has_val)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(mlm_cols)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(mlm_has_N)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(olm_at_rows)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(olm_cols)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(olm_has_N)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(rc_eb_clear)": {
+        "kind": "float",
+        "value": 301.0
+      },
+      "scalar(rc_ev_clear)": {
+        "kind": "float",
+        "value": 301.0
+      },
+      "scalar(rc_ml_mplot)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(slice_12_bn)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(slice_1_o)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(slice_3_plain)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(slice_plain_b_kept)": {
+        "kind": "float",
+        "value": 1.0
+      }
+    },
+    "matrices": {
+      "olm_b": {
+        "rows": 1,
+        "cols": 6,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "1bn._predict#1bn._at"
+          ],
+          [
+            "",
+            "1bn._predict#2._at"
+          ],
+          [
+            "",
+            "2._predict#1bn._at"
+          ],
+          [
+            "",
+            "2._predict#2._at"
+          ],
+          [
+            "",
+            "3._predict#1bn._at"
+          ],
+          [
+            "",
+            "3._predict#2._at"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.3333492970192519
+          },
+          {
+            "kind": "finite",
+            "value": 0.3333442698542666
+          },
+          {
+            "kind": "finite",
+            "value": 0.33333328934333345
+          },
+          {
+            "kind": "finite",
+            "value": 0.3333332895457428
+          },
+          {
+            "kind": "finite",
+            "value": 0.3333174136374147
+          },
+          {
+            "kind": "finite",
+            "value": 0.33332244059999055
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 80.\n. quietly regress y i.bn.g i.t#i.g x, nocons\n. matrix A = (1, 2 \\ 3, 4)\n. quietly regress y i.b i.t\n\nAverage marginal effects                                    Number of obs = 80\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\ndy/dx wrt:  1.b\nOver:       t\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n0.b          |  (base outcome)\n-------------+----------------------------------------------------------------\n1.b          |\n           t |\n          0  |   .5874129   .3644692     1.61   0.111    -.1384903    1.313316\n          1  |    -.76579   .3759142    -2.04   0.045    -1.514488    -.017092\n------------------------------------------------------------------------------\nNote: dy/dx for factor levels is the discrete change from the base level.\n. quietly regress y 1.b x\nnote: option continuous implied because a factor with only one level was specified in option dydx().\n\nAverage marginal effects                                    Number of obs = 80\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\ndy/dx wrt:  1.b\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         1.b |  -.3066797   .1980642    -1.55   0.126    -.7010758    .0877165\n------------------------------------------------------------------------------\n(file m3b_m_1b.dta not found)\n(Created by command margins; also see char list)\n\nContrasts of predictive margins                             Number of obs = 80\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------\n             |         df           F        P>F\n-------------+----------------------------------\n           b |          1        2.40     0.1256\n             |\n Denominator |         77\n------------------------------------------------\n\n--------------------------------------------------------------\n             |            Delta-method\n             |   Contrast   std. err.     [95% conf. interval]\n-------------+------------------------------------------------\n           b |\n   (1 vs 0)  |  -.3066797   .1980642     -.7010758    .0877165\n--------------------------------------------------------------\n. clear\nNumber of observations (_N) was 0, now 120.\n. margins, at((mean) _all x=(1(1)4)) post\n\nAdjusted predictions                                       Number of obs = 120\nModel VCE: OIM\n\n1._predict: Pr(y==0), predict(pr outcome(0))\n2._predict: Pr(y==1), predict(pr outcome(1))\n3._predict: Pr(y==2), predict(pr outcome(2))\n\n1._at: x =        1\n       z = .0305118 (mean)\n2._at: x =        2\n       z = .0305118 (mean)\n3._at: x =        3\n       z = .0305118 (mean)\n4._at: x =        4\n       z = .0305118 (mean)\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n_predict#_at |\n        1 1  |   .3332784   .0720075     4.63   0.000     .1921463    .4744105\n        1 2  |   .3333052   .0471427     7.07   0.000     .2409072    .4257033\n        1 3  |    .333332    .047143     7.07   0.000     .2409334    .4257307\n        1 4  |   .3333588    .072013     4.63   0.000     .1922159    .4745018\n        2 1  |   .3333626   .0720159     4.63   0.000      .192214    .4745111\n        2 2  |   .3333403   .0471436     7.07   0.000     .2409406      .42574\n        2 3  |    .333318   .0471433     7.07   0.000     .2409189    .4257172\n        2 4  |   .3332958   .0720112     4.63   0.000     .1921564    .4744352\n        3 1  |    .333359   .0720128     4.63   0.000     .1922165    .4745016\n        3 2  |   .3333545   .0471433     7.07   0.000     .2409554    .4257536\n        3 3  |   .3333499   .0471432     7.07   0.000      .240951    .4257489\n        3 4  |   .3333454   .0720119     4.63   0.000     .1922047     .474486\n------------------------------------------------------------------------------\n\nVariables that uniquely identify margins: x\n\nPredictive margins                                         Number of obs = 120\nModel VCE: OIM\n\n1._predict: Pr(y==0), predict(pr outcome(0))\n2._predict: Pr(y==1), predict(pr outcome(1))\n3._predict: Pr(y==2), predict(pr outcome(2))\n\n1._at: x = 1\n2._at: x = 2\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n_predict#_at |\n        1 1  |   .3333493   .0659634     5.05   0.000     .2040634    .4626352\n        1 2  |   .3333443   .0461452     7.22   0.000     .2429013    .4237872\n        2 1  |   .3333333   .0430331     7.75   0.000     .2489899    .4176767\n        2 2  |   .3333333   .0430331     7.75   0.000     .2489899    .4176767\n        3 1  |   .3333174   .0659599     5.05   0.000     .2040383    .4625965\n        3 2  |   .3333224   .0461434     7.22   0.000     .2428831    .4237618\n------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

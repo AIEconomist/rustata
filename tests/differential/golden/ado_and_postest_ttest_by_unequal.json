@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "case_id": "ado_and_postest_ttest_by_unequal",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "r(N_1)": {
+        "kind": "float",
+        "value": 18.0
+      },
+      "r(N_2)": {
+        "kind": "float",
+        "value": 22.0
+      },
+      "r(df_t)": {
+        "kind": "float",
+        "value": 36.90650994561323
+      },
+      "r(level)": {
+        "kind": "float",
+        "value": 95.0
+      },
+      "r(mu_1)": {
+        "kind": "float",
+        "value": 1.716666666666667
+      },
+      "r(mu_2)": {
+        "kind": "float",
+        "value": 1.7
+      },
+      "r(p)": {
+        "kind": "float",
+        "value": 0.9564197212430017
+      },
+      "r(p_l)": {
+        "kind": "float",
+        "value": 0.5217901393784992
+      },
+      "r(p_u)": {
+        "kind": "float",
+        "value": 0.4782098606215008
+      },
+      "r(sd)": {
+        "kind": "float",
+        "value": 0.9441825931623445
+      },
+      "r(sd_1)": {
+        "kind": "float",
+        "value": 0.9382399041007895
+      },
+      "r(sd_2)": {
+        "kind": "float",
+        "value": 0.9710083124552246
+      },
+      "r(se)": {
+        "kind": "float",
+        "value": 0.3029230456985945
+      },
+      "r(t)": {
+        "kind": "float",
+        "value": 0.0550194740985479
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 40.\n\nTwo-sample t test with unequal variances\n------------------------------------------------------------------------------\n   Group |     Obs        Mean    Std. err.   Std. dev.   [95% conf. interval]\n---------+--------------------------------------------------------------------\n       1 |      18    1.716667    .2211453    .9382399    1.250091    2.183242\n       2 |      22         1.7    .2070197    .9710083    1.269479    2.130521\n---------+--------------------------------------------------------------------\nCombined |      40      1.7075    .1492884    .9441826    1.405536    2.009464\n---------+--------------------------------------------------------------------\n    diff |            .0166667     .302923               -.5971662    .6304995\n------------------------------------------------------------------------------\n    diff = mean(1) - mean(2)                                      t =   0.0550\nH0: diff = 0                     Satterthwaite's degrees of freedom =  36.9065\n\n    Ha: diff < 0                 Ha: diff != 0                 Ha: diff > 0\n Pr(T < t) = 0.5218         Pr(|T| > |t|) = 0.9564          Pr(T > t) = 0.4782\n",
+    "output_files": {},
+    "completed": true
+  }
+}

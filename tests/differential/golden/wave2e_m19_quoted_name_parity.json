@@ -1,0 +1,384 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2e_m19_quoted_name_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(quo_0)": {
+        "kind": "string",
+        "value": "0|0 |using `\"a.dta\"'|if x||| 0 a.dta|if x 101  "
+      },
+      "scalar(quo_1)": {
+        "kind": "string",
+        "value": "0|198  198  198  "
+      },
+      "scalar(quo_10)": {
+        "kind": "string",
+        "value": "0|198  198  101  "
+      },
+      "scalar(quo_11)": {
+        "kind": "string",
+        "value": "0|198  198  101  "
+      },
+      "scalar(quo_12)": {
+        "kind": "string",
+        "value": "0|198  198  198  "
+      },
+      "scalar(quo_13)": {
+        "kind": "string",
+        "value": "0|198  198  198  "
+      },
+      "scalar(quo_14)": {
+        "kind": "string",
+        "value": "0|198  198  198  "
+      },
+      "scalar(quo_15)": {
+        "kind": "string",
+        "value": "0|198  198  198  "
+      },
+      "scalar(quo_16)": {
+        "kind": "string",
+        "value": "0|198  198  198  "
+      },
+      "scalar(quo_17)": {
+        "kind": "string",
+        "value": "0|198  198  198  "
+      },
+      "scalar(quo_18)": {
+        "kind": "string",
+        "value": "0|198  198  198  "
+      },
+      "scalar(quo_19)": {
+        "kind": "string",
+        "value": "0|0 |using `\"a.dta\"'|if +1||| 0 a.dta|if +1 101  "
+      },
+      "scalar(quo_2)": {
+        "kind": "string",
+        "value": "0|198  198  198  "
+      },
+      "scalar(quo_20)": {
+        "kind": "string",
+        "value": "0|0 |using `\"a.dta\"'|if ~x||| 0 a.dta|if ~x 101  "
+      },
+      "scalar(quo_21)": {
+        "kind": "string",
+        "value": "0|198  198  101  "
+      },
+      "scalar(quo_22)": {
+        "kind": "string",
+        "value": "0|198  198  101  "
+      },
+      "scalar(quo_23)": {
+        "kind": "string",
+        "value": "0|132  132  101  "
+      },
+      "scalar(quo_24)": {
+        "kind": "string",
+        "value": "0|198  198  101  "
+      },
+      "scalar(quo_25)": {
+        "kind": "string",
+        "value": "0|198  198  101  "
+      },
+      "scalar(quo_26)": {
+        "kind": "string",
+        "value": "0|198  198  101  "
+      },
+      "scalar(quo_27)": {
+        "kind": "string",
+        "value": "0|198  198  101  "
+      },
+      "scalar(quo_28)": {
+        "kind": "string",
+        "value": "0|198  198  101  "
+      },
+      "scalar(quo_29)": {
+        "kind": "string",
+        "value": "0|198  198  101  "
+      },
+      "scalar(quo_3)": {
+        "kind": "string",
+        "value": "0|0 |using `\"a.dta\"'|if (x>2)||| 0 a.dta|if (x>2) 101  "
+      },
+      "scalar(quo_30)": {
+        "kind": "string",
+        "value": "0|198  198  198  "
+      },
+      "scalar(quo_31)": {
+        "kind": "string",
+        "value": "0|0 |using `\"a.dta\"'||in 1/2|| 101  101  "
+      },
+      "scalar(quo_32)": {
+        "kind": "string",
+        "value": "0|198  198  198  "
+      },
+      "scalar(quo_33)": {
+        "kind": "string",
+        "value": "0|198  101  101  "
+      },
+      "scalar(quo_34)": {
+        "kind": "string",
+        "value": "0|198  101  101  "
+      },
+      "scalar(quo_35)": {
+        "kind": "string",
+        "value": "0|0 |using `\"a.dta\"'|||aweight= w| 101  101  "
+      },
+      "scalar(quo_36)": {
+        "kind": "string",
+        "value": "0|0 |using `\"a.dta\"'|||aweight= x| 101  101  "
+      },
+      "scalar(quo_37)": {
+        "kind": "string",
+        "value": "0|198  101  101  "
+      },
+      "scalar(quo_38)": {
+        "kind": "string",
+        "value": "0|198  198  198  "
+      },
+      "scalar(quo_39)": {
+        "kind": "string",
+        "value": "0|198  198  198  "
+      },
+      "scalar(quo_4)": {
+        "kind": "string",
+        "value": "0|0 |using `\"a.dta\"'|if (x>2)||| 0 a.dta|if (x>2) 101  "
+      },
+      "scalar(quo_40)": {
+        "kind": "string",
+        "value": "0|198  198  198  "
+      },
+      "scalar(quo_41)": {
+        "kind": "string",
+        "value": "0|198  198  198  "
+      },
+      "scalar(quo_42)": {
+        "kind": "string",
+        "value": "0|0 |using `\"a.dta\"'||||foo 101  101  "
+      },
+      "scalar(quo_43)": {
+        "kind": "string",
+        "value": "0|0 |using `\"a.dta\"'||||foo 101  101  "
+      },
+      "scalar(quo_44)": {
+        "kind": "string",
+        "value": "0|0 |using `\"a.dta\"'|if x |in 1/2|| 101  101  "
+      },
+      "scalar(quo_45)": {
+        "kind": "string",
+        "value": "0|0 |using `\"a.dta\"'|if x>2 ||aweight= x| 101  101  "
+      },
+      "scalar(quo_46)": {
+        "kind": "string",
+        "value": "0|198  198  198  "
+      },
+      "scalar(quo_47)": {
+        "kind": "string",
+        "value": "0|198  198  198  "
+      },
+      "scalar(quo_48)": {
+        "kind": "string",
+        "value": "0|198  198  198  "
+      },
+      "scalar(quo_49)": {
+        "kind": "string",
+        "value": "0|198  198  198  "
+      },
+      "scalar(quo_5)": {
+        "kind": "string",
+        "value": "0|0 |using `\"a.dta\"'|if x>2||| 0 a.dta|if x>2 101  "
+      },
+      "scalar(quo_50)": {
+        "kind": "string",
+        "value": "0|198  198  198  "
+      },
+      "scalar(quo_51)": {
+        "kind": "string",
+        "value": "0|0 |using `\"a.dta\"'|if (x>2)||| 0 a.dta|if (x>2) 101  "
+      },
+      "scalar(quo_52)": {
+        "kind": "string",
+        "value": "0|0 |using `\"a.dta\"'|if !x||| 0 a.dta|if !x 101  "
+      },
+      "scalar(quo_53)": {
+        "kind": "string",
+        "value": "0|198  198  198  "
+      },
+      "scalar(quo_54)": {
+        "kind": "string",
+        "value": "0|198  198  198  "
+      },
+      "scalar(quo_55)": {
+        "kind": "string",
+        "value": "0|0 |using `\"a.dta\"'|if -x||| 0 a.dta|if -x 101  "
+      },
+      "scalar(quo_56)": {
+        "kind": "string",
+        "value": "0|0 |using `\"a.dta\"'|if ~x||| 0 a.dta|if ~x 101  "
+      },
+      "scalar(quo_57)": {
+        "kind": "string",
+        "value": "0|198  198  101  "
+      },
+      "scalar(quo_58)": {
+        "kind": "string",
+        "value": "0|198  198  198  "
+      },
+      "scalar(quo_59)": {
+        "kind": "string",
+        "value": "0|198  101  101  "
+      },
+      "scalar(quo_6)": {
+        "kind": "string",
+        "value": "0|0 |using `\"a.dta\"'|if \"a\"==\"a\"||| 0 a.dta|if \"a\"==\"a\" 101  "
+      },
+      "scalar(quo_60)": {
+        "kind": "string",
+        "value": "0|198  198  101  "
+      },
+      "scalar(quo_61)": {
+        "kind": "string",
+        "value": "0|198  198  198  "
+      },
+      "scalar(quo_62)": {
+        "kind": "string",
+        "value": "0|0 |using `\"a.dta\"'|if x||| 0 a.dta|if x 101  "
+      },
+      "scalar(quo_63)": {
+        "kind": "string",
+        "value": "0|198  198  198  "
+      },
+      "scalar(quo_64)": {
+        "kind": "string",
+        "value": "0|0 |using `\"a.dta\"'|if (x>2)||| 0 a.dta|if (x>2) 101  "
+      },
+      "scalar(quo_65)": {
+        "kind": "string",
+        "value": "0|0 |using `\"a.dta\"'||in 1/2|| 101  101  "
+      },
+      "scalar(quo_66)": {
+        "kind": "string",
+        "value": "0|198  198  198  "
+      },
+      "scalar(quo_67)": {
+        "kind": "string",
+        "value": "0|198  198  198  "
+      },
+      "scalar(quo_68)": {
+        "kind": "string",
+        "value": "0|198  198  198  "
+      },
+      "scalar(quo_69)": {
+        "kind": "string",
+        "value": "0|0 |using `\"a.dtaif1\"'|||| 0 a.dtaif1| 0 |using `\"a.dtaif1\"' "
+      },
+      "scalar(quo_7)": {
+        "kind": "string",
+        "value": "0|0 |using `\"a.dta\"'|if !x||| 0 a.dta|if !x 101  "
+      },
+      "scalar(quo_70)": {
+        "kind": "string",
+        "value": "0|198  198  198  "
+      },
+      "scalar(quo_71)": {
+        "kind": "string",
+        "value": "0|0 x||if !x||| 101  101  "
+      },
+      "scalar(quo_72)": {
+        "kind": "string",
+        "value": "0|0 x||if -x||| 101  101  "
+      },
+      "scalar(quo_73)": {
+        "kind": "string",
+        "value": "0|0 x||if +1||| 101  101  "
+      },
+      "scalar(quo_74)": {
+        "kind": "string",
+        "value": "0|0 x if.5||||| 101  0 x if.5| "
+      },
+      "scalar(quo_75)": {
+        "kind": "string",
+        "value": "0|198  101  101  "
+      },
+      "scalar(quo_76)": {
+        "kind": "string",
+        "value": "0|198  101  101  "
+      },
+      "scalar(quo_77)": {
+        "kind": "string",
+        "value": "0|132  101  101  "
+      },
+      "scalar(quo_78)": {
+        "kind": "string",
+        "value": "0|198  101  101  "
+      },
+      "scalar(quo_79)": {
+        "kind": "string",
+        "value": "0|198  101  101  "
+      },
+      "scalar(quo_8)": {
+        "kind": "string",
+        "value": "0|0 |using `\"a.dta\"'|if -x||| 0 a.dta|if -x 101  "
+      },
+      "scalar(quo_80)": {
+        "kind": "string",
+        "value": "0|198  101  101  "
+      },
+      "scalar(quo_81)": {
+        "kind": "string",
+        "value": "0|198  101  101  "
+      },
+      "scalar(quo_82)": {
+        "kind": "string",
+        "value": "0|198  101  101  "
+      },
+      "scalar(quo_83)": {
+        "kind": "string",
+        "value": "0|198  101  101  "
+      },
+      "scalar(quo_84)": {
+        "kind": "string",
+        "value": "0|198  101  101  "
+      },
+      "scalar(quo_85)": {
+        "kind": "string",
+        "value": "0|0 x ifx||||| 101  0 x ifx| "
+      },
+      "scalar(quo_86)": {
+        "kind": "string",
+        "value": "0|0 x if_n||||| 101  0 x if_n| "
+      },
+      "scalar(quo_87)": {
+        "kind": "string",
+        "value": "0|0 ||if x||aweight= x| 101  101  "
+      },
+      "scalar(quo_88)": {
+        "kind": "string",
+        "value": "0|0 ||if ~x||aweight= x| 101  101  "
+      },
+      "scalar(quo_89)": {
+        "kind": "string",
+        "value": "0|198  101  101  "
+      },
+      "scalar(quo_9)": {
+        "kind": "string",
+        "value": "0|0 |using `\"a.dta\"'|if [1]||| 0 a.dta|if [1] 101  "
+      },
+      "scalar(quo_90)": {
+        "kind": "string",
+        "value": "0|198  101  101  "
+      },
+      "scalar(quo_91)": {
+        "kind": "string",
+        "value": "0|0 |||in 1/2|aweight= x| 101  101  "
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n(5 missing values generated)\n. program define m19_ri, rclass\n  1.     return add\n  2.     matrix X = return(b)\n  3.     return scalar inner = X[1, 2] + return(s)\n  4. end\n",
+    "output_files": {},
+    "completed": true
+  }
+}

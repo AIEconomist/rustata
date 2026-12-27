@@ -1,0 +1,1548 @@
+//! The smoother commands `lowess`, `lpoly`, and `kdensity`: each computes its smooth with
+//! [`super::smooth`] (black-box Stata 19.5 rules documented there), optionally stores it in
+//! new variables (`generate()`, `se()`), posts its `r()` results, and draws a graph unless
+//! `nograph`.
+//!
+//! - `lowess y x`: the scatter of `y` on `x` and the lowess line (smoothed at every sample
+//!   observation, in x order). `generate(newvar)` holds the smooth at each sample observation.
+//! - `lpoly y x`: evaluated on `n()` (default `min(_N, 50)`, with `n(1)` also defaulting)
+//!   points spanning the sample x, or at the values of `at(var)`; posts `r(degree)`,
+//!   `r(ngrid)` (points with an estimate), `r(N)`, `r(bwidth)`, `r(pwidth)` (with `se()` /
+//!   `ci`) and `r(kernel)`.
+//! - `kdensity x`: the density on `n()` (default `min(_N, 50)`, with `n(<=1)` also defaulting)
+//!   points spanning `[min - h, max + h]` or at the non-missing values of `at(var)`; supports
+//!   `[aw]` and `[fw]` weights and all 8 kernels; posts `r(scale)` (`1 /` the sum of the
+//!   densities), `r(n)`, `r(bwidth)` and `r(kernel)`. `normal` overlays the normal density of
+//!   the sample (disallowed with `at()`).
+
+use std::fmt::Write as _;
+
+use super::smooth::{self, Kernel, LowessOptions};
+use super::*;
+use crate::dataset::{ColumnData, PackedCol, PackedDouble, StataVariable};
+use crate::session::StataMissing;
+
+/// Default `n()` / grid cap of `lpoly` and `kdensity`: `min(_N, 50)`.
+const GRID_CAP: usize = 50;
+
+/// Weight kind accepted by `lpoly` (`[aweight]` and `[fweight]`; bare `[weight]` defaults to
+/// `[fweight]`, while `[pweight]` / `[iweight]` return `r(101)` — black-box Stata 19.5).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum LpolyWeight {
+    Unweighted,
+    Aweight,
+    Fweight,
+}
+
+/// `(rows: Vec<(row_idx, x, y, w_eff)>, n_eff)` for `lpoly`.
+pub(super) type WeightedLpolySample = (Vec<(usize, f64, f64, f64)>, f64);
+
+/// Evaluate and normalize an `lpoly` sample `(row, x, y, w_eff)` plus `N_eff` (`r(N)`).
+///
+/// Black-box Stata 19.5 validates weights over all `if`/`in`-selected rows (even where `x` or
+/// `y` is missing: negative weights -> `r(402)`, non-integer fweights -> `r(401)`), drops zero
+/// or missing weights from the estimation sample, checks `rows >= 2` (even when one row has
+/// `fw > 1`), scales `[aweight]` to sum to `rows.len()`, and leaves `[fweight]` unscaled so
+/// `N_eff = sum(fw)`.
+pub(super) fn build_lpoly_weighted_sample(
+    session: &StataSession,
+    y: &str,
+    x: &str,
+    mask: &[bool],
+    weight: Option<&(String, String)>,
+) -> Result<WeightedLpolySample, SessionError> {
+    let (wkind, wcol): (LpolyWeight, Option<Vec<Option<f64>>>) = match weight {
+        None => (LpolyWeight::Unweighted, None),
+        Some((kind, exp)) => match kind.as_str() {
+            "aw" | "aweight" => (
+                LpolyWeight::Aweight,
+                Some(eval_weight_column(session, exp)?),
+            ),
+            "fw" | "fweight" | "w" | "weight" => (
+                LpolyWeight::Fweight,
+                Some(eval_weight_column(session, exp)?),
+            ),
+            "pw" | "pweight" => {
+                return Err(SessionError::runtime(101, "pweights not allowed"));
+            }
+            "iw" | "iweight" => {
+                return Err(SessionError::runtime(101, "iweights not allowed"));
+            }
+            _ => {
+                return Err(SessionError::runtime(101, "weights not allowed"));
+            }
+        },
+    };
+    if let Some(ref wc) = wcol {
+        for (r, &on) in mask.iter().enumerate() {
+            if !on {
+                continue;
+            }
+            if let Some(w) = wc.get(r).copied().flatten() {
+                if w < 0.0 {
+                    return Err(SessionError::runtime(402, "negative weights encountered"));
+                }
+                if wkind == LpolyWeight::Fweight && w.fract() != 0.0 {
+                    return Err(SessionError::runtime(
+                        401,
+                        "may not use noninteger frequency weights",
+                    ));
+                }
+            }
+        }
+    }
+    let (xc, yc) = (numeric_column(session, x)?, numeric_column(session, y)?);
+    let mut raw: Vec<(usize, f64, f64, f64)> = Vec::new();
+    let mut sum_w = 0.0f64;
+    for (r, &on) in mask.iter().enumerate() {
+        if !on {
+            continue;
+        }
+        let (Some(xv), Some(yv)) = (xc[r], yc[r]) else {
+            continue;
+        };
+        let w = match &wcol {
+            None => 1.0,
+            Some(wc) => match wc.get(r).copied().flatten() {
+                Some(v) if v > 0.0 => v,
+                _ => continue,
+            },
+        };
+        sum_w += w;
+        raw.push((r, xv, yv, w));
+    }
+    let n_eff = match wkind {
+        LpolyWeight::Unweighted => raw.len() as f64,
+        LpolyWeight::Fweight => sum_w,
+        LpolyWeight::Aweight => {
+            if !raw.is_empty() && sum_w > 0.0 {
+                let scale = raw.len() as f64 / sum_w;
+                for row in &mut raw {
+                    row.3 *= scale;
+                }
+            }
+            raw.len() as f64
+        }
+    };
+    Ok((raw, n_eff))
+}
+
+/// `varlist [if] [in]` of an unweighted smoother (`lowess`): rejects any weights with `r(101)`.
+fn parse_sample(
+    session: &StataSession,
+    main: &str,
+    nvars: usize,
+) -> Result<(Vec<String>, Vec<bool>), SessionError> {
+    let main = super::split_weight_disallowed(main)?;
+    let (varlist, if_expr, in_range) = extract_if_in(&main)?;
+    let vars = resolve_varlist(session.dataset(), &varlist, false)?;
+    if vars.len() < nvars {
+        return Err(too_few_variables());
+    }
+    if vars.len() > nvars {
+        return Err(too_many_variables());
+    }
+    let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
+    Ok((vars, mask))
+}
+
+/// `(row, x, y)` of the selected rows where both `x` and `y` are non-missing, in data order.
+fn pairs(
+    session: &StataSession,
+    y: &str,
+    x: &str,
+    mask: &[bool],
+) -> Result<Vec<(usize, f64, f64)>, SessionError> {
+    let (xc, yc) = (numeric_column(session, x)?, numeric_column(session, y)?);
+    Ok((0..mask.len())
+        .filter(|&r| mask[r])
+        .filter_map(|r| Some((r, xc[r]?, yc[r]?)))
+        .collect())
+}
+
+/// New variable names of `generate()`/`se()` (`r(110)` when one exists, `r(198)` when invalid).
+fn new_names(session: &StataSession, arg: Option<&str>) -> Result<Vec<String>, SessionError> {
+    let names: Vec<String> = arg
+        .unwrap_or("")
+        .split_whitespace()
+        .map(str::to_string)
+        .collect();
+    for name in &names {
+        if !crate::runtime::source::is_valid_stata_name(name) {
+            return Err(SessionError::runtime(198, format!("{name} invalid name")));
+        }
+        if session.dataset().variable(name).is_some() {
+            return Err(SessionError::runtime(
+                110,
+                format!("{name} already defined"),
+            ));
+        }
+    }
+    Ok(names)
+}
+
+/// A new double variable `name` holding `values` (missing elsewhere).
+fn add_double(
+    session: &mut StataSession,
+    name: &str,
+    values: &[Option<f64>],
+    label: Option<String>,
+) -> Result<(), SessionError> {
+    let n_obs = session.dataset().n_obs();
+    let data: PackedCol<PackedDouble> = (0..n_obs)
+        .map(|r| match values.get(r).copied().flatten() {
+            Some(v) => PackedDouble::from_f64_lossy(v),
+            None => PackedDouble::MISSING_DOT,
+        })
+        .collect();
+    let mut var = StataVariable::new(name.to_string(), ColumnData::Double(data));
+    var.label = label;
+    session.dataset_mut().add_variable(var)?;
+    Ok(())
+}
+
+/// `%9.0g`-style text of a bandwidth in a graph note (`.8`, `1.2345`).
+fn note_number(v: f64) -> String {
+    let s = format!("{v:.4}");
+    let s = s.trim_end_matches('0').trim_end_matches('.');
+    let s = s
+        .strip_prefix("0.")
+        .map_or_else(|| s.to_string(), |t| format!(".{t}"));
+    s.strip_prefix("-0.")
+        .map_or(s.clone(), |t| format!("-.{t}"))
+}
+
+/// Common twoway line / plot styling options accepted by `kdensity` (in addition to
+/// `GraphOptions::take`). Unrecognized options are rejected with `_rc = 198`.
+const TWOWAY_LINE_STYLE_OPTIONS: &[(&str, usize)] = &[
+    ("lcolor", 2),
+    ("lwidth", 2),
+    ("lpattern", 2),
+    ("lstyle", 3),
+    ("lalign", 3),
+    ("clcolor", 3),
+    ("clwidth", 3),
+    ("clpattern", 3),
+    ("clstyle", 4),
+    ("color", 3),
+    ("pstyle", 4),
+    ("connect", 1),
+    ("cmissing", 4),
+    ("sort", 4),
+    ("yaxis", 4),
+    ("xaxis", 4),
+    ("recast", 6),
+    ("fcolor", 2),
+    ("fintensity", 2),
+    ("horizontal", 4),
+    ("vertical", 4),
+    ("play", 4),
+    ("fxsize", 6),
+    ("fysize", 6),
+    ("imargin", 4),
+    ("region", 6),
+    ("by", 2),
+    ("legend", 3),
+    ("note", 4),
+];
+
+/// Strict graph-option check for `kdensity`: accepts known graph / twoway line options and
+/// rejects unknown / bogus options with `_rc = 198`.
+fn take_kdensity_graph_option(
+    gopts: &mut GraphOptions,
+    opt: &ParsedOption,
+) -> Result<(), SessionError> {
+    if opt_is(&opt.name, "addplot", 3) {
+        return Err(not_yet("graphics", "addplot()"));
+    }
+    if gopts.take(opt, true)? {
+        return Ok(());
+    }
+    if TWOWAY_LINE_STYLE_OPTIONS
+        .iter()
+        .any(|(full, min)| opt_is(&opt.name, full, *min))
+    {
+        gopts.ignored.push(opt.name.clone());
+        return Ok(());
+    }
+    Err(SessionError::option_not_allowed(&opt.name))
+}
+
+/// Shared graph options of a smoother (`title()`, `saving()`, `name()`, ...): every other
+/// option is styling and is ignored, except that `addplot()` is not implemented.
+fn take_graph_option(gopts: &mut GraphOptions, opt: &ParsedOption) -> Result<(), SessionError> {
+    if opt_is(&opt.name, "addplot", 3) {
+        return Err(not_yet("graphics", "addplot()"));
+    }
+    if !gopts.take(opt, false)? {
+        gopts.ignored.push(opt.name.clone());
+    }
+    Ok(())
+}
+
+fn scatter_layer(points: Vec<(f64, f64)>, label: String, slot: u8) -> PlotLayer {
+    PlotLayer::Scatter {
+        label: Some(label),
+        points,
+        panel: None,
+        style: LayerStyle::default(),
+        palette_slot: Some(slot),
+    }
+}
+
+fn line_layer(points: Vec<(f64, f64)>, label: String, slot: u8) -> PlotLayer {
+    PlotLayer::Line {
+        label: Some(label),
+        points,
+        panel: None,
+        style: LayerStyle::default(),
+        palette_slot: Some(slot),
+    }
+}
+
+/// Finish a smoother graph: titles, legend, and recording.
+fn finish_graph(
+    session: &mut StataSession,
+    mut spec: PlotSpec,
+    gopts: &GraphOptions,
+    defaults: (String, String),
+    default_title: &str,
+    default_note: String,
+) -> Result<(), SessionError> {
+    let labels: Vec<String> = spec
+        .layers
+        .iter()
+        .map(|l| match l {
+            PlotLayer::Scatter { label, .. }
+            | PlotLayer::Line { label, .. }
+            | PlotLayer::Rarea { label, .. } => label.clone().unwrap_or_default(),
+            _ => String::new(),
+        })
+        .collect();
+    let (legend, order) = resolve_legend(&gopts.legend, &labels);
+    apply_graph_options(&mut spec, gopts, Some(defaults.0), Some(defaults.1));
+    if gopts.title.is_none() {
+        spec.title = Some(default_title.to_string());
+    }
+    if gopts.note.is_none() {
+        spec.note = Some(default_note);
+    }
+    spec.legend = legend;
+    spec.metadata.insert("legend_order".into(), json!(order));
+    spec.metadata
+        .insert("series_count".into(), json!(spec.layers.len()));
+    record_plot(session, spec, gopts.target())
+}
+
+// =============================================================================================
+// lowess
+// =============================================================================================
+
+/// `lowess yvar xvar [if] [in] [, mean noweight bwidth(#) logit adjust generate(newvar)
+/// nograph title() saving() name() ...]`.
+pub fn exec_lowess(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    let command = format!("lowess {}", rest.trim());
+    let (main, opts_raw) = split_options(rest);
+    let (vars, mask) = parse_sample(session, main, 2)?;
+    let (y, x) = (vars[0].clone(), vars[1].clone());
+    let mut opts = LowessOptions::default();
+    let mut generate: Vec<String> = Vec::new();
+    let mut nograph = false;
+    let mut gopts = GraphOptions::default();
+    for opt in parse_options(opts_raw)? {
+        let n = opt.name.as_str();
+        if opt_is(n, "bwidth", 2) {
+            let text = opt.arg.as_deref().unwrap_or("").trim();
+            if text.is_empty() {
+                return Err(SessionError::runtime(198, "option bwidth() invalid"));
+            }
+            // Black-box Stata 19.5: `bwidth()` outside the open interval (0, 1) (including 0,
+            // 1, negative, `.`, or non-numeric) silently defaults to 0.8.
+            opts.bwidth = text
+                .parse::<f64>()
+                .ok()
+                .map_or(0.8, smooth::normalize_lowess_bwidth);
+        } else if opt_is(n, "mean", 1) {
+            opts.mean = true;
+        } else if opt_is(n, "noweight", 3) {
+            opts.noweight = true;
+        } else if opt_is(n, "logit", 2) {
+            opts.logit = true;
+        } else if opt_is(n, "adjust", 1) {
+            opts.adjust = true;
+        } else if opt_is(n, "generate", 3) {
+            generate = new_names(session, opt.arg.as_deref())?;
+            if generate.len() != 1 {
+                return Err(SessionError::runtime(
+                    198,
+                    "generate() requires one new variable",
+                ));
+            }
+        } else if opt_is(n, "nograph", 3) {
+            nograph = true;
+        } else if opt_is(n, "lineopts", 5) {
+        } else {
+            take_graph_option(&mut gopts, &opt)?;
+        }
+    }
+    let mut sample = pairs(session, &y, &x, &mask)?;
+    if sample.is_empty() {
+        return Err(SessionError::runtime(2000, "no observations"));
+    }
+    let scatter: Vec<(f64, f64)> = sample.iter().map(|&(_, x, y)| (x, y)).collect();
+    sample.sort_by(|a, b| a.1.total_cmp(&b.1));
+    let sorted: Vec<(f64, f64)> = sample.iter().map(|&(_, x, y)| (x, y)).collect();
+    let smoothed = smooth::lowess(&sorted, opts);
+    if let Some(name) = generate.first() {
+        let mut values = vec![None; session.dataset().n_obs()];
+        for (&(row, _, _), &v) in sample.iter().zip(&smoothed) {
+            values[row] = Some(v);
+        }
+        let label = format!("lowess {y} {x}");
+        add_double(session, name, &values, Some(label))?;
+    }
+    if nograph {
+        return Ok(());
+    }
+    let line: Vec<(f64, f64)> = sorted
+        .iter()
+        .zip(&smoothed)
+        .filter(|(_, v)| v.is_finite())
+        .map(|(p, v)| (p.0, *v))
+        .collect();
+    let mut spec = PlotSpec::new("", PlotKind::Twoway);
+    spec.command = Some(command);
+    spec.layers
+        .push(scatter_layer(scatter, var_label(session, &y), 0));
+    spec.layers
+        .push(line_layer(line, format!("lowess {y} {x}"), 1));
+    gopts.legend.off = gopts.legend.off || !gopts.legend.on;
+    spec.metadata.insert(
+        "lowess".into(),
+        json!({
+            "y": y, "x": x, "N": sample.len(), "bwidth": opts.bwidth, "mean": opts.mean,
+            "noweight": opts.noweight, "logit": opts.logit, "adjust": opts.adjust,
+        }),
+    );
+    let defaults = (var_label(session, &x), var_label(session, &y));
+    let note = format!("bandwidth = {}", note_number(opts.bwidth));
+    finish_graph(session, spec, &gopts, defaults, "Lowess smoother", note)
+}
+
+// =============================================================================================
+// lpoly
+// =============================================================================================
+
+/// `lpoly yvar xvar [if] [in] [weight] [, kernel() bwidth(#) degree(#) n(#) at(var)
+/// generate([newvar_x] newvar_s) se(newvar) pwidth(#) nograph noscatter ci level(#) ...]`.
+#[allow(clippy::too_many_lines)]
+pub fn exec_lpoly(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    let command = format!("lpoly {}", rest.trim());
+    let (main, opts_raw) = split_options(rest);
+    let (main_noweight, weight) = split_weight(main)?;
+    // Reject disallowed weight types early before resolving options, matching Stata 19.5.
+    if let Some((kind, _)) = &weight {
+        match kind.as_str() {
+            "aw" | "aweight" | "fw" | "fweight" | "w" | "weight" => {}
+            "pw" | "pweight" => {
+                return Err(SessionError::runtime(101, "pweights not allowed"));
+            }
+            "iw" | "iweight" => {
+                return Err(SessionError::runtime(101, "iweights not allowed"));
+            }
+            _ => {
+                return Err(SessionError::runtime(101, "weights not allowed"));
+            }
+        }
+    }
+    let (varlist, if_expr, in_range) = extract_if_in(&main_noweight)?;
+    let vars = resolve_varlist(session.dataset(), &varlist, false)?;
+    if vars.len() < 2 {
+        return Err(too_few_variables());
+    }
+    if vars.len() > 2 {
+        return Err(too_many_variables());
+    }
+    let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
+    let (y, x) = (vars[0].clone(), vars[1].clone());
+    let mut kernel = Kernel::Epanechnikov;
+    let mut bwidth: Option<f64> = None;
+    let mut degree = 0usize;
+    let mut n_grid: Option<usize> = None;
+    let mut at: Option<String> = None;
+    let mut generate: Vec<String> = Vec::new();
+    let mut se_name: Option<String> = None;
+    let mut pwidth: Option<f64> = None;
+    let mut nograph = false;
+    let mut noscatter = false;
+    let mut ci = false;
+    let mut level = crate::estimation::result::DEFAULT_CONFIDENCE_LEVEL;
+    let mut gopts = GraphOptions::default();
+    for opt in parse_options(opts_raw)? {
+        let n = opt.name.as_str();
+        if opt_is(n, "kernel", 1) {
+            kernel = parse_kernel(&opt)?;
+        } else if opt_is(n, "bwidth", 2) {
+            bwidth = Some(parse_positive(&opt)?);
+        } else if opt_is(n, "degree", 3) {
+            degree = parse_degree(&opt)?;
+        } else if n == "n" {
+            n_grid = Some(parse_count(&opt)?);
+        } else if n == "at" {
+            let word = opt.arg.as_deref().unwrap_or("").trim();
+            let v = resolve_varlist(session.dataset(), word, false)?;
+            match v.as_slice() {
+                [one] => at = Some(one.clone()),
+                _ => return Err(SessionError::runtime(198, "at() requires one variable")),
+            }
+        } else if opt_is(n, "generate", 3) {
+            generate = new_names(session, opt.arg.as_deref())?;
+        } else if n == "se" {
+            let names = new_names(session, opt.arg.as_deref())?;
+            match names.as_slice() {
+                [one] => se_name = Some(one.clone()),
+                _ => return Err(SessionError::runtime(198, "se() requires one new variable")),
+            }
+        } else if opt_is(n, "pwidth", 2) {
+            pwidth = Some(parse_positive(&opt)?);
+        } else if opt_is(n, "nograph", 6) {
+            nograph = true;
+        } else if opt_is(n, "noscatter", 6) {
+            noscatter = true;
+        } else if n == "ci" {
+            ci = true;
+        } else if crate::estimation::result::is_level_option(n) {
+            level = crate::estimation::result::parse_level_option(opt.arg.as_deref())?;
+        } else if opt_is(n, "lineopts", 5) || opt_is(n, "ciopts", 4) {
+        } else {
+            take_graph_option(&mut gopts, &opt)?;
+        }
+    }
+    match (at.is_some(), generate.len()) {
+        (_, 0) | (true, 1) | (false, 2) => {}
+        _ => {
+            return Err(SessionError::runtime(
+                198,
+                "generate() requires newvar_x newvar_s (newvar_s with at())",
+            ));
+        }
+    }
+    if se_name.is_some() && generate.is_empty() {
+        return Err(SessionError::runtime(
+            198,
+            "option se() requires generate()",
+        ));
+    }
+    let (sample, n_eff) = build_lpoly_weighted_sample(session, &y, &x, &mask, weight.as_ref())?;
+    if sample.is_empty() {
+        return Err(SessionError::runtime(2000, "no observations"));
+    }
+    if sample.len() < 2 {
+        return Err(SessionError::runtime(2001, "insufficient observations"));
+    }
+    let pts: Vec<(f64, f64, f64)> = sample.iter().map(|&(_, x, y, w)| (x, y, w)).collect();
+    let h_opt: Option<f64> =
+        bwidth.or_else(|| smooth::lpoly_rot_bandwidth_weighted(&pts, degree, kernel));
+    let h = h_opt.unwrap_or(f64::NAN);
+    let n_obs = session.dataset().n_obs();
+    // Evaluation points: `(row to store at, x0)`.
+    let grid: Vec<(usize, f64)> = match &at {
+        Some(var) => {
+            let col = numeric_column(session, var)?;
+            (0..n_obs).filter_map(|r| col[r].map(|v| (r, v))).collect()
+        }
+        None => {
+            // Black-box Stata 19.5: `n(1)` defaults to `min(_N, 50)`; `n >= 2` is capped at `_N`.
+            let n = match n_grid {
+                Some(k) if k >= 2 => k.min(n_obs),
+                _ => GRID_CAP.min(n_obs),
+            };
+            let lo = pts.iter().map(|p| p.0).fold(f64::INFINITY, f64::min);
+            let hi = pts.iter().map(|p| p.0).fold(f64::NEG_INFINITY, f64::max);
+            linspace(lo, hi, n).into_iter().enumerate().collect()
+        }
+    };
+    let want_se = se_name.is_some() || ci;
+    let pw_opt: Option<f64> = if want_se {
+        pwidth.or_else(|| smooth::default_pilot_width_weighted(&pts, degree, kernel))
+    } else {
+        None
+    };
+    let pw = pw_opt.unwrap_or(f64::NAN);
+    let estimates: Vec<Option<f64>> = grid
+        .iter()
+        .map(|&(_, x0)| smooth::lpoly_at_weighted(&pts, x0, h, degree, kernel))
+        .collect();
+    let ses: Vec<Option<f64>> = if want_se {
+        grid.iter()
+            .zip(&estimates)
+            .map(|(&(_, x0), est)| {
+                est.and_then(|_| smooth::lpoly_se_at_weighted(&pts, x0, h, pw, degree, kernel))
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
+    let ngrid = estimates.iter().filter(|e| e.is_some()).count();
+
+    // New variables.
+    let store = |values: &[Option<f64>]| -> Vec<Option<f64>> {
+        let mut out = vec![None; n_obs];
+        for (&(row, _), v) in grid.iter().zip(values) {
+            if row < n_obs {
+                out[row] = *v;
+            }
+        }
+        out
+    };
+    let ylabel = var_label(session, &y);
+    if generate.len() == 2 {
+        let xs: Vec<Option<f64>> = grid.iter().map(|&(_, x0)| Some(x0)).collect();
+        add_double(
+            session,
+            &generate[0],
+            &store(&xs),
+            Some(var_label(session, &x)),
+        )?;
+    }
+    if let Some(name) = generate.last() {
+        add_double(
+            session,
+            name,
+            &store(&estimates),
+            Some(format!("lpoly smooth: {ylabel}")),
+        )?;
+    }
+    if let Some(name) = &se_name {
+        add_double(
+            session,
+            name,
+            &store(&ses),
+            Some("standard error".to_string()),
+        )?;
+    }
+
+    let r = session.r_returns_mut();
+    r.clear();
+    r.set_scalar("degree", StataScalar::from_f64(degree as f64));
+    r.set_scalar("ngrid", StataScalar::from_f64(ngrid as f64));
+    r.set_scalar("N", StataScalar::from_f64(n_eff));
+    r.set_scalar(
+        "bwidth",
+        h_opt.map_or(
+            StataScalar::Missing(StataMissing::Dot),
+            StataScalar::from_f64,
+        ),
+    );
+    if want_se {
+        r.set_scalar(
+            "pwidth",
+            pw_opt.map_or(
+                StataScalar::Missing(StataMissing::Dot),
+                StataScalar::from_f64,
+            ),
+        );
+    }
+    r.set_macro("kernel", kernel.name());
+    if nograph {
+        return Ok(());
+    }
+
+    let mut spec = PlotSpec::new("", PlotKind::Twoway);
+    spec.command = Some(command);
+    let mut slot = 0u8;
+    if !noscatter {
+        let scatter: Vec<(f64, f64)> = sample.iter().map(|&(_, x, y, _)| (x, y)).collect();
+        spec.layers.push(scatter_layer(scatter, ylabel.clone(), 0));
+        slot = 1;
+    }
+    let mut curve: Vec<(usize, f64, f64)> = grid
+        .iter()
+        .zip(&estimates)
+        .enumerate()
+        .filter_map(|(i, (&(_, x0), e))| e.map(|v| (i, x0, v)))
+        .collect();
+    curve.sort_by(|a, b| a.1.total_cmp(&b.1));
+    if ci {
+        let z = smooth::z_critical(level);
+        let mut band: Vec<(f64, f64, f64)> = curve
+            .iter()
+            .filter_map(|&(i, x0, v)| ses[i].map(|s| (x0, v - z * s, v + z * s)))
+            .collect();
+        band.sort_by(|a, b| a.0.total_cmp(&b.0));
+        spec.layers.push(PlotLayer::Rarea {
+            label: Some(format!("{}% CI", fmt_level(level))),
+            intervals: band,
+            panel: None,
+            style: LayerStyle::default(),
+            palette_slot: Some(slot),
+        });
+    }
+    let line: Vec<(f64, f64)> = curve.iter().map(|&(_, x0, v)| (x0, v)).collect();
+    spec.layers
+        .push(line_layer(line, "lpoly smooth".to_string(), slot));
+    if !ci {
+        gopts.legend.off = gopts.legend.off || !gopts.legend.on;
+    }
+    let mut meta = json!({
+        "y": y, "x": x, "N": n_eff, "degree": degree, "kernel": kernel.name(),
+        "ngrid": ngrid,
+    });
+    if let Some(bv) = h_opt {
+        meta["bwidth"] = json!(bv);
+    }
+    if want_se {
+        if let Some(pv) = pw_opt {
+            meta["pwidth"] = json!(pv);
+        }
+        meta["level"] = json!(level);
+    }
+    spec.metadata.insert("lpoly".into(), meta);
+    let defaults = (var_label(session, &x), ylabel);
+    let bw_text = h_opt.map_or_else(|| ".".to_string(), note_number);
+    let note = format!(
+        "kernel = {}, degree = {degree}, bandwidth = {bw_text}",
+        kernel.name(),
+    );
+    finish_graph(
+        session,
+        spec,
+        &gopts,
+        defaults,
+        "Local polynomial smooth",
+        note,
+    )
+}
+
+// =============================================================================================
+// kdensity
+// =============================================================================================
+
+/// Whether `kdensity rest` runs through the unified handler here: always `true` so both
+/// grid-evaluated and `at()`-evaluated `kdensity` share all 8 kernels, `generate()`, `n()`,
+/// weights, and `N <= 1` validation.
+#[must_use]
+pub fn kdensity_draws_graph(_rest: &str) -> bool {
+    true
+}
+
+/// Weight kind accepted by `kdensity`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum KdensityWeight {
+    Unweighted,
+    Aweight,
+    Fweight,
+    Iweight,
+}
+
+/// Evaluate a weight expression across dataset rows (`Some(v)` = finite, `None` = missing).
+fn eval_weight_column(session: &StataSession, exp: &str) -> Result<Vec<Option<f64>>, SessionError> {
+    let trimmed = exp.trim();
+    if let Ok(vars) = resolve_varlist(session.dataset(), trimmed, false)
+        && vars.len() == 1
+    {
+        return numeric_column(session, &vars[0]);
+    }
+    let expr = parse_expr(trimmed)?;
+    let n_obs = session.dataset().n_obs();
+    let mut out = Vec::with_capacity(n_obs);
+    for r in 0..n_obs {
+        match eval_expr(&expr, session, Some(r))? {
+            StataValue::Numeric(StataNum::Finite(v)) if v.is_finite() => out.push(Some(v)),
+            StataValue::Numeric(_) => out.push(None),
+            _ => return Err(SessionError::runtime(109, "type mismatch")),
+        }
+    }
+    Ok(out)
+}
+
+/// Parse `kdensity`'s `n(#)` option (black-box Stata 19.5): must be a finite integer (`r(198)`
+/// otherwise); values `<= 1` silently default to `min(_N, 50)` (`Ok(None)`).
+fn parse_kdensity_n(opt: &ParsedOption) -> Result<Option<usize>, SessionError> {
+    let v = parse_number(opt)?;
+    if v.fract() != 0.0 || v > 1e7 {
+        return Err(SessionError::runtime(198, "n() invalid"));
+    }
+    if v < 2.0 {
+        Ok(None)
+    } else {
+        Ok(Some(v as usize))
+    }
+}
+
+/// `kdensity varname [if] [in] [weight] [, kernel() bwidth(#) n(#) at(var)
+/// generate([newvar_x] newvar_d) nograph normal title() saving() name() ...]`.
+#[allow(clippy::too_many_lines)]
+pub fn exec_kdensity_graph(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    let command = format!("kdensity {}", rest.trim());
+    let (main, opts_raw) = split_options(rest);
+    let (main, weight) = split_weight(main)?;
+    let (wkind, wcol): (KdensityWeight, Option<Vec<Option<f64>>>) = match &weight {
+        None => (KdensityWeight::Unweighted, None),
+        Some((kind, exp)) => match kind.as_str() {
+            "aw" | "aweight" | "w" | "weight" => (
+                KdensityWeight::Aweight,
+                Some(eval_weight_column(session, exp)?),
+            ),
+            "fw" | "fweight" => (
+                KdensityWeight::Fweight,
+                Some(eval_weight_column(session, exp)?),
+            ),
+            "iw" | "iweight" => (
+                KdensityWeight::Iweight,
+                Some(eval_weight_column(session, exp)?),
+            ),
+            "pw" | "pweight" => {
+                return Err(SessionError::runtime(101, "pweights not allowed"));
+            }
+            _ => return Err(not_yet("kdensity", &format!("[{kind}={exp}]"))),
+        },
+    };
+    let (varlist, if_expr, in_range) = extract_if_in(&main)?;
+    let vars = resolve_varlist(session.dataset(), &varlist, false)?;
+    if vars.is_empty() {
+        return Err(too_few_variables());
+    }
+    if vars.len() > 1 {
+        return Err(too_many_variables());
+    }
+    let var = vars[0].clone();
+    let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
+
+    let mut kernel = Kernel::Epanechnikov;
+    let mut bwidth: Option<f64> = None;
+    let mut n_grid: Option<usize> = None;
+    let mut saw_n = false;
+    let mut at: Option<String> = None;
+    let mut generate: Vec<String> = Vec::new();
+    let mut nograph = false;
+    let mut normal = false;
+    let mut gopts = GraphOptions::default();
+    for opt in parse_options(opts_raw)? {
+        let n = opt.name.as_str();
+        if opt_is(n, "kernel", 1) {
+            kernel = parse_kernel(&opt)?;
+        } else if opt_is(n, "bwidth", 2) || n == "width" || n == "w" {
+            bwidth = Some(parse_positive(&opt)?);
+        } else if n == "n" {
+            saw_n = true;
+            n_grid = parse_kdensity_n(&opt)?;
+        } else if n == "at" {
+            let word = opt.arg.as_deref().unwrap_or("").trim();
+            let v = resolve_varlist(session.dataset(), word, false)?;
+            match v.as_slice() {
+                [one] => at = Some(one.clone()),
+                _ => return Err(SessionError::runtime(198, "at() requires one variable")),
+            }
+        } else if opt_is(n, "generate", 1) {
+            generate = new_names(session, opt.arg.as_deref())?;
+        } else if opt_is(n, "nograph", 4) {
+            nograph = true;
+        } else if opt_is(n, "normal", 3) {
+            normal = true;
+        } else if opt_is(n, "student", 3) {
+            return Err(not_yet("kdensity", "student()"));
+        } else if opt_is(n, "epanechnikov", 2) && opt.arg.is_none() {
+            kernel = Kernel::Epanechnikov;
+        } else if n == "epan2" && opt.arg.is_none() {
+            kernel = Kernel::Epan2;
+        } else if opt_is(n, "biweight", 2) && opt.arg.is_none() {
+            kernel = Kernel::Biweight;
+        } else if opt_is(n, "cosine", 3) && opt.arg.is_none() {
+            kernel = Kernel::Cosine;
+        } else if opt_is(n, "gaussian", 3) && opt.arg.is_none() {
+            kernel = Kernel::Gaussian;
+        } else if opt_is(n, "parzen", 3) && opt.arg.is_none() {
+            kernel = Kernel::Parzen;
+        } else if opt_is(n, "rectangle", 3) && opt.arg.is_none() {
+            kernel = Kernel::Rectangle;
+        } else if opt_is(n, "triangle", 3) && opt.arg.is_none() {
+            kernel = Kernel::Triangle;
+        } else if opt_is(n, "normopts", 5) || opt_is(n, "lineopts", 5) || opt_is(n, "stopts", 4) {
+        } else {
+            take_kdensity_graph_option(&mut gopts, &opt)?;
+        }
+    }
+    if at.is_some() && saw_n {
+        return Err(SessionError::runtime(
+            198,
+            "options at() and n() may not be combined",
+        ));
+    }
+    if at.is_some() && normal {
+        return Err(SessionError::runtime(
+            198,
+            "options at() and normal may not be combined",
+        ));
+    }
+    match (at.is_some(), generate.len()) {
+        (_, 0) | (true, 1 | 2) | (false, 2) => {}
+        _ => {
+            return Err(SessionError::runtime(
+                198,
+                "generate() requires newvar_x newvar_d (or newvar_d with at())",
+            ));
+        }
+    }
+
+    let n_obs = session.dataset().n_obs();
+    if n_obs == 0 {
+        return Err(SessionError::runtime(198, "no observations"));
+    }
+    let col = numeric_column(session, &var)?;
+    let mut sample: Vec<(f64, f64)> = Vec::new();
+    for r in 0..mask.len() {
+        if !mask[r] {
+            continue;
+        }
+        let Some(x) = col[r] else { continue };
+        match (&wkind, &wcol) {
+            (KdensityWeight::Unweighted, _) => sample.push((x, 1.0)),
+            (KdensityWeight::Aweight | KdensityWeight::Iweight, Some(wc)) => match wc[r] {
+                Some(w) if w < 0.0 => {
+                    return Err(SessionError::runtime(402, "negative weights encountered"));
+                }
+                Some(w) if w > 0.0 => sample.push((x, w)),
+                _ => {}
+            },
+            (KdensityWeight::Fweight, Some(wc)) => match wc[r] {
+                Some(w) if w < 0.0 => {
+                    return Err(SessionError::runtime(402, "negative weights encountered"));
+                }
+                Some(w) if w.fract() != 0.0 => {
+                    return Err(SessionError::runtime(
+                        401,
+                        "may not use noninteger frequency weights",
+                    ));
+                }
+                Some(w) if w > 0.0 => sample.push((x, w)),
+                _ => {}
+            },
+            _ => unreachable!(),
+        }
+    }
+    if sample.is_empty() {
+        return Err(SessionError::runtime(2000, "no observations"));
+    }
+    let sum_w: f64 = sample.iter().map(|p| p.1).sum();
+    let is_fweight = wkind == KdensityWeight::Fweight;
+    let n_eff = if is_fweight {
+        sum_w
+    } else {
+        sample.len() as f64
+    };
+    if n_eff < 2.0 {
+        return Err(SessionError::runtime(2001, "insufficient observations"));
+    }
+
+    let h = bwidth.unwrap_or_else(|| match wkind {
+        // Black-box Stata 19.5: `kdensity [iw]` computes the default Silverman bandwidth from the
+        // unweighted sample summary (since `summarize, detail` does not accept `iweight`).
+        KdensityWeight::Unweighted | KdensityWeight::Iweight => {
+            let vals: Vec<f64> = sample.iter().map(|p| p.0).collect();
+            smooth::kdensity_default_bandwidth(&vals)
+        }
+        KdensityWeight::Aweight | KdensityWeight::Fweight => {
+            smooth::kdensity_default_bandwidth_weighted(&sample, is_fweight)
+        }
+    });
+
+    // Evaluation points: `(row to store at, x0)`.
+    let grid: Vec<(usize, f64)> = match &at {
+        Some(at_var) => {
+            let at_col = numeric_column(session, at_var)?;
+            (0..n_obs)
+                .filter_map(|r| at_col[r].map(|v| (r, v)))
+                .collect()
+        }
+        None => {
+            let n = n_grid.unwrap_or(GRID_CAP).min(n_obs);
+            let lo = sample.iter().map(|p| p.0).fold(f64::INFINITY, f64::min) - h;
+            let hi = sample.iter().map(|p| p.0).fold(f64::NEG_INFINITY, f64::max) + h;
+            linspace(lo, hi, n).into_iter().enumerate().collect()
+        }
+    };
+    let xs: Vec<f64> = grid.iter().map(|&(_, x)| x).collect();
+    let density: Vec<f64> = match wkind {
+        KdensityWeight::Unweighted => {
+            let vals: Vec<f64> = sample.iter().map(|p| p.0).collect();
+            smooth::kdensity_eval_grid(&vals, &xs, h, kernel)
+        }
+        KdensityWeight::Aweight | KdensityWeight::Fweight => {
+            smooth::kdensity_eval_grid_weighted(&sample, sum_w, &xs, h, kernel)
+        }
+        // Black-box Stata 19.5: `iweight` sums `w_i K((x0 - x_i)/h) / h` without dividing by `sum_w`.
+        KdensityWeight::Iweight => {
+            smooth::kdensity_eval_grid_weighted(&sample, 1.0, &xs, h, kernel)
+        }
+    };
+    let total: f64 = density.iter().sum();
+
+    if !generate.is_empty() {
+        let label = var_label(session, &var);
+        let mut d_col = vec![None; n_obs];
+        let mut x_col = vec![None; n_obs];
+        for (&(row, x0), &d) in grid.iter().zip(&density) {
+            if row < n_obs {
+                x_col[row] = Some(x0);
+                d_col[row] = Some(d);
+            }
+        }
+        // Black-box Stata 19.5: the density variable is created before the point variable.
+        let d_name = generate.last().expect("non-empty generate");
+        add_double(session, d_name, &d_col, Some(format!("density: {label}")))?;
+        if generate.len() == 2 {
+            add_double(session, &generate[0], &x_col, Some(label))?;
+        }
+    }
+
+    let r = session.r_returns_mut();
+    r.clear();
+    r.set_scalar(
+        "scale",
+        if total > 0.0 {
+            StataScalar::from_f64(1.0 / total)
+        } else {
+            StataScalar::Missing(StataMissing::Dot)
+        },
+    );
+    r.set_scalar("n", StataScalar::from_f64(grid.len() as f64));
+    r.set_scalar("bwidth", StataScalar::from_f64(h));
+    r.set_macro("kernel", kernel.name());
+    if nograph {
+        return Ok(());
+    }
+    let mut spec = PlotSpec::new("", PlotKind::Twoway);
+    spec.command = Some(command);
+    let mut points: Vec<(f64, f64)> = grid
+        .iter()
+        .map(|&(_, x)| x)
+        .zip(density.iter().copied())
+        .collect();
+    if at.is_some() {
+        points.sort_by(|a, b| a.0.total_cmp(&b.0));
+    }
+    spec.layers.push(line_layer(
+        points.clone(),
+        "Kernel density estimate".to_string(),
+        0,
+    ));
+    if normal {
+        let (mean, sd) = smooth::mean_sd_weighted(&sample, is_fweight);
+        let curve: Vec<(f64, f64)> = points
+            .iter()
+            .map(|&(x, _)| {
+                let z = (x - mean) / sd;
+                (
+                    x,
+                    (-0.5 * z * z).exp() / (sd * (2.0 * std::f64::consts::PI).sqrt()),
+                )
+            })
+            .filter(|p| p.1.is_finite())
+            .collect();
+        spec.layers
+            .push(line_layer(curve, "Normal density".to_string(), 1));
+    } else {
+        gopts.legend.off = gopts.legend.off || !gopts.legend.on;
+    }
+    spec.metadata.insert(
+        "kdensity".into(),
+        json!({ "x": var, "N": sample.len(), "bwidth": h, "kernel": kernel.name(), "n": grid.len() }),
+    );
+    let mut note = String::new();
+    let _ = write!(
+        note,
+        "kernel = {}, bandwidth = {}",
+        kernel.name(),
+        note_number(h)
+    );
+    let defaults = (var_label(session, &var), "Density".to_string());
+    finish_graph(
+        session,
+        spec,
+        &gopts,
+        defaults,
+        "Kernel density estimate",
+        note,
+    )
+}
+
+// =============================================================================================
+// ac / pac (correlogram & partial correlogram graphs)
+// =============================================================================================
+
+/// Extract `(sorted_time_steps, n_valid)` from active `tsset`/`xtset` metadata for `ac`/`pac`,
+/// enforcing `r(111)` when no time variable is set, `r(459)` on multi-panel samples, and `r(451)`
+/// on repeated time values (black-box StataNow/SE 19.5).
+fn extract_ts_steps(
+    session: &StataSession,
+    mask: &[bool],
+) -> Result<Vec<(i64, usize)>, SessionError> {
+    let ds = session.dataset();
+    let ts = ds
+        .characteristic("_dta", "_TStvar")
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .ok_or_else(|| SessionError::runtime(111, "time variable not set; use tsset varname"))?
+        .to_string();
+    let delta = crate::dataset::ts_ops::ts_delta(ds);
+    let tvar = ds
+        .variable(&ts)
+        .ok_or_else(|| SessionError::runtime(111, format!("variable {ts} not found")))?;
+    let pvar_opt = ds
+        .characteristic("_dta", "_TSpanel")
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .and_then(|p| ds.variable(p));
+    let mut t_origin = f64::INFINITY;
+    for row in 0..ds.n_obs() {
+        if let Some(StataNum::Finite(v)) = tvar.data().get_num(row)
+            && v < t_origin
+        {
+            t_origin = v;
+        }
+    }
+    if !t_origin.is_finite() {
+        t_origin = 0.0;
+    }
+    let mut distinct_panels: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+    let mut t_pairs: Vec<(i64, usize)> = Vec::new();
+    for (row, &on) in mask.iter().enumerate() {
+        if !on {
+            continue;
+        }
+        if let Some(pvar) = pvar_opt {
+            match pvar.data().get(row) {
+                Some(StataValue::Numeric(StataNum::Finite(v))) => {
+                    distinct_panels.insert(format!("{v:.12}"));
+                }
+                Some(StataValue::Str(s)) if !s.is_empty() => {
+                    distinct_panels.insert(s);
+                }
+                _ => continue,
+            }
+        }
+        if let Some(StataNum::Finite(v)) = tvar.data().get_num(row) {
+            let step = ((v - t_origin) / delta).round() as i64;
+            t_pairs.push((step, row));
+        }
+    }
+    t_pairs.sort_by_key(|&(t, _)| t);
+    if distinct_panels.len() > 1 {
+        return Err(SessionError::runtime(
+            459,
+            "sample may not include multiple panels",
+        ));
+    }
+    if t_pairs.windows(2).any(|w| w[0].0 == w[1].0) {
+        return Err(SessionError::runtime(451, "repeated time values in sample"));
+    }
+    Ok(t_pairs)
+}
+
+/// Solve `X'X beta = X'y` for regression-based `pac`; returns `None` if singular or exact fit
+/// (`rss <= 1e-14 * tss`, matching StataNow/SE 19.5 missing `pac` on zero-residual series).
+fn pac_ols_last_coef(x: &[f64], y: &[f64], n: usize, p: usize) -> Option<f64> {
+    let mut xtx = vec![0.0_f64; p * p];
+    let mut xty = vec![0.0_f64; p];
+    let mut y_sum = 0.0_f64;
+    for i in 0..n {
+        let row = &x[i * p..(i + 1) * p];
+        let yi = y[i];
+        y_sum += yi;
+        for a in 0..p {
+            let xa = row[a];
+            xty[a] += xa * yi;
+            for b in a..p {
+                xtx[a * p + b] += xa * row[b];
+            }
+        }
+    }
+    for a in 0..p {
+        for b in 0..a {
+            xtx[a * p + b] = xtx[b * p + a];
+        }
+    }
+    let inv = crate::estimation::ml_common::invert(&xtx, p)?;
+    let mut beta = vec![0.0_f64; p];
+    for a in 0..p {
+        let mut s = 0.0;
+        for b in 0..p {
+            s += inv[a * p + b] * xty[b];
+        }
+        beta[a] = s;
+    }
+    let y_mean = y_sum / (n as f64);
+    let mut tss = 0.0_f64;
+    let mut rss = 0.0_f64;
+    for i in 0..n {
+        let row = &x[i * p..(i + 1) * p];
+        let mut yhat = 0.0;
+        for a in 0..p {
+            yhat += row[a] * beta[a];
+        }
+        let e = y[i] - yhat;
+        rss += e * e;
+        let d = y[i] - y_mean;
+        tss += d * d;
+    }
+    if tss <= 0.0 || rss <= 1e-14 * tss {
+        return None;
+    }
+    let last = beta[p - 2];
+    last.is_finite().then_some(last)
+}
+
+/// Shared implementation of `ac` (`is_pac = false`) and `pac` (`is_pac = true`).
+fn exec_correlogram_graph(
+    session: &mut StataSession,
+    rest: &str,
+    is_pac: bool,
+) -> Result<(), SessionError> {
+    let cmd_name = if is_pac { "pac" } else { "ac" };
+    let command = format!("{cmd_name} {}", rest.trim());
+    let (main, opts_raw) = split_options(rest);
+    let (vars, mask) = parse_sample(session, main, 1)?;
+    let var = vars[0].clone();
+
+    let mut lags_opt: Option<usize> = None;
+    let mut gen_name: Option<String> = None;
+    let mut level = crate::runtime::ado_spine::confidence_level(session);
+    let mut use_yw = false;
+    let mut gopts = GraphOptions::default();
+
+    for opt in parse_options(opts_raw)? {
+        let l = opt.name.to_ascii_lowercase();
+        if opt_is(&l, "nograph", 4) {
+            return Err(SessionError::runtime(198, "option nograph not allowed"));
+        } else if opt_is(&l, "lags", 2) {
+            let raw = opt.arg.as_deref().unwrap_or("").trim();
+            let v: i64 = raw
+                .parse()
+                .map_err(|_| SessionError::runtime(198, format!("invalid lags({raw})")))?;
+            if v <= 0 {
+                return Err(SessionError::runtime(
+                    498,
+                    "lags() must be a positive integer",
+                ));
+            }
+            lags_opt = Some(v as usize);
+        } else if opt_is(&l, "level", 1) {
+            let raw = opt.arg.as_deref().unwrap_or("").trim();
+            let v: f64 = raw
+                .parse()
+                .map_err(|_| SessionError::runtime(198, format!("invalid level({raw})")))?;
+            if !(10.0..=99.99).contains(&v) {
+                return Err(SessionError::runtime(
+                    198,
+                    "level() must be between 10 and 99.99 inclusive",
+                ));
+            }
+            level = v;
+        } else if opt_is(&l, "generate", 3) {
+            let names = new_names(session, opt.arg.as_deref())?;
+            if names.len() != 1 {
+                return Err(SessionError::runtime(
+                    198,
+                    "generate() requires one new variable name",
+                ));
+            }
+            gen_name = Some(names[0].clone());
+        } else if l == "fft" {
+            // Accepted on both `ac` and `pac` (black-box StataNow/SE 19.5).
+        } else if l == "yw" {
+            if !is_pac {
+                return Err(SessionError::runtime(198, "option yw not allowed"));
+            }
+            use_yw = true;
+        } else if l == "srv" {
+            if !is_pac {
+                return Err(SessionError::runtime(198, "option srv not allowed"));
+            }
+        } else if opt_is(&l, "ciopts", 4)
+            || opt_is(&l, "rlopts", 4)
+            || opt_is(&l, "plotopts", 4)
+            || opt_is(&l, "needles", 4)
+            || opt_is(&l, "needleopts", 6)
+        {
+            gopts.ignored.push(opt.name.clone());
+        } else {
+            take_graph_option(&mut gopts, &opt)?;
+        }
+    }
+
+    let t_pairs = extract_ts_steps(session, &mask)?;
+    let col = session
+        .dataset()
+        .variable(&var)
+        .ok_or_else(|| SessionError::runtime(111, format!("variable {var} not found")))?;
+    let mut series: BTreeMap<i64, f64> = BTreeMap::new();
+    for (t, row) in t_pairs {
+        if let Some(StataNum::Finite(v)) = col.data().get_num(row) {
+            series.insert(t, v);
+        }
+    }
+    let n = series.len();
+    if n == 0 {
+        return Err(SessionError::runtime(2000, "no observations"));
+    }
+    if (is_pac && n < 6) || n < 2 {
+        return Err(SessionError::runtime(2001, "insufficient observations"));
+    }
+    let max_default = (n / 2).saturating_sub(2).clamp(1, 40).min(n - 1);
+    if let Some(req) = lags_opt
+        && req >= n
+    {
+        return Err(SessionError::runtime(
+            498,
+            format!("lags({req}) must be less than the number of observations ({n})"),
+        ));
+    }
+    let n_lags = lags_opt.unwrap_or(max_default);
+    let nf = n as f64;
+    let ybar = series.values().sum::<f64>() / nf;
+    let denom: f64 = series.values().map(|&y| (y - ybar).powi(2)).sum();
+
+    let mut acs = Vec::with_capacity(n_lags);
+    for k in 1..=n_lags {
+        let mut cov = 0.0;
+        let mut pairs_cnt = 0usize;
+        for (&t, &yt) in &series {
+            if let Some(&yl) = series.get(&(t - k as i64)) {
+                cov += (yt - ybar) * (yl - ybar);
+                pairs_cnt += 1;
+            }
+        }
+        let ac = if denom > 0.0 && pairs_cnt > 0 {
+            cov / denom
+        } else {
+            f64::NAN
+        };
+        acs.push(ac);
+    }
+
+    let vals: Vec<f64> = if !is_pac {
+        acs.clone()
+    } else if use_yw {
+        // Durbin-Levinson recursion on sample autocorrelations `acs`.
+        let mut pacs = Vec::with_capacity(n_lags);
+        let mut phi_prev: Vec<f64> = Vec::new();
+        let mut broken = false;
+        for k in 1..=n_lags {
+            if broken || !acs[k - 1].is_finite() {
+                broken = true;
+                pacs.push(f64::NAN);
+                continue;
+            }
+            if k == 1 {
+                let v = acs[0];
+                phi_prev.push(v);
+                pacs.push(v);
+            } else {
+                let mut num = acs[k - 1];
+                let mut den = 1.0;
+                for j in 0..(k - 1) {
+                    num -= phi_prev[j] * acs[k - 2 - j];
+                    den -= phi_prev[j] * acs[j];
+                }
+                if !den.is_finite() || den.abs() <= 1e-15 {
+                    broken = true;
+                    pacs.push(f64::NAN);
+                    continue;
+                }
+                let phi_kk = num / den;
+                let mut phi_next = Vec::with_capacity(k);
+                for j in 0..(k - 1) {
+                    phi_next.push(phi_prev[j] - phi_kk * phi_prev[k - 2 - j]);
+                }
+                phi_next.push(phi_kk);
+                phi_prev = phi_next;
+                pacs.push(phi_kk);
+            }
+        }
+        pacs
+    } else {
+        // Default Stata `pac`: OLS regression of y_t on L1.y .. Lk.y and _cons.
+        let mut pacs = Vec::with_capacity(n_lags);
+        for k in 1..=n_lags {
+            let p_cols = k + 1;
+            let mut y_reg = Vec::new();
+            let mut x_reg = Vec::new();
+            for (&t, &yt) in &series {
+                let mut ok = true;
+                let mut row = Vec::with_capacity(p_cols);
+                for lag in 1..=k {
+                    if let Some(&yl) = series.get(&(t - lag as i64)) {
+                        row.push(yl);
+                    } else {
+                        ok = false;
+                        break;
+                    }
+                }
+                if ok {
+                    row.push(1.0);
+                    y_reg.push(yt);
+                    x_reg.extend_from_slice(&row);
+                }
+            }
+            let pac = if y_reg.len() > p_cols {
+                pac_ols_last_coef(&x_reg, &y_reg, y_reg.len(), p_cols).unwrap_or(f64::NAN)
+            } else {
+                f64::NAN
+            };
+            pacs.push(pac);
+        }
+        pacs
+    };
+
+    if let Some(ref gname) = gen_name {
+        let n_obs = session.dataset().n_obs();
+        let mut out_col = vec![None; n_obs];
+        for (idx, &v) in vals.iter().enumerate() {
+            if idx < n_obs && v.is_finite() {
+                out_col[idx] = Some(v);
+            }
+        }
+        let lbl = if is_pac {
+            format!("Partial autocorrelations of {var}")
+        } else {
+            format!("Autocorrelations of {var}")
+        };
+        add_double(session, gname, &out_col, Some(lbl))?;
+    }
+
+    // Black-box StataNow/SE 19.5: `ac` and `pac` clear `r()` on success.
+    session.r_returns_mut().clear();
+
+    // Confidence band: Bartlett SE for `ac`, `1 / sqrt(N)` for `pac`.
+    let alpha = 1.0 - level / 100.0;
+    let z = Normal::new(0.0, 1.0)
+        .map(|d| d.inverse_cdf(1.0 - 0.5 * alpha))
+        .unwrap_or(1.959_963_984_540_054);
+    let mut ci_band = Vec::with_capacity(n_lags);
+    let mut sum_r2 = 0.0_f64;
+    for k in 1..=n_lags {
+        let se = if is_pac {
+            1.0 / nf.sqrt()
+        } else {
+            ((1.0 + 2.0 * sum_r2) / nf).sqrt()
+        };
+        if !is_pac && acs[k - 1].is_finite() {
+            sum_r2 += acs[k - 1] * acs[k - 1];
+        }
+        let half = z * se;
+        ci_band.push((k as f64, -half, half));
+    }
+    let finite_pts: Vec<(f64, f64)> = vals
+        .iter()
+        .enumerate()
+        .filter_map(|(i, &v)| v.is_finite().then_some(((i + 1) as f64, v)))
+        .collect();
+
+    let mut spec = PlotSpec::new("", PlotKind::Twoway);
+    spec.command = Some(command);
+    let ci_label = format!("{level:.0}% CI");
+    spec.layers.push(PlotLayer::Rarea {
+        label: Some(ci_label),
+        intervals: ci_band,
+        panel: None,
+        style: LayerStyle {
+            fill_opacity: Some(0.2),
+            ..LayerStyle::default()
+        },
+        palette_slot: Some(1),
+    });
+    let series_label = if is_pac {
+        format!("Partial autocorrelations of {var}")
+    } else {
+        format!("Autocorrelations of {var}")
+    };
+    if !finite_pts.is_empty() {
+        spec.layers.push(PlotLayer::Bar {
+            label: Some(series_label.clone()),
+            bars: finite_pts.clone(),
+            bar_width: Some(0.06),
+            panel: None,
+            style: LayerStyle::default(),
+            palette_slot: Some(0),
+        });
+        spec.layers
+            .push(scatter_layer(finite_pts, series_label.clone(), 0));
+    }
+    gopts.legend.off = gopts.legend.off || !gopts.legend.on;
+    spec.metadata.insert(
+        cmd_name.into(),
+        json!({ "var": var, "N": n, "lags": n_lags, "level": level }),
+    );
+    let note = if is_pac {
+        format!("White noise {level:.0}% confidence bands")
+    } else {
+        format!("Bartlett's formula for MA(q) {level:.0}% confidence bands")
+    };
+    let defaults = ("Lag".to_string(), series_label.clone());
+    finish_graph(session, spec, &gopts, defaults, &series_label, note)
+}
+
+/// `ac varname [if] [in] [, lags(#) generate(newvar) level(#) fft ciopts(...) graph_options]`.
+pub fn exec_ac(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    exec_correlogram_graph(session, rest, false)
+}
+
+/// `pac varname [if] [in] [, lags(#) generate(newvar) level(#) yw srv ciopts(...) graph_options]`.
+pub fn exec_pac(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    exec_correlogram_graph(session, rest, true)
+}
+
+/// Record a `power ..., graph(...)` plot through the shared graphics pipeline.
+pub(crate) fn record_power_graph(
+    session: &mut StataSession,
+    command: String,
+    points: Vec<(f64, f64)>,
+    x_title: String,
+    y_title: String,
+    default_title: &str,
+    graph_subopts: &str,
+) -> Result<(), SessionError> {
+    let mut gopts = GraphOptions::default();
+    if !graph_subopts.trim().is_empty() {
+        for opt in parse_options(graph_subopts)? {
+            let l = opt.name.to_ascii_lowercase();
+            if matches!(
+                l.as_str(),
+                "x" | "xdimension"
+                    | "y"
+                    | "ydimension"
+                    | "plotdimension"
+                    | "bydimension"
+                    | "graphdimension"
+                    | "horizontal"
+                    | "allsimplelabels"
+                    | "nosimplelabels"
+            ) {
+                gopts.ignored.push(opt.name.clone());
+            } else {
+                take_graph_option(&mut gopts, &opt)?;
+            }
+        }
+    }
+    let mut spec = PlotSpec::new("", PlotKind::Twoway);
+    spec.command = Some(command);
+    if !points.is_empty() {
+        spec.layers.push(PlotLayer::Connected {
+            label: Some(y_title.clone()),
+            points,
+            panel: None,
+            style: LayerStyle::default(),
+            palette_slot: Some(0),
+        });
+    }
+    gopts.legend.off = gopts.legend.off || !gopts.legend.on;
+    finish_graph(
+        session,
+        spec,
+        &gopts,
+        (x_title, y_title),
+        default_title,
+        String::new(),
+    )
+}

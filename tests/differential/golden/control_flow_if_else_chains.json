@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "case_id": "control_flow_if_else_chains",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(s_between)": {
+        "kind": "string",
+        "value": "if"
+      },
+      "scalar(s_chain)": {
+        "kind": "string",
+        "value": "ABCD"
+      },
+      "scalar(s_else_if_line)": {
+        "kind": "string",
+        "value": "else-if"
+      },
+      "scalar(s_missing_true)": {
+        "kind": "string",
+        "value": "missing-true"
+      },
+      "scalar(s_nested_flag)": {
+        "kind": "string",
+        "value": "init"
+      },
+      "scalar(s_single_false)": {
+        "kind": "string",
+        "value": "else"
+      },
+      "scalar(s_single_true)": {
+        "kind": "string",
+        "value": "if"
+      },
+      "scalar(s_string_cond)": {
+        "kind": "string",
+        "value": "matched"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": ".     if 0 {\n.         local r \"inner\"\n.     }\n. }\n.     local r \"outer-else\"\n. }\n.     local s \"matched\"\n. }\n.     local miss \"missing-true\"\n. }\nNumber of observations (_N) was 0, now 3.\n",
+    "output_files": {},
+    "completed": true
+  }
+}

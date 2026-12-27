@@ -1,0 +1,207 @@
+{
+  "schema_version": 1,
+  "case_id": "ado_and_postest_probit_perfect_prediction_rules",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(k4)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(ll5)": {
+        "kind": "float",
+        "value": -23.019699101719045
+      },
+      "scalar(n4)": {
+        "kind": "float",
+        "value": 58.0
+      },
+      "scalar(n5)": {
+        "kind": "float",
+        "value": 80.0
+      },
+      "scalar(rc1)": {
+        "kind": "float",
+        "value": 2000.0
+      },
+      "scalar(rc2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc4)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc5)": {
+        "kind": "float",
+        "value": 0.0
+      }
+    },
+    "matrices": {
+      "b4": {
+        "rows": 1,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y",
+            "x1"
+          ],
+          [
+            "y",
+            "o.s0"
+          ],
+          [
+            "y",
+            "o.t0"
+          ],
+          [
+            "y",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.22527579985751411
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.105712917294961
+          }
+        ]
+      },
+      "b5": {
+        "rows": 1,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y",
+            "x1"
+          ],
+          [
+            "y",
+            "s0"
+          ],
+          [
+            "y",
+            "t0"
+          ],
+          [
+            "y",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.2364949181120875
+          },
+          {
+            "kind": "finite",
+            "value": -2.3766368663156334
+          },
+          {
+            "kind": "finite",
+            "value": 4.716984556683311
+          },
+          {
+            "kind": "finite",
+            "value": -1.2283116958380507
+          }
+        ]
+      },
+      "r4": {
+        "rows": 2,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "s0"
+          ],
+          [
+            "",
+            "t0"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ],
+          [
+            "",
+            "c4"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 18.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 4.0
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 80.\n(22 real changes made)\n(2 real changes made)\n(9 real changes made)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

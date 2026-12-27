@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2a_m3_v115_cp1252_decode_encode",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(decode_eq_n)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(encode_eq_n)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(merge_eq_n)": {
+        "kind": "float",
+        "value": 3.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "  3\n  3\n(file v115_key.dta not found)\nfile v115_key.dta saved\n(label pl already defined)\n\n    Result                      Number of obs\n    -----------------------------------------\n    Not matched                             0\n    Matched                                 3  \n    -----------------------------------------\n  3\n",
+    "output_files": {},
+    "completed": true
+  }
+}

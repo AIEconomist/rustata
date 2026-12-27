@@ -1,0 +1,232 @@
+{
+  "schema_version": 1,
+  "case_id": "ivreg2_tsset_newey_west_hac_bw2",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "e(F)": {
+        "kind": "float",
+        "value": 726.2823948064784
+      },
+      "e(N)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "e(bw)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "e(df_m)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "e(endog_ct)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "e(exexog_ct)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "e(idp)": {
+        "kind": "float",
+        "value": 0.003524988181435478
+      },
+      "e(idstat)": {
+        "kind": "float",
+        "value": 11.295756391015574
+      },
+      "e(inexog_ct)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "e(j)": {
+        "kind": "float",
+        "value": 0.2965229635610476
+      },
+      "e(jdf)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "e(jp)": {
+        "kind": "float",
+        "value": 0.5860704661772658
+      },
+      "e(mss)": {
+        "kind": "float",
+        "value": 554.2314158236544
+      },
+      "e(r2)": {
+        "kind": "float",
+        "value": 0.9739687456091097
+      },
+      "e(r2_a)": {
+        "kind": "float",
+        "value": 0.972040504543118
+      },
+      "e(rkf)": {
+        "kind": "float",
+        "value": 4910.958295364353
+      },
+      "e(rmse)": {
+        "kind": "float",
+        "value": 0.7026838630805075
+      },
+      "e(rss)": {
+        "kind": "float",
+        "value": 14.81293834301236
+      },
+      "e(widstat)": {
+        "kind": "float",
+        "value": 4910.958295364353
+      }
+    },
+    "matrices": {
+      "e(V)": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "xe"
+          ],
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "xe"
+          ],
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0016087771023742053
+          },
+          {
+            "kind": "finite",
+            "value": 0.0007446832841767664
+          },
+          {
+            "kind": "finite",
+            "value": -0.01516462124912072
+          },
+          {
+            "kind": "finite",
+            "value": 0.0007446832841767664
+          },
+          {
+            "kind": "finite",
+            "value": 0.003233899210281883
+          },
+          {
+            "kind": "finite",
+            "value": -0.020888939616141793
+          },
+          {
+            "kind": "finite",
+            "value": -0.01516462124912072
+          },
+          {
+            "kind": "finite",
+            "value": -0.020888939616141793
+          },
+          {
+            "kind": "finite",
+            "value": 0.22656653261899987
+          }
+        ]
+      },
+      "e(b)": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "xe"
+          ],
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.4084458941339608
+          },
+          {
+            "kind": "finite",
+            "value": -0.3970922152297789
+          },
+          {
+            "kind": "finite",
+            "value": 2.848054141859609
+          }
+        ]
+      }
+    },
+    "sample": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 30.\n\nTime variable: t, 1 to 30\n        Delta: 1 unit\n\nIV (2SLS) estimation\n--------------------\n\nEstimates efficient for homoskedasticity only\nStatistics robust to heteroskedasticity and autocorrelation\n  kernel=Bartlett; bandwidth=2\n  time variable (t):  t\n\n                                                      Number of obs =       30\n                                                      F(  2,    27) =   726.28\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  569.0443542                Centered R2   =   0.9740\nTotal (uncentered) SS   =  4326.086875                Uncentered R2 =   0.9966\nResidual SS             =  14.81293834                Root MSE      =    .7027\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          xe |   1.408446   .0401096    35.11   0.000     1.329833    1.487059\n          x1 |  -.3970922   .0568674    -6.98   0.000    -.5085502   -.2856342\n       _cons |   2.848054   .4759901     5.98   0.000     1.915131    3.780978\n------------------------------------------------------------------------------\nUnderidentification test (Kleibergen-Paap rk LM statistic):             11.296\n                                                   Chi-sq(2) P-val =    0.0035\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):             5292.821\n                         (Kleibergen-Paap rk Wald F statistic):       4910.958\nStock-Yogo weak ID test critical values: 10% maximal IV size             19.93\n                                         15% maximal IV size             11.59\n                                         20% maximal IV size              8.75\n                                         25% maximal IV size              7.25\nSource: Stock-Yogo (2005).  Reproduced by permission.\nNB: Critical values are for Cragg-Donald F statistic and i.i.d. errors.\n------------------------------------------------------------------------------\nHansen J statistic (overidentification test of all instruments):         0.297\n                                                   Chi-sq(1) P-val =    0.5861\n------------------------------------------------------------------------------\nInstrumented:         xe\nIncluded instruments: x1\nExcluded instruments: z1 z2\n------------------------------------------------------------------------------\n\n. local __rustata_obs_rc = 0\n\n. qui noi di \"__RSE_1e8f14a3__\"\n",
+    "output_files": {},
+    "completed": true
+  }
+}

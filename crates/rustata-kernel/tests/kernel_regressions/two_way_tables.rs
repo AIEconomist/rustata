@@ -1,0 +1,75 @@
+//! Two-way tables with many categories.
+
+use rustata_kernel::{StataScalar, StataSession};
+
+fn number(value: Option<&StataScalar>) -> Option<f64> {
+    match value {
+        Some(StataScalar::Float(x)) => Some(*x),
+        _ => None,
+    }
+}
+
+/// 5,000 row values that lie in order inside twenty column values: a perfect association. Adding up
+/// all other cells for each of the 100,000 cells takes minutes, with and without the options.
+#[test]
+fn a_two_way_table_with_many_cells_is_not_quadratic() {
+    let mut s = StataSession::new(".");
+    s.run_script("set obs 10000\ngen int g = ceil(_n / 2)\ngen byte k = ceil(_n / 500)\n")
+        .unwrap();
+    s.run_script("tabulate g k\n").unwrap();
+    let r = |s: &StataSession, name: &str| number(s.r_returns().get_scalar(name)).unwrap();
+    assert_eq!((r(&s, "r"), r(&s, "c")), (5000.0, 20.0));
+    assert!(s.r_returns().get_scalar("gamma").is_none());
+
+    // Pairs with different values of `k` are all concordant.
+    let n = 10_000.0f64 * 10_000.0;
+    let taub = (n - 20.0 * 500.0 * 500.0) / (n - 5000.0 * 4.0);
+    s.run_script("quietly tabulate g k, gamma taub\n").unwrap();
+    assert_eq!((r(&s, "gamma"), r(&s, "ase_gam")), (1.0, 0.0));
+    assert!((r(&s, "taub") - taub.sqrt()).abs() < 1e-12);
+}
+
+/// `tabulate`, `tabi` and `estpost tabulate` agree; `aweight` gives counts that are not whole.
+#[test]
+fn gamma_and_taub_agree_between_the_commands() {
+    let mut s = StataSession::new(".");
+    s.run_script(
+        "set obs 200
+gen byte a = mod(_n * 7, 5)
+gen byte b = mod(_n * _n + a, 4)
+gen double half = .5
+gen fw = 2
+",
+    )
+    .unwrap();
+    let mut results = |command: &str| -> Vec<f64> {
+        s.run_script(command).unwrap();
+        let value = |name: &str| {
+            let r = number(s.r_returns().get_scalar(name));
+            r.or_else(|| number(s.e_returns().get_scalar(name)))
+                .unwrap()
+        };
+        ["gamma", "ase_gam", "taub", "ase_taub"].map(value).to_vec()
+    };
+    let plain = results("quietly tabulate a b, gamma taub\n");
+    assert_eq!(
+        plain,
+        results("quietly tabulate a b [aw = half], gamma taub\n")
+    );
+    let typed = "quietly tabulate a b, matcell(c)
+local cells
+forvalues i = 1/`=rowsof(c)' {
+    if `i' > 1 local cells `cells' \\
+    forvalues j = 1/`=colsof(c)' {
+        local cells `cells' `=c[`i',`j']'
+    }
+}
+quietly tabi `cells', gamma taub
+";
+    assert_eq!(plain, results(typed));
+    let twice = results("quietly tabulate a b [fw = fw], gamma taub\n");
+    assert!((twice[0] - plain[0]).abs() < 1e-12);
+    let estpost = results("quietly estpost tabulate a b, gamma taub\n");
+    assert!((estpost[0] - plain[0]).abs() < 1e-12);
+    assert!((estpost[2] - plain[2]).abs() < 1e-12);
+}

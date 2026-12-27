@@ -1,0 +1,908 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2e_m19_token_reader_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(tkr_0)": {
+        "kind": "string",
+        "value": "0|198|one|two|three|||one two three"
+      },
+      "scalar(tkr_1)": {
+        "kind": "string",
+        "value": "0|198|one|two|three|||one two three"
+      },
+      "scalar(tkr_10)": {
+        "kind": "string",
+        "value": "0|0|a|b, c|d|||a b, c d"
+      },
+      "scalar(tkr_100)": {
+        "kind": "string",
+        "value": "0|0:f(~a) b~/|0:c)/|0:d/|0:/|"
+      },
+      "scalar(tkr_101)": {
+        "kind": "string",
+        "value": "0|0:a~(b c~/|0:d)/|0:e/|0:/|"
+      },
+      "scalar(tkr_102)": {
+        "kind": "string",
+        "value": "0|132:/|132:/|132:/|132:/|"
+      },
+      "scalar(tkr_103)": {
+        "kind": "string",
+        "value": "0|0:a+~b+c~+d/|0:/|0:/|0:/|"
+      },
+      "scalar(tkr_104)": {
+        "kind": "string",
+        "value": "0|0:a=~b = c~/|0:d/|0:/|0:/|"
+      },
+      "scalar(tkr_105)": {
+        "kind": "string",
+        "value": "0|0:a==b/|0:c/|0:/|0:/|"
+      },
+      "scalar(tkr_106)": {
+        "kind": "string",
+        "value": "0|0:[a) b/(|0:c/|0:/|0:/|"
+      },
+      "scalar(tkr_107)": {
+        "kind": "string",
+        "value": "0|132:/|132:/|132:/|132:/|"
+      },
+      "scalar(tkr_108)": {
+        "kind": "string",
+        "value": "0|0:a~b c~d/|0:e/|0:/|0:/|"
+      },
+      "scalar(tkr_109)": {
+        "kind": "string",
+        "value": "0|0:a~b c/|0:/|0:/|0:/|"
+      },
+      "scalar(tkr_11)": {
+        "kind": "string",
+        "value": "0|198|one|two|three|||one two three"
+      },
+      "scalar(tkr_110)": {
+        "kind": "string",
+        "value": "0|0:a~~/|0:b~c d~/|0:/|0:/|"
+      },
+      "scalar(tkr_111)": {
+        "kind": "string",
+        "value": "0|0:a/|0:/|0:d~e f~/|0:g/|"
+      },
+      "scalar(tkr_112)": {
+        "kind": "string",
+        "value": "0|0:/|0:b~c d~/|0:/|0:/|"
+      },
+      "scalar(tkr_113)": {
+        "kind": "string",
+        "value": "0|0:/|0:/|0:/|0:/|"
+      },
+      "scalar(tkr_114)": {
+        "kind": "string",
+        "value": "0|0:a/|0:/|0:/|0:/|"
+      },
+      "scalar(tkr_115)": {
+        "kind": "string",
+        "value": "0|0:a ~b) c~ d/(|0:e/|0:/|0:/|"
+      },
+      "scalar(tkr_116)": {
+        "kind": "string",
+        "value": "0|0:a ~)~ b/(|0:c/|0:/|0:/|"
+      },
+      "scalar(tkr_117)": {
+        "kind": "string",
+        "value": "0|0:[a ~b] c~ d]/|0:e/|0:/|0:/|"
+      },
+      "scalar(tkr_118)": {
+        "kind": "string",
+        "value": "0|0:f(~a) b~ c)/|0:d/|0:/|0:/|"
+      },
+      "scalar(tkr_119)": {
+        "kind": "string",
+        "value": "0|0:a~(b c~/|0:d)/|0:e/|0:/|"
+      },
+      "scalar(tkr_12)": {
+        "kind": "string",
+        "value": "0|0|a|||||a"
+      },
+      "scalar(tkr_120)": {
+        "kind": "string",
+        "value": "0|132:/|132:/|132:/|132:/|"
+      },
+      "scalar(tkr_121)": {
+        "kind": "string",
+        "value": "0|0:a+~b+c~+d/|0:/|0:/|0:/|"
+      },
+      "scalar(tkr_122)": {
+        "kind": "string",
+        "value": "0|0:a=~b = c~/|0:d/|0:/|0:/|"
+      },
+      "scalar(tkr_123)": {
+        "kind": "string",
+        "value": "0|0:a==b/|0:c/|0:/|0:/|"
+      },
+      "scalar(tkr_124)": {
+        "kind": "string",
+        "value": "0|0:[a) b/(|0:c/|0:/|0:/|"
+      },
+      "scalar(tkr_125)": {
+        "kind": "string",
+        "value": "0|132:/|132:/|132:/|132:/|"
+      },
+      "scalar(tkr_126)": {
+        "kind": "string",
+        "value": "0|0:a~b c~d/|0:e/|0:/|0:/|"
+      },
+      "scalar(tkr_127)": {
+        "kind": "string",
+        "value": "0|0:a~b c/|0:/|0:/|0:/|"
+      },
+      "scalar(tkr_128)": {
+        "kind": "string",
+        "value": "0|0:a~~/|0:b~c d~/|0:/|0:/|"
+      },
+      "scalar(tkr_129)": {
+        "kind": "string",
+        "value": "0|0:a/|0:b c/|0:d~e f~/|0:g/|"
+      },
+      "scalar(tkr_13)": {
+        "kind": "string",
+        "value": "0|0|a|||||a"
+      },
+      "scalar(tkr_130)": {
+        "kind": "string",
+        "value": "0|0:a/|0:b~c d~/|0:/|0:/|"
+      },
+      "scalar(tkr_131)": {
+        "kind": "string",
+        "value": "0|0:a b/|0:/|0:/|0:/|"
+      },
+      "scalar(tkr_132)": {
+        "kind": "string",
+        "value": "0|0:a/|0:b c/|0:/|0:/|"
+      },
+      "scalar(tkr_133)": {
+        "kind": "string",
+        "value": "0|0:(/|0:a/|0:b) c/|0:d)/|"
+      },
+      "scalar(tkr_134)": {
+        "kind": "string",
+        "value": "0|0:(/|0:a/|0:)/|0:b)/|"
+      },
+      "scalar(tkr_135)": {
+        "kind": "string",
+        "value": "0|0:[a/|0:b] c/|0:d]/|0:e/|"
+      },
+      "scalar(tkr_136)": {
+        "kind": "string",
+        "value": "0|0:f/|0:(/|0:a) b/|0:c)/|"
+      },
+      "scalar(tkr_137)": {
+        "kind": "string",
+        "value": "0|0:a~(b c~/|0:d)/|0:e/|0:/|"
+      },
+      "scalar(tkr_138)": {
+        "kind": "string",
+        "value": "0|0:(/|0:a/|0:b/|0:/|"
+      },
+      "scalar(tkr_139)": {
+        "kind": "string",
+        "value": "0|0:a/|0:+/|0:b+c/|0:+/|"
+      },
+      "scalar(tkr_14)": {
+        "kind": "string",
+        "value": "0|198|one|two|three|||one two three"
+      },
+      "scalar(tkr_140)": {
+        "kind": "string",
+        "value": "0|0:a/|0:=/|0:b = c/|0:d/|"
+      },
+      "scalar(tkr_141)": {
+        "kind": "string",
+        "value": "0|0:a/|0:==/|0:b/|0:c/|"
+      },
+      "scalar(tkr_142)": {
+        "kind": "string",
+        "value": "0|0:(/|0:[a)/|0:b)/|0:c/|"
+      },
+      "scalar(tkr_143)": {
+        "kind": "string",
+        "value": "0|0:(/|0:a]/|0:b)/|0:c/|"
+      },
+      "scalar(tkr_144)": {
+        "kind": "string",
+        "value": "0|0:a~b c~d e/|0:/|0:/|0:/|"
+      },
+      "scalar(tkr_145)": {
+        "kind": "string",
+        "value": "0|0:a~b c/|0:/|0:/|0:/|"
+      },
+      "scalar(tkr_146)": {
+        "kind": "string",
+        "value": "0|0:a~~ b~c d~/|0:/|0:/|0:/|"
+      },
+      "scalar(tkr_147)": {
+        "kind": "string",
+        "value": "0|0:a ~b c~d~e f~ g/|0:/|0:/|0:/|"
+      },
+      "scalar(tkr_148)": {
+        "kind": "string",
+        "value": "0|0:a/|0:b~c d~/|0:/|0:/|"
+      },
+      "scalar(tkr_149)": {
+        "kind": "string",
+        "value": "0|0:a b/|0:/|0:/|0:/|"
+      },
+      "scalar(tkr_15)": {
+        "kind": "string",
+        "value": "0|0|a[1|||||a[1"
+      },
+      "scalar(tkr_150)": {
+        "kind": "string",
+        "value": "0|0:a ~b c/|0:/|0:/|0:/|"
+      },
+      "scalar(tkr_151)": {
+        "kind": "string",
+        "value": "0|0:a ~b) c~ d/(|0:e/|0:/|0:/|"
+      },
+      "scalar(tkr_152)": {
+        "kind": "string",
+        "value": "0|0:a ~)~ b/(|0:c/|0:/|0:/|"
+      },
+      "scalar(tkr_153)": {
+        "kind": "string",
+        "value": "0|0:[a ~b] c~ d] e/|0:/|0:/|0:/|"
+      },
+      "scalar(tkr_154)": {
+        "kind": "string",
+        "value": "0|0:f(~a) b~ c) d/|0:/|0:/|0:/|"
+      },
+      "scalar(tkr_155)": {
+        "kind": "string",
+        "value": "0|0:a~(b c~ d) e/|0:/|0:/|0:/|"
+      },
+      "scalar(tkr_156)": {
+        "kind": "string",
+        "value": "0|132:/|132:/|132:/|132:/|"
+      },
+      "scalar(tkr_157)": {
+        "kind": "string",
+        "value": "0|0:a+~b+c~+d/|0:/|0:/|0:/|"
+      },
+      "scalar(tkr_158)": {
+        "kind": "string",
+        "value": "0|0:a=~b = c~ d/|0:/|0:/|0:/|"
+      },
+      "scalar(tkr_159)": {
+        "kind": "string",
+        "value": "0|0:a==b c/|0:/|0:/|0:/|"
+      },
+      "scalar(tkr_16)": {
+        "kind": "string",
+        "value": "0|0|a|[|1]|||a [ 1]"
+      },
+      "scalar(tkr_160)": {
+        "kind": "string",
+        "value": "0|0:[a) b/(|0:c/|0:/|0:/|"
+      },
+      "scalar(tkr_161)": {
+        "kind": "string",
+        "value": "0|132:/|132:/|132:/|132:/|"
+      },
+      "scalar(tkr_162)": {
+        "kind": "string",
+        "value": "0|0:a~b c~d e/|0:/|0:/|0:/|"
+      },
+      "scalar(tkr_163)": {
+        "kind": "string",
+        "value": "0|0:a~b c/|0:/|0:/|0:/|"
+      },
+      "scalar(tkr_164)": {
+        "kind": "string",
+        "value": "0|0:a~~ b~c d~/|0:/|0:/|0:/|"
+      },
+      "scalar(tkr_165)": {
+        "kind": "string",
+        "value": "0|0:a ~b c~d~e f~ g/|0:/|0:/|0:/|"
+      },
+      "scalar(tkr_166)": {
+        "kind": "string",
+        "value": "0|0:a/|0:b~c d~/|0:/|0:/|"
+      },
+      "scalar(tkr_167)": {
+        "kind": "string",
+        "value": "0|0:a b/|0:/|0:/|0:/|"
+      },
+      "scalar(tkr_168)": {
+        "kind": "string",
+        "value": "0|0:a ~b c/|0:/|0:/|0:/|"
+      },
+      "scalar(tkr_169)": {
+        "kind": "string",
+        "value": "0|0:a ~b) c~ d/(|0:e/|0:/|0:/|"
+      },
+      "scalar(tkr_17)": {
+        "kind": "string",
+        "value": "0|0|a|b||||a b"
+      },
+      "scalar(tkr_170)": {
+        "kind": "string",
+        "value": "0|0:a ~)~ b/(|0:c/|0:/|0:/|"
+      },
+      "scalar(tkr_171)": {
+        "kind": "string",
+        "value": "0|0:[/|0:a ~b] c~ d] e/|0:/|0:/|"
+      },
+      "scalar(tkr_172)": {
+        "kind": "string",
+        "value": "0|0:f/|0:~a) b~ c/(|0:d/|0:/|"
+      },
+      "scalar(tkr_173)": {
+        "kind": "string",
+        "value": "0|0:a~(b c~ d) e/|0:/|0:/|0:/|"
+      },
+      "scalar(tkr_174)": {
+        "kind": "string",
+        "value": "0|132:/|132:/|132:/|132:/|"
+      },
+      "scalar(tkr_175)": {
+        "kind": "string",
+        "value": "0|0:a+~b+c~+d/|0:/|0:/|0:/|"
+      },
+      "scalar(tkr_176)": {
+        "kind": "string",
+        "value": "0|0:a=~b = c~ d/|0:/|0:/|0:/|"
+      },
+      "scalar(tkr_177)": {
+        "kind": "string",
+        "value": "0|0:a==b c/|0:/|0:/|0:/|"
+      },
+      "scalar(tkr_178)": {
+        "kind": "string",
+        "value": "0|0:[a) b/(|0:c/|0:/|0:/|"
+      },
+      "scalar(tkr_179)": {
+        "kind": "string",
+        "value": "0|132:/|132:/|132:/|132:/|"
+      },
+      "scalar(tkr_18)": {
+        "kind": "string",
+        "value": "0|0|a|b||||a b"
+      },
+      "scalar(tkr_180)": {
+        "kind": "string",
+        "value": "0|198:/|198:/|198:/|198:/|"
+      },
+      "scalar(tkr_181)": {
+        "kind": "string",
+        "value": "0|198:/|198:/|198:/|198:/|"
+      },
+      "scalar(tkr_182)": {
+        "kind": "string",
+        "value": "0|198:/|198:/|198:/|198:/|"
+      },
+      "scalar(tkr_183)": {
+        "kind": "string",
+        "value": "0|198:/|198:/|198:/|198:/|"
+      },
+      "scalar(tkr_184)": {
+        "kind": "string",
+        "value": "0|198:/|198:/|198:/|198:/|"
+      },
+      "scalar(tkr_185)": {
+        "kind": "string",
+        "value": "0|0:(a/|0:b)/|0:c/|0:/|"
+      },
+      "scalar(tkr_186)": {
+        "kind": "string",
+        "value": "0|198:/|198:/|198:/|198:/|"
+      },
+      "scalar(tkr_187)": {
+        "kind": "string",
+        "value": "0|198:/|198:/|198:/|198:/|"
+      },
+      "scalar(tkr_188)": {
+        "kind": "string",
+        "value": "0|0:(a/|0:b)/|0:c/|0:/|"
+      },
+      "scalar(tkr_189)": {
+        "kind": "string",
+        "value": "0|198:/|198:/|198:/|198:/|"
+      },
+      "scalar(tkr_19)": {
+        "kind": "string",
+        "value": "0|0|a|b||||a b"
+      },
+      "scalar(tkr_190)": {
+        "kind": "string",
+        "value": "0|198:/|198:/|198:/|198:/|"
+      },
+      "scalar(tkr_191)": {
+        "kind": "string",
+        "value": "0|198:/|198:/|198:/|198:/|"
+      },
+      "scalar(tkr_192)": {
+        "kind": "string",
+        "value": "0|0:(a/|0:b)/|0:c/|0:/|"
+      },
+      "scalar(tkr_193)": {
+        "kind": "string",
+        "value": "0|198:/|198:/|198:/|198:/|"
+      },
+      "scalar(tkr_194)": {
+        "kind": "string",
+        "value": "0|0:(a/|0:b)/|0:c/|0:/|"
+      },
+      "scalar(tkr_195)": {
+        "kind": "string",
+        "value": "0|198:/|198:/|198:/|198:/|"
+      },
+      "scalar(tkr_196)": {
+        "kind": "string",
+        "value": "0|101 |101 |101 |0 oLS.g oLS2.g|101 |0 oLS.g oLS2.g|"
+      },
+      "scalar(tkr_197)": {
+        "kind": "string",
+        "value": "0|101 |101 |101 |0 oL3.g|101 |0 oL3.g|"
+      },
+      "scalar(tkr_198)": {
+        "kind": "string",
+        "value": "0|101 |111 |101 |111 |101 |111 |"
+      },
+      "scalar(tkr_199)": {
+        "kind": "string",
+        "value": "0|101 |101 |101 |0 oL2.g|101 |0 oL2.g|"
+      },
+      "scalar(tkr_2)": {
+        "kind": "string",
+        "value": "0|198|one|two|three|||one two three"
+      },
+      "scalar(tkr_20)": {
+        "kind": "string",
+        "value": "0|198|one|two|three|||one two three"
+      },
+      "scalar(tkr_200)": {
+        "kind": "string",
+        "value": "0|101 |198 |101 |198 |101 |198 |"
+      },
+      "scalar(tkr_201)": {
+        "kind": "string",
+        "value": "0|101 |198 |198 |198 |101 |198 |"
+      },
+      "scalar(tkr_202)": {
+        "kind": "string",
+        "value": "0|101 |111 |101 |111 |101 |111 |"
+      },
+      "scalar(tkr_203)": {
+        "kind": "string",
+        "value": "0|101 |0 ib1.g|101 |0 ib1.g|101 |0 ib1.g|"
+      },
+      "scalar(tkr_204)": {
+        "kind": "string",
+        "value": "0|101 |101 |101 |0 ib1L.g|101 |0 ib1L.g|"
+      },
+      "scalar(tkr_205)": {
+        "kind": "string",
+        "value": "0|101 |111 |101 |111 |101 |111 |"
+      },
+      "scalar(tkr_206)": {
+        "kind": "string",
+        "value": "0|101 |111 |101 |111 |101 |111 |"
+      },
+      "scalar(tkr_207)": {
+        "kind": "string",
+        "value": "0|101 |0 io(1 2).g|101 |0 io(1 2).g|101 |0 io(1 2).g|"
+      },
+      "scalar(tkr_208)": {
+        "kind": "string",
+        "value": "0|101 |111 |198 |111 |101 |111 |"
+      },
+      "scalar(tkr_209)": {
+        "kind": "string",
+        "value": "0|101 |101 |101 |0 oL2.x oL3.x|101 |0 oL2.x oL3.x|"
+      },
+      "scalar(tkr_21)": {
+        "kind": "string",
+        "value": "0|198|one|two|three|||one two three"
+      },
+      "scalar(tkr_210)": {
+        "kind": "string",
+        "value": "0|101 |101 |198 |0 L15.x|101 |0 L15.x|"
+      },
+      "scalar(tkr_211)": {
+        "kind": "string",
+        "value": "0|101 |101 |198 |103 |101 |103 |"
+      },
+      "scalar(tkr_212)": {
+        "kind": "string",
+        "value": "0|101 |101 |198 |0 L15.x|101 |0 L15.x|"
+      },
+      "scalar(tkr_213)": {
+        "kind": "string",
+        "value": "0|101 |101 |198 |103 |101 |103 |"
+      },
+      "scalar(tkr_214)": {
+        "kind": "string",
+        "value": "0|101 |0 x|101 |0 x|101 |0 x|"
+      },
+      "scalar(tkr_215)": {
+        "kind": "string",
+        "value": "0|101 |0 x|198 |0 x|101 |0 x|"
+      },
+      "scalar(tkr_216)": {
+        "kind": "string",
+        "value": "0|1.5000000000e-200 -1.0000000000e+300"
+      },
+      "scalar(tkr_217)": {
+        "kind": "string",
+        "value": "0|1.5000000000e-200 9.9998886718e-321"
+      },
+      "scalar(tkr_218)": {
+        "kind": "string",
+        "value": "0|1.5000000000e-200 1.5000000000e+100"
+      },
+      "scalar(tkr_219)": {
+        "kind": "string",
+        "value": "0|1.5000000000e-200 1.00000000000e+100"
+      },
+      "scalar(tkr_22)": {
+        "kind": "string",
+        "value": "0|0|a|b||||a b"
+      },
+      "scalar(tkr_220)": {
+        "kind": "string",
+        "value": "0|1.5000000000e-200 1.00000000000e+99"
+      },
+      "scalar(tkr_221)": {
+        "kind": "string",
+        "value": "0|1.5000000000e-200 1.00000000000e-99"
+      },
+      "scalar(tkr_222)": {
+        "kind": "string",
+        "value": "0|1.5000000000e-200 1.2345678901e-150"
+      },
+      "scalar(tkr_23)": {
+        "kind": "string",
+        "value": "0|198|one|two|three|||one two three"
+      },
+      "scalar(tkr_24)": {
+        "kind": "string",
+        "value": "0|0|a|b||||a b"
+      },
+      "scalar(tkr_25)": {
+        "kind": "string",
+        "value": "0|198|one|two|three|||one two three"
+      },
+      "scalar(tkr_26)": {
+        "kind": "string",
+        "value": "0|198|one|two|three|||one two three"
+      },
+      "scalar(tkr_27)": {
+        "kind": "string",
+        "value": "0|198|one|two|three|||one two three"
+      },
+      "scalar(tkr_28)": {
+        "kind": "string",
+        "value": "0|198|one|two|three|||one two three"
+      },
+      "scalar(tkr_29)": {
+        "kind": "string",
+        "value": "0|198|one|two|three|||one two three"
+      },
+      "scalar(tkr_3)": {
+        "kind": "string",
+        "value": "0|101|one|two|three|||one two three"
+      },
+      "scalar(tkr_30)": {
+        "kind": "string",
+        "value": "0|0|a|+|b|||a + b"
+      },
+      "scalar(tkr_31)": {
+        "kind": "string",
+        "value": "0|0|a\"b c\"d|e||||a\"b c\"d e"
+      },
+      "scalar(tkr_32)": {
+        "kind": "string",
+        "value": "0|0|a|b|c\"d e\"|||a b c\"d e\""
+      },
+      "scalar(tkr_33)": {
+        "kind": "string",
+        "value": "0|0|a||b|||a"
+      },
+      "scalar(tkr_34)": {
+        "kind": "string",
+        "value": "0|0||||||"
+      },
+      "scalar(tkr_35)": {
+        "kind": "string",
+        "value": "0|0||||||"
+      },
+      "scalar(tkr_36)": {
+        "kind": "string",
+        "value": "0|0:a~b c~d/|0:e/|0:/|0:/|"
+      },
+      "scalar(tkr_37)": {
+        "kind": "string",
+        "value": "0|0:a~b c/|0:/|0:/|0:/|"
+      },
+      "scalar(tkr_38)": {
+        "kind": "string",
+        "value": "0|0:a~~/|0:b~c d~/|0:/|0:/|"
+      },
+      "scalar(tkr_39)": {
+        "kind": "string",
+        "value": "0|0:a/|0:b c/|0:d~e f~/|0:g/|"
+      },
+      "scalar(tkr_4)": {
+        "kind": "string",
+        "value": "0|101|one|two|three|||one two three"
+      },
+      "scalar(tkr_40)": {
+        "kind": "string",
+        "value": "0|0:a/|0:b~c d~/|0:/|0:/|"
+      },
+      "scalar(tkr_41)": {
+        "kind": "string",
+        "value": "0|0:a b/|0:/|0:/|0:/|"
+      },
+      "scalar(tkr_42)": {
+        "kind": "string",
+        "value": "0|0:a/|0:b c/|0:/|0:/|"
+      },
+      "scalar(tkr_43)": {
+        "kind": "string",
+        "value": "0|0:(a/|0:b) c/|0:d)/|0:e/|"
+      },
+      "scalar(tkr_44)": {
+        "kind": "string",
+        "value": "0|0:(a/|0:)/|0:b)/|0:c/|"
+      },
+      "scalar(tkr_45)": {
+        "kind": "string",
+        "value": "0|0:[a/|0:b] c/|0:d]/|0:e/|"
+      },
+      "scalar(tkr_46)": {
+        "kind": "string",
+        "value": "0|0:f(~a) b~/|0:c)/|0:d/|0:/|"
+      },
+      "scalar(tkr_47)": {
+        "kind": "string",
+        "value": "0|0:a~(b c~/|0:d)/|0:e/|0:/|"
+      },
+      "scalar(tkr_48)": {
+        "kind": "string",
+        "value": "0|0:(a/|0:b/|0:/|0:/|"
+      },
+      "scalar(tkr_49)": {
+        "kind": "string",
+        "value": "0|0:a+~b+c~+d/|0:/|0:/|0:/|"
+      },
+      "scalar(tkr_5)": {
+        "kind": "string",
+        "value": "0|101|one|two|three|||one two three"
+      },
+      "scalar(tkr_50)": {
+        "kind": "string",
+        "value": "0|0:a=~b = c~/|0:d/|0:/|0:/|"
+      },
+      "scalar(tkr_51)": {
+        "kind": "string",
+        "value": "0|0:a==b/|0:c/|0:/|0:/|"
+      },
+      "scalar(tkr_52)": {
+        "kind": "string",
+        "value": "0|0:([a)/|0:b)/|0:c/|0:/|"
+      },
+      "scalar(tkr_53)": {
+        "kind": "string",
+        "value": "0|0:(a]/|0:b)/|0:c/|0:/|"
+      },
+      "scalar(tkr_54)": {
+        "kind": "string",
+        "value": "0|0:a~b c~d/|0:e/|0:/|0:/|"
+      },
+      "scalar(tkr_55)": {
+        "kind": "string",
+        "value": "0|0:a~b c/|0:/|0:/|0:/|"
+      },
+      "scalar(tkr_56)": {
+        "kind": "string",
+        "value": "0|0:a~~/|0:b~c d~/|0:/|0:/|"
+      },
+      "scalar(tkr_57)": {
+        "kind": "string",
+        "value": "0|0:a/|0:/|0:d~e f~/|0:g/|"
+      },
+      "scalar(tkr_58)": {
+        "kind": "string",
+        "value": "0|0:/|0:b~c d~/|0:/|0:/|"
+      },
+      "scalar(tkr_59)": {
+        "kind": "string",
+        "value": "0|0:/|0:/|0:/|0:/|"
+      },
+      "scalar(tkr_6)": {
+        "kind": "string",
+        "value": "0|0|a|b|c|||a b c"
+      },
+      "scalar(tkr_60)": {
+        "kind": "string",
+        "value": "0|0:a/|0:/|0:/|0:/|"
+      },
+      "scalar(tkr_61)": {
+        "kind": "string",
+        "value": "0|0:(a/|0:/|0:d)/|0:e/|"
+      },
+      "scalar(tkr_62)": {
+        "kind": "string",
+        "value": "0|0:(a/|0:/|0:b)/|0:c/|"
+      },
+      "scalar(tkr_63)": {
+        "kind": "string",
+        "value": "0|0:[a/|0:/|0:d]/|0:e/|"
+      },
+      "scalar(tkr_64)": {
+        "kind": "string",
+        "value": "0|0:f(~a) b~/|0:c)/|0:d/|0:/|"
+      },
+      "scalar(tkr_65)": {
+        "kind": "string",
+        "value": "0|0:a~(b c~/|0:d)/|0:e/|0:/|"
+      },
+      "scalar(tkr_66)": {
+        "kind": "string",
+        "value": "0|0:(a/|0:b/|0:/|0:/|"
+      },
+      "scalar(tkr_67)": {
+        "kind": "string",
+        "value": "0|0:a+~b+c~+d/|0:/|0:/|0:/|"
+      },
+      "scalar(tkr_68)": {
+        "kind": "string",
+        "value": "0|0:a=~b = c~/|0:d/|0:/|0:/|"
+      },
+      "scalar(tkr_69)": {
+        "kind": "string",
+        "value": "0|0:a==b/|0:c/|0:/|0:/|"
+      },
+      "scalar(tkr_7)": {
+        "kind": "string",
+        "value": "0|0|a|b||||a b"
+      },
+      "scalar(tkr_70)": {
+        "kind": "string",
+        "value": "0|0:([a)/|0:b)/|0:c/|0:/|"
+      },
+      "scalar(tkr_71)": {
+        "kind": "string",
+        "value": "0|0:(a]/|0:b)/|0:c/|0:/|"
+      },
+      "scalar(tkr_72)": {
+        "kind": "string",
+        "value": "0|0:a~b c~d/|0:e/|0:/|0:/|"
+      },
+      "scalar(tkr_73)": {
+        "kind": "string",
+        "value": "0|0:a~b c/|0:/|0:/|0:/|"
+      },
+      "scalar(tkr_74)": {
+        "kind": "string",
+        "value": "0|0:a~~/|0:b~c d~/|0:/|0:/|"
+      },
+      "scalar(tkr_75)": {
+        "kind": "string",
+        "value": "0|0:a/|0:b c/|0:d~e f~/|0:g/|"
+      },
+      "scalar(tkr_76)": {
+        "kind": "string",
+        "value": "0|0:a/|0:b~c d~/|0:/|0:/|"
+      },
+      "scalar(tkr_77)": {
+        "kind": "string",
+        "value": "0|0:a b/|0:/|0:/|0:/|"
+      },
+      "scalar(tkr_78)": {
+        "kind": "string",
+        "value": "0|0:a/|0:b c/|0:/|0:/|"
+      },
+      "scalar(tkr_79)": {
+        "kind": "string",
+        "value": "0|0:(a ~b) c~ d)/|0:e/|0:/|0:/|"
+      },
+      "scalar(tkr_8)": {
+        "kind": "string",
+        "value": "0|0|a,|b||||a, b"
+      },
+      "scalar(tkr_80)": {
+        "kind": "string",
+        "value": "0|0:(a ~)~ b)/|0:c/|0:/|0:/|"
+      },
+      "scalar(tkr_81)": {
+        "kind": "string",
+        "value": "0|0:[a ~b] c~ d]/|0:e/|0:/|0:/|"
+      },
+      "scalar(tkr_82)": {
+        "kind": "string",
+        "value": "0|0:f(~a) b~ c)/|0:d/|0:/|0:/|"
+      },
+      "scalar(tkr_83)": {
+        "kind": "string",
+        "value": "0|0:a~(b c~/|0:d)/|0:e/|0:/|"
+      },
+      "scalar(tkr_84)": {
+        "kind": "string",
+        "value": "0|0:(a b/|0:/|0:/|0:/|"
+      },
+      "scalar(tkr_85)": {
+        "kind": "string",
+        "value": "0|0:a+~b+c~+d/|0:/|0:/|0:/|"
+      },
+      "scalar(tkr_86)": {
+        "kind": "string",
+        "value": "0|0:a=~b = c~/|0:d/|0:/|0:/|"
+      },
+      "scalar(tkr_87)": {
+        "kind": "string",
+        "value": "0|0:a==b/|0:c/|0:/|0:/|"
+      },
+      "scalar(tkr_88)": {
+        "kind": "string",
+        "value": "0|0:([a) b)/|0:c/|0:/|0:/|"
+      },
+      "scalar(tkr_89)": {
+        "kind": "string",
+        "value": "0|0:(a]/|0:b)/|0:c/|0:/|"
+      },
+      "scalar(tkr_9)": {
+        "kind": "string",
+        "value": "0|0|a|,|b|||a , b"
+      },
+      "scalar(tkr_90)": {
+        "kind": "string",
+        "value": "0|0:a~b c~d/|0:e/|0:/|0:/|"
+      },
+      "scalar(tkr_91)": {
+        "kind": "string",
+        "value": "0|0:a~b c/|0:/|0:/|0:/|"
+      },
+      "scalar(tkr_92)": {
+        "kind": "string",
+        "value": "0|0:a~~/|0:b~c d~/|0:/|0:/|"
+      },
+      "scalar(tkr_93)": {
+        "kind": "string",
+        "value": "0|0:a/|0:b c/|0:d~e f~/|0:g/|"
+      },
+      "scalar(tkr_94)": {
+        "kind": "string",
+        "value": "0|0:a/|0:b~c d~/|0:/|0:/|"
+      },
+      "scalar(tkr_95)": {
+        "kind": "string",
+        "value": "0|0:a b/|0:/|0:/|0:/|"
+      },
+      "scalar(tkr_96)": {
+        "kind": "string",
+        "value": "0|0:a/|0:b c/|0:/|0:/|"
+      },
+      "scalar(tkr_97)": {
+        "kind": "string",
+        "value": "0|0:a ~b) c~ d/(|0:e/|0:/|0:/|"
+      },
+      "scalar(tkr_98)": {
+        "kind": "string",
+        "value": "0|0:a ~)~ b/(|0:c/|0:/|0:/|"
+      },
+      "scalar(tkr_99)": {
+        "kind": "string",
+        "value": "0|0:[a/|0:b] c/|0:d]/|0:e/|"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n(5 missing values generated)\n. program define m19_ri, rclass\n  1.     return add\n  2.     matrix X = return(b)\n  3.     return scalar inner = X[1, 2] + return(s)\n  4. end\n",
+    "output_files": {},
+    "completed": true
+  }
+}

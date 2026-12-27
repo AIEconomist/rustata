@@ -1,0 +1,288 @@
+{
+  "schema_version": 1,
+  "case_id": "crater_m3b_r5_est_factor_eydx_stepwise_mlogit_and_tables_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(f_ev_b2001)": {
+        "kind": "float",
+        "value": 0.18849541056458616
+      },
+      "scalar(f_ev_rank)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(f_fv0_rank)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(f_fv0_rss)": {
+        "kind": "float",
+        "value": 326.88969128520966
+      },
+      "scalar(f_fv3_b1)": {
+        "kind": "float",
+        "value": -5.591423468370218
+      },
+      "scalar(f_fv3_b2)": {
+        "kind": "float",
+        "value": -2.747074959302733
+      },
+      "scalar(f_fv3_rank)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(f_ib0_rank)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(f_ib0_rss)": {
+        "kind": "float",
+        "value": 290.9369857047952
+      },
+      "scalar(f_ib1_nz_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(f_ib1_nz_rss)": {
+        "kind": "float",
+        "value": 515.865830110223
+      },
+      "scalar(f_ib1_wz_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(f_ib1_wz_rss)": {
+        "kind": "float",
+        "value": 305.1076501659297
+      },
+      "scalar(f_ib3_b1)": {
+        "kind": "float",
+        "value": -5.434852382282717
+      },
+      "scalar(f_ib3_b2)": {
+        "kind": "float",
+        "value": -2.68356547412829
+      },
+      "scalar(f_ib3_rank)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(m105_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m_log_ey2)": {
+        "kind": "float",
+        "value": 1.383581864864875
+      },
+      "scalar(m_log_ey3)": {
+        "kind": "float",
+        "value": 2.070717902764964
+      },
+      "scalar(m_plain_deriv_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m_pois_atm2)": {
+        "kind": "float",
+        "value": 0.27223710555129293
+      },
+      "scalar(m_pois_atmz)": {
+        "kind": "float",
+        "value": 0.18384896027143774
+      },
+      "scalar(m_pois_ey2)": {
+        "kind": "float",
+        "value": 0.27223710555129305
+      },
+      "scalar(m_pois_ey3)": {
+        "kind": "float",
+        "value": 0.4782831146249286
+      },
+      "scalar(m_prob_ey2)": {
+        "kind": "float",
+        "value": 2.946009746039786
+      },
+      "scalar(m_reg_ey2)": {
+        "kind": "float",
+        "value": 0.282266368039473
+      },
+      "scalar(m_reg_ey3)": {
+        "kind": "float",
+        "value": 0.49310279449878003
+      },
+      "scalar(m_reg_v22)": {
+        "kind": "float",
+        "value": 0.0006434351283625041
+      },
+      "scalar(rc_eo_lfmt)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_eo_lpre)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_et_lfmt)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_et_scasub)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_et_stats_s)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_eydx_neg)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(rc_m_sav_dup)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_m_sav_uc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_mlog_mid)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_mlog_spc)": {
+        "kind": "float",
+        "value": 303.0
+      },
+      "scalar(rc_olog_lbl)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_oprob_lbl)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_sw_int1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_sw_int2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_sw_int3)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_v10_stdp)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_v10_stdp_var)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_v10_xb)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_v10_xb_var)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(sw_int1_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sw_int2_rank)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(sw_int3_rank)": {
+        "kind": "float",
+        "value": 8.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 180.\n. quietly regress y 1.k1 2.k1 ib3.k1#c.z\n. quietly regress y i.k z\n\nAverage marginal effects                                   Number of obs = 180\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\ney/dx wrt:  1.k 2.k\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      ey/dx   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           k |\n          1  |   .2822664    .025366    11.13   0.000     .2322056    .3323271\n          2  |   .4931028   .0237648    20.75   0.000     .4462022    .5400034\n------------------------------------------------------------------------------\nNote: ey/dx for factor levels is the discrete change from the base level.\n\nAverage marginal effects                                   Number of obs = 180\nModel VCE: OIM\n\nExpression: Predicted number of events, predict()\ney/dx wrt:  1.k 2.k\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      ey/dx   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           k |\n          1  |   .2722371   .1355131     2.01   0.045     .0066363    .5378379\n          2  |   .4782831   .1303121     3.67   0.000     .2228761    .7336901\n------------------------------------------------------------------------------\nNote: ey/dx for factor levels is the discrete change from the base level.\n\nConditional marginal effects                               Number of obs = 180\nModel VCE: OIM\n\nExpression: Predicted number of events, predict()\ney/dx wrt:  1.k 2.k z\nAt: 0.k = .3333333 (mean)\n    1.k = .3333333 (mean)\n    2.k = .3333333 (mean)\n    z   =    .2375 (mean)\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      ey/dx   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           k |\n          1  |   .2722371   .1355131     2.01   0.045     .0066363    .5378379\n          2  |   .4782831   .1303121     3.67   0.000     .2228761    .7336901\n             |\n           z |    .183849   .0385541     4.77   0.000     .1082842    .2594137\n------------------------------------------------------------------------------\nNote: ey/dx for factor levels is the discrete change from the base level.\n\nAverage marginal effects                                   Number of obs = 180\nModel VCE: OIM\n\nExpression: Pr(yb), predict()\ney/dx wrt:  1.k 2.k\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      ey/dx   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           k |\n          1  |   1.383582   .3932861     3.52   0.000     .6127554    2.154408\n          2  |   2.070718   .4094742     5.06   0.000     1.268163    2.873273\n------------------------------------------------------------------------------\nNote: ey/dx for factor levels is the discrete change from the base level.\n\nAverage marginal effects                                   Number of obs = 180\nModel VCE: OIM\n\nExpression: Pr(yb), predict()\ney/dx wrt:  1.k 2.k\nAt: z = 0\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      ey/dx   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           k |\n          1  |    2.94601   .9252689     3.18   0.001     1.132516    4.759503\n          2  |   3.870037   .9942054     3.89   0.000      1.92143    5.818644\n------------------------------------------------------------------------------\nNote: ey/dx for factor levels is the discrete change from the base level.\n. quietly regress y i.k z\n(file r5_m_up.dta not found)\n(file r5_m_dup.dta not found)\n\nAverage marginal effects                                   Number of obs = 180\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\ndy/dx wrt:  1.k 2.k z\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           k |\n          1  |   2.844349   .2490701    11.42   0.000       2.3528    3.335897\n          2  |   5.591423   .2488818    22.47   0.000     5.100247      6.0826\n             |\n           z |   1.814536   .0745311    24.35   0.000     1.667447    1.961626\n------------------------------------------------------------------------------\nNote: dy/dx for factor levels is the discrete change from the base level.\n(file r5_m_plain.dta not found)\n(Created by command margins; also see char list)\n. capture stepwise, pr(.5): regress y z (i.q4) (c.w#i.q4)\n. version 10: quietly mlogit ym z, base(5)\n. quietly regress y z\n(file r5_eo_keep.txt not found)\n(file r5_et_keep.tex not found)\n(file r5_sca_keep.tex not found)\n. clear\nNumber of observations (_N) was 0, now 420.\n\nAverage marginal effects                                   Number of obs = 420\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\ndy/dx wrt:  1.g105 2.g105 3.g105 4.g105 5.g105 6.g105 7.g105 8.g105 9.g105 10.g105 11.g105 12.g105 13.g105 14.g105 15.g105 16.g105 17.g105 18.g105 19.g105 20.g105 21.g105 22.g105 23.g105 24.g105 25.g105 26.g105 27.g105 28.g105 29.g105 30.g105 31.g105\n            32.g105 33.g105 34.g105 35.g105 36.g105 37.g105 38.g105 39.g105 40.g105 41.g105 42.g105 43.g105 44.g105 45.g105 46.g105 47.g105 48.g105 49.g105 50.g105 51.g105 52.g105 53.g105 54.g105 55.g105 56.g105 57.g105 58.g105 59.g105 60.g105 61.g105\n            62.g105 63.g105 64.g105 65.g105 66.g105 67.g105 68.g105 69.g105 70.g105 71.g105 72.g105 73.g105 74.g105 75.g105 76.g105 77.g105 78.g105 79.g105 80.g105 81.g105 82.g105 83.g105 84.g105 85.g105 86.g105 87.g105 88.g105 89.g105 90.g105 91.g105\n            92.g105 93.g105 94.g105 95.g105 96.g105 97.g105 98.g105 99.g105 100.g105 101.g105 102.g105 103.g105 104.g105 x\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n        g105 |\n          1  |          3          .        .       .            .           .\n          2  |          6          .        .       .            .           .\n          3  |          9          .        .       .            .           .\n          4  |         12          .        .       .            .           .\n          5  |         10          .        .       .            .           .\n          6  |         13          .        .       .            .           .\n          7  |         16          .        .       .            .           .\n          8  |         19          .        .       .            .           .\n          9  |         22          .        .       .            .           .\n         10  |         20          .        .       .            .           .\n         11  |         23          .        .       .            .           .\n         12  |         26          .        .       .            .           .\n         13  |         29          .        .       .            .           .\n         14  |         32          .        .       .            .           .\n         15  |         30          .        .       .            .           .\n         16  |         33          .        .       .            .           .\n         17  |         36          .        .       .            .           .\n         18  |         39          .        .       .            .           .\n         19  |         42          .        .       .            .           .\n         20  |         40          .        .       .            .           .\n         21  |         43          .        .       .            .           .\n         22  |         46          .        .       .            .           .\n         23  |         49          .        .       .            .           .\n         24  |         52          .        .       .            .           .\n         25  |         50          .        .       .            .           .\n         26  |         53          .        .       .            .           .\n         27  |         56          .        .       .            .           .\n         28  |         59          .        .       .            .           .\n         29  |         62          .        .       .            .           .\n         30  |         60          .        .       .            .           .\n         31  |         63          .        .       .            .           .\n         32  |         66          .        .       .            .           .\n         33  |         69          .        .       .            .           .\n         34  |         72          .        .       .            .           .\n         35  |         70          .        .       .            .           .\n         36  |         73          .        .       .            .           .\n         37  |         76          .        .       .            .           .\n         38  |         79          .        .       .            .           .\n         39  |         82          .        .       .            .           .\n         40  |         80          .        .       .            .           .\n         41  |         83          .        .       .            .           .\n         42  |         86          .        .       .            .           .\n         43  |         89          .        .       .            .           .\n         44  |         92          .        .       .            .           .\n         45  |         90          .        .       .            .           .\n         46  |         93          .        .       .            .           .\n         47  |         96          .        .       .            .           .\n         48  |         99          .        .       .            .           .\n         49  |        102          .        .       .            .           .\n         50  |        100          .        .       .            .           .\n         51  |        103          .        .       .            .           .\n         52  |        106          .        .       .            .           .\n         53  |        109          .        .       .            .           .\n         54  |        112          .        .       .            .           .\n         55  |        110          .        .       .            .           .\n         56  |        113          .        .       .            .           .\n         57  |        116          .        .       .            .           .\n         58  |        119          .        .       .            .           .\n         59  |        122          .        .       .            .           .\n         60  |        120          .        .       .            .           .\n         61  |        123          .        .       .            .           .\n         62  |        126          .        .       .            .           .\n         63  |        129          .        .       .            .           .\n         64  |        132          .        .       .            .           .\n         65  |        130          .        .       .            .           .\n         66  |        133          .        .       .            .           .\n         67  |        136          .        .       .            .           .\n         68  |        139          .        .       .            .           .\n         69  |        142          .        .       .            .           .\n         70  |        140          .        .       .            .           .\n         71  |        143          .        .       .            .           .\n         72  |        146          .        .       .            .           .\n         73  |        149          .        .       .            .           .\n         74  |        152          .        .       .            .           .\n         75  |        150          .        .       .            .           .\n         76  |        153          .        .       .            .           .\n         77  |        156          .        .       .            .           .\n         78  |        159          .        .       .            .           .\n         79  |        162          .        .       .            .           .\n         80  |        160          .        .       .            .           .\n         81  |        163          .        .       .            .           .\n         82  |        166          .        .       .            .           .\n         83  |        169          .        .       .            .           .\n         84  |        172          .        .       .            .           .\n         85  |        170          .        .       .            .           .\n         86  |        173          .        .       .            .           .\n         87  |        176          .        .       .            .           .\n         88  |        179          .        .       .            .           .\n         89  |        182          .        .       .            .           .\n         90  |        180          .        .       .            .           .\n         91  |        183          .        .       .            .           .\n         92  |        186          .        .       .            .           .\n         93  |        189          .        .       .            .           .\n         94  |        192          .        .       .            .           .\n         95  |        190          .        .       .            .           .\n         96  |        193          .        .       .            .           .\n         97  |        196          .        .       .            .           .\n         98  |        199          .        .       .            .           .\n         99  |        202          .        .       .            .           .\n        100  |        200          .        .       .            .           .\n        101  |        203          .        .       .            .           .\n        102  |        206          .        .       .            .           .\n        103  |        209          .        .       .            .           .\n        104  |        212          .        .       .            .           .\n             |\n           x |          1          .        .       .            .           .\n------------------------------------------------------------------------------\nNote: dy/dx for factor levels is the discrete change from the base level.\n(file r5_m105.dta not found)\n(Created by command margins; also see char list)\n",
+    "output_files": {
+      "r5_eo_keep.txt": [
+        82,
+        53,
+        95,
+        69,
+        79,
+        95,
+        75,
+        69,
+        69,
+        80,
+        10
+      ],
+      "r5_et_keep.tex": [
+        82,
+        53,
+        95,
+        69,
+        84,
+        95,
+        75,
+        69,
+        69,
+        80,
+        10
+      ],
+      "r5_m_dup.dta": [
+        82,
+        53,
+        95,
+        77,
+        95,
+        68,
+        85,
+        80,
+        95,
+        75,
+        69,
+        69,
+        80,
+        10
+      ],
+      "r5_m_up.dta": [
+        82,
+        53,
+        95,
+        77,
+        95,
+        85,
+        80,
+        95,
+        75,
+        69,
+        69,
+        80,
+        10
+      ],
+      "r5_sca_keep.tex": [
+        82,
+        53,
+        95,
+        83,
+        67,
+        65,
+        95,
+        75,
+        69,
+        69,
+        80,
+        10
+      ]
+    },
+    "completed": true
+  }
+}

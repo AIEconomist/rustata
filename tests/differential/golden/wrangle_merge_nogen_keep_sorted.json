@@ -1,0 +1,229 @@
+{
+  "schema_version": 1,
+  "case_id": "wrangle_merge_nogen_keep_sorted",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(n)": {
+        "kind": "float",
+        "value": 4.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": "master data",
+      "n_obs": 4,
+      "variables": [
+        {
+          "name": "id",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "s",
+          "storage_type": {
+            "kind": "str",
+            "width": 8
+          },
+          "label": null,
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "m1"
+            },
+            {
+              "kind": "str",
+              "value": "m2"
+            },
+            {
+              "kind": "str",
+              "value": "m3"
+            },
+            {
+              "kind": "str",
+              "value": "m4"
+            }
+          ]
+        },
+        {
+          "name": "x",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": null,
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 10.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 20.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 30.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 40.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "common",
+          "storage_type": {
+            "kind": "long"
+          },
+          "label": "master common",
+          "display_format": "%8.0g",
+          "value_label_name": "cl",
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "y",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": "using y",
+          "display_format": "%10.0g",
+          "value_label_name": "ul",
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.25
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.5
+              }
+            }
+          ]
+        }
+      ],
+      "value_labels": {
+        "cl": {
+          "1": "one",
+          "2": "two"
+        },
+        "shared": {
+          "1": "master shared"
+        },
+        "ul": {
+          "1": "a"
+        },
+        "ul2": {
+          "1003": "x"
+        }
+      },
+      "characteristics": [],
+      "sort_keys": [
+        "id"
+      ],
+      "unordered_tie_keys": null
+    },
+    "stdout": "(master data)\n(variable s was str3, now str8 to accommodate using data's values)\n(variable common was byte, now long to accommodate using data's values)\n\n    Result                      Number of obs\n    -----------------------------------------\n    Not matched                             2\n        from master                         2  \n        from using                          0  \n\n    Matched                                 2  \n    -----------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

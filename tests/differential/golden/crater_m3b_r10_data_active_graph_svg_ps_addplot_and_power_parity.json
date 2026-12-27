@@ -1,0 +1,200 @@
+{
+  "schema_version": 1,
+  "case_id": "crater_m3b_r10_data_active_graph_svg_ps_addplot_and_power_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(pw10_op10_10_d)": {
+        "kind": "float",
+        "value": 0.4449141688440831
+      },
+      "scalar(pw10_op80_8_d)": {
+        "kind": "float",
+        "value": -0.4214871529343808
+      },
+      "scalar(pw10_tm10_15_N)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(pw10_tm65_N)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(pw10_tm65_pa)": {
+        "kind": "float",
+        "value": 0.9837410298885175
+      },
+      "scalar(rc_ap10_fn_r01)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_ap10_fn_r02)": {
+        "kind": "float",
+        "value": 123.0
+      },
+      "scalar(rc_ap10_fn_rs)": {
+        "kind": "float",
+        "value": 2000.0
+      },
+      "scalar(rc_ap10_kd_bmiss)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ap10_kd_rx)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ap10_lf_r01)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ap10_lf_remp)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ap10_lf_rmiss)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ap10_low_bmiss)": {
+        "kind": "float",
+        "value": 199.0
+      },
+      "scalar(rc_ap10_low_bneg)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ap10_lp_ats)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_ap10_lp_bdup)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_ap10_lpci_nf2)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_ap10_lpci_vneg)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_ap10_lpci_vvar)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(rc_pw10_dir1)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(rc_pw10_dir2)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(rc_pw10_dir3)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(rc_pw10_tm10_15_9)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(rc_pw10_tm10_225)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(rc_r10_g1_badsvg)": {
+        "kind": "float",
+        "value": 693.0
+      },
+      "scalar(rc_r10_g1_disp)": {
+        "kind": "float",
+        "value": 693.0
+      },
+      "scalar(rc_r10_g2_badsvg)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(rc_r10_g3_badsvg)": {
+        "kind": "float",
+        "value": 693.0
+      },
+      "scalar(rc_r10_g3_closed)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_r10_g3_nd)": {
+        "kind": "float",
+        "value": 693.0
+      },
+      "scalar(rc_r10_g3_ok)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_r10_g_empty)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_r10_ps_land10)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_r10_ps_lm8)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_r10_svg_w0)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_r10_svg_w0h300)": {
+        "kind": "float",
+        "value": 0.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 120.\n. scatter y x, name(G1, replace)\n(file r10_g1_disp.svg not found)\n(file r10_g3_nd.svg not found)\n(file r10_g1_badsvg.svg not found)\n(file r10_g3_badsvg.svg not found)\n(file r10_g2_badsvg.svg not found)\n(file r10_g3_closed.svg not found)\n. quietly stset t, failure(d)\n. power twomeans 0 6.5, nratio(1) onesided power(0.7)\n\nPerforming iteration ...\n\nEstimated sample sizes for a two-sample means test\nt test assuming sd1 = sd2 = sd\nH0: m2 = m1  versus  Ha: m2 > m1\n\nStudy parameters:\n\n        alpha =    0.0500\n        power =    0.7000\n        delta =    6.5000\n           m1 =    0.0000\n           m2 =    6.5000\n           sd =    1.0000\n\nEstimated sample sizes:\n\n            N =         4\n  N per group =         2\n\nPerforming iteration ...\n\nEstimated sample sizes for a two-sample means test\nt test assuming sd1 = sd2 = sd\nH0: m2 = m1  versus  Ha: m2 > m1\n\nStudy parameters:\n\n        alpha =    0.0500\n        power =    0.7000\n        delta =   10.0000\n           m1 =    0.0000\n           m2 =   10.0000\n           sd =    1.0000\n        N2/N1 =    1.5000\n\nEstimated sample sizes:\n\n            N =         5\n           N1 =         2\n           N2 =         3\n\nPerforming iteration ...\n\nEstimated target proportion for a one-sample proportion test\nScore z test\nH0: p = p0  versus  Ha: p != p0; pa > p0\n\nStudy parameters:\n\n        alpha =    0.0500\n        power =    0.8000\n            N =         8\n           p0 =    0.8000\n\nEstimated effect size and target proportion:\n\n        delta =   -0.4215\n           pa =    0.3785\n\nPerforming iteration ...\n\nEstimated target proportion for a one-sample proportion test\nScore z test\nH0: p = p0  versus  Ha: p != p0; pa < p0\n\nStudy parameters:\n\n        alpha =    0.0500\n        power =    0.9500\n            N =        10\n           p0 =    0.1000\n\nEstimated effect size and target proportion:\n\n        delta =    0.4449\n           pa =    0.5449\n",
+    "output_files": {
+      "r10_g1_badsvg.svg": [
+        75,
+        69,
+        69,
+        80,
+        10
+      ],
+      "r10_g1_disp.svg": [
+        75,
+        69,
+        69,
+        80,
+        10
+      ],
+      "r10_g2_badsvg.svg": [
+        75,
+        69,
+        69,
+        80,
+        10
+      ],
+      "r10_g3_badsvg.svg": [
+        75,
+        69,
+        69,
+        80,
+        10
+      ],
+      "r10_g3_nd.svg": [
+        75,
+        69,
+        69,
+        80,
+        10
+      ]
+    },
+    "completed": true
+  }
+}

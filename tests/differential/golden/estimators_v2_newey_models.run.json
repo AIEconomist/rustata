@@ -1,0 +1,805 @@
+{
+  "schema_version": 1,
+  "case_id": "estimators_v2_newey_models",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(F)": {
+            "kind": "float",
+            "value": 180.89062525106976
+          },
+          "e(N)": {
+            "kind": "float",
+            "value": 80.0
+          },
+          "e(_r_z__CL)": {
+            "kind": "string",
+            "value": "t"
+          },
+          "e(_r_z_abs__CL)": {
+            "kind": "string",
+            "value": "|t|"
+          },
+          "e(cmd)": {
+            "kind": "string",
+            "value": "newey"
+          },
+          "e(depvar)": {
+            "kind": "string",
+            "value": "y"
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(df_r)": {
+            "kind": "float",
+            "value": 77.0
+          },
+          "e(estat_cmd)": {
+            "kind": "string",
+            "value": "newey_estat"
+          },
+          "e(lag)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(p)": {
+            "kind": "float",
+            "value": 8.004653743657334e-30
+          },
+          "e(predict)": {
+            "kind": "string",
+            "value": "newey_p"
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 3.0
+          },
+          "e(title)": {
+            "kind": "string",
+            "value": "Regression with Newey–West standard errors"
+          },
+          "e(vcetype)": {
+            "kind": "string",
+            "value": "Newey–West"
+          }
+        },
+        "matrices": {
+          "e(V)": {
+            "rows": 3,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "en"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "en"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.014541320269182378
+              },
+              {
+                "kind": "finite",
+                "value": -0.0020529507322299646
+              },
+              {
+                "kind": "finite",
+                "value": 0.00009041881302458
+              },
+              {
+                "kind": "finite",
+                "value": -0.0020529507322299646
+              },
+              {
+                "kind": "finite",
+                "value": 0.006632340559695754
+              },
+              {
+                "kind": "finite",
+                "value": -0.0007260476136690788
+              },
+              {
+                "kind": "finite",
+                "value": 0.00009041881302458
+              },
+              {
+                "kind": "finite",
+                "value": -0.0007260476136690788
+              },
+              {
+                "kind": "finite",
+                "value": 0.0027191761906857344
+              }
+            ]
+          },
+          "e(b)": {
+            "rows": 1,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "en"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": -0.47410355265325743
+              },
+              {
+                "kind": "finite",
+                "value": 1.549013458662093
+              },
+              {
+                "kind": "finite",
+                "value": 0.8421234112422722
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 80.\n\nTime variable: t, 1 to 80\n        Delta: 1 unit\n\nRegression with Newey–West standard errors      Number of obs     =         80\nMaximum lag = 2                                 F(  2,        77) =     180.89\n                                                Prob > F          =     0.0000\n\n------------------------------------------------------------------------------\n             |             Newey–West\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |  -.4741036   .1205874    -3.93   0.000    -.7142237   -.2339834\n          en |   1.549013   .0814392    19.02   0.000     1.386847     1.71118\n       _cons |   .8421234   .0521457    16.15   0.000      .738288    .9459588\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(F)": {
+            "kind": "float",
+            "value": 161.77793626673292
+          },
+          "e(N)": {
+            "kind": "float",
+            "value": 70.0
+          },
+          "e(_r_z__CL)": {
+            "kind": "string",
+            "value": "t"
+          },
+          "e(_r_z_abs__CL)": {
+            "kind": "string",
+            "value": "|t|"
+          },
+          "e(cmd)": {
+            "kind": "string",
+            "value": "newey"
+          },
+          "e(depvar)": {
+            "kind": "string",
+            "value": "y"
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(df_r)": {
+            "kind": "float",
+            "value": 67.0
+          },
+          "e(estat_cmd)": {
+            "kind": "string",
+            "value": "newey_estat"
+          },
+          "e(lag)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "e(p)": {
+            "kind": "float",
+            "value": 2.249674135718568e-26
+          },
+          "e(predict)": {
+            "kind": "string",
+            "value": "newey_p"
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 3.0
+          },
+          "e(title)": {
+            "kind": "string",
+            "value": "Regression with Newey–West standard errors"
+          },
+          "e(vcetype)": {
+            "kind": "string",
+            "value": "Newey–West"
+          }
+        },
+        "matrices": {
+          "e(V)": {
+            "rows": 3,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "en"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "en"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.01667589616878178
+              },
+              {
+                "kind": "finite",
+                "value": -0.0011221084476028616
+              },
+              {
+                "kind": "finite",
+                "value": 0.0011119416692977405
+              },
+              {
+                "kind": "finite",
+                "value": -0.0011221084476028616
+              },
+              {
+                "kind": "finite",
+                "value": 0.007563923899587272
+              },
+              {
+                "kind": "finite",
+                "value": -0.0004113297066080762
+              },
+              {
+                "kind": "finite",
+                "value": 0.0011119416692977405
+              },
+              {
+                "kind": "finite",
+                "value": -0.0004113297066080762
+              },
+              {
+                "kind": "finite",
+                "value": 0.0036389378566150684
+              }
+            ]
+          },
+          "e(b)": {
+            "rows": 1,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "en"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": -0.4270018854111277
+              },
+              {
+                "kind": "finite",
+                "value": 1.558779990676402
+              },
+              {
+                "kind": "finite",
+                "value": 0.8353827448868926
+              }
+            ]
+          }
+        },
+        "sample": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": null,
+        "stdout": "\nRegression with Newey–West standard errors      Number of obs     =         70\nMaximum lag = 0                                 F(  2,        67) =     161.78\n                                                Prob > F          =     0.0000\n\n------------------------------------------------------------------------------\n             |             Newey–West\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |  -.4270019   .1291352    -3.31   0.002    -.6847568    -.169247\n          en |    1.55878   .0869708    17.92   0.000     1.385186    1.732374\n       _cons |   .8353827   .0603236    13.85   0.000     .7149763    .9557892\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(F)": {
+            "kind": "float",
+            "value": 200.85189931023461
+          },
+          "e(N)": {
+            "kind": "float",
+            "value": 80.0
+          },
+          "e(_r_z__CL)": {
+            "kind": "string",
+            "value": "t"
+          },
+          "e(_r_z_abs__CL)": {
+            "kind": "string",
+            "value": "|t|"
+          },
+          "e(cmd)": {
+            "kind": "string",
+            "value": "newey"
+          },
+          "e(depvar)": {
+            "kind": "string",
+            "value": "y"
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(df_r)": {
+            "kind": "float",
+            "value": 77.0
+          },
+          "e(estat_cmd)": {
+            "kind": "string",
+            "value": "newey_estat"
+          },
+          "e(lag)": {
+            "kind": "float",
+            "value": 3.0
+          },
+          "e(p)": {
+            "kind": "float",
+            "value": 2.8010333582602526e-31
+          },
+          "e(predict)": {
+            "kind": "string",
+            "value": "newey_p"
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 3.0
+          },
+          "e(title)": {
+            "kind": "string",
+            "value": "Regression with Newey–West standard errors"
+          },
+          "e(vcetype)": {
+            "kind": "string",
+            "value": "Newey–West"
+          },
+          "e(wexp)": {
+            "kind": "string",
+            "value": "= pw"
+          },
+          "e(wtype)": {
+            "kind": "string",
+            "value": "aweight"
+          }
+        },
+        "matrices": {
+          "e(V)": {
+            "rows": 3,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "en"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "en"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.01348756750670373
+              },
+              {
+                "kind": "finite",
+                "value": -0.0017320431268726443
+              },
+              {
+                "kind": "finite",
+                "value": 0.0005467688470926237
+              },
+              {
+                "kind": "finite",
+                "value": -0.0017320431268726443
+              },
+              {
+                "kind": "finite",
+                "value": 0.0058119181247229795
+              },
+              {
+                "kind": "finite",
+                "value": -0.00031677657597738564
+              },
+              {
+                "kind": "finite",
+                "value": 0.0005467688470926237
+              },
+              {
+                "kind": "finite",
+                "value": -0.00031677657597738564
+              },
+              {
+                "kind": "finite",
+                "value": 0.0021434711184876816
+              }
+            ]
+          },
+          "e(b)": {
+            "rows": 1,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "en"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": -0.47029117463272796
+              },
+              {
+                "kind": "finite",
+                "value": 1.527929817167753
+              },
+              {
+                "kind": "finite",
+                "value": 0.8428193619363449
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": null,
+        "stdout": "(sum of wgt is 80)\n\nRegression with Newey–West standard errors      Number of obs     =         80\nMaximum lag = 3                                 F(  2,        77) =     200.85\n                                                Prob > F          =     0.0000\n\n------------------------------------------------------------------------------\n             |             Newey–West\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |  -.4702912    .116136    -4.05   0.000    -.7015475   -.2390349\n          en |    1.52793   .0762359    20.04   0.000     1.376125    1.679735\n       _cons |   .8428194   .0462976    18.20   0.000      .750629    .9350097\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

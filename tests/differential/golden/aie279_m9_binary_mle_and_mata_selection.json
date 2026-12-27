@@ -1,0 +1,184 @@
+{
+  "schema_version": 1,
+  "case_id": "aie279_m9_binary_mle_and_mata_selection",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(m9_d1)": {
+        "kind": "float",
+        "value": -374.1440755601237
+      },
+      "scalar(m9_d2)": {
+        "kind": "float",
+        "value": -373.2744336527526
+      },
+      "scalar(m9_d3)": {
+        "kind": "float",
+        "value": -374.77385778002355
+      },
+      "scalar(m9_d4)": {
+        "kind": "float",
+        "value": -372.80380987465503
+      },
+      "scalar(m9_d5)": {
+        "kind": "float",
+        "value": -374.36870194241936
+      },
+      "scalar(m9_frac)": {
+        "kind": "float",
+        "value": 244.89265266673067
+      },
+      "scalar(m9_gap)": {
+        "kind": "float",
+        "value": 1879.9587035174286
+      },
+      "scalar(m9_gee_b)": {
+        "kind": "float",
+        "value": 0.6750746059353014
+      },
+      "scalar(m9_gee_se)": {
+        "kind": "float",
+        "value": 0.16215649194407553
+      },
+      "scalar(m9_j_mis)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m9_j_reps)": {
+        "kind": "float",
+        "value": 29.0
+      },
+      "scalar(m9_j_se)": {
+        "kind": "float",
+        "value": 0.542029435307799
+      },
+      "scalar(m9_l1_b)": {
+        "kind": "float",
+        "value": 0.7261921100833864
+      },
+      "scalar(m9_l1_cons)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m9_l1_ic)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(m9_l1_ll)": {
+        "kind": "float",
+        "value": -347.7962647533758
+      },
+      "scalar(m9_l1_mns)": {
+        "kind": "float",
+        "value": 0.0035211440403397276
+      },
+      "scalar(m9_l1_se)": {
+        "kind": "float",
+        "value": 0.4106652709032394
+      },
+      "scalar(m9_l1_tr)": {
+        "kind": "float",
+        "value": 10.98253189021637
+      },
+      "scalar(m9_l2_ll)": {
+        "kind": "float",
+        "value": -351.39923865071995
+      },
+      "scalar(m9_l2_se)": {
+        "kind": "float",
+        "value": 0.5684545437027096
+      },
+      "scalar(m9_l3_ll)": {
+        "kind": "float",
+        "value": -57.29366946319313
+      },
+      "scalar(m9_l3_rank)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(m9_oob_rc)": {
+        "kind": "float",
+        "value": 3301.0
+      },
+      "scalar(m9_p1_ll)": {
+        "kind": "float",
+        "value": -705.8478908116782
+      },
+      "scalar(m9_p1_n)": {
+        "kind": "float",
+        "value": 1200.0
+      },
+      "scalar(m9_p1_se)": {
+        "kind": "float",
+        "value": 0.34402500296299515
+      },
+      "scalar(m9_ps)": {
+        "kind": "float",
+        "value": -510.2967538970663
+      },
+      "scalar(m9_ps_mid)": {
+        "kind": "float",
+        "value": -3.222470148764847
+      },
+      "scalar(m9_ps_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m9_put)": {
+        "kind": "float",
+        "value": 948398.2095347913
+      },
+      "scalar(m9_run)": {
+        "kind": "float",
+        "value": 215.124601612125
+      },
+      "scalar(m9_s1_ll)": {
+        "kind": "float",
+        "value": -359.98301699531373
+      },
+      "scalar(m9_s1_n)": {
+        "kind": "float",
+        "value": 590.0
+      },
+      "scalar(m9_s1_r1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m9_s1_r4)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(m9_s2_rc)": {
+        "kind": "float",
+        "value": 2000.0
+      },
+      "scalar(m9_s3_cds)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m9_s3_ll)": {
+        "kind": "float",
+        "value": -367.84498445672733
+      },
+      "scalar(m9_s4_cdf)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m9_s4_ll)": {
+        "kind": "float",
+        "value": -739.8420028391412
+      },
+      "scalar(m9_sel)": {
+        "kind": "float",
+        "value": 29587.15267225529
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 600.\n. quietly logit y x1 c.x2##i.d i.g1 i.g2\n. forvalues k = 3/7 {\n  2.     gen double z`k' = cos(_n * 0.37 * `k') + 0.1 * `k'\n  3. }\n. gen byte sep = g1 == 4 & y == 1\n(6 real changes made)\n. preserve\n(520 observations deleted)\n. gen int id = ceil(_n / 6)\n. mata:\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: mata clear\n\n: real scalar m9_select(real matrix X, real colvector idx) {\n>     real scalar w, total\n> \n>     total = 0\n>     for (w = 1; w <= cols(X); w++) total = total + sum(X[idx, 1..w] :* w) + sum(X[|1, 1 \\ ., w|][idx, .])\n>     return(total)\n> }\n\n: x = st_data(., \"x1\")\n\n: pw = st_data(., \"pw\")\n\n: info = (1, 1 \\ 2, 90 \\ 91, 180 \\ 181, 185 \\ 186, 400 \\ 401, 599 \\ 600, 600)\n\n: S = panelsum(x, info), panelsum(x, pw, info), panelsum(x :* pw, pw, info)\n\n: st_numscalar(\"m9_ps\", colsum(S) * (1 \\ 10 \\ 100))\n\n: st_numscalar(\"m9_ps_mid\", S[3, 2])\n\n: big = J(600, 1, 1)\n\n: big[(2 \\ 3)] = J(2, 1, 8e307)\n\n: st_numscalar(\"m9_ps_miss\", missing(panelsum(big, info)))\n\n: X = st_data(., \"x1 x2 z3 z4 z5 z6 z7 u1 u2\")\n\n: run = (5::36)\n\n: gap = run\n\n: gap[20] = 3\n\n: frac = run\n\n: frac[9] = 13.75\n\n: st_numscalar(\"m9_run\", sum(X[run, .]) + sum(X[run, 2]))\n\n: st_numscalar(\"m9_gap\", sum(X[gap, .] :* (1..9)) + sum(X[gap, 2] :* gap))\n\n: st_numscalar(\"m9_frac\", sum(X[frac, 4] :* run))\n\n: st_numscalar(\"m9_sel\", m9_select(X, (17 * (1::130)) :- 600 * floor((17 * (1::130) :- 1) / 600)))\n\n: Y = X\n\n: Y[gap, .] = Y[run, .] :+ 1\n\n: st_numscalar(\"m9_put\", sum(Y :* (1::600)))\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

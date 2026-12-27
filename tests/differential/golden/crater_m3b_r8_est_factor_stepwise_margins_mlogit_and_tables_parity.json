@@ -1,0 +1,394 @@
+{
+  "schema_version": 1,
+  "case_id": "crater_m3b_r8_est_factor_stepwise_margins_mlogit_and_tables_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(m_df3_df)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(m_df3_ll)": {
+        "kind": "float",
+        "value": 0.8669760722078126
+      },
+      "scalar(m_df3_p)": {
+        "kind": "float",
+        "value": 0.0001600485983636358
+      },
+      "scalar(m_df3_ul)": {
+        "kind": "float",
+        "value": 1.1330239277921879
+      },
+      "scalar(m_econt_b2)": {
+        "kind": "float",
+        "value": 0.426519083593976
+      },
+      "scalar(m_econt_cols)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(m_econt_se2)": {
+        "kind": "float",
+        "value": 0.031866173478092244
+      },
+      "scalar(ml_asbal_b)": {
+        "kind": "float",
+        "value": 0.08418909166743706
+      },
+      "scalar(ml_asbal_se)": {
+        "kind": "float",
+        "value": 0.0869557778575991
+      },
+      "scalar(ml_cont_b2)": {
+        "kind": "float",
+        "value": 0.10421775402470466
+      },
+      "scalar(ml_cont_b3)": {
+        "kind": "float",
+        "value": 0.03477781848030594
+      },
+      "scalar(ml_cont_se2)": {
+        "kind": "float",
+        "value": 0.10215196289441614
+      },
+      "scalar(ml_df3_df)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(ml_df3_p)": {
+        "kind": "float",
+        "value": 0.0125413567595577
+      },
+      "scalar(rc_eo_q)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(rc_eo_qs)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(rc_et_q)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(rc_et_qs)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(rc_fac_conflict)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_m_cf)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(rc_m_cfdup)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_m_cl)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_m_crconf)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_m_dfdup)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_m_noci)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_m_nofvl2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_m_notab)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_m_pmu)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_m_postcl)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_m_pxb)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_m_unc)": {
+        "kind": "float",
+        "value": 322.0
+      },
+      "scalar(rc_m_vcenose)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ml_101)": {
+        "kind": "float",
+        "value": 303.0
+      },
+      "scalar(rc_ml_25)": {
+        "kind": "float",
+        "value": 303.0
+      },
+      "scalar(rc_ml_eta)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_ml_h4)": {
+        "kind": "float",
+        "value": 303.0
+      },
+      "scalar(rc_ml_uc1)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_ml_uc2)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(sa_base_N)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sa_base_dmiss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sa_base_m)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(sa_cont_N)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(sa_cont_d1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sa_cont_d2)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(sa_cont_m1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(sa_cont_m2)": {
+        "kind": "float",
+        "value": 0.426519083593976
+      },
+      "scalar(sa_df3_ll)": {
+        "kind": "float",
+        "value": 0.8669760722078126
+      },
+      "scalar(sa_df3_p)": {
+        "kind": "float",
+        "value": 0.0001600485983636358
+      },
+      "scalar(sw_012_rank)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(sw_012_rss)": {
+        "kind": "float",
+        "value": 240.0
+      },
+      "scalar(sw_grp_rank)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(sw_grp_rss)": {
+        "kind": "float",
+        "value": 739.9525030872993
+      },
+      "scalar(sw_sep_rank)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(sw_sep_rss)": {
+        "kind": "float",
+        "value": 240.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 120.\n. quietly regress y i.g x\n(file r8_eo_q.txt not found)\n(file r8_et_q.tex not found)\n(file r8_eo_qs.txt not found)\n(file r8_et_qs.tex not found)\n(file r8_eo_ok.txt not found)\n(output written to r8_eo_ok.txt)\n. capture regress y ib1.g 1bn.g 2.g x\nnote: 1b.g omitted because of estimability.\n\nWald test, begin with full model:\np < 0.9900 for all terms in model\n\n      Source |       SS           df       MS      Number of obs   =       120\n-------------+----------------------------------   F(2, 117)       =    206.73\n       Model |  2614.83916         2  1307.41958   Prob > F        =    0.0000\n    Residual |  739.952503       117  6.32438037   R-squared       =    0.7794\n-------------+----------------------------------   Adj R-squared   =    0.7757\n       Total |  3354.79167       119  28.1915266   Root MSE        =    2.5148\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .9936671    .073077    13.60   0.000      .848942    1.138392\n         2.g |   7.499129   .4870988    15.40   0.000     6.534456    8.463803\n       _cons |   6.532219    .466127    14.01   0.000     5.609079    7.455359\n------------------------------------------------------------------------------\n\nWald test, begin with full model:\np < 0.9900 for all terms in model\n\n      Source |       SS           df       MS      Number of obs   =       120\n-------------+----------------------------------   F(3, 116)       =    501.83\n       Model |  3114.79167         3  1038.26389   Prob > F        =    0.0000\n    Residual |         240       116  2.06896552   R-squared       =    0.9285\n-------------+----------------------------------   Adj R-squared   =    0.9266\n       Total |  3354.79167       119  28.1915266   Root MSE        =    1.4384\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |          1   .0417993    23.92   0.000     .9172113    1.082789\n             |\n           g |\n          1  |          5    .321649    15.54   0.000     4.362934    5.637066\n          2  |         10   .3217169    31.08   0.000     9.362799     10.6372\n             |\n       _cons |          4   .3124338    12.80   0.000     3.381185    4.618815\n------------------------------------------------------------------------------\nnote: 0b.g omitted because of estimability.\n\nWald test, begin with full model:\np < 0.9900 for all terms in model\n\n      Source |       SS           df       MS      Number of obs   =       120\n-------------+----------------------------------   F(3, 116)       =    501.83\n       Model |  3114.79167         3  1038.26389   Prob > F        =    0.0000\n    Residual |         240       116  2.06896552   R-squared       =    0.9285\n-------------+----------------------------------   Adj R-squared   =    0.9266\n       Total |  3354.79167       119  28.1915266   Root MSE        =    1.4384\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |          1   .0417993    23.92   0.000     .9172113    1.082789\n             |\n           g |\n          1  |          5    .321649    15.54   0.000     4.362934    5.637066\n          2  |         10   .3217169    31.08   0.000     9.362799     10.6372\n             |\n       _cons |          4   .3124338    12.80   0.000     3.381185    4.618815\n------------------------------------------------------------------------------\n. quietly regress y i.g x\n(file r8_m_cf.dta not found)\n(file r8_m_cfdup.dta not found)\n(file r8_m_dfdup.dta not found)\n(file r8_m_crconf.dta not found)\n(file r8_m_unc.dta not found)\n(file r8_m_pxb.dta not found)\n(file r8_m_pmu.dta not found)\n(file r8_m_cl.dta not found)\n(file r8_m_notab.dta not found)\n(file r8_m_noci.dta not found)\n. margins, dydx(x) df(3) saving(\"r8_sa_df3.dta\", replace double)\n\nAverage marginal effects                                   Number of obs = 120\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\ndy/dx wrt:  x\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |          1   .0417993    23.92   0.000     .8669761    1.133024\n------------------------------------------------------------------------------\n(file r8_sa_df3.dta not found)\n(Created by command margins; also see char list)\n\nAverage marginal effects                                   Number of obs = 120\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\ney/dx wrt:  0.g 1.g\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      ey/dx   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           g |\n          0  |          0  (omitted)\n          1  |   .4265191   .0318662    13.38   0.000     .3634041    .4896341\n------------------------------------------------------------------------------\n(file r8_sa_cont.dta not found)\n(Created by command margins; also see char list)\nnote: option continuous implied because a factor with only one level was specified in option dydx().\n\nAverage marginal effects                                   Number of obs = 120\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\ndy/dx wrt:  \n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n------------------------------------------------------------------------------\n(file r8_sa_base.dta not found)\n(Created by command margins; also see char list)\n\nAverage marginal effects                                   Number of obs = 120\nModel VCE: OIM\n\nExpression: Pr(yy), predict()\ndy/dx wrt:  x\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .0561445   .0104251     5.39   0.013     .0229673    .0893217\n------------------------------------------------------------------------------\n\nAverage marginal effects                                   Number of obs = 120\nModel VCE: OIM\n\nExpression: Pr(yy), predict()\ndy/dx wrt:  0.g 1.g 2.g\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           g |\n          0  |          0  (omitted)\n          1  |   .1042178    .102152     1.02   0.308    -.0959964    .3044319\n          2  |   .0347778   .1027833     0.34   0.735    -.1666737    .2362293\n------------------------------------------------------------------------------\nnote: option continuous implied because a factor with only one level was specified in option dydx().\n\nAverage marginal effects                                   Number of obs = 120\nModel VCE: OIM\n\nExpression: Pr(yy), predict()\ndy/dx wrt:  1.g\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         1.g |   .0841891   .0869558     0.97   0.333    -.0862411    .2546193\n------------------------------------------------------------------------------\n. quietly version 19: mlogit ym x, base(5)\n",
+    "output_files": {
+      "r8_eo_ok.txt": [
+        9,
+        46,
+        10,
+        9,
+        98,
+        10,
+        48,
+        46,
+        103,
+        9,
+        48,
+        10,
+        49,
+        46,
+        103,
+        9,
+        53,
+        10,
+        50,
+        46,
+        103,
+        9,
+        49,
+        48,
+        10,
+        120,
+        9,
+        49,
+        10,
+        95,
+        99,
+        111,
+        110,
+        115,
+        9,
+        52,
+        10,
+        78,
+        9,
+        49,
+        50,
+        48,
+        42,
+        42,
+        42,
+        10,
+        114,
+        50,
+        9,
+        46,
+        57,
+        50,
+        56,
+        52,
+        54,
+        48,
+        53,
+        42,
+        42,
+        42,
+        10
+      ],
+      "r8_eo_q.txt": [
+        75,
+        69,
+        69,
+        80,
+        10
+      ],
+      "r8_eo_qs.txt": [
+        75,
+        69,
+        69,
+        80,
+        10
+      ],
+      "r8_et_q.tex": [
+        75,
+        69,
+        69,
+        80,
+        10
+      ],
+      "r8_et_qs.tex": [
+        75,
+        69,
+        69,
+        80,
+        10
+      ],
+      "r8_m_cf.dta": [
+        75,
+        69,
+        69,
+        80,
+        10
+      ],
+      "r8_m_cfdup.dta": [
+        75,
+        69,
+        69,
+        80,
+        10
+      ],
+      "r8_m_cl.dta": [
+        75,
+        69,
+        69,
+        80,
+        10
+      ],
+      "r8_m_crconf.dta": [
+        75,
+        69,
+        69,
+        80,
+        10
+      ],
+      "r8_m_dfdup.dta": [
+        75,
+        69,
+        69,
+        80,
+        10
+      ],
+      "r8_m_noci.dta": [
+        75,
+        69,
+        69,
+        80,
+        10
+      ],
+      "r8_m_notab.dta": [
+        75,
+        69,
+        69,
+        80,
+        10
+      ],
+      "r8_m_pmu.dta": [
+        75,
+        69,
+        69,
+        80,
+        10
+      ],
+      "r8_m_pxb.dta": [
+        75,
+        69,
+        69,
+        80,
+        10
+      ],
+      "r8_m_unc.dta": [
+        75,
+        69,
+        69,
+        80,
+        10
+      ]
+    },
+    "completed": true
+  }
+}

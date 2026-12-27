@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "case_id": "ado_and_postest_test_regress_r",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "r(F)": {
+        "kind": "float",
+        "value": 13.456080198587818
+      },
+      "r(df)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "r(df_r)": {
+        "kind": "float",
+        "value": 57.0
+      },
+      "r(drop)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "r(p)": {
+        "kind": "float",
+        "value": 0.000016346458035638967
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n\n      Source |       SS           df       MS      Number of obs   =        60\n-------------+----------------------------------   F(2, 57)        =     13.46\n       Model |  23.2226433         2  11.6113216   Prob > F        =    0.0000\n    Residual |  49.1855967        57  .862905205   R-squared       =    0.3207\n-------------+----------------------------------   Adj R-squared   =    0.2969\n       Total |    72.40824        59  1.22725831   Root MSE        =    .92893\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    .843873   .1880694     4.49   0.000     .4672704    1.220476\n          x2 |  -.4789544    .188656    -2.54   0.014    -.8567315   -.1011773\n       _cons |   3.445496   .1313571    26.23   0.000     3.182458    3.708534\n------------------------------------------------------------------------------\n\n ( 1)  x1 = 0\n ( 2)  x2 = 0\n\n       F(  2,    57) =   13.46\n            Prob > F =    0.0000\n",
+    "output_files": {},
+    "completed": true
+  }
+}

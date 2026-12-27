@@ -1,0 +1,924 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2c_m1_svy_fracreg",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(F)": {
+            "kind": "float",
+            "value": 35.53363133126692
+          },
+          "e(N)": {
+            "kind": "float",
+            "value": 200.0
+          },
+          "e(N_psu)": {
+            "kind": "float",
+            "value": 10.0
+          },
+          "e(N_strata)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(cmd)": {
+            "kind": "string",
+            "value": "fracreg"
+          },
+          "e(converged)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(depvar)": {
+            "kind": "string",
+            "value": "y_frac"
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 4.0
+          },
+          "e(df_r)": {
+            "kind": "float",
+            "value": 9.0
+          },
+          "e(estimator)": {
+            "kind": "string",
+            "value": "logit"
+          },
+          "e(p)": {
+            "kind": "float",
+            "value": 0.0002577195861054553
+          },
+          "e(prefix)": {
+            "kind": "string",
+            "value": "svy"
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 5.0
+          },
+          "e(vce)": {
+            "kind": "string",
+            "value": "linearized"
+          }
+        },
+        "matrices": {
+          "e(V)": {
+            "rows": 6,
+            "cols": 6,
+            "row_stripes": [
+              [
+                "y_frac",
+                "x1"
+              ],
+              [
+                "y_frac",
+                "x2"
+              ],
+              [
+                "y_frac",
+                "1b.grp"
+              ],
+              [
+                "y_frac",
+                "2.grp"
+              ],
+              [
+                "y_frac",
+                "3.grp"
+              ],
+              [
+                "y_frac",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "y_frac",
+                "x1"
+              ],
+              [
+                "y_frac",
+                "x2"
+              ],
+              [
+                "y_frac",
+                "1b.grp"
+              ],
+              [
+                "y_frac",
+                "2.grp"
+              ],
+              [
+                "y_frac",
+                "3.grp"
+              ],
+              [
+                "y_frac",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.00824915886143751
+              },
+              {
+                "kind": "finite",
+                "value": -0.011510211436032316
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.02457813064256595
+              },
+              {
+                "kind": "finite",
+                "value": 0.00038724377483595127
+              },
+              {
+                "kind": "finite",
+                "value": 0.0025573351607320978
+              },
+              {
+                "kind": "finite",
+                "value": -0.011510211436032316
+              },
+              {
+                "kind": "finite",
+                "value": 0.020993125475706934
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": -0.041261305196157096
+              },
+              {
+                "kind": "finite",
+                "value": -0.012712515672707368
+              },
+              {
+                "kind": "finite",
+                "value": -0.0011338523873799119
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.02457813064256595
+              },
+              {
+                "kind": "finite",
+                "value": -0.041261305196157096
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.1137437765757629
+              },
+              {
+                "kind": "finite",
+                "value": 0.02355809137178981
+              },
+              {
+                "kind": "finite",
+                "value": -0.0040731653015501235
+              },
+              {
+                "kind": "finite",
+                "value": 0.00038724377483595127
+              },
+              {
+                "kind": "finite",
+                "value": -0.012712515672707368
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.02355809137178981
+              },
+              {
+                "kind": "finite",
+                "value": 0.08083004678168476
+              },
+              {
+                "kind": "finite",
+                "value": -0.005507329419520261
+              },
+              {
+                "kind": "finite",
+                "value": 0.0025573351607320978
+              },
+              {
+                "kind": "finite",
+                "value": -0.0011338523873799119
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": -0.0040731653015501235
+              },
+              {
+                "kind": "finite",
+                "value": -0.005507329419520261
+              },
+              {
+                "kind": "finite",
+                "value": 0.004657729896896555
+              }
+            ]
+          },
+          "e(b)": {
+            "rows": 1,
+            "cols": 6,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "y_frac",
+                "x1"
+              ],
+              [
+                "y_frac",
+                "x2"
+              ],
+              [
+                "y_frac",
+                "1b.grp"
+              ],
+              [
+                "y_frac",
+                "2.grp"
+              ],
+              [
+                "y_frac",
+                "3.grp"
+              ],
+              [
+                "y_frac",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.6662159500043748
+              },
+              {
+                "kind": "finite",
+                "value": -0.34567657348625197
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": -0.05279799295792944
+              },
+              {
+                "kind": "finite",
+                "value": -0.16296390830020716
+              },
+              {
+                "kind": "finite",
+                "value": -0.1730612896766678
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 200.\n\nPanel variable: id (strongly balanced)\n Time variable: t, 1 to 10\n         Delta: 1 unit\n(180 real changes made)\n(160 real changes made)\n(8 real changes made)\n(8 real changes made)\n\nSampling weights: pw\n             VCE: linearized\n      Subpop. df: off\n     Single unit: missing\n        Strata 1: <one>\n Sampling unit 1: cl\n           FPC 1: <zero>\n(running fracreg on estimation sample)\n\nSurvey: Fractional logistic regression\n\nNumber of strata =  1                                 Number of obs   =    200\nNumber of PSUs   = 10                                 Population size =    220\n                                                      Design df       =      9\n                                                      F(4, 6)         =  35.53\n                                                      Prob > F        = 0.0003\n\n------------------------------------------------------------------------------\n             |             Linearized\n      y_frac | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    .666216   .0908249     7.34   0.000     .4607558    .8716761\n          x2 |  -.3456766     .14489    -2.39   0.041    -.6734406   -.0179125\n             |\n         grp |\n          2  |   -.052798   .3372592    -0.16   0.879    -.8157313    .7101354\n          3  |  -.1629639   .2843063    -0.57   0.581    -.8061093    .4801815\n             |\n       _cons |  -.1730613   .0682476    -2.54   0.032     -.327448   -.0186746\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(F)": {
+            "kind": "float",
+            "value": 88.49973258860454
+          },
+          "e(N)": {
+            "kind": "float",
+            "value": 200.0
+          },
+          "e(N_psu)": {
+            "kind": "float",
+            "value": 10.0
+          },
+          "e(N_strata)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(cmd)": {
+            "kind": "string",
+            "value": "fracreg"
+          },
+          "e(converged)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(depvar)": {
+            "kind": "string",
+            "value": "y_frac"
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(df_r)": {
+            "kind": "float",
+            "value": 9.0
+          },
+          "e(estimator)": {
+            "kind": "string",
+            "value": "probit"
+          },
+          "e(p)": {
+            "kind": "float",
+            "value": 3.496858479419912e-6
+          },
+          "e(prefix)": {
+            "kind": "string",
+            "value": "svy"
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 3.0
+          },
+          "e(vce)": {
+            "kind": "string",
+            "value": "linearized"
+          }
+        },
+        "matrices": {
+          "e(V)": {
+            "rows": 3,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "y_frac",
+                "x1"
+              ],
+              [
+                "y_frac",
+                "x2"
+              ],
+              [
+                "y_frac",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "y_frac",
+                "x1"
+              ],
+              [
+                "y_frac",
+                "x2"
+              ],
+              [
+                "y_frac",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0020805372035298778
+              },
+              {
+                "kind": "finite",
+                "value": -0.0035489999001427396
+              },
+              {
+                "kind": "finite",
+                "value": 0.00364631937875582
+              },
+              {
+                "kind": "finite",
+                "value": -0.0035489999001427396
+              },
+              {
+                "kind": "finite",
+                "value": 0.008049934375041319
+              },
+              {
+                "kind": "finite",
+                "value": -0.00761785453782596
+              },
+              {
+                "kind": "finite",
+                "value": 0.00364631937875582
+              },
+              {
+                "kind": "finite",
+                "value": -0.00761785453782596
+              },
+              {
+                "kind": "finite",
+                "value": 0.010749513504988227
+              }
+            ]
+          },
+          "e(b)": {
+            "rows": 1,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "y_frac",
+                "x1"
+              ],
+              [
+                "y_frac",
+                "x2"
+              ],
+              [
+                "y_frac",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.4090133294557352
+              },
+              {
+                "kind": "finite",
+                "value": -0.21091352211578235
+              },
+              {
+                "kind": "finite",
+                "value": -0.15267287126204737
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": null,
+        "stdout": "\nSampling weights: pw\n             VCE: linearized\n      Subpop. df: off\n     Single unit: missing\n        Strata 1: <one>\n Sampling unit 1: cl\n           FPC 1: <zero>\n(running fracreg on estimation sample)\n\nSurvey: Fractional probit regression\n\nNumber of strata =  1                                 Number of obs   =    200\nNumber of PSUs   = 10                                 Population size =    220\n                                                      Design df       =      9\n                                                      F(2, 8)         =  88.50\n                                                      Prob > F        = 0.0000\n\n------------------------------------------------------------------------------\n             |             Linearized\n      y_frac | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .4090133   .0456129     8.97   0.000     .3058298    .5121969\n          x2 |  -.2109135   .0897214    -2.35   0.043    -.4138775   -.0079496\n       _cons |  -.1526729   .1036799    -1.47   0.175     -.387213    .0818673\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

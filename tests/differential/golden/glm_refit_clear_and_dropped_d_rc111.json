@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "case_id": "glm_refit_clear_and_dropped_d_rc111",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(rc_drop_d)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_lg_unk)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_p_lg1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_p_pp)": {
+        "kind": "float",
+        "value": 301.0
+      },
+      "scalar(rc_pp_aw)": {
+        "kind": "float",
+        "value": 101.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 48.\n. replace y_pois = 0 if firm == 6\n(8 real changes made)\n\n      Source |       SS           df       MS      Number of obs   =        48\n-------------+----------------------------------   F(1, 46)        =      7.69\n       Model |  12.0050515         1  12.0050515   Prob > F        =    0.0080\n    Residual |  71.8074485        46  1.56103149   R-squared       =    0.1432\n-------------+----------------------------------   Adj R-squared   =    0.1246\n       Total |     83.8125        47  1.78324468   Root MSE        =    1.2494\n\n------------------------------------------------------------------------------\n      y_pois | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    .796355   .2871644     2.77   0.008     .2183231    1.374387\n       _cons |   1.417591     .18048     7.85   0.000     1.054304    1.780879\n------------------------------------------------------------------------------\n\n      Source |       SS           df       MS      Number of obs   =        48\n-------------+----------------------------------   F(1, 46)        =      7.69\n       Model |  12.0050515         1  12.0050515   Prob > F        =    0.0080\n    Residual |  71.8074485        46  1.56103149   R-squared       =    0.1432\n-------------+----------------------------------   Adj R-squared   =    0.1246\n       Total |     83.8125        47  1.78324468   Root MSE        =    1.2494\n\n------------------------------------------------------------------------------\n      y_pois | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    .796355   .2871644     2.77   0.008     .2183231    1.374387\n       _cons |   1.417591     .18048     7.85   0.000     1.054304    1.780879\n------------------------------------------------------------------------------\n(dropped 8 observations that are either singletons or separated by a fixed effect)\nIteration 1:   deviance = 1.7632e+01  eps = .         iters = 1    tol = 1.0e-04  min(eta) =  -0.93  P   \nIteration 2:   deviance = 1.7335e+01  eps = 1.71e-02  iters = 1    tol = 1.0e-04  min(eta) =  -1.04      \nIteration 3:   deviance = 1.7335e+01  eps = 2.51e-05  iters = 1    tol = 1.0e-04  min(eta) =  -1.05      \nIteration 4:   deviance = 1.7335e+01  eps = 1.46e-10  iters = 1    tol = 1.0e-05  min(eta) =  -1.05      \nIteration 5:   deviance = 1.7335e+01  eps = 0.00e+00  iters = 1    tol = 1.0e-06  min(eta) =  -1.05   S O\n------------------------------------------------------------------------------------------------------------\n(legend: p: exact partial-out   s: exact solver   h: step-halving   o: epsilon below tolerance)\nConverged in 5 iterations and 5 HDFE sub-iterations (tol = 1.0e-08)\n\nHDFE PPML regression                              No. of obs      =         40\nAbsorbing 1 HDFE group                            Residual df     =         34\n                                                  Wald chi2(1)    =      49.45\nDeviance             =   17.3350618               Prob > chi2     =     0.0000\nLog pseudolikelihood = -52.60306042               Pseudo R2       =     0.1623\n------------------------------------------------------------------------------\n             |               Robust\n      y_pois | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .6689977   .0951366     7.03   0.000     .4825333    .8554621\n       _cons |   .5300532   .0770858     6.88   0.000     .3789678    .6811387\n------------------------------------------------------------------------------\n\nAbsorbed degrees of freedom:\n-----------------------------------------------------+\n Absorbed FE | Categories  - Redundant  = Num. Coefs |\n-------------+---------------------------------------|\n        firm |         5           0           5     |\n-----------------------------------------------------+\n",
+    "output_files": {},
+    "completed": true
+  }
+}

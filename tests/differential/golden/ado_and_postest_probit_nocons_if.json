@@ -1,0 +1,238 @@
+{
+  "schema_version": 1,
+  "case_id": "ado_and_postest_probit_nocons_if",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "e(N)": {
+        "kind": "float",
+        "value": 64.0
+      },
+      "e(chi2)": {
+        "kind": "float",
+        "value": 4.80760084335617
+      },
+      "e(chi2type)": {
+        "kind": "string",
+        "value": "Wald"
+      },
+      "e(cmd)": {
+        "kind": "string",
+        "value": "probit"
+      },
+      "e(converged)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "e(depvar)": {
+        "kind": "string",
+        "value": "y_bin"
+      },
+      "e(df_m)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "e(ic)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "e(k)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "e(k_dv)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "e(k_eq)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "e(ll)": {
+        "kind": "float",
+        "value": -41.86081697305375
+      },
+      "e(p)": {
+        "kind": "float",
+        "value": 0.09037384111300086
+      },
+      "e(predict)": {
+        "kind": "string",
+        "value": "probit_p"
+      },
+      "e(rank)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "e(title)": {
+        "kind": "string",
+        "value": "Probit regression"
+      },
+      "e(vce)": {
+        "kind": "string",
+        "value": "oim"
+      }
+    },
+    "matrices": {
+      "e(V)": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "y_bin",
+            "x1"
+          ],
+          [
+            "y_bin",
+            "x2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y_bin",
+            "x1"
+          ],
+          [
+            "y_bin",
+            "x2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.06420820892109003
+          },
+          {
+            "kind": "finite",
+            "value": 0.0028800068453322487
+          },
+          {
+            "kind": "finite",
+            "value": 0.0028800068453322487
+          },
+          {
+            "kind": "finite",
+            "value": 0.0635604751157913
+          }
+        ]
+      },
+      "e(b)": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y_bin",
+            "x1"
+          ],
+          [
+            "y_bin",
+            "x2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.3920759627867654
+          },
+          {
+            "kind": "finite",
+            "value": -0.37367942727556197
+          }
+        ]
+      }
+    },
+    "sample": [
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true
+    ],
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 80.\n\nIteration 0:  Log likelihood =  -44.36142  \nIteration 1:  Log likelihood = -41.865696  \nIteration 2:  Log likelihood = -41.860817  \nIteration 3:  Log likelihood = -41.860817  \n\nProbit regression                                       Number of obs =     64\n                                                        Wald chi2(2)  =   4.81\nLog likelihood = -41.860817                             Prob > chi2   = 0.0904\n\n------------------------------------------------------------------------------\n       y_bin | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    .392076   .2533934     1.55   0.122     -.104566    .8887179\n          x2 |  -.3736794    .252112    -1.48   0.138    -.8678099    .1204511\n------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

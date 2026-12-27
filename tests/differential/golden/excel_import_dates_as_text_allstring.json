@@ -1,0 +1,180 @@
+{
+  "schema_version": 1,
+  "case_id": "excel_import_dates_as_text_allstring",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 10,
+      "variables": [
+        {
+          "name": "A",
+          "storage_type": {
+            "kind": "str",
+            "width": 7
+          },
+          "label": null,
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "serial"
+            },
+            {
+              "kind": "str",
+              "value": "0"
+            },
+            {
+              "kind": "str",
+              "value": "1"
+            },
+            {
+              "kind": "str",
+              "value": "59"
+            },
+            {
+              "kind": "str",
+              "value": "60"
+            },
+            {
+              "kind": "str",
+              "value": "61"
+            },
+            {
+              "kind": "str",
+              "value": "366"
+            },
+            {
+              "kind": "str",
+              "value": "21916"
+            },
+            {
+              "kind": "str",
+              "value": "43845"
+            },
+            {
+              "kind": "str",
+              "value": "2958465"
+            }
+          ]
+        },
+        {
+          "name": "B",
+          "storage_type": {
+            "kind": "str",
+            "width": 9
+          },
+          "label": null,
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "d"
+            },
+            {
+              "kind": "str",
+              "value": "31dec1899"
+            },
+            {
+              "kind": "str",
+              "value": "01jan1900"
+            },
+            {
+              "kind": "str",
+              "value": "28feb1900"
+            },
+            {
+              "kind": "str",
+              "value": "28feb1900"
+            },
+            {
+              "kind": "str",
+              "value": "01mar1900"
+            },
+            {
+              "kind": "str",
+              "value": "31dec1900"
+            },
+            {
+              "kind": "str",
+              "value": "01jan1960"
+            },
+            {
+              "kind": "str",
+              "value": "15jan2020"
+            },
+            {
+              "kind": "str",
+              "value": "31dec9999"
+            }
+          ]
+        },
+        {
+          "name": "C",
+          "storage_type": {
+            "kind": "str",
+            "width": 18
+          },
+          "label": null,
+          "display_format": "%18s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "dt"
+            },
+            {
+              "kind": "str",
+              "value": "31dec1899 18:00:00"
+            },
+            {
+              "kind": "str",
+              "value": "01jan1900 18:00:00"
+            },
+            {
+              "kind": "str",
+              "value": "28feb1900 18:00:00"
+            },
+            {
+              "kind": "str",
+              "value": "28feb1900 18:00:00"
+            },
+            {
+              "kind": "str",
+              "value": "01mar1900 18:00:00"
+            },
+            {
+              "kind": "str",
+              "value": "31dec1900 18:00:00"
+            },
+            {
+              "kind": "str",
+              "value": "01jan1960 18:00:00"
+            },
+            {
+              "kind": "str",
+              "value": "15jan2020 18:00:00"
+            },
+            {
+              "kind": "str",
+              "value": "31dec9999 18:00:00"
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "(3 vars, 10 obs)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

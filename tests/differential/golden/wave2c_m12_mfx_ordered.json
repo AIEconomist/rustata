@@ -1,0 +1,2247 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2c_m12_mfx_ordered",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(ol1_y)": {
+        "kind": "float",
+        "value": 0.3191591612833458
+      },
+      "scalar(ol2_y)": {
+        "kind": "float",
+        "value": 0.45618340669370955
+      },
+      "scalar(ol3_y)": {
+        "kind": "float",
+        "value": 0.22465743202294464
+      },
+      "scalar(op1_disc_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(op1_dum_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(op1_lbl_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(op1_y)": {
+        "kind": "float",
+        "value": 0.333234639367624
+      },
+      "scalar(op2_lbl_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(op2_y)": {
+        "kind": "float",
+        "value": 0.42772544375871346
+      },
+      "scalar(op3_lbl_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(op3_y)": {
+        "kind": "float",
+        "value": 0.23903991687366255
+      },
+      "scalar(op5_y)": {
+        "kind": "float",
+        "value": 0.333234639367624
+      },
+      "scalar(op_at_y)": {
+        "kind": "float",
+        "value": 0.34625230753347824
+      },
+      "scalar(op_dyex_disc_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(op_dyex_dum_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(op_fw_y)": {
+        "kind": "float",
+        "value": 0.42055568113972325
+      },
+      "scalar(op_if_y)": {
+        "kind": "float",
+        "value": 0.3711928177827364
+      },
+      "scalar(op_med_y)": {
+        "kind": "float",
+        "value": 0.37573152874258553
+      },
+      "scalar(op_neg_lbl_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(op_nodisc_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(op_nooff_y)": {
+        "kind": "float",
+        "value": 0.42593328531346397
+      },
+      "scalar(op_nose_no_se)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(op_off_y)": {
+        "kind": "float",
+        "value": 0.33308391344010657
+      },
+      "scalar(op_pw_y)": {
+        "kind": "float",
+        "value": 0.43180795096492147
+      },
+      "scalar(op_rep_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(op_vl_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(op_xb_lbl_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(op_xb_y)": {
+        "kind": "float",
+        "value": -0.006311821140963736
+      },
+      "scalar(op_xbnooff_y)": {
+        "kind": "float",
+        "value": -0.010677863041744118
+      },
+      "scalar(op_zero_y)": {
+        "kind": "float",
+        "value": 0.42805475515927205
+      },
+      "scalar(rc_ord_bogus)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_ord_fv)": {
+        "kind": "float",
+        "value": 119.0
+      },
+      "scalar(rc_ord_out9)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_ord_out999)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_ord_xbout)": {
+        "kind": "float",
+        "value": 198.0
+      }
+    },
+    "matrices": {
+      "ol1_fx": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.30620053021181004
+          },
+          {
+            "kind": "finite",
+            "value": 0.19484410585025916
+          },
+          {
+            "kind": "finite",
+            "value": -0.27737312389580165
+          }
+        ]
+      },
+      "ol1_se": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.033937844600264604
+          },
+          {
+            "kind": "finite",
+            "value": 0.020935316782129492
+          },
+          {
+            "kind": "finite",
+            "value": 0.04778529921973923
+          }
+        ]
+      },
+      "ol2_fx": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.060748039099008236
+          },
+          {
+            "kind": "finite",
+            "value": -0.038655704979397576
+          },
+          {
+            "kind": "finite",
+            "value": 0.0331136996623938
+          }
+        ]
+      },
+      "ol2_se": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.030483159967191524
+          },
+          {
+            "kind": "finite",
+            "value": 0.019314484965453352
+          },
+          {
+            "kind": "finite",
+            "value": 0.025679601072142046
+          }
+        ]
+      },
+      "ol3_fx": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.24545249135222413
+          },
+          {
+            "kind": "finite",
+            "value": -0.15618840102321283
+          },
+          {
+            "kind": "finite",
+            "value": 0.24425942423340785
+          }
+        ]
+      },
+      "ol3_se": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.028386233441134518
+          },
+          {
+            "kind": "finite",
+            "value": 0.017796508583491376
+          },
+          {
+            "kind": "finite",
+            "value": 0.04618692782973586
+          }
+        ]
+      },
+      "ol_eyex_fx": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0009219814795153176
+          },
+          {
+            "kind": "finite",
+            "value": -0.05762865772866608
+          },
+          {
+            "kind": "finite",
+            "value": 0.055176065529292856
+          }
+        ]
+      },
+      "ol_eyex_se": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.00046108794724122594
+          },
+          {
+            "kind": "finite",
+            "value": 0.02868890066913246
+          },
+          {
+            "kind": "finite",
+            "value": 0.02876344971413363
+          }
+        ]
+      },
+      "ol_nodisc_fx": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.060748039099008236
+          },
+          {
+            "kind": "finite",
+            "value": -0.038655704979397576
+          },
+          {
+            "kind": "finite",
+            "value": 0.05808555124871116
+          }
+        ]
+      },
+      "ol_nodisc_se": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.030483159967191524
+          },
+          {
+            "kind": "finite",
+            "value": 0.019314484965453352
+          },
+          {
+            "kind": "finite",
+            "value": 0.030392857025619103
+          }
+        ]
+      },
+      "ol_xb_fx": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.4091363821217746
+          },
+          {
+            "kind": "finite",
+            "value": -0.8966735563967241
+          },
+          {
+            "kind": "finite",
+            "value": 1.3473762145467216
+          }
+        ]
+      },
+      "ol_xb_se": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.14945695922017047
+          },
+          {
+            "kind": "finite",
+            "value": 0.09272213935839868
+          },
+          {
+            "kind": "finite",
+            "value": 0.2459760636666205
+          }
+        ]
+      },
+      "op1_X": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.006923559319310946
+          },
+          {
+            "kind": "finite",
+            "value": 0.6800868699680966
+          },
+          {
+            "kind": "finite",
+            "value": 0.43333333333333335
+          }
+        ]
+      },
+      "op1_fx": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.2909985012373746
+          },
+          {
+            "kind": "finite",
+            "value": 0.18824730348194202
+          },
+          {
+            "kind": "finite",
+            "value": -0.2733455377246823
+          }
+        ]
+      },
+      "op1_se": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.030141488083798965
+          },
+          {
+            "kind": "finite",
+            "value": 0.01858977546209756
+          },
+          {
+            "kind": "finite",
+            "value": 0.046569497672961736
+          }
+        ]
+      },
+      "op2_fx": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.04271333403937054
+          },
+          {
+            "kind": "finite",
+            "value": -0.027631310544365927
+          },
+          {
+            "kind": "finite",
+            "value": 0.024540859809337734
+          }
+        ]
+      },
+      "op2_se": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.021555326398437376
+          },
+          {
+            "kind": "finite",
+            "value": 0.013955005926775269
+          },
+          {
+            "kind": "finite",
+            "value": 0.019285289993018328
+          }
+        ]
+      },
+      "op3_fx": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.24828516681988408
+          },
+          {
+            "kind": "finite",
+            "value": -0.1606159926929698
+          },
+          {
+            "kind": "finite",
+            "value": 0.24880467791534452
+          }
+        ]
+      },
+      "op3_se": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.02699645653988513
+          },
+          {
+            "kind": "finite",
+            "value": 0.016544930591402114
+          },
+          {
+            "kind": "finite",
+            "value": 0.04539773827884102
+          }
+        ]
+      },
+      "op4_fx": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.04271333403937054
+          },
+          {
+            "kind": "finite",
+            "value": -0.027631310544365927
+          },
+          {
+            "kind": "finite",
+            "value": 0.024540859809337734
+          }
+        ]
+      },
+      "op5_fx": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.2909985012373746
+          },
+          {
+            "kind": "finite",
+            "value": 0.18824730348194202
+          },
+          {
+            "kind": "finite",
+            "value": -0.2733455377246823
+          }
+        ]
+      },
+      "op_at_fx": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.1741853954578678
+          },
+          {
+            "kind": "finite",
+            "value": 0.1126807556102558
+          },
+          {
+            "kind": "finite",
+            "value": -0.08381449020974419
+          }
+        ]
+      },
+      "op_at_se": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.03261873871436593
+          },
+          {
+            "kind": "finite",
+            "value": 0.01974199849334251
+          },
+          {
+            "kind": "finite",
+            "value": 0.026345108560358682
+          }
+        ]
+      },
+      "op_coll_fx": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.04271333403937054
+          },
+          {
+            "kind": "finite",
+            "value": -0.027631310544365927
+          },
+          {
+            "kind": "finite",
+            "value": 0.024540859809337734
+          }
+        ]
+      },
+      "op_coll_se": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.021555326398437376
+          },
+          {
+            "kind": "finite",
+            "value": 0.013955005926775269
+          },
+          {
+            "kind": "finite",
+            "value": 0.019285289993018328
+          }
+        ]
+      },
+      "op_dyex_fx": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.00029572830194712533
+          },
+          {
+            "kind": "finite",
+            "value": -0.018791691501234286
+          },
+          {
+            "kind": "finite",
+            "value": 0.01815914138197203
+          }
+        ]
+      },
+      "op_dyex_se": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.00014923958096669035
+          },
+          {
+            "kind": "finite",
+            "value": 0.00949061630112683
+          },
+          {
+            "kind": "finite",
+            "value": 0.009579094448333709
+          }
+        ]
+      },
+      "op_eydx_fx": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0998615692908505
+          },
+          {
+            "kind": "finite",
+            "value": -0.06460057718697038
+          },
+          {
+            "kind": "finite",
+            "value": 0.09797338805290613
+          }
+        ]
+      },
+      "op_eydx_se": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.04999218421690701
+          },
+          {
+            "kind": "finite",
+            "value": 0.032346822441917736
+          },
+          {
+            "kind": "finite",
+            "value": 0.05127278207435394
+          }
+        ]
+      },
+      "op_eyex_fx": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0006913974987046837
+          },
+          {
+            "kind": "finite",
+            "value": -0.04393400433721911
+          },
+          {
+            "kind": "finite",
+            "value": 0.04245513482292599
+          }
+        ]
+      },
+      "op_eyex_se": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.00034612385292767607
+          },
+          {
+            "kind": "finite",
+            "value": 0.02199864922793762
+          },
+          {
+            "kind": "finite",
+            "value": 0.022218205565553376
+          }
+        ]
+      },
+      "op_fw_fx": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.06007641639529558
+          },
+          {
+            "kind": "finite",
+            "value": -0.037737061728699006
+          },
+          {
+            "kind": "finite",
+            "value": 0.038427377815324903
+          }
+        ]
+      },
+      "op_fw_se": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.015604319214264457
+          },
+          {
+            "kind": "finite",
+            "value": 0.00981441704240105
+          },
+          {
+            "kind": "finite",
+            "value": 0.012738864444996254
+          }
+        ]
+      },
+      "op_if_fx": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.15437701982407423
+          },
+          {
+            "kind": "finite",
+            "value": 0.09986669202036358
+          },
+          {
+            "kind": "finite",
+            "value": -0.14913334421034885
+          }
+        ]
+      },
+      "op_if_se": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.03375695625845556
+          },
+          {
+            "kind": "finite",
+            "value": 0.01882160423924482
+          },
+          {
+            "kind": "finite",
+            "value": 0.03349152478810143
+          }
+        ]
+      },
+      "op_mat_fx": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.12738880346896306
+          },
+          {
+            "kind": "finite",
+            "value": -0.08240798026400073
+          },
+          {
+            "kind": "finite",
+            "value": 0.01639935159877609
+          }
+        ]
+      },
+      "op_mat_se": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.028281525945752537
+          },
+          {
+            "kind": "finite",
+            "value": 0.02026369222747557
+          },
+          {
+            "kind": "finite",
+            "value": 0.02018620248554764
+          }
+        ]
+      },
+      "op_med_X": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.03477618039398601
+          },
+          {
+            "kind": "finite",
+            "value": 0.7622639792694283
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      },
+      "op_med_fx": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.14981310151251032
+          },
+          {
+            "kind": "finite",
+            "value": -0.09691428741411807
+          },
+          {
+            "kind": "finite",
+            "value": 0.04562706565950264
+          }
+        ]
+      },
+      "op_med_se": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.029655462333699784
+          },
+          {
+            "kind": "finite",
+            "value": 0.019466794895456118
+          },
+          {
+            "kind": "finite",
+            "value": 0.02009474247017888
+          }
+        ]
+      },
+      "op_nodisc_fx": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.04271333403937054
+          },
+          {
+            "kind": "finite",
+            "value": -0.027631310544365927
+          },
+          {
+            "kind": "finite",
+            "value": 0.041905710881473913
+          }
+        ]
+      },
+      "op_nodisc_se": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.021555326398437376
+          },
+          {
+            "kind": "finite",
+            "value": 0.013955005926775269
+          },
+          {
+            "kind": "finite",
+            "value": 0.02210560257307779
+          }
+        ]
+      },
+      "op_nooff_fx": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.04425241435960145
+          },
+          {
+            "kind": "finite",
+            "value": -0.029061570817222555
+          },
+          {
+            "kind": "finite",
+            "value": 0.025488758501158282
+          }
+        ]
+      },
+      "op_nose_fx": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.04271333403937054
+          },
+          {
+            "kind": "finite",
+            "value": -0.027631310544365927
+          },
+          {
+            "kind": "finite",
+            "value": 0.024540859809337734
+          }
+        ]
+      },
+      "op_off_fx": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.29570846614597335
+          },
+          {
+            "kind": "finite",
+            "value": 0.19419850090707821
+          },
+          {
+            "kind": "finite",
+            "value": -0.2783582569723801
+          }
+        ]
+      },
+      "op_off_se": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0302243599030419
+          },
+          {
+            "kind": "finite",
+            "value": 0.018848051449997183
+          },
+          {
+            "kind": "finite",
+            "value": 0.046616170976538106
+          }
+        ]
+      },
+      "op_pw_fx": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0447624093212234
+          },
+          {
+            "kind": "finite",
+            "value": -0.030441362939583286
+          },
+          {
+            "kind": "finite",
+            "value": 0.02688940576583243
+          }
+        ]
+      },
+      "op_pw_se": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.023935518036265264
+          },
+          {
+            "kind": "finite",
+            "value": 0.015475531518233094
+          },
+          {
+            "kind": "finite",
+            "value": 0.021928666800057346
+          }
+        ]
+      },
+      "op_vl_fx": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.04271333403937054
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 0.024540859809337734
+          }
+        ]
+      },
+      "op_vl_se": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.021555326398437376
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 0.019285289993018328
+          }
+        ]
+      },
+      "op_xb_fx": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.8004200127595943
+          },
+          {
+            "kind": "finite",
+            "value": -0.5177927323139868
+          },
+          {
+            "kind": "finite",
+            "value": 0.7852856859962036
+          }
+        ]
+      },
+      "op_xb_se": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.08102275261777153
+          },
+          {
+            "kind": "finite",
+            "value": 0.04989697690751208
+          },
+          {
+            "kind": "finite",
+            "value": 0.14121318728913307
+          }
+        ]
+      },
+      "op_xbnooff_fx": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.8135206765215662
+          },
+          {
+            "kind": "finite",
+            "value": -0.5342576014019595
+          },
+          {
+            "kind": "finite",
+            "value": 0.8008413626713962
+          }
+        ]
+      },
+      "op_zero_fx": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.040807761611360224
+          },
+          {
+            "kind": "finite",
+            "value": -0.02639859329792945
+          },
+          {
+            "kind": "finite",
+            "value": -0.07155331343869897
+          }
+        ]
+      },
+      "op_zero_se": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "d"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0285548077655524
+          },
+          {
+            "kind": "finite",
+            "value": 0.01797897519677307
+          },
+          {
+            "kind": "finite",
+            "value": 0.025280307325091178
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 360.\n. quietly oprobit yord x1 x2 d\n\nMarginal effects after oprobit\n      y  = Pr(yord==10) (predict)\n         =  .33323464\n------------------------------------------------------------------------------\nvariable |      dy/dx    Std. err.     z    P>|z|  [    95% C.I.   ]      X\n---------+--------------------------------------------------------------------\n      x1 |  -.2909985      .03014   -9.65   0.000  -.350075 -.231922   .006924\n      x2 |   .1882473      .01859   10.13   0.000   .151812  .224683   .680087\n       d*|  -.2733455      .04657   -5.87   0.000   -.36462 -.182071   .433333\n------------------------------------------------------------------------------\n(*) dy/dx is for discrete change of dummy variable from 0 to 1\n\nMarginal effects after oprobit\n      y  = Pr(yord==20) (predict, p outcome(#2))\n         =  .42772544\n------------------------------------------------------------------------------\nvariable |      dy/dx    Std. err.     z    P>|z|  [    95% C.I.   ]      X\n---------+--------------------------------------------------------------------\n      x1 |   .0427133      .02156    1.98   0.048   .000466  .084961   .006924\n      x2 |  -.0276313      .01396   -1.98   0.048  -.054983  -.00028   .680087\n       d*|   .0245409      .01929    1.27   0.203  -.013258  .062339   .433333\n------------------------------------------------------------------------------\n(*) dy/dx is for discrete change of dummy variable from 0 to 1\n\nMarginal effects after oprobit\n      y  = Pr(yord==30) (predict, outcome(30))\n         =  .23903992\n------------------------------------------------------------------------------\nvariable |      dy/dx    Std. err.     z    P>|z|  [    95% C.I.   ]      X\n---------+--------------------------------------------------------------------\n      x1 |   .2482852        .027    9.20   0.000   .195373  .301197   .006924\n      x2 |   -.160616      .01654   -9.71   0.000  -.193043 -.128189   .680087\n       d*|   .2488047       .0454    5.48   0.000   .159827  .337783   .433333\n------------------------------------------------------------------------------\n(*) dy/dx is for discrete change of dummy variable from 0 to 1\n\nMarginal effects after oprobit\n      y  = Pr(yord==20) (predict, pr outcome(#2))\n         =  .42772544\n------------------------------------------------------------------------------\nvariable |      dy/dx    Std. err.     z    P>|z|  [    95% C.I.   ]      X\n---------+--------------------------------------------------------------------\n      x1 |   .0427133      .02156    1.98   0.048   .000466  .084961   .006924\n      x2 |  -.0276313      .01396   -1.98   0.048  -.054983  -.00028   .680087\n       d*|   .0245409      .01929    1.27   0.203  -.013258  .062339   .433333\n------------------------------------------------------------------------------\n(*) dy/dx is for discrete change of dummy variable from 0 to 1\n\nMarginal effects after oprobit\n      y  = Pr(yord==10) (predict, p outcome())\n         =  .33323464\n------------------------------------------------------------------------------\nvariable |      dy/dx    Std. err.     z    P>|z|  [    95% C.I.   ]      X\n---------+--------------------------------------------------------------------\n      x1 |  -.2909985      .03014   -9.65   0.000  -.350075 -.231922   .006924\n      x2 |   .1882473      .01859   10.13   0.000   .151812  .224683   .680087\n       d*|  -.2733455      .04657   -5.87   0.000   -.36462 -.182071   .433333\n------------------------------------------------------------------------------\n(*) dy/dx is for discrete change of dummy variable from 0 to 1\n\nMarginal effects after oprobit\n      y  = Linear prediction (cutpoints excluded) (predict, xb)\n         = -.00631182\n------------------------------------------------------------------------------\nvariable |      dy/dx    Std. err.     z    P>|z|  [    95% C.I.   ]      X\n---------+--------------------------------------------------------------------\n      x1 |     .80042      .08102    9.88   0.000   .641618  .959222   .006924\n      x2 |  -.5177927       .0499  -10.38   0.000  -.615589 -.419996   .680087\n       d*|   .7852857      .14121    5.56   0.000   .508513  1.06206   .433333\n------------------------------------------------------------------------------\n(*) dy/dx is for discrete change of dummy variable from 0 to 1\n\nMarginal effects after oprobit\n      y  = Pr(yord==20) (predict, p outcome(#2))\n         =  .37573153\n------------------------------------------------------------------------------\nvariable |      dy/dx    Std. err.     z    P>|z|  [    95% C.I.   ]      X\n---------+--------------------------------------------------------------------\n      x1 |   .1498131      .02966    5.05   0.000   .091689  .207937  -.034776\n      x2 |  -.0969143      .01947   -4.98   0.000  -.135069  -.05876   .762264\n       d*|   .0456271      .02009    2.27   0.023   .006242  .085012         0\n------------------------------------------------------------------------------\n(*) dy/dx is for discrete change of dummy variable from 0 to 1\n\nMarginal effects after oprobit\n      y  = Pr(yord==20) (predict, p outcome(#2))\n         =  .42805476\n------------------------------------------------------------------------------\nvariable |      dy/dx    Std. err.     z    P>|z|  [    95% C.I.   ]      X\n---------+--------------------------------------------------------------------\n      x1 |   .0408078      .02855    1.43   0.153  -.015159  .096774         0\n      x2 |  -.0263986      .01798   -1.47   0.142  -.061637   .00884         0\n       d*|  -.0715533      .02528   -2.83   0.005  -.121102 -.022005         0\n------------------------------------------------------------------------------\n(*) dy/dx is for discrete change of dummy variable from 0 to 1\n\nwarning: no value assigned in at() for variables x2;\n   means used for x2\n\nMarginal effects after oprobit\n      y  = Pr(yord==20) (predict, p outcome(#2))\n         =  .34625231\n------------------------------------------------------------------------------\nvariable |      dy/dx    Std. err.     z    P>|z|  [    95% C.I.   ]      X\n---------+--------------------------------------------------------------------\n      x1 |  -.1741854      .03262   -5.34   0.000  -.238117 -.110254        .5\n      x2 |   .1126808      .01974    5.71   0.000   .073987  .151374   .680087\n       d*|  -.0838145      .02635   -3.18   0.001   -.13545 -.032179         1\n------------------------------------------------------------------------------\n(*) dy/dx is for discrete change of dummy variable from 0 to 1\n\nMarginal effects after oprobit\n      y  = Pr(yord==20) (predict, p outcome(#2))\n         =  .39392737\n------------------------------------------------------------------------------\nvariable |      dy/dx    Std. err.     z    P>|z|  [    95% C.I.   ]      X\n---------+--------------------------------------------------------------------\n      x1 |   .1273888      .02828    4.50   0.000   .071958   .18282       .25\n      x2 |   -.082408      .02026   -4.07   0.000  -.122124 -.042692         1\n       d*|   .0163994      .02019    0.81   0.417  -.023165  .055964         0\n------------------------------------------------------------------------------\n(*) dy/dx is for discrete change of dummy variable from 0 to 1\n\nElasticities after oprobit\n      y  = Pr(yord==20) (predict, p outcome(#2))\n         =  .42772544\n------------------------------------------------------------------------------\nvariable |      dy/ex    Std. err.     z    P>|z|  [    95% C.I.   ]      X\n---------+--------------------------------------------------------------------\n      x1 |   .0002957      .00015    1.98   0.048   3.2e-06  .000588   .006924\n      x2 |  -.0187917      .00949   -1.98   0.048  -.037393  -.00019   .680087\n       d |   .0181591      .00958    1.90   0.058  -.000616  .036934   .433333\n------------------------------------------------------------------------------\n\nElasticities after oprobit\n      y  = Pr(yord==20) (predict, p outcome(#2))\n         =  .42772544\n------------------------------------------------------------------------------\nvariable |      ey/dx    Std. err.     z    P>|z|  [    95% C.I.   ]      X\n---------+--------------------------------------------------------------------\n      x1 |   .0998616      .04999    2.00   0.046   .001879  .197844   .006924\n      x2 |  -.0646006      .03235   -2.00   0.046  -.127999 -.001202   .680087\n       d |   .0979734      .05127    1.91   0.056  -.002519  .198466   .433333\n------------------------------------------------------------------------------\n\nElasticities after oprobit\n      y  = Pr(yord==20) (predict, p outcome(#2))\n         =  .42772544\n------------------------------------------------------------------------------\nvariable |      ey/ex    Std. err.     z    P>|z|  [    95% C.I.   ]      X\n---------+--------------------------------------------------------------------\n      x1 |   .0006914      .00035    2.00   0.046   .000013   .00137   .006924\n      x2 |   -.043934        .022   -2.00   0.046  -.087051 -.000817   .680087\n       d |   .0424551      .02222    1.91   0.056  -.001092  .086002   .433333\n------------------------------------------------------------------------------\n\nMarginal effects after oprobit\n      y  = Pr(yord==20) (predict, p outcome(#2))\n         =  .42772544\n------------------------------------------------------------------------------\nvariable |      dy/dx    Std. err.     z    P>|z|  [    95% C.I.   ]      X\n---------+--------------------------------------------------------------------\n      x1 |   .0427133      .02156    1.98   0.048   .000466  .084961   .006924\n      x2 |  -.0276313      .01396   -1.98   0.048  -.054983  -.00028   .680087\n       d |   .0419057      .02211    1.90   0.058   -.00142  .085232   .433333\n------------------------------------------------------------------------------\n\nMarginal effects after oprobit\n      y  = Pr(yord==20) (predict, p outcome(#2))\n         =  .42772544\n-------------------------------------------------------------------------------\n                        variable |          dy/dx                 X\n---------------------------------+---------------------------------------------\n                              x1 |        .0427133            .006924\n                              x2 |       -.0276313            .680087\n                               d*|        .0245409            .433333\n-------------------------------------------------------------------------------\n(*) dy/dx is for discrete change of dummy variable from 0 to 1\n\nMarginal effects after oprobit\n      y  = Pr(yord==20) (predict, p outcome(#2))\n         =  .42772544\n------------------------------------------------------------------------------\nvariable |      dy/dx    Std. err.     z    P>|z|  [    95% C.I.   ]      X\n---------+--------------------------------------------------------------------\n      x1 |   .0427133      .02156    1.98   0.048   .000466  .084961   .006924\n       d*|   .0245409      .01929    1.27   0.203  -.013258  .062339   .433333\n------------------------------------------------------------------------------\n(*) dy/dx is for discrete change of dummy variable from 0 to 1\n\nMarginal effects after oprobit\n      y  = Pr(yord==20) (predict, p outcome(#2))\n         =  .37119282\n------------------------------------------------------------------------------\nvariable |      dy/dx    Std. err.     z    P>|z|  [    95% C.I.   ]      X\n---------+--------------------------------------------------------------------\n      x1 |   -.154377      .03376   -4.57   0.000  -.220539 -.088215   .832939\n      x2 |   .0998667      .01882    5.31   0.000   .062977  .136756   .592906\n       d*|  -.1491333      .03349   -4.45   0.000  -.214776 -.083491   .448864\n------------------------------------------------------------------------------\n(*) dy/dx is for discrete change of dummy variable from 0 to 1\n\nMarginal effects after oprobit\n      y  = Pr(yord==20) (predict, p outcome(#2))\n         =  .37119282\n------------------------------------------------------------------------------\nvariable |      dy/dx    Std. err.     z    P>|z|  [    95% C.I.   ]      X\n---------+--------------------------------------------------------------------\n      x1 |   -.154377      .03376   -4.57   0.000  -.220539 -.088215   .832939\n      x2 |   .0998667      .01882    5.31   0.000   .062977  .136756   .592906\n       d*|  -.1491333      .03349   -4.45   0.000  -.214776 -.083491   .448864\n------------------------------------------------------------------------------\n(*) dy/dx is for discrete change of dummy variable from 0 to 1\n. quietly oprobit yord x1 x2 d [fw=fw]\n\nMarginal effects after oprobit\n      y  = Pr(yord==20) (predict, p outcome(#2))\n         =  .42055568\n------------------------------------------------------------------------------\nvariable |      dy/dx    Std. err.     z    P>|z|  [    95% C.I.   ]      X\n---------+--------------------------------------------------------------------\n      x1 |   .0600764       .0156    3.85   0.000   .029493   .09066  -.005896\n      x2 |  -.0377371      .00981   -3.85   0.000  -.056973 -.018501   .686836\n       d*|   .0384274      .01274    3.02   0.003    .01346  .063395   .436111\n------------------------------------------------------------------------------\n(*) dy/dx is for discrete change of dummy variable from 0 to 1\n\nMarginal effects after oprobit\n      y  = Pr(yord==20) (predict, p outcome(#2))\n         =  .43180795\n------------------------------------------------------------------------------\nvariable |      dy/dx    Std. err.     z    P>|z|  [    95% C.I.   ]      X\n---------+--------------------------------------------------------------------\n      x1 |   .0447624      .02394    1.87   0.061   -.00215  .091675  -.027055\n      x2 |  -.0304414      .01548   -1.97   0.049  -.060773  -.00011   .654764\n       d*|   .0268894      .02193    1.23   0.220   -.01609  .069869   .430582\n------------------------------------------------------------------------------\n(*) dy/dx is for discrete change of dummy variable from 0 to 1\n\nMarginal effects after oprobit\n      y  = Pr(yneg==-1) (predict, p outcome(-1))\n         =  .33308391\n------------------------------------------------------------------------------\nvariable |      dy/dx    Std. err.     z    P>|z|  [    95% C.I.   ]      X\n---------+--------------------------------------------------------------------\n      x1 |  -.2957085      .03022   -9.78   0.000  -.354947  -.23647   .006924\n      x2 |   .1941985      .01885   10.30   0.000   .157257   .23114   .680087\n       d*|  -.2783583      .04662   -5.97   0.000  -.369724 -.186992   .433333\n     off |  (offset)                                                   .005978\n------------------------------------------------------------------------------\n(*) dy/dx is for discrete change of dummy variable from 0 to 1\n\nMarginal effects after oprobit\n      y  = Pr(yneg==0) (predict, p outcome(#2) nooffset)\n         =  .42593329\n------------------------------------------------------------------------------\nvariable |      dy/dx    Std. err.     z    P>|z|  [    95% C.I.   ]      X\n---------+--------------------------------------------------------------------\n      x1 |   .0442524      .02187    2.02   0.043    .00139  .087115   .006924\n      x2 |  -.0290616      .01437   -2.02   0.043  -.057219 -.000905   .680087\n       d*|   .0254888      .01959    1.30   0.193  -.012912  .063889   .433333\n------------------------------------------------------------------------------\n(*) dy/dx is for discrete change of dummy variable from 0 to 1\n\nMarginal effects after oprobit\n      y  = Linear prediction (cutpoints excluded) (predict, xb nooffset)\n         = -.01067786\n------------------------------------------------------------------------------\nvariable |      dy/dx    Std. err.     z    P>|z|  [    95% C.I.   ]      X\n---------+--------------------------------------------------------------------\n      x1 |   .8135207      .08122   10.02   0.000   .654338  .972703   .006924\n      x2 |  -.5342576      .05049  -10.58   0.000  -.633223 -.435292   .680087\n       d*|   .8008414       .1416    5.66   0.000   .523309  1.07837   .433333\n------------------------------------------------------------------------------\n(*) dy/dx is for discrete change of dummy variable from 0 to 1\n\nMarginal effects after oprobit\n      y  = Pr(yord==20) (predict, p outcome(#2))\n         =  .42772544\n------------------------------------------------------------------------------\nvariable |      dy/dx    Std. err.     z    P>|z|  [    95% C.I.   ]      X\n---------+--------------------------------------------------------------------\n      x1 |   .0427133      .02156    1.98   0.048   .000466  .084961   .006924\n      x2 |  -.0276313      .01396   -1.98   0.048  -.054983  -.00028   .680087\n       d*|   .0245409      .01929    1.27   0.203  -.013258  .062339   .433333\n------------------------------------------------------------------------------\n(*) dy/dx is for discrete change of dummy variable from 0 to 1\n. quietly ologit yord x1 x2 d\n\nMarginal effects after ologit\n      y  = Pr(yord==10) (predict)\n         =  .31915916\n------------------------------------------------------------------------------\nvariable |      dy/dx    Std. err.     z    P>|z|  [    95% C.I.   ]      X\n---------+--------------------------------------------------------------------\n      x1 |  -.3062005      .03394   -9.02   0.000  -.372717 -.239684   .006924\n      x2 |   .1948441      .02094    9.31   0.000   .153812  .235877   .680087\n       d*|  -.2773731      .04779   -5.80   0.000  -.371031 -.183716   .433333\n------------------------------------------------------------------------------\n(*) dy/dx is for discrete change of dummy variable from 0 to 1\n\nMarginal effects after ologit\n      y  = Pr(yord==20) (predict, p outcome(#2))\n         =  .45618341\n------------------------------------------------------------------------------\nvariable |      dy/dx    Std. err.     z    P>|z|  [    95% C.I.   ]      X\n---------+--------------------------------------------------------------------\n      x1 |    .060748      .03048    1.99   0.046   .001002  .120494   .006924\n      x2 |  -.0386557      .01931   -2.00   0.045  -.076511   -.0008   .680087\n       d*|   .0331137      .02568    1.29   0.197  -.017217  .083445   .433333\n------------------------------------------------------------------------------\n(*) dy/dx is for discrete change of dummy variable from 0 to 1\n\nMarginal effects after ologit\n      y  = Pr(yord==30) (predict, p outcome(#3))\n         =  .22465743\n------------------------------------------------------------------------------\nvariable |      dy/dx    Std. err.     z    P>|z|  [    95% C.I.   ]      X\n---------+--------------------------------------------------------------------\n      x1 |   .2454525      .02839    8.65   0.000   .189816  .301088   .006924\n      x2 |  -.1561884       .0178   -8.78   0.000  -.191069 -.121308   .680087\n       d*|   .2442594      .04619    5.29   0.000   .153735  .334784   .433333\n------------------------------------------------------------------------------\n(*) dy/dx is for discrete change of dummy variable from 0 to 1\n\nMarginal effects after ologit\n      y  = Linear prediction (cutpoints excluded) (predict, xb)\n         = -.01619664\n------------------------------------------------------------------------------\nvariable |      dy/dx    Std. err.     z    P>|z|  [    95% C.I.   ]      X\n---------+--------------------------------------------------------------------\n      x1 |   1.409136      .14946    9.43   0.000   1.11621  1.70207   .006924\n      x2 |  -.8966736      .09272   -9.67   0.000  -1.07841 -.714942   .680087\n       d*|   1.347376      .24598    5.48   0.000   .865272  1.82948   .433333\n------------------------------------------------------------------------------\n(*) dy/dx is for discrete change of dummy variable from 0 to 1\n\nElasticities after ologit\n      y  = Pr(yord==20) (predict, p outcome(#2))\n         =  .45618341\n------------------------------------------------------------------------------\nvariable |      ey/ex    Std. err.     z    P>|z|  [    95% C.I.   ]      X\n---------+--------------------------------------------------------------------\n      x1 |    .000922      .00046    2.00   0.046   .000018  .001826   .006924\n      x2 |  -.0576287      .02869   -2.01   0.045  -.113858 -.001399   .680087\n       d |   .0551761      .02876    1.92   0.055  -.001199  .111551   .433333\n------------------------------------------------------------------------------\n\nMarginal effects after ologit\n      y  = Pr(yord==20) (predict, p outcome(#2))\n         =  .45618341\n------------------------------------------------------------------------------\nvariable |      dy/dx    Std. err.     z    P>|z|  [    95% C.I.   ]      X\n---------+--------------------------------------------------------------------\n      x1 |    .060748      .03048    1.99   0.046   .001002  .120494   .006924\n      x2 |  -.0386557      .01931   -2.00   0.045  -.076511   -.0008   .680087\n       d |   .0580856      .03039    1.91   0.056  -.001483  .117654   .433333\n------------------------------------------------------------------------------\n. capture mfx, predict(p outcome(#9))\n",
+    "output_files": {},
+    "completed": true
+  }
+}

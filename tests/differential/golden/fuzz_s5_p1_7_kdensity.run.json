@@ -1,0 +1,205 @@
+{
+  "schema_version": 1,
+  "case_id": "fuzz_s5_p1_7_kdensity",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(at2_d1)": {
+            "kind": "float",
+            "value": 0.01564660339114314
+          },
+          "scalar(at2_x1)": {
+            "kind": "float",
+            "value": 1.1
+          },
+          "scalar(at2_x13)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(bw_aw)": {
+            "kind": "float",
+            "value": 3.427506280603105
+          },
+          "scalar(bw_fw)": {
+            "kind": "float",
+            "value": 2.76593183077562
+          },
+          "scalar(bw_n2)": {
+            "kind": "float",
+            "value": 0.8310224790078182
+          },
+          "scalar(bw_oaw)": {
+            "kind": "float",
+            "value": 4.031041281960922
+          },
+          "scalar(bw_oaw0)": {
+            "kind": "float",
+            "value": 3.368360518203934
+          },
+          "scalar(bw_ofw)": {
+            "kind": "float",
+            "value": 3.491937593617352
+          },
+          "scalar(d2_1)": {
+            "kind": "float",
+            "value": 0.20899383042647893
+          },
+          "scalar(d_bi1)": {
+            "kind": "float",
+            "value": 0.024696434068651983
+          },
+          "scalar(d_co1)": {
+            "kind": "float",
+            "value": 0.005447006901401473
+          },
+          "scalar(d_e21)": {
+            "kind": "float",
+            "value": 0.028778860213905286
+          },
+          "scalar(d_ep1)": {
+            "kind": "float",
+            "value": 0.021579918867843145
+          },
+          "scalar(d_ga1)": {
+            "kind": "float",
+            "value": 0.023307348853380067
+          },
+          "scalar(d_pa1)": {
+            "kind": "float",
+            "value": 0.01564660339114314
+          },
+          "scalar(d_re1)": {
+            "kind": "float",
+            "value": 0.02922611687783664
+          },
+          "scalar(d_tr1)": {
+            "kind": "float",
+            "value": 0.02509110160822603
+          },
+          "scalar(daw2_5)": {
+            "kind": "float",
+            "value": 0.0323169678406076
+          },
+          "scalar(daw_1)": {
+            "kind": "float",
+            "value": 0.024191881959519566
+          },
+          "scalar(daw_5)": {
+            "kind": "float",
+            "value": 0.03785047196983443
+          },
+          "scalar(dfw_1)": {
+            "kind": "float",
+            "value": 0.015399516478778711
+          },
+          "scalar(dfw_5)": {
+            "kind": "float",
+            "value": 0.024909440397540523
+          },
+          "scalar(n_at_nogen)": {
+            "kind": "float",
+            "value": 12.0
+          },
+          "scalar(oaw_d5)": {
+            "kind": "float",
+            "value": 0.02387884586847165
+          },
+          "scalar(ofw_d5)": {
+            "kind": "float",
+            "value": 0.022207411868402145
+          },
+          "scalar(rc_1v_noat)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_at_n)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_at_nogen)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_at_norm)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_co)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_if_n1)": {
+            "kind": "float",
+            "value": 2001.0
+          },
+          "scalar(rc_n1_at)": {
+            "kind": "float",
+            "value": 2001.0
+          },
+          "scalar(rc_n1_bw)": {
+            "kind": "float",
+            "value": 2001.0
+          },
+          "scalar(rc_n1_plain)": {
+            "kind": "float",
+            "value": 2001.0
+          },
+          "scalar(rc_n2_at)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_negw)": {
+            "kind": "float",
+            "value": 402.0
+          },
+          "scalar(rc_nonint)": {
+            "kind": "float",
+            "value": 401.0
+          },
+          "scalar(rc_pw)": {
+            "kind": "float",
+            "value": 101.0
+          },
+          "scalar(rkd_1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rkd_15)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rkd_sc)": {
+            "kind": "float",
+            "value": 2.2510507967653197
+          },
+          "scalar(sc_aw)": {
+            "kind": "float",
+            "value": 2.2804404267163685
+          },
+          "scalar(sc_ep)": {
+            "kind": "float",
+            "value": 2.318099122667756
+          },
+          "scalar(sc_fw)": {
+            "kind": "float",
+            "value": 2.1857926635307243
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": ". set obs 1\nNumber of observations (_N) was 0, now 1.\n. clear\nNumber of observations (_N) was 0, now 2.\n. clear\nNumber of observations (_N) was 0, now 25.\n(13 missing values generated)\n. kdensity x, kernel(rectangle) n(15) gen(rkx rkd) nograph\n. kdensity x, kernel(parzen) at(atx) gen(at2x at2d) nograph\n. kdensity x [aw=aw], kernel(gaussian) at(atx) gen(daw) nograph\n. clear\nNumber of observations (_N) was 0, now 20.\n(1 real change made)\n(10 missing values generated)\n(n() set to 20)\n(n() set to 20)\n. capture kdensity x [aw=awn], at(atx) gen(bad_n) nograph\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

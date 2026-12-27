@@ -1,0 +1,1690 @@
+use std::collections::BTreeMap;
+use std::fmt::Write as _;
+
+use crate::byte_text::display_text;
+use crate::commands::vars_egen::label_key;
+use crate::commands::{
+    RowSelection, eval_row_mask, eval_row_selection, extract_if_in, parse_options, resolve_varlist,
+    resolve_varlist_repeats, split_options,
+};
+use crate::dataset::{
+    ColumnData, StataNum, StataStorageType, StataValue, StataVariable, StrLValue,
+};
+use crate::runtime::expr_ext::{
+    DisplayFormat, display_width, parse_display_format, write_display_trimmed,
+};
+use crate::session::{
+    ReturnStore, SessionError, StataMissing, StataScalar, StataSession, format_stata_number,
+};
+
+/// Execute `count [if] [in]`, storing `r(N)` and printing the count.
+pub fn exec_count(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    let (main, opts_raw) = split_options(rest);
+    if !opts_raw.trim().is_empty() {
+        return Err(SessionError::syntax("options not allowed on count"));
+    }
+    let (prefix, if_expr, in_range) = extract_if_in(main)?;
+    if !prefix.is_empty() {
+        return Err(SessionError::runtime(101, "varlist not allowed"));
+    }
+    let selection = eval_row_selection(session, if_expr.as_deref(), in_range.as_ref())?;
+    let count = selection.count();
+
+    session.r_returns_mut().clear();
+    session
+        .r_returns_mut()
+        .set_scalar("N", StataScalar::Float(count as f64));
+    if session.output_enabled() {
+        session.write_output_line(&format!("  {count}"));
+    }
+    Ok(())
+}
+
+/// Execute `summarize [varlist] [if] [in] [, meanonly detail]`.
+///
+/// Default summary statistics set `r(N)`, `r(sum_w)`, `r(mean)`, `r(Var)`, `r(sd)`, `r(min)`,
+/// `r(max)`, and `r(sum)` for the last variable in `varlist` (matching Stata).
+/// `summarize, detail` is refused here and returns `_rc = 199`.
+pub fn exec_summarize(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    let (main, opts_raw) = split_options(rest);
+    let opts = parse_options(opts_raw)?;
+
+    let mut meanonly = false;
+    for opt in opts {
+        let lower = opt.name.to_ascii_lowercase();
+        if lower.len() >= 3 && "separator".starts_with(&lower) {
+            let arg = opt
+                .arg
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .ok_or_else(|| SessionError::syntax("separator() requires an integer"))?;
+            let n: i64 = arg
+                .parse()
+                .map_err(|_| SessionError::syntax(format!("separator({arg}) invalid")))?;
+            if n < 0 {
+                return Err(SessionError::syntax(format!("separator({arg}) invalid")));
+            }
+            continue;
+        }
+        if opt.arg.is_some() {
+            return Err(SessionError::syntax(format!(
+                "option {}() not allowed on summarize",
+                opt.name
+            )));
+        }
+        if matches!(
+            lower.as_str(),
+            "d" | "de" | "det" | "deta" | "detai" | "detail"
+        ) {
+            return Err(SessionError::not_implemented("summarize, detail"));
+        }
+        if matches!(
+            lower.as_str(),
+            "mean" | "meano" | "meanon" | "meanonl" | "meanonly"
+        ) {
+            meanonly = true;
+            continue;
+        }
+        if matches!(
+            lower.as_str(),
+            "f" | "fo" | "for" | "form" | "forma" | "format"
+        ) {
+            continue;
+        }
+        return Err(SessionError::syntax(format!(
+            "option {} not allowed on summarize",
+            opt.name
+        )));
+    }
+
+    let (varlist_raw, if_expr, in_range) = extract_if_in(main)?;
+    let selection = eval_row_selection(session, if_expr.as_deref(), in_range.as_ref())?;
+    let cols = resolve_summarize_columns(session, &varlist_raw, &selection)?;
+    let emit_output = !meanonly && session.output_enabled();
+
+    if emit_output {
+        session.write_output_line(
+            "    Variable |        Obs        Mean    Std. dev.       Min        Max",
+        );
+        session.write_output_line(
+            "-------------+---------------------------------------------------------",
+        );
+    }
+
+    // Store r() from the last summarized variable (matching Stata).
+    let mut last_stats: Option<SummaryStats> = None;
+
+    for (idx, col_item) in cols.iter().enumerate() {
+        let is_last = idx + 1 == cols.len();
+        // When output is suppressed (`quietly` or `meanonly`), only the last variable's stats
+        // are needed for `r()`.
+        if !emit_output && !is_last {
+            continue;
+        }
+        let (name, stats) = match col_item {
+            SummarizeCol::Var(name) => {
+                let var = session.dataset().variable(name).expect("resolved variable");
+                let stats = compute_summary_stats_selection(var.data(), &selection, !meanonly);
+                (name.as_str(), stats)
+            }
+            SummarizeCol::Virtual { label, values } => {
+                let stats = compute_summary_stats_virtual(values, !meanonly);
+                (label.as_str(), stats)
+            }
+        };
+        if emit_output {
+            let line = if stats.n == 0 {
+                format!("{name:>12} | {:>10}", 0)
+            } else {
+                let sd_str = match stats.sd {
+                    Some(v) => format!("{v:>10.6}"),
+                    None => format!("{:>10}", "."),
+                };
+                format!(
+                    "{name:>12} | {:>10} {:>11.6} {sd_str} {:>10.6} {:>10.6}",
+                    stats.n,
+                    stats.mean.unwrap_or(0.0),
+                    stats.min.unwrap_or(0.0),
+                    stats.max.unwrap_or(0.0),
+                )
+            };
+            session.write_output_line(&line);
+        }
+        last_stats = Some(stats);
+    }
+
+    session.r_returns_mut().clear();
+    if let Some(stats) = last_stats {
+        session
+            .r_returns_mut()
+            .set_scalar("N", StataScalar::Float(stats.n as f64));
+        session
+            .r_returns_mut()
+            .set_scalar("sum_w", StataScalar::Float(stats.n as f64));
+        if stats.n > 0 {
+            session
+                .r_returns_mut()
+                .set_scalar("mean", StataScalar::from_f64(stats.mean.unwrap()));
+            session
+                .r_returns_mut()
+                .set_scalar("min", StataScalar::from_f64(stats.min.unwrap()));
+            session
+                .r_returns_mut()
+                .set_scalar("max", StataScalar::from_f64(stats.max.unwrap()));
+            session
+                .r_returns_mut()
+                .set_scalar("sum", StataScalar::from_f64(stats.sum));
+            if !meanonly {
+                session.r_returns_mut().set_scalar(
+                    "Var",
+                    match stats.var {
+                        Some(v) => StataScalar::from_f64(v),
+                        None => StataScalar::Missing(StataMissing::Dot),
+                    },
+                );
+                session.r_returns_mut().set_scalar(
+                    "sd",
+                    match stats.sd {
+                        Some(v) => StataScalar::from_f64(v),
+                        None => StataScalar::Missing(StataMissing::Dot),
+                    },
+                );
+            }
+        } else {
+            session
+                .r_returns_mut()
+                .set_scalar("sum", StataScalar::Float(0.0));
+        }
+    } else {
+        session
+            .r_returns_mut()
+            .set_scalar("N", StataScalar::Float(0.0));
+    }
+
+    Ok(())
+}
+
+/// Column resolved for `summarize`: either a real dataset variable or a virtual factor/interaction
+/// indicator evaluated over the selected rows.
+pub(crate) enum SummarizeCol {
+    Var(String),
+    Virtual {
+        label: String,
+        values: Vec<(usize, Option<f64>)>,
+    },
+}
+
+/// Resolve a `summarize` varlist that may include Stata factor-variable terms (`i.g`, `ibn.g`,
+/// `1.g`, `c.x`, `i.a#i.b`, `i.a##c.x`). Plain varlists take the zero-allocation fast path.
+pub(crate) fn resolve_summarize_columns(
+    session: &StataSession,
+    varlist_raw: &str,
+    selection: &RowSelection,
+) -> Result<Vec<SummarizeCol>, SessionError> {
+    use crate::estimation::factor::{FactorAtom, expand_plain_wildcards, parse_factor_varlist};
+    let trimmed = varlist_raw.trim();
+    if trimmed.is_empty() || (!trimmed.contains('.') && !trimmed.contains('#')) {
+        return Ok(resolve_varlist(session.dataset(), trimmed, true)?
+            .into_iter()
+            .map(SummarizeCol::Var)
+            .collect());
+    }
+    let ds = session.dataset();
+    let expanded_str = expand_plain_wildcards(ds, trimmed)?;
+    let parsed = parse_factor_varlist(&expanded_str)?;
+    let mut selected_rows = Vec::new();
+    selection.for_each_row(|r| selected_rows.push(r));
+
+    let mut out = Vec::new();
+    for term in &parsed.terms {
+        if let [FactorAtom::Continuous { var, .. }] = term.atoms.as_slice() {
+            let resolved = resolve_varlist(ds, var, false)?;
+            for v in resolved {
+                out.push(SummarizeCol::Var(v));
+            }
+            continue;
+        }
+        // Validate every variable referenced in this term.
+        let mut atom_cols: Vec<(&FactorAtom, &ColumnData)> = Vec::with_capacity(term.atoms.len());
+        for atom in &term.atoms {
+            let vn = atom.var_name();
+            let var = ds
+                .variable(vn)
+                .ok_or_else(|| SessionError::runtime(111, format!("variable {vn} not found")))?;
+            if !var.storage_type().is_numeric() {
+                return Err(SessionError::type_mismatch(format!(
+                    "factor-variable operator not allowed on string variable {vn}"
+                )));
+            }
+            atom_cols.push((atom, var.data()));
+        }
+        // Collect per-atom level choices (`None` means continuous, `Some(k)` means indicator `val == k`).
+        let mut choices_per_atom: Vec<Vec<(Option<i64>, String)>> =
+            Vec::with_capacity(term.atoms.len());
+        for (atom, col) in &atom_cols {
+            match atom {
+                FactorAtom::Continuous { var, .. } => {
+                    choices_per_atom.push(vec![(None, format!("c.{var}"))]);
+                }
+                FactorAtom::SingleLevel { var, level, .. } => {
+                    choices_per_atom.push(vec![(Some(*level), format!("{level}.{var}"))]);
+                }
+                FactorAtom::Factor { var, .. } => {
+                    let mut lvls = std::collections::BTreeSet::new();
+                    for &r in &selected_rows {
+                        if let Some(StataNum::Finite(v)) = col.get_num(r) {
+                            if v < 0.0 || v.fract() != 0.0 {
+                                return Err(SessionError::runtime(
+                                    452,
+                                    format!(
+                                        "factor variables may not contain noninteger or negative values ({var})"
+                                    ),
+                                ));
+                            }
+                            lvls.insert(v.round() as i64);
+                        }
+                    }
+                    choices_per_atom.push(
+                        lvls.into_iter()
+                            .map(|l| (Some(l), format!("{l}.{var}")))
+                            .collect(),
+                    );
+                }
+            }
+        }
+        // Cartesian product across atoms in this interaction term.
+        let mut combos: Vec<Vec<(Option<i64>, String)>> = vec![Vec::new()];
+        for atom_choices in &choices_per_atom {
+            let mut next = Vec::with_capacity(combos.len() * atom_choices.len());
+            for prefix in &combos {
+                for ch in atom_choices {
+                    let mut c = prefix.clone();
+                    c.push(ch.clone());
+                    next.push(c);
+                }
+            }
+            combos = next;
+        }
+        for combo in combos {
+            let label = combo
+                .iter()
+                .map(|(_, s)| s.as_str())
+                .collect::<Vec<_>>()
+                .join("#");
+            let mut values = Vec::with_capacity(selected_rows.len());
+            for &r in &selected_rows {
+                let mut prod = 1.0_f64;
+                let mut ok = true;
+                for ((_, col), (lvl_opt, _)) in atom_cols.iter().zip(&combo) {
+                    let Some(StataNum::Finite(v)) = col.get_num(r) else {
+                        ok = false;
+                        break;
+                    };
+                    match lvl_opt {
+                        None => prod *= v,
+                        Some(lvl) => {
+                            if (v.round() as i64) != *lvl {
+                                prod = 0.0;
+                            }
+                        }
+                    }
+                }
+                values.push((r, ok.then_some(prod)));
+            }
+            out.push(SummarizeCol::Virtual { label, values });
+        }
+    }
+    Ok(out)
+}
+
+fn compute_summary_stats_virtual(
+    values: &[(usize, Option<f64>)],
+    need_variance: bool,
+) -> SummaryStats {
+    let mut n = 0usize;
+    let mut sum = 0.0_f64;
+    let mut mean = 0.0_f64;
+    let mut m2 = 0.0_f64;
+    let mut min = f64::INFINITY;
+    let mut max = f64::NEG_INFINITY;
+    for &(_, val_opt) in values {
+        let Some(v) = val_opt else {
+            continue;
+        };
+        n += 1;
+        sum += v;
+        if v < min {
+            min = v;
+        }
+        if v > max {
+            max = v;
+        }
+        if need_variance {
+            let delta = v - mean;
+            mean += delta / n as f64;
+            let delta2 = v - mean;
+            m2 += delta * delta2;
+        }
+    }
+    if n == 0 {
+        return SummaryStats {
+            n: 0,
+            sum: 0.0,
+            mean: None,
+            var: None,
+            sd: None,
+            min: None,
+            max: None,
+        };
+    }
+    let mean_val = sum / n as f64;
+    let (var, sd) = if need_variance {
+        if n > 1 {
+            let v = m2 / (n - 1) as f64;
+            (Some(v), Some(v.sqrt()))
+        } else {
+            (Some(0.0), Some(0.0))
+        }
+    } else {
+        (None, None)
+    };
+    SummaryStats {
+        n,
+        sum,
+        mean: Some(mean_val),
+        var,
+        sd,
+        min: Some(min),
+        max: Some(max),
+    }
+}
+
+/// Fast single-variable unweighted non-detail summarize directly over a pre-resolved column and
+/// [`RowSelection`] (used by cached loop templates in `stmt_cache.rs`, `OPT-23`).
+pub(crate) fn exec_summarize_single_unweighted(
+    session: &mut StataSession,
+    var_idx: usize,
+    selection: &RowSelection,
+    meanonly: bool,
+) {
+    let emit_output = !meanonly && session.output_enabled();
+    let stats = compute_summary_stats_selection(
+        session.dataset().variables()[var_idx].data(),
+        selection,
+        !meanonly,
+    );
+    if emit_output {
+        let name = session.dataset().variables()[var_idx].name.clone();
+        session.write_output_line(
+            "    Variable |        Obs        Mean    Std. dev.       Min        Max",
+        );
+        session.write_output_line(
+            "-------------+---------------------------------------------------------",
+        );
+        let line = if stats.n == 0 {
+            format!("{name:>12} | {:>10}", 0)
+        } else {
+            let sd_str = match stats.sd {
+                Some(v) => format!("{v:>10.6}"),
+                None => format!("{:>10}", "."),
+            };
+            format!(
+                "{name:>12} | {:>10} {:>11.6} {sd_str} {:>10.6} {:>10.6}",
+                stats.n,
+                stats.mean.unwrap_or(0.0),
+                stats.min.unwrap_or(0.0),
+                stats.max.unwrap_or(0.0),
+            )
+        };
+        session.write_output_line(&line);
+    }
+
+    let rr = session.r_returns_mut();
+    rr.clear();
+    rr.set_scalar("N", StataScalar::Float(stats.n as f64));
+    rr.set_scalar("sum_w", StataScalar::Float(stats.n as f64));
+    if stats.n > 0 {
+        rr.set_scalar("mean", StataScalar::from_f64(stats.mean.unwrap()));
+        rr.set_scalar("min", StataScalar::from_f64(stats.min.unwrap()));
+        rr.set_scalar("max", StataScalar::from_f64(stats.max.unwrap()));
+        rr.set_scalar("sum", StataScalar::from_f64(stats.sum));
+        if !meanonly {
+            rr.set_scalar(
+                "Var",
+                match stats.var {
+                    Some(v) => StataScalar::from_f64(v),
+                    None => StataScalar::Missing(StataMissing::Dot),
+                },
+            );
+            rr.set_scalar(
+                "sd",
+                match stats.sd {
+                    Some(v) => StataScalar::from_f64(v),
+                    None => StataScalar::Missing(StataMissing::Dot),
+                },
+            );
+        }
+    } else {
+        rr.set_scalar("sum", StataScalar::Float(0.0));
+    }
+}
+
+pub(crate) struct SummaryStats {
+    pub(crate) n: usize,
+    pub(crate) sum: f64,
+    pub(crate) mean: Option<f64>,
+    pub(crate) var: Option<f64>,
+    pub(crate) sd: Option<f64>,
+    pub(crate) min: Option<f64>,
+    pub(crate) max: Option<f64>,
+}
+
+/// `summarize` moments of `col` over the `mask` rows (shared with `outreg2 ..., sum(log)`).
+pub(crate) fn compute_summary_stats(col: &ColumnData, mask: &[bool]) -> SummaryStats {
+    compute_summary_stats_inner(col, true, |f| {
+        for (row, &active) in mask.iter().enumerate() {
+            if active {
+                f(row);
+            }
+        }
+    })
+}
+
+/// Allocation-free streaming `summarize` moments over a [`RowSelection`], preserving exact
+/// left-to-right summation and corrected two-pass variance.
+pub(crate) fn compute_summary_stats_selection(
+    col: &ColumnData,
+    selection: &RowSelection,
+    need_var: bool,
+) -> SummaryStats {
+    compute_summary_stats_inner(col, need_var, |f| selection.for_each_row(f))
+}
+
+fn compute_summary_stats_inner(
+    col: &ColumnData,
+    need_var: bool,
+    for_each_row: impl Fn(&mut dyn FnMut(usize)),
+) -> SummaryStats {
+    let empty = || SummaryStats {
+        n: 0,
+        sum: 0.0,
+        mean: None,
+        var: None,
+        sd: None,
+        min: None,
+        max: None,
+    };
+
+    macro_rules! stream_typed {
+        ($cells:expr) => {{
+            let cells = $cells;
+            let mut n = 0usize;
+            let mut sum = 0.0_f64;
+            let mut min_v = f64::INFINITY;
+            let mut max_v = f64::NEG_INFINITY;
+            for_each_row(&mut |row| {
+                if let Some(v) = cells[row].finite_f64() {
+                    n += 1;
+                    sum += v;
+                    min_v = min_v.min(v);
+                    max_v = max_v.max(v);
+                }
+            });
+            if n == 0 {
+                return empty();
+            }
+            let mean = sum / (n as f64);
+            let (var, sd) = if need_var && n >= 2 {
+                let mut ss = 0.0_f64;
+                let mut corr = 0.0_f64;
+                for_each_row(&mut |row| {
+                    if let Some(v) = cells[row].finite_f64() {
+                        let d = v - mean;
+                        ss += d * d;
+                        corr += d;
+                    }
+                });
+                let s2 = ((ss - (corr * corr) / (n as f64)) / ((n - 1) as f64)).max(0.0);
+                (Some(s2), Some(s2.sqrt()))
+            } else {
+                (None, None)
+            };
+            SummaryStats {
+                n,
+                sum,
+                mean: Some(mean),
+                var,
+                sd,
+                min: Some(min_v),
+                max: Some(max_v),
+            }
+        }};
+    }
+
+    match col {
+        ColumnData::Byte(v) => stream_typed!(v),
+        ColumnData::Int(v) => stream_typed!(v),
+        ColumnData::Long(v) => stream_typed!(v),
+        ColumnData::Float(v) => stream_typed!(v),
+        ColumnData::Double(v) => stream_typed!(v),
+        ColumnData::Str(_) | ColumnData::StrL(_) => empty(),
+    }
+}
+
+/// Execute `describe [varlist] [, simple short]`, setting `r(N)` and `r(k)`.
+pub fn exec_describe(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    let (main, opts_raw) = split_options(rest);
+    let opts = parse_options(opts_raw)?;
+    let (list, using) = crate::commands::wrangle::split_using(main)?;
+    let mut simple = false;
+    let mut short = false;
+    let mut post_varlist = false;
+    for opt in opts {
+        if opt.arg.is_some() {
+            return Err(SessionError::syntax(format!(
+                "option {}() not allowed on describe",
+                opt.name
+            )));
+        }
+        match opt.name.as_str() {
+            "si" | "sim" | "simp" | "simpl" | "simple" => simple = true,
+            "s" | "sh" | "sho" | "shor" | "short" => short = true,
+            "f" | "fu" | "ful" | "full" | "fulln" | "fullna" | "fullnam" | "fullname"
+            | "fullnames"
+                if using.is_none() => {}
+            "varl" | "varli" | "varlis" | "varlist" => post_varlist = true,
+            "n" | "nu" | "num" | "numb" | "numbe" | "number" | "numbers" if using.is_none() => {}
+            other => {
+                return Err(SessionError::syntax(format!(
+                    "option {other} not allowed on describe"
+                )));
+            }
+        }
+    }
+
+    // `describe [varlist] using file` leaves the data in memory alone, changed or not.
+    let file = using.map(|file| crate::commands::wrangle::load_using_file(session, &file));
+    let file = file.transpose()?;
+    let data = file.as_ref().unwrap_or(session.dataset());
+    let var_names = resolve_varlist(data, list.trim(), true)?;
+    let (n_obs, n_vars) = (data.n_obs(), data.n_vars());
+    let mut results = ReturnStore::default();
+    let width = data.variables().iter().map(|var| match var.storage_type() {
+        StataStorageType::Byte => 1,
+        StataStorageType::Int => 2,
+        StataStorageType::Long | StataStorageType::Float => 4,
+        StataStorageType::Double | StataStorageType::StrL => 8,
+        StataStorageType::Str(n) => usize::from(n),
+    });
+    for (name, value) in [("N", n_obs), ("k", n_vars), ("width", width.sum())] {
+        results.set_scalar(name, StataScalar::Float(value as f64));
+    }
+    if file.is_none() {
+        let changed = f64::from(u8::from(data.is_dirty()));
+        results.set_scalar("changed", StataScalar::Float(changed));
+    }
+    // Black-box Stata 19.5: both lists come only with `varlist`.
+    if post_varlist {
+        let sortlist = data.sort_keys().join(" ");
+        // Of a file, all variables.
+        let shown = if file.is_some() { "" } else { list.trim() };
+        let names = resolve_varlist(data, shown, true)?;
+        for (name, list) in [("varlist", names.join(" ")), ("sortlist", sortlist)] {
+            if !list.is_empty() {
+                results.set_macro(name, list);
+            }
+        }
+    }
+    let describe_line = |name: &String| {
+        let var = data.variable(name).expect("resolved variable");
+        format!(
+            "{:<15} {:<9} {:<10} {:<10} {}",
+            var.name,
+            var.storage_type().to_string(),
+            var.display_format,
+            var.value_label_name.as_deref().unwrap_or(""),
+            var.label.as_deref().unwrap_or(""),
+        )
+    };
+    let table: Vec<String> = var_names.iter().map(describe_line).collect();
+    *session.r_returns_mut() = results;
+
+    if simple {
+        session.write_output_line(&var_names.join(" "));
+        return Ok(());
+    }
+
+    session.write_output_line(&format!("Observations: {n_obs}"));
+    session.write_output_line(&format!("   Variables: {n_vars}"));
+    if !short && !var_names.is_empty() {
+        session.write_output_line("Variable        Storage   Display    Value");
+        session.write_output_line("    name         type     format     label      Variable label");
+        session
+            .write_output_line("----------------------------------------------------------------");
+        for line in &table {
+            session.write_output_line(line);
+        }
+    }
+    Ok(())
+}
+
+/// The options of `list`: name, shortest abbreviation, whether it can have an argument and
+/// whether it needs one. Black-box Stata 19.5: `clean` is not abbreviated, `notrim` prints like it.
+const LIST_OPTIONS: [(&str, usize, bool, bool); 24] = [
+    ("table", 1, false, false),
+    ("display", 1, false, false),
+    ("header", 1, true, false),
+    ("compress", 1, false, false),
+    ("fast", 1, false, false),
+    ("obs", 1, false, false),
+    ("label", 1, false, false),
+    ("clean", 5, false, false),
+    ("trim", 2, false, false),
+    ("divider", 3, false, false),
+    ("ds", 2, false, false),
+    ("dotz", 4, false, false),
+    ("fvall", 5, false, false),
+    ("subvarname", 6, false, false),
+    ("constant", 3, true, false),
+    ("mean", 4, true, false),
+    ("sum", 3, true, false),
+    ("N", 1, true, false),
+    ("abbreviate", 2, true, true),
+    ("string", 3, true, true),
+    ("separator", 3, true, true),
+    ("sepby", 5, true, true),
+    ("linesize", 4, true, true),
+    ("labvar", 4, true, true),
+];
+
+/// The options of one `list` command: name, `false` for a `no` in front, argument.
+struct ListOptions(Vec<(&'static str, bool, Option<String>)>);
+
+impl ListOptions {
+    fn parse(raw: &str) -> Result<Self, SessionError> {
+        let find = |word: &str| {
+            let is = |o: &&(&str, usize, bool, bool)| word.len() >= o.1 && o.0.starts_with(word);
+            LIST_OPTIONS.iter().find(is)
+        };
+        let mut options = Self(Vec::new());
+        for opt in parse_options(raw)? {
+            let word = opt.raw_name.as_str();
+            let refused = |why: &str| {
+                let argument = if opt.arg.is_some() { "()" } else { "" };
+                let what = format!("option {word}{argument} {why}");
+                Err(SessionError::syntax(what))
+            };
+            let negated = word.strip_prefix("no").and_then(find).filter(|o| !o.3);
+            let Some((name, _, may, must)) = find(word).or(negated) else {
+                return refused("not allowed");
+            };
+            if options.find(name).is_some() {
+                return refused("not allowed");
+            }
+            if (opt.arg.is_some() && !may) || (opt.arg.is_none() && *must) {
+                return refused("incorrectly specified");
+            }
+            options.0.push((name, find(word).is_some(), opt.arg));
+        }
+        // `notable` clashes with `display` too.
+        let pairs = [
+            ("clean", "display", false),
+            ("table", "display", true),
+            ("fast", "compress", false),
+        ];
+        for (one, other, off) in pairs {
+            let given = |name| options.find(name).is_some_and(|o| o.1 || off);
+            if given(one) && given(other) {
+                let what = format!("may not specify both -{one}- and -{other}- options");
+                return Err(SessionError::syntax(what));
+            }
+        }
+        if options.argument("sepby").is_some() && options.find("separator").is_some() {
+            let what = "options separator() and sepby() may not be combined";
+            return Err(SessionError::syntax(what));
+        }
+        Ok(options)
+    }
+
+    fn find(&self, name: &str) -> Option<&(&'static str, bool, Option<String>)> {
+        self.0.iter().find(|o| o.0 == name)
+    }
+
+    fn on(&self, name: &str) -> bool {
+        self.find(name).is_some_and(|o| o.1)
+    }
+
+    fn off(&self, name: &str) -> bool {
+        self.find(name).is_some_and(|o| !o.1)
+    }
+
+    /// The argument of option `name`, unless it is empty.
+    fn argument(&self, name: &str) -> Option<&str> {
+        let argument = self.find(name)?.2.as_deref()?;
+        Some(argument).filter(|a| !a.is_empty())
+    }
+
+    /// The number in option `name`, `default` without it.
+    fn number(&self, name: &str, default: i64, low: i64, high: i64) -> Result<i64, SessionError> {
+        let Some(argument) = self.find(name).and_then(|o| o.2.as_deref()) else {
+            return Ok(default);
+        };
+        let what = match argument.parse::<i64>() {
+            Ok(number) if number == default || (low..=high).contains(&number) => {
+                return Ok(number);
+            }
+            Ok(_) => format!("{name}() must be between {low} and {high}"),
+            Err(_) => format!("option {name}() incorrectly specified"),
+        };
+        Err(SessionError::syntax(what))
+    }
+}
+
+/// The columns `text` takes on the screen (`udstrlen()`).
+fn screen_width(text: &str) -> usize {
+    if text.is_ascii() {
+        return text.len();
+    }
+    let width = |c: char| 1 + usize::from(c >= '\u{2E80}' && c != '\u{FFFD}');
+    text.chars().map(width).sum()
+}
+
+/// The first characters of `text` that fit in `width` columns.
+fn first_columns(text: &str, width: usize) -> &str {
+    let mut end = text.len();
+    while screen_width(&text[..end]) > width {
+        end = text[..end].char_indices().next_back().map_or(0, |c| c.0);
+    }
+    &text[..end]
+}
+
+/// `abbrev(name, width)`, with the width on the screen: the last character stays with the digits
+/// directly before it where they fit, else alone.
+pub(crate) fn abbreviated_name(name: &str, width: usize) -> String {
+    let width = width.max(5);
+    if screen_width(name) <= width {
+        return name.to_string();
+    }
+    let last = name.char_indices().next_back().map_or(0, |c| c.0);
+    let digits = last
+        - name[..last]
+            .trim_end_matches(|c: char| c.is_ascii_digit())
+            .len();
+    let last_width = screen_width(&name[last..]);
+    let digits = if digits + last_width + 2 <= width {
+        digits
+    } else {
+        0
+    };
+    let start = first_columns(name, width - 1 - digits - last_width);
+    format!("{start}~{}", &name[last - digits..])
+}
+
+/// `text` in `width` columns; what is longer ends in `..`.
+pub(crate) fn fit_cell(text: &str, width: usize, left: bool) -> String {
+    if screen_width(text) > width {
+        return format!("{}..", first_columns(text, width.saturating_sub(2)));
+    }
+    let blanks = width - screen_width(text);
+    match left {
+        true => format!("{text}{:blanks$}", ""),
+        false => format!("{:blanks$}{text}", ""),
+    }
+}
+
+/// One variable of `list`.
+struct ListColumn {
+    var: StataVariable,
+    format: Option<DisplayFormat>,
+    labels: Option<BTreeMap<i32, String>>,
+    cuts: bool,
+    /// Time-series operators with their point, printed above the name.
+    operators: String,
+    name: String,
+    /// `name` is `x[varname]` under `subvarname`, which is cut instead of abbreviated.
+    is_title: bool,
+    /// The cells below the rows: `mean`, `sum` and `N`.
+    summary: [Option<String>; 3],
+    width: usize,
+    /// Whether numbers, the cells of the rows and the name stand at the left.
+    left: bool,
+    cells_left: bool,
+    name_left: bool,
+}
+
+impl ListColumn {
+    fn new(session: &StataSession, name: &str, options: &ListOptions) -> Self {
+        let dataset = session.dataset();
+        let var = dataset.variable(name).expect("resolved variable").clone();
+        let (operators, base) = match name.rsplit_once('.') {
+            Some((operators, base)) => (format!("{operators}."), base),
+            None => (String::new(), name),
+        };
+        // `L.x` and `D.x` have the format and the value label of `x`.
+        let source = dataset.variable(base).unwrap_or(&var);
+        let format = parse_display_format(&source.display_format);
+        let left = source.display_format.starts_with("%-");
+        let whole = |f: &&str| source.display_format.starts_with(*f);
+        let cuts = !["%-", "%t", "%d"].iter().any(whole);
+        let labels = (source.value_label_name.as_ref()).filter(|_| !options.off("label"));
+        let labels = labels.and_then(|l| dataset.value_labels().get(l)).cloned();
+        let title = (dataset.characteristic(name, "varname"))
+            .filter(|title| options.on("subvarname") && !title.is_empty());
+        Self {
+            var,
+            format,
+            labels,
+            cuts,
+            operators,
+            name: display_text(title.unwrap_or(base)).into_owned(),
+            is_title: title.is_some(),
+            summary: [None, None, None],
+            width: 0,
+            left,
+            cells_left: left,
+            name_left: left,
+        }
+    }
+
+    fn format_width(&self) -> usize {
+        self.format.as_ref().map_or(9, display_width)
+    }
+
+    fn is_string(&self) -> bool {
+        !self.var.storage_type().is_numeric()
+    }
+
+    /// The whole text of a cell. Black-box Stata 19.5: numbers and labels are trimmed, strings
+    /// are not. A right-aligned number format cuts labels to as many bytes as it is wide.
+    fn cell(&self, row: usize, dotz: bool) -> String {
+        let number = match self.var.data().get(row).expect("valid row") {
+            StataValue::Numeric(number) => number,
+            StataValue::Str(s) | StataValue::StrL(StrLValue::Text(s)) => {
+                return s.replace('\0', "\\0");
+            }
+            StataValue::StrBytes(b) | StataValue::StrL(StrLValue::Binary(b)) => {
+                return String::from_utf8_lossy(&b).replace('\0', "\\0");
+            }
+        };
+        if !dotz && matches!(number, StataNum::Missing(m) if m.as_str() == ".z") {
+            return String::new();
+        }
+        match (self.labels.as_ref()).and_then(|labels| labels.get(&label_key(number)?)) {
+            Some(label) => {
+                let label = display_text(label);
+                let cut = label.floor_char_boundary(self.format_width());
+                let end = if self.cuts { cut } else { label.len() };
+                label[..end].trim().to_string()
+            }
+            None => self.number(number),
+        }
+    }
+
+    fn number(&self, number: StataNum) -> String {
+        let mut text = String::new();
+        match (number, &self.format) {
+            (StataNum::Finite(x), Some(f)) if write_display_trimmed(&mut text, f, x) => text,
+            (StataNum::Finite(x), _) => format_stata_number(x),
+            (StataNum::Missing(m), _) => m.as_str().to_string(),
+        }
+    }
+
+    /// `mean` (0), `sum` (1) or `N` (2) of a numeric variable over `rows`.
+    fn summarize(&self, kind: usize, rows: &[usize]) -> Option<String> {
+        if self.is_string() {
+            return None;
+        }
+        let number = |&row: &usize| match self.var.data().get(row)? {
+            StataValue::Numeric(StataNum::Finite(x)) => Some(x),
+            _ => None,
+        };
+        let n = rows.iter().filter_map(number).count();
+        let sum: f64 = rows.iter().filter_map(number).sum();
+        Some(match kind {
+            0 if n == 0 => ".".to_string(),
+            0 => self.number(StataNum::Finite(sum / n as f64)),
+            1 => self.number(StataNum::Finite(sum + 0.0)),
+            _ => n.to_string(),
+        })
+    }
+
+    /// The name in at most `width` columns.
+    fn heading(&self, width: usize) -> String {
+        match self.is_title {
+            true => first_columns(&self.name, width).to_string(),
+            false => abbreviated_name(&self.name, width),
+        }
+    }
+
+    /// Set the width: the format's under `fast`, else that of the longest cell. Longer strings
+    /// and labeled numbers are cut to `limit`; then the name starts at the left, and the cells
+    /// of a string do so too.
+    fn measure(&mut self, rows: &[usize], style: &ListStyle, limit: usize) {
+        let mut width = self.format_width();
+        if !style.fast {
+            let cells = rows.iter().map(|&row| screen_width(&self.cell(row, true)));
+            let summary = self.summary.iter().flatten().map(|cell| screen_width(cell));
+            width = cells.chain(summary).max().unwrap_or(0);
+        }
+        if width > limit && (self.is_string() || (self.labels.is_some() && !style.fast)) {
+            width = limit.max(screen_width(&self.heading(style.abbreviate)));
+            self.name_left = true;
+            self.cells_left |= self.is_string();
+        }
+        let abbreviated = style.fast && !self.is_title;
+        let room = if abbreviated { 0 } else { width };
+        self.name = self.heading(style.abbreviate.max(room));
+        self.width = width
+            .max(screen_width(&self.name))
+            .max(self.operators.len());
+    }
+}
+
+/// How `list` prints, whatever the rows are.
+struct ListStyle {
+    abbreviate: usize,
+    string: usize,
+    linesize: usize,
+    fast: bool,
+    dotz: bool,
+    clean: bool,
+    divider: bool,
+    /// `ds`: blank lines in the place of the separating ones.
+    blank: bool,
+    /// Rows between separating lines, 0 for none.
+    separator: usize,
+    sepby: Vec<StataVariable>,
+    /// `Some(true)` for records, `Some(false)` for a table, `None` for the one that fits.
+    records: Option<bool>,
+    /// The number of the column `labvar()` names.
+    labvar: Option<usize>,
+}
+
+/// A cell of a printed line: its column and the blanks added before and after it.
+type ListCell = (usize, usize, usize);
+
+/// One table, or one sequence of records.
+struct Listing<'a> {
+    style: &'a ListStyle,
+    columns: Vec<ListColumn>,
+    /// The lines of a record; a table has one.
+    lines: Vec<Vec<ListCell>>,
+    records: bool,
+    /// Width of the text before the frame, and of what the frame holds.
+    gutter: usize,
+    inside: usize,
+    out: String,
+}
+
+impl<'a> Listing<'a> {
+    fn new(
+        style: &'a ListStyle,
+        mut columns: Vec<ListColumn>,
+        rows: &[usize],
+        gutter: usize,
+    ) -> Self {
+        let mut limit = usize::MAX;
+        if !style.clean {
+            limit = style.linesize.saturating_sub(gutter + 4);
+        }
+        if style.string > 0 {
+            limit = limit.min(style.string + 2);
+        }
+        for column in &mut columns {
+            column.measure(rows, style, limit);
+        }
+        let inside = |line: &[ListCell]| {
+            let width = |(c, before, after): &ListCell| columns[*c].width + 2 + before + after;
+            line.iter().map(width).sum::<usize>() + line.len().saturating_sub(1)
+        };
+        let room = style.linesize.saturating_sub(gutter + 2);
+        let table: Vec<ListCell> = (0..columns.len()).map(|c| (c, 0, 0)).collect();
+        let records = !style.clean && style.records.unwrap_or_else(|| inside(&table) > room);
+        let mut lines = vec![Vec::new()];
+        for cell in table {
+            let line = lines.last_mut().expect("a line");
+            if records && !line.is_empty() && inside(line) + columns[cell.0].width + 3 > room {
+                lines.push(vec![cell]);
+            } else {
+                line.push(cell);
+            }
+        }
+        // Every line of a record gets the width of the longest one: equal parts for its cells,
+        // and one blank more for the last ones when that does not come out even.
+        let widest = lines.iter().map(|line| inside(line)).max().unwrap_or(0);
+        for line in &mut lines {
+            let (extra, cells) = (widest - inside(line), line.len());
+            for (i, cell) in line.iter_mut().enumerate() {
+                let extra = extra / cells + usize::from(i + extra % cells >= cells);
+                (cell.1, cell.2) = (extra / 2, extra - extra / 2);
+            }
+        }
+        Self {
+            style,
+            columns,
+            lines,
+            records,
+            gutter,
+            inside: widest,
+            out: String::new(),
+        }
+    }
+
+    fn border(&mut self) {
+        if !self.style.clean {
+            let (gutter, inside) = (self.gutter, self.inside);
+            let _ = writeln!(self.out, "{:gutter$}+{:-<inside$}+", "", "");
+        }
+    }
+
+    /// The line between lines `above` and `below`, with a `+` where a divider goes through.
+    fn rule(&mut self, above: usize, below: usize, blank: bool) {
+        if self.style.clean {
+            self.out.push_str(if blank { "\n" } else { "" });
+            return;
+        }
+        let bars = |line: usize| {
+            let mut at = 0;
+            let ends = self.lines[line].iter().map(|&(c, before, after)| {
+                at += self.columns[c].width + 3 + before + after;
+                at - 1
+            });
+            ends.collect::<Vec<usize>>()
+        };
+        let (above, below) = (bars(above), bars(below));
+        let divided = self.records || self.style.divider;
+        let mark = |at: usize| match blank {
+            true => ' ',
+            false if divided && above.contains(&at) && below.contains(&at) => '+',
+            false => '-',
+        };
+        let text: String = (0..self.inside).map(mark).collect();
+        let gutter = self.gutter;
+        let _ = writeln!(self.out, "{:gutter$}|{text}|", "");
+    }
+
+    /// One printed line with the text `cell` gives for a column. `further` is 1 for the operators
+    /// of a table, which are one longer than the column.
+    fn line(
+        &mut self,
+        line: usize,
+        label: &str,
+        further: usize,
+        cell: impl Fn(usize, &ListColumn) -> String,
+    ) {
+        let bar = if self.style.clean { ' ' } else { '|' };
+        let divided = !self.style.clean && (self.records || self.style.divider);
+        let gutter = self.gutter;
+        let _ = write!(self.out, "{label:>gutter$}{bar}");
+        for (i, &(c, before, after)) in self.lines[line].iter().enumerate() {
+            if i > 0 {
+                self.out.push(if divided { '|' } else { ' ' });
+            }
+            let cell = cell(c, &self.columns[c]);
+            let (before, after) = (before + 1, after + 1 - further);
+            let _ = write!(self.out, "{:before$}{cell}{:after$}", "", "");
+        }
+        self.out.push(bar);
+        self.out.push('\n');
+    }
+
+    /// The names of the columns, without that of column `hidden`.
+    fn names(&mut self, line: usize, mut label: &str, hidden: Option<usize>) {
+        if self.columns.iter().any(|c| !c.operators.is_empty()) {
+            let further = usize::from(!self.records);
+            let operators = |_, c: &ListColumn| fit_cell(&c.operators, c.width + further, false);
+            self.line(line, label, further, operators);
+            label = "";
+        }
+        self.line(line, label, 0, |i, c| {
+            let name = if hidden == Some(i) { "" } else { &c.name };
+            fit_cell(name, c.width, c.name_left)
+        });
+    }
+
+    /// The cells of observation `row`, or of summary `kind`.
+    fn values(&mut self, line: usize, label: &str, row: usize, kind: Option<usize>) {
+        let (dotz, labvar) = (self.style.dotz, self.style.labvar);
+        self.line(line, label, 0, |i, c| match kind {
+            Some(kind) => {
+                let text = c.summary[kind].as_deref().unwrap_or_default();
+                let width = c.width.max(screen_width(text));
+                fit_cell(text, width, c.left && labvar != Some(i))
+            }
+            None => fit_cell(&c.cell(row, dotz), c.width, c.cells_left),
+        });
+    }
+
+    /// One framed record: its names, its values, or both.
+    fn record(&mut self, label: &str, names: bool, values: Option<(usize, Option<usize>)>) {
+        self.out.push('\n');
+        self.border();
+        let mut label = label;
+        for line in 0..self.lines.len() {
+            if line > 0 {
+                self.rule(line - 1, line, false);
+            }
+            if names {
+                let hidden = values.and_then(|v| v.1).and(self.style.labvar);
+                self.names(line, label, hidden);
+                label = "";
+            }
+            if let Some((row, kind)) = values {
+                self.values(line, label, row, kind);
+                label = "";
+            }
+        }
+        self.border();
+    }
+
+    /// Print the observations `rows` and then the summaries `kinds`, each with its label.
+    /// `header` is `None` for no names, else the rows after which they come again: 0 for a table
+    /// that has them once and records that all have them, -1 for once.
+    fn print(
+        mut self,
+        session: &mut StataSession,
+        rows: &[usize],
+        obs: bool,
+        kinds: &[(&str, usize)],
+        header: Option<i64>,
+    ) -> Result<(), SessionError> {
+        let style = self.style;
+        let differs = |a: usize, b: usize| {
+            let differs = |v: &StataVariable| v.data().get(a) != v.data().get(b);
+            style.sepby.iter().any(differs)
+        };
+        let mut since = 0;
+        let observations = rows.iter().map(|&row| (row, None));
+        let summaries = kinds.iter().map(|&(label, kind)| (0, Some((label, kind))));
+        for (i, (row, kind)) in observations.chain(summaries).enumerate() {
+            let label = match kind {
+                Some((label, _)) => label.to_string(),
+                None if obs => format!("{}. ", row + 1),
+                None => String::new(),
+            };
+            let page = i == 0 || header.is_some_and(|h| h > 0 && i % h as usize == 0);
+            let page = page && kind.is_none();
+            let kind = kind.map(|k| k.1);
+            if self.records {
+                if page && header.is_some_and(|h| h != 0) {
+                    if i > 0 {
+                        self.out.push('\n');
+                    }
+                    self.record("", true, None);
+                }
+                self.record(&label, header == Some(0), Some((row, kind)));
+            } else {
+                if page {
+                    if i > 0 {
+                        self.border();
+                    }
+                    if header.is_some() {
+                        self.out.push('\n');
+                    }
+                    self.border();
+                    if header.is_some() {
+                        self.names(0, "", None);
+                        self.rule(0, 0, false);
+                    }
+                    since = 0;
+                }
+                let full = style.separator > 0 && since == style.separator;
+                if match kind {
+                    Some(_) => i == rows.len(),
+                    None => full || (i > 0 && differs(rows[i - 1], row)),
+                } {
+                    self.rule(0, 0, style.blank);
+                    since = 0;
+                }
+                self.values(0, &label, row, kind);
+                since += 1;
+            }
+            if self.out.len() > 1 << 16 {
+                session.check_cancelled()?;
+                self.flush(session);
+            }
+        }
+        if !self.records {
+            self.border();
+        }
+        self.flush(session);
+        Ok(())
+    }
+
+    fn flush(&mut self, session: &mut StataSession) {
+        if let Some(lines) = self.out.strip_suffix('\n') {
+            session.write_output_line(lines);
+        }
+        self.out.clear();
+    }
+}
+
+/// Execute `list [varlist] [if] [in] [, options]`.
+///
+/// Black-box Stata 19.5: labeled values print as their labels unless `nolabel`; a table when it
+/// fits in the line, else (and with `display`) one framed record per observation. `r()` stays.
+pub fn exec_list(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    let (main, opts_raw) = split_options(rest);
+    let options = ListOptions::parse(opts_raw)?;
+    let (varlist, if_expr, in_range) = extract_if_in(main)?;
+    let names = match varlist.trim() {
+        "" => resolve_varlist(session.dataset(), "", true)?,
+        varlist => resolve_varlist_repeats(session.dataset(), varlist)?,
+    };
+    let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
+    let dataset = session.dataset();
+    let variables = |option: &str| match options.argument(option) {
+        Some(varlist) => resolve_varlist(dataset, varlist, false).map_err(|err| {
+            SessionError::syntax(format!("{err}\noption {option}() incorrectly specified"))
+        }),
+        None => Ok(Vec::new()),
+    };
+    let labvar = match variables("labvar")?.as_slice() {
+        [] => None,
+        [name] => Some(names.iter().position(|n| n == name)),
+        _ => {
+            let what = "option labvar() incorrectly specified";
+            return Err(SessionError::syntax(what));
+        }
+    };
+    let blank = options.on("ds");
+    let shortest = if options.on("compress") { 1 } else { 8 };
+    let sepby = variables("sepby")?;
+    let sepby = (sepby.iter().filter_map(|name| dataset.variable(name))).cloned();
+    let sepby: Vec<StataVariable> = sepby.collect();
+    let style = ListStyle {
+        abbreviate: options.number("abbreviate", shortest, 1, 129)? as usize,
+        string: options.number("string", 0, 1, 100_000)? as usize,
+        linesize: options.number("linesize", session.linesize() as i64, 30, 255)? as usize,
+        fast: options.on("fast") || options.off("compress"),
+        dotz: !options.off("dotz"),
+        clean: options.on("clean") || options.off("trim"),
+        divider: options.on("divider"),
+        blank,
+        separator: match options.number("separator", -1, 0, 100_000)? {
+            _ if !sepby.is_empty() => 0,
+            -1 if blank => 1,
+            -1 => 5,
+            separator => separator as usize,
+        },
+        sepby,
+        records: match options.find("table") {
+            Some(table) => Some(!table.1),
+            None => options.on("display").then_some(true),
+        },
+        labvar: labvar.flatten(),
+    };
+    let header = match options.find("header") {
+        Some((_, false, _)) => None,
+        Some((_, true, None)) => Some(-1),
+        Some(_) if options.argument("header") == Some("-1") => Some(-1),
+        _ => Some(options.number("header", 0, 0, 100_000)?),
+    };
+
+    let rows: Vec<usize> = (0..mask.len()).filter(|&row| mask[row]).collect();
+    let column = |name: &String| ListColumn::new(session, name, &options);
+    let mut columns: Vec<ListColumn> = names.iter().map(column).collect();
+    let mut kinds = Vec::new();
+    let summaries = [("mean", "Mean "), ("sum", "Sum "), ("N", "N ")];
+    for (kind, (option, label)) in summaries.into_iter().enumerate() {
+        let chosen = match options.find(option) {
+            Some((_, true, None)) => names.clone(),
+            _ => variables(option)?,
+        };
+        let named = options.argument(option).is_some();
+        for name in chosen.iter().filter(|_| named) {
+            let Some(column) = names.iter().position(|n| n == name) else {
+                let what = format!("{option}() variable {name} not in varlist");
+                return Err(SessionError::runtime(111, what));
+            };
+            if columns[column].is_string() {
+                let what = format!("may not specify {option}() for string variable {name}");
+                return Err(SessionError::type_mismatch(what));
+            }
+        }
+        if chosen.is_empty() {
+            continue;
+        }
+        for (i, column) in columns.iter_mut().enumerate() {
+            if style.labvar == Some(i) {
+                column.summary[kind] = Some(label.trim().to_string());
+            } else if chosen.contains(&names[i]) {
+                column.summary[kind] = column.summarize(kind, &rows);
+            }
+        }
+        kinds.push((if labvar.is_some() { "" } else { label }, kind));
+    }
+    if labvar == Some(None) && !kinds.is_empty() && !rows.is_empty() {
+        return Err(SessionError::runtime(111, "labvar() not found in varlist"));
+    }
+    let is_constant = |column: &ListColumn| {
+        let value = |row: &usize| column.var.data().get(*row);
+        rows.iter().all(|row| value(row) == value(&rows[0]))
+    };
+    let mut constant: Vec<ListColumn> = variables("constant")?.iter().map(column).collect();
+    if let Some(column) = constant.iter().find(|column| !is_constant(column)) {
+        let what = format!("{} not constant", column.name);
+        return Err(SessionError::runtime(459, what));
+    }
+    if rows.is_empty() || names.is_empty() || !session.output_enabled() {
+        return Ok(());
+    }
+    let obs = !options.off("obs");
+    let labeled = !kinds.is_empty() && labvar.is_none();
+    // Room for the last observation of `in`, whatever `if` leaves of them.
+    let last = match in_range {
+        Some(range) => range.resolve(mask.len())?.end() + 1,
+        None => mask.len(),
+    };
+    let digits = last.to_string().len();
+    let gutter = match (obs, labeled) {
+        (_, true) => digits.max(4) + 2,
+        (true, false) => digits.max(3) + 2,
+        (false, false) => 2,
+    };
+    if options.on("constant") && constant.is_empty() && kinds.is_empty() {
+        (constant, columns) = columns.into_iter().partition(is_constant);
+    }
+    if !constant.is_empty() {
+        let gutter = if labeled { gutter } else { 2 };
+        let listing = Listing::new(&style, constant, &rows[..1], gutter);
+        let header = header.filter(|h| !listing.records || *h != 0);
+        listing.print(session, &rows[..1], false, &kinds, header)?;
+    }
+    if columns.is_empty() {
+        let (n, s) = (rows.len(), if rows.len() == 1 { "" } else { "s" });
+        session.write_output_line(&format!("  (no variables vary in {n} observation{s})"));
+        return Ok(());
+    }
+    Listing::new(&style, columns, &rows, gutter).print(session, &rows, obs, &kinds, header)
+}
+
+/// Execute `levelsof varname [if] [in] [, local(macname) clean missing separate(str)]`.
+///
+/// Numeric levels are rendered with `%18.0g` (in Stata sort order, extended missing values
+/// last); string levels are compound-double-quoted unless `clean`. Returns `r(levels)`,
+/// `r(N)` (observations used) and `r(r)` (number of distinct levels).
+pub fn exec_levelsof(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    use crate::dataset::ColumnData;
+    let (main, opts_raw) = split_options(rest);
+    let opts = parse_options(opts_raw)?;
+    let mut local_name: Option<String> = None;
+    let mut clean = false;
+    let mut include_missing = false;
+    let mut separator = " ".to_string();
+    for opt in &opts {
+        let lower = opt.name.to_ascii_lowercase();
+        let arg = opt.arg.as_deref().map(str::trim);
+        match lower.as_str() {
+            "l" | "lo" | "loc" | "loca" | "local" => {
+                let name = arg
+                    .filter(|a| !a.is_empty())
+                    .ok_or_else(|| SessionError::syntax("local() requires a macro name"))?;
+                local_name = Some(name.to_string());
+            }
+            "c" | "cl" | "cle" | "clea" | "clean" if arg.is_none() => clean = true,
+            "m" | "mi" | "mis" | "miss" | "missi" | "missin" | "missing" if arg.is_none() => {
+                include_missing = true;
+            }
+            "s" | "se" | "sep" | "sepa" | "separ" | "separa" | "separat" | "separate" => {
+                let raw = opt.arg.as_deref().unwrap_or("");
+                separator = if raw.trim_start().starts_with('"') {
+                    crate::commands::unquote_stata_string(raw.trim())?
+                } else {
+                    raw.to_string()
+                };
+            }
+            _ => {
+                return Err(SessionError::option_not_allowed(&opt.name));
+            }
+        }
+    }
+    let (varlist_raw, if_expr, in_range) = extract_if_in(main)?;
+    let names = resolve_varlist(session.dataset(), &varlist_raw, true)?;
+    if names.len() != 1 {
+        return Err(SessionError::syntax(if names.is_empty() {
+            "varname required"
+        } else {
+            "too many variables specified"
+        }));
+    }
+    let mut mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
+    let ds = session.dataset();
+    let column = ds.variable_index(&names[0]).expect("resolved variable");
+    let data = ds.variables()[column].data();
+    if !include_missing {
+        data.unselect_missing(&mut mask);
+    }
+    let used = mask.iter().filter(|&&on| on).count();
+    let is_string = matches!(data, ColumnData::Str(_) | ColumnData::StrL(_));
+    let (display_rendered, macro_rendered): (Vec<String>, Vec<String>) = if is_string {
+        ds.column_levels(column, &mask, session.processors())
+            .first_rows
+            .into_iter()
+            .map(|row| {
+                let b = data.str_bytes_at(row).unwrap_or_default();
+                let disp = String::from_utf8_lossy(b).into_owned();
+                let mac = crate::byte_text::bytes_to_text(b).into_owned();
+                if clean {
+                    (disp, mac)
+                } else {
+                    (format!("`\"{disp}\"'"), format!("`\"{mac}\"'"))
+                }
+            })
+            .unzip()
+    } else {
+        let levels: Vec<StataNum> = if let Some(levels) = data.few_levels(&mask) {
+            let firsts = levels.first_rows.iter();
+            firsts.filter_map(|&row| data.get_num(row)).collect()
+        } else {
+            let selected = (0..mask.len()).filter(|&row| mask[row]);
+            let mut levels: Vec<StataNum> = selected.filter_map(|row| data.get_num(row)).collect();
+            levels.sort_by(|a, b| a.cmp_stata(*b));
+            levels.dedup_by(|a, b| a.cmp_stata(*b) == std::cmp::Ordering::Equal);
+            levels
+        };
+        let nums: Vec<String> = levels
+            .into_iter()
+            .map(|v| {
+                crate::runtime::expr_ext::format_display(v, "%18.0g")
+                    .map(|s| s.trim().to_string())
+                    .unwrap_or_default()
+            })
+            .collect();
+        (nums.clone(), nums)
+    };
+    let n_levels = display_rendered.len();
+    let display_sep = crate::byte_text::display_text(&separator);
+    let display_joined = display_rendered.join(&display_sep);
+    let macro_joined = macro_rendered.join(&separator);
+    if used == 0 {
+        session.r_returns_mut().clear();
+        session
+            .r_returns_mut()
+            .set_scalar("N", StataScalar::Float(0.0));
+        session
+            .r_returns_mut()
+            .set_scalar("r", StataScalar::Float(0.0));
+        if let Some(name) = local_name {
+            session.set_local_macro(name, String::new());
+        }
+        // Black-box Stata 19.5: no nonmissing values (or no selected observations) is not
+        // an error: `_rc = 0`, `r(N) = r(r) = 0` and an empty `r(levels)`.
+        return Ok(());
+    }
+    session.write_output_line(&display_joined);
+    session.r_returns_mut().clear();
+    session
+        .r_returns_mut()
+        .set_scalar("N", StataScalar::Float(used as f64));
+    session
+        .r_returns_mut()
+        .set_scalar("r", StataScalar::Float(n_levels as f64));
+    session
+        .r_returns_mut()
+        .set_macro("levels", macro_joined.clone());
+    if let Some(name) = local_name {
+        session.set_local_macro(name, macro_joined);
+    }
+    Ok(())
+}
+
+/// Execute `inspect [varlist] [if] [in]` (min abbreviation `ins`).
+///
+/// Summarizes sign, signed-32-bit integrality (`|v| <= 2_147_483_647`), unique count keyed at
+/// single precision (`f32`, up to 99, `.` if >99), and unlabeled values (`N_undoc`, `.` when
+/// no value label is attached or variable is string) into `r()` for the last variable in
+/// `varlist`. Black-box verified against StataNow/SE 19.5: options (including a trailing `,`)
+/// are `r(101)`; an empty dataset with no variables succeeds without altering `r()`.
+pub fn exec_inspect(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    let (main, _opts) = split_options(rest);
+    if main.len() < rest.len() {
+        return Err(SessionError::runtime(101, "options not allowed"));
+    }
+    let (varlist_raw, if_expr, in_range) = extract_if_in(main)?;
+    let var_names = resolve_varlist(session.dataset(), &varlist_raw, true)?;
+    let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
+    if var_names.is_empty() {
+        return Ok(());
+    }
+
+    struct InspectStats {
+        n: usize,
+        neg: usize,
+        negint: usize,
+        zero: usize,
+        pos: usize,
+        posint: usize,
+        uniq: Option<usize>,
+        undoc: Option<usize>,
+    }
+
+    let mut last_stats: Option<InspectStats> = None;
+    for name in &var_names {
+        let var = session
+            .dataset()
+            .variable(name)
+            .ok_or_else(|| SessionError::runtime(111, format!("variable {name} not found")))?;
+        if var.storage_type().is_string() {
+            if session.output_enabled() {
+                session.write_output_line(&format!("{name}:  string variable"));
+            }
+            last_stats = Some(InspectStats {
+                n: 0,
+                neg: 0,
+                negint: 0,
+                zero: 0,
+                pos: 0,
+                posint: 0,
+                uniq: Some(0),
+                undoc: None,
+            });
+            continue;
+        }
+
+        let val_label = var
+            .value_label_name
+            .as_deref()
+            .and_then(|lname| session.dataset().value_labels().get(lname));
+        let data = var.data();
+        let mut n_nonmiss = 0usize;
+        let mut n_neg = 0usize;
+        let mut n_negint = 0usize;
+        let mut n_zero = 0usize;
+        let mut n_pos = 0usize;
+        let mut n_posint = 0usize;
+        let mut n_undoc = 0usize;
+        let mut unique: std::collections::BTreeSet<u32> = std::collections::BTreeSet::new();
+        let mut too_many_unique = false;
+
+        for (row, &keep) in mask.iter().enumerate() {
+            if !keep {
+                continue;
+            }
+            let Some(StataNum::Finite(v)) = data.get_num(row) else {
+                continue;
+            };
+            n_nonmiss += 1;
+            if v < 0.0 {
+                n_neg += 1;
+                if v.fract() == 0.0 && v.abs() <= i32::MAX as f64 {
+                    n_negint += 1;
+                }
+            } else if v == 0.0 {
+                n_zero += 1;
+            } else {
+                n_pos += 1;
+                if v.fract() == 0.0 && v.abs() <= i32::MAX as f64 {
+                    n_posint += 1;
+                }
+            }
+            if !too_many_unique {
+                // Black-box Stata 19.5: `inspect` buckets distinct values at single precision
+                // (`f32`), collapsing ±0.0 (including underflowed subnormals) to +0.0.
+                let f = v as f32;
+                let canon = if f == 0.0 { 0.0f32 } else { f };
+                unique.insert(canon.to_bits());
+                if unique.len() > 99 {
+                    too_many_unique = true;
+                }
+            }
+            if let Some(vl) = val_label {
+                let documented = v.fract() == 0.0
+                    && v >= i32::MIN as f64
+                    && v <= i32::MAX as f64
+                    && vl.contains_key(&(v as i32));
+                if !documented {
+                    n_undoc += 1;
+                }
+            }
+        }
+
+        let unique_opt = (!too_many_unique).then_some(unique.len());
+        let undoc_opt = val_label.map(|_| n_undoc);
+        if session.output_enabled() {
+            let uniq_s = unique_opt.map_or_else(|| ">99".to_string(), |u| u.to_string());
+            session.write_output_line(&format!(
+                "{name}:  N={n_nonmiss}  unique={uniq_s}  neg={n_neg}  zero={n_zero}  pos={n_pos}"
+            ));
+        }
+        last_stats = Some(InspectStats {
+            n: n_nonmiss,
+            neg: n_neg,
+            negint: n_negint,
+            zero: n_zero,
+            pos: n_pos,
+            posint: n_posint,
+            uniq: unique_opt,
+            undoc: undoc_opt,
+        });
+    }
+
+    if let Some(stats) = last_stats {
+        let r = session.r_returns_mut();
+        r.clear();
+        r.set_scalar("N", StataScalar::Float(stats.n as f64));
+        r.set_scalar("N_neg", StataScalar::Float(stats.neg as f64));
+        r.set_scalar("N_negint", StataScalar::Float(stats.negint as f64));
+        r.set_scalar("N_0", StataScalar::Float(stats.zero as f64));
+        r.set_scalar("N_pos", StataScalar::Float(stats.pos as f64));
+        r.set_scalar("N_posint", StataScalar::Float(stats.posint as f64));
+        r.set_scalar(
+            "N_unique",
+            stats
+                .uniq
+                .map_or(StataScalar::Missing(StataMissing::Dot), |u| {
+                    StataScalar::Float(u as f64)
+                }),
+        );
+        r.set_scalar(
+            "N_undoc",
+            stats
+                .undoc
+                .map_or(StataScalar::Missing(StataMissing::Dot), |u| {
+                    StataScalar::Float(u as f64)
+                }),
+        );
+    }
+    Ok(())
+}

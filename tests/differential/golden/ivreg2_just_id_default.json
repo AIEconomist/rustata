@@ -1,0 +1,230 @@
+{
+  "schema_version": 1,
+  "case_id": "ivreg2_just_id_default",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "e(F)": {
+        "kind": "float",
+        "value": 453.6525347140771
+      },
+      "e(N)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "e(df_m)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "e(endog_ct)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "e(exexog_ct)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "e(idp)": {
+        "kind": "float",
+        "value": 1.639268767170598e-6
+      },
+      "e(idstat)": {
+        "kind": "float",
+        "value": 22.97728550616963
+      },
+      "e(inexog_ct)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "e(j)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "e(jdf)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "e(mss)": {
+        "kind": "float",
+        "value": 1650.444968540023
+      },
+      "e(r2)": {
+        "kind": "float",
+        "value": 0.9748595213608107
+      },
+      "e(r2_a)": {
+        "kind": "float",
+        "value": 0.9735005765695032
+      },
+      "e(rmse)": {
+        "kind": "float",
+        "value": 1.0315404919339894
+      },
+      "e(rss)": {
+        "kind": "float",
+        "value": 42.56303145997668
+      },
+      "e(widstat)": {
+        "kind": "float",
+        "value": 49.94265538768238
+      }
+    },
+    "matrices": {
+      "e(V)": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x_endog"
+          ],
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x_endog"
+          ],
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.00565373287646654
+          },
+          {
+            "kind": "finite",
+            "value": -0.0003980038958712149
+          },
+          {
+            "kind": "finite",
+            "value": -0.049695208485250886
+          },
+          {
+            "kind": "finite",
+            "value": -0.0003980038958712149
+          },
+          {
+            "kind": "finite",
+            "value": 0.002464228518774468
+          },
+          {
+            "kind": "finite",
+            "value": -0.01459048547159974
+          },
+          {
+            "kind": "finite",
+            "value": -0.049695208485250886
+          },
+          {
+            "kind": "finite",
+            "value": -0.01459048547159974
+          },
+          {
+            "kind": "finite",
+            "value": 0.5977228783080125
+          }
+        ]
+      },
+      "e(b)": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x_endog"
+          ],
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 2.0578933917776414
+          },
+          {
+            "kind": "finite",
+            "value": -0.8963770295087432
+          },
+          {
+            "kind": "finite",
+            "value": 2.5714672331731303
+          }
+        ]
+      }
+    },
+    "sample": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 40.\n\nPanel variable: firm (strongly balanced)\n Time variable: year, 1 to 8\n         Delta: 1 unit\n\nIV (2SLS) estimation\n--------------------\n\nEstimates efficient for homoskedasticity only\nStatistics consistent for homoskedasticity only\n\n                                                      Number of obs =       40\n                                                      F(  2,    37) =   453.65\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =     1693.008                Centered R2   =   0.9749\nTotal (uncentered) SS   =    10789.264                Uncentered R2 =   0.9961\nResidual SS             =  42.56303146                Root MSE      =    1.032\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n     x_endog |   2.057893   .0751913    27.37   0.000     1.910521    2.205266\n          x1 |   -.896377    .049641   -18.06   0.000    -.9936716   -.7990825\n       _cons |   2.571467   .7731254     3.33   0.001     1.056169    4.086765\n------------------------------------------------------------------------------\nUnderidentification test (Anderson canon. corr. LM statistic):          22.977\n                                                   Chi-sq(1) P-val =    0.0000\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               49.943\nStock-Yogo weak ID test critical values: 10% maximal IV size             16.38\n                                         15% maximal IV size              8.96\n                                         20% maximal IV size              6.66\n                                         25% maximal IV size              5.53\nSource: Stock-Yogo (2005).  Reproduced by permission.\n------------------------------------------------------------------------------\nSargan statistic (overidentification test of all instruments):           0.000\n                                                 (equation exactly identified)\n------------------------------------------------------------------------------\nInstrumented:         x_endog\nIncluded instruments: x1\nExcluded instruments: z1\n------------------------------------------------------------------------------\n\n. local __rustata_obs_rc = 0\n\n. qui noi di \"__RSE_4322567f__\"\n",
+    "output_files": {},
+    "completed": true
+  }
+}

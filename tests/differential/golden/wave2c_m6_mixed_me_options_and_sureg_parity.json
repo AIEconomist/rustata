@@ -1,0 +1,2171 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2c_m6_mixed_me_options_and_sureg_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(b1_mel_nc)": {
+        "kind": "float",
+        "value": 1.0567551130342587
+      },
+      "scalar(b2_mel_nc)": {
+        "kind": "float",
+        "value": 0.15862959667575163
+      },
+      "scalar(chi2_sur_test)": {
+        "kind": "float",
+        "value": 34.70006041307847
+      },
+      "scalar(eq_sur_cs)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(est_sur_lin)": {
+        "kind": "float",
+        "value": 0.6330759938196409
+      },
+      "scalar(ke_sur_fit)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(ll_mel_nc)": {
+        "kind": "float",
+        "value": -70.62591150824824
+      },
+      "scalar(ll_ml_fix_l)": {
+        "kind": "float",
+        "value": -66.73464694476755
+      },
+      "scalar(ll_ml_fix_or)": {
+        "kind": "float",
+        "value": -66.73464694476755
+      },
+      "scalar(ll_ml_mid)": {
+        "kind": "float",
+        "value": -66.73464708755732
+      },
+      "scalar(ll_ml_trail)": {
+        "kind": "float",
+        "value": -66.73464694476755
+      },
+      "scalar(ll_mp_fix)": {
+        "kind": "float",
+        "value": -161.438852688858
+      },
+      "scalar(ll_xtm_fix)": {
+        "kind": "float",
+        "value": -66.73464930926285
+      },
+      "scalar(lvl_mel_fix_nc)": {
+        "kind": "float",
+        "value": 95.0
+      },
+      "scalar(lvl_mel_rep)": {
+        "kind": "float",
+        "value": 90.0
+      },
+      "scalar(lvl_mix_rep)": {
+        "kind": "float",
+        "value": 90.0
+      },
+      "scalar(lvl_sur_fit)": {
+        "kind": "float",
+        "value": 95.0
+      },
+      "scalar(lvl_sur_rep90)": {
+        "kind": "float",
+        "value": 90.0
+      },
+      "scalar(lvl_xtm_rep)": {
+        "kind": "float",
+        "value": 90.0
+      },
+      "scalar(lvl_xtmel_rep)": {
+        "kind": "float",
+        "value": 90.0
+      },
+      "scalar(meta_r3_both)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(meta_r3_nodfk)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(meta_r3_nosm)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(meta_sur_c)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(meta_sur_dfk_both)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(meta_sur_num)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(meta_sur_prhs)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rc_mel_after_xtmel)": {
+        "kind": "float",
+        "value": 301.0
+      },
+      "scalar(rc_mel_dup_lvl)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_meol_nc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_mix_after_xtm)": {
+        "kind": "float",
+        "value": 301.0
+      },
+      "scalar(rc_ml_fix_cov)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rc_ml_re_if)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(rc_mp_after_mel)": {
+        "kind": "float",
+        "value": 301.0
+      },
+      "scalar(rc_r3_nocorr)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_sur_corr_both)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_sur_empty_paren)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rc_sur_fit_notable_tbl)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_sur_nocorr)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_sur_nodfk)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_sur_nosmall)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_sur_rep_nocorr)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_sur_rep_notable_tbl)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_sur_sm_both)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_xtm_after_mix)": {
+        "kind": "float",
+        "value": 301.0
+      }
+    },
+    "matrices": {
+      "B_ml_fix_l": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "yb",
+            "x1"
+          ],
+          [
+            "yb",
+            "_cons"
+          ],
+          [
+            "/",
+            "var(_cons[id])"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.3333297055192201
+          },
+          {
+            "kind": "finite",
+            "value": 0.17683774345568978
+          },
+          {
+            "kind": "finite",
+            "value": 1.1169723741936284
+          }
+        ]
+      },
+      "B_ml_fix_or": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "yb",
+            "x1"
+          ],
+          [
+            "yb",
+            "_cons"
+          ],
+          [
+            "/",
+            "var(_cons[id])"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.3333297055192201
+          },
+          {
+            "kind": "finite",
+            "value": 0.17683774345568978
+          },
+          {
+            "kind": "finite",
+            "value": 1.1169723741936284
+          }
+        ]
+      },
+      "B_ml_mid": {
+        "rows": 1,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "yb",
+            "x1"
+          ],
+          [
+            "yb",
+            "_cons"
+          ],
+          [
+            "/",
+            "var(_cons[id])"
+          ],
+          [
+            "/",
+            "var(_cons[id>sub])"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.3332879993724198
+          },
+          {
+            "kind": "finite",
+            "value": 0.17685711688344136
+          },
+          {
+            "kind": "finite",
+            "value": 1.1165088885871444
+          },
+          {
+            "kind": "finite",
+            "value": 3.934831898501866e-34
+          }
+        ]
+      },
+      "B_mp_fix": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "yc",
+            "x1"
+          ],
+          [
+            "yc",
+            "_cons"
+          ],
+          [
+            "/",
+            "var(_cons[id])"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.22343020295264177
+          },
+          {
+            "kind": "finite",
+            "value": 0.5461615292100502
+          },
+          {
+            "kind": "finite",
+            "value": 1.2072168414172626e-35
+          }
+        ]
+      },
+      "B_r3_nodfk": {
+        "rows": 1,
+        "cols": 7,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y1",
+            "y2"
+          ],
+          [
+            "y1",
+            "x1"
+          ],
+          [
+            "y1",
+            "_cons"
+          ],
+          [
+            "y2",
+            "x1"
+          ],
+          [
+            "y2",
+            "x2"
+          ],
+          [
+            "y2",
+            "z1"
+          ],
+          [
+            "y2",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.41672399204819843
+          },
+          {
+            "kind": "finite",
+            "value": 0.4885729873837421
+          },
+          {
+            "kind": "finite",
+            "value": 0.7400650485158327
+          },
+          {
+            "kind": "finite",
+            "value": -0.250938046773235
+          },
+          {
+            "kind": "finite",
+            "value": 0.42848994621614434
+          },
+          {
+            "kind": "finite",
+            "value": 0.6042847886471313
+          },
+          {
+            "kind": "finite",
+            "value": 1.8257324565819741
+          }
+        ]
+      },
+      "B_sur_c": {
+        "rows": 1,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "eq1",
+            "x1"
+          ],
+          [
+            "eq1",
+            "_cons"
+          ],
+          [
+            "eq2",
+            "x2"
+          ],
+          [
+            "eq2",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.4680621298624753
+          },
+          {
+            "kind": "finite",
+            "value": 1.5120915001748332
+          },
+          {
+            "kind": "finite",
+            "value": 0.3309340988105602
+          },
+          {
+            "kind": "finite",
+            "value": 1.8456677305716613
+          }
+        ]
+      },
+      "B_sur_nl": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "c1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "_nl_1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.6330759938196409
+          }
+        ]
+      },
+      "B_sur_prhs": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "eq1",
+            "x1"
+          ],
+          [
+            "eq1",
+            "x2"
+          ],
+          [
+            "eq1",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.3853111570221714
+          },
+          {
+            "kind": "finite",
+            "value": 0.1533233063900929
+          },
+          {
+            "kind": "finite",
+            "value": 1.5056309066654952
+          }
+        ]
+      },
+      "B_xtm_fix": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "eq1",
+            "x1"
+          ],
+          [
+            "eq1",
+            "_cons"
+          ],
+          [
+            "lns1_1_1",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.3333281399061905
+          },
+          {
+            "kind": "finite",
+            "value": 0.17683520819867998
+          },
+          {
+            "kind": "finite",
+            "value": 0.05530047655704779
+          }
+        ]
+      },
+      "T_mel_fix": {
+        "rows": 9,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "b"
+          ],
+          [
+            "",
+            "se"
+          ],
+          [
+            "",
+            "z"
+          ],
+          [
+            "",
+            "pvalue"
+          ],
+          [
+            "",
+            "ll"
+          ],
+          [
+            "",
+            "ul"
+          ],
+          [
+            "",
+            "df"
+          ],
+          [
+            "",
+            "crit"
+          ],
+          [
+            "",
+            "eform"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "yb",
+            "x1"
+          ],
+          [
+            "yb",
+            "x2"
+          ],
+          [
+            "yb",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.0585246754559259
+          },
+          {
+            "kind": "finite",
+            "value": 0.15974869026980337
+          },
+          {
+            "kind": "finite",
+            "value": 0.134232134080025
+          },
+          {
+            "kind": "finite",
+            "value": 0.2473448895264654
+          },
+          {
+            "kind": "finite",
+            "value": 0.19159169028799064
+          },
+          {
+            "kind": "finite",
+            "value": 0.20367179072710118
+          },
+          {
+            "kind": "finite",
+            "value": 4.279549407640645
+          },
+          {
+            "kind": "finite",
+            "value": 0.83379759335949
+          },
+          {
+            "kind": "finite",
+            "value": 0.6590610000571064
+          },
+          {
+            "kind": "finite",
+            "value": 0.000018727206345033276
+          },
+          {
+            "kind": "finite",
+            "value": 0.4043950517363074
+          },
+          {
+            "kind": "finite",
+            "value": 0.509856598201625
+          },
+          {
+            "kind": "finite",
+            "value": 0.5737376002240153
+          },
+          {
+            "kind": "finite",
+            "value": -0.2157641224318107
+          },
+          {
+            "kind": "finite",
+            "value": -0.26495724041187224
+          },
+          {
+            "kind": "finite",
+            "value": 1.5433117506878364
+          },
+          {
+            "kind": "finite",
+            "value": 0.5352615029714174
+          },
+          {
+            "kind": "finite",
+            "value": 0.5334215085719223
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      },
+      "T_mel_rep": {
+        "rows": 9,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "b"
+          ],
+          [
+            "",
+            "se"
+          ],
+          [
+            "",
+            "z"
+          ],
+          [
+            "",
+            "pvalue"
+          ],
+          [
+            "",
+            "ll"
+          ],
+          [
+            "",
+            "ul"
+          ],
+          [
+            "",
+            "df"
+          ],
+          [
+            "",
+            "crit"
+          ],
+          [
+            "",
+            "eform"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "yb",
+            "x1"
+          ],
+          [
+            "yb",
+            "_cons"
+          ],
+          [
+            "/",
+            "var(_cons[id])"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 3.7936541319862127
+          },
+          {
+            "kind": "finite",
+            "value": 1.193437434382411
+          },
+          {
+            "kind": "finite",
+            "value": 1.1169723741936284
+          },
+          {
+            "kind": "finite",
+            "value": 1.1265175165696675
+          },
+          {
+            "kind": "finite",
+            "value": 0.48120049380849816
+          },
+          {
+            "kind": "finite",
+            "value": 0.8481714859659478
+          },
+          {
+            "kind": "finite",
+            "value": 4.490113710832951
+          },
+          {
+            "kind": "finite",
+            "value": 0.43857973041840276
+          },
+          {
+            "kind": "missing",
+            "value": ".b"
+          },
+          {
+            "kind": "finite",
+            "value": 7.11851615721584e-6
+          },
+          {
+            "kind": "finite",
+            "value": 0.660966086771878
+          },
+          {
+            "kind": "missing",
+            "value": ".b"
+          },
+          {
+            "kind": "finite",
+            "value": 2.32773088375258
+          },
+          {
+            "kind": "finite",
+            "value": 0.6148504413916803
+          },
+          {
+            "kind": "finite",
+            "value": 0.3203325432419344
+          },
+          {
+            "kind": "finite",
+            "value": 6.182764413871912
+          },
+          {
+            "kind": "finite",
+            "value": 2.3164867647512177
+          },
+          {
+            "kind": "finite",
+            "value": 3.894787810458171
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 1.6448536269514726
+          },
+          {
+            "kind": "finite",
+            "value": 1.6448536269514726
+          },
+          {
+            "kind": "finite",
+            "value": 1.6448536269514726
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      },
+      "T_sur_fit": {
+        "rows": 9,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "b"
+          ],
+          [
+            "",
+            "se"
+          ],
+          [
+            "",
+            "z"
+          ],
+          [
+            "",
+            "pvalue"
+          ],
+          [
+            "",
+            "ll"
+          ],
+          [
+            "",
+            "ul"
+          ],
+          [
+            "",
+            "df"
+          ],
+          [
+            "",
+            "crit"
+          ],
+          [
+            "",
+            "eform"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "eq1",
+            "x1"
+          ],
+          [
+            "eq1",
+            "_cons"
+          ],
+          [
+            "eq2",
+            "x2"
+          ],
+          [
+            "eq2",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.4680621298624753
+          },
+          {
+            "kind": "finite",
+            "value": 1.5120915001748332
+          },
+          {
+            "kind": "finite",
+            "value": 0.3309340988105602
+          },
+          {
+            "kind": "finite",
+            "value": 1.8456677305716613
+          },
+          {
+            "kind": "finite",
+            "value": 0.08653711648181354
+          },
+          {
+            "kind": "finite",
+            "value": 0.0949910670098401
+          },
+          {
+            "kind": "finite",
+            "value": 0.09343842080288262
+          },
+          {
+            "kind": "finite",
+            "value": 0.10583775667458246
+          },
+          {
+            "kind": "finite",
+            "value": 5.408802013420938
+          },
+          {
+            "kind": "finite",
+            "value": 15.918249449900337
+          },
+          {
+            "kind": "finite",
+            "value": 3.5417347164791844
+          },
+          {
+            "kind": "finite",
+            "value": 17.43865127684541
+          },
+          {
+            "kind": "finite",
+            "value": 6.344772224490446e-8
+          },
+          {
+            "kind": "finite",
+            "value": 4.734384279458661e-57
+          },
+          {
+            "kind": "finite",
+            "value": 0.0003975050289972306
+          },
+          {
+            "kind": "finite",
+            "value": 4.198658190755702e-68
+          },
+          {
+            "kind": "finite",
+            "value": 0.29845249823217324
+          },
+          {
+            "kind": "finite",
+            "value": 1.3259124299825158
+          },
+          {
+            "kind": "finite",
+            "value": 0.14779815926461212
+          },
+          {
+            "kind": "finite",
+            "value": 1.638229539284966
+          },
+          {
+            "kind": "finite",
+            "value": 0.6376717614927774
+          },
+          {
+            "kind": "finite",
+            "value": 1.6982705703671506
+          },
+          {
+            "kind": "finite",
+            "value": 0.5140700383565082
+          },
+          {
+            "kind": "finite",
+            "value": 2.0531059218583567
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 1.9599639845400538
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      },
+      "T_sur_rep90": {
+        "rows": 9,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "b"
+          ],
+          [
+            "",
+            "se"
+          ],
+          [
+            "",
+            "z"
+          ],
+          [
+            "",
+            "pvalue"
+          ],
+          [
+            "",
+            "ll"
+          ],
+          [
+            "",
+            "ul"
+          ],
+          [
+            "",
+            "df"
+          ],
+          [
+            "",
+            "crit"
+          ],
+          [
+            "",
+            "eform"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "eq1",
+            "x1"
+          ],
+          [
+            "eq1",
+            "_cons"
+          ],
+          [
+            "eq2",
+            "x2"
+          ],
+          [
+            "eq2",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.4680621298624753
+          },
+          {
+            "kind": "finite",
+            "value": 1.5120915001748332
+          },
+          {
+            "kind": "finite",
+            "value": 0.3309340988105602
+          },
+          {
+            "kind": "finite",
+            "value": 1.8456677305716613
+          },
+          {
+            "kind": "finite",
+            "value": 0.08653711648181354
+          },
+          {
+            "kind": "finite",
+            "value": 0.0949910670098401
+          },
+          {
+            "kind": "finite",
+            "value": 0.09343842080288262
+          },
+          {
+            "kind": "finite",
+            "value": 0.10583775667458246
+          },
+          {
+            "kind": "finite",
+            "value": 5.408802013420938
+          },
+          {
+            "kind": "finite",
+            "value": 15.918249449900337
+          },
+          {
+            "kind": "finite",
+            "value": 3.5417347164791844
+          },
+          {
+            "kind": "finite",
+            "value": 17.43865127684541
+          },
+          {
+            "kind": "finite",
+            "value": 6.344772224490446e-8
+          },
+          {
+            "kind": "finite",
+            "value": 4.734384279458661e-57
+          },
+          {
+            "kind": "finite",
+            "value": 0.0003975050289972306
+          },
+          {
+            "kind": "finite",
+            "value": 4.198658190755702e-68
+          },
+          {
+            "kind": "finite",
+            "value": 0.3257212399514422
+          },
+          {
+            "kind": "finite",
+            "value": 1.3558450990757074
+          },
+          {
+            "kind": "finite",
+            "value": 0.17724157345632077
+          },
+          {
+            "kind": "finite",
+            "value": 1.6715801126370669
+          },
+          {
+            "kind": "finite",
+            "value": 0.6104030197735084
+          },
+          {
+            "kind": "finite",
+            "value": 1.668337901273959
+          },
+          {
+            "kind": "finite",
+            "value": 0.4846266241647996
+          },
+          {
+            "kind": "finite",
+            "value": 2.019755348506256
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 1.6448536269514726
+          },
+          {
+            "kind": "finite",
+            "value": 1.6448536269514726
+          },
+          {
+            "kind": "finite",
+            "value": 1.6448536269514726
+          },
+          {
+            "kind": "finite",
+            "value": 1.6448536269514726
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      },
+      "V_ml_fix_rob": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "yb",
+            "x1"
+          ],
+          [
+            "yb",
+            "_cons"
+          ],
+          [
+            "/",
+            "var(_cons[id])"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "yb",
+            "x1"
+          ],
+          [
+            "yb",
+            "_cons"
+          ],
+          [
+            "/",
+            "var(_cons[id])"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.06207042864028034
+          },
+          {
+            "kind": "finite",
+            "value": 0.008595428735088922
+          },
+          {
+            "kind": "finite",
+            "value": -0.002139504585884161
+          },
+          {
+            "kind": "finite",
+            "value": 0.008595428735088922
+          },
+          {
+            "kind": "finite",
+            "value": 0.18335405317109735
+          },
+          {
+            "kind": "finite",
+            "value": 0.0798025011906149
+          },
+          {
+            "kind": "finite",
+            "value": -0.002139504585884161
+          },
+          {
+            "kind": "finite",
+            "value": 0.0798025011906149
+          },
+          {
+            "kind": "finite",
+            "value": 0.4735368024851651
+          }
+        ]
+      },
+      "V_r3_both": {
+        "rows": 7,
+        "cols": 7,
+        "row_stripes": [
+          [
+            "y1",
+            "y2"
+          ],
+          [
+            "y1",
+            "x1"
+          ],
+          [
+            "y1",
+            "_cons"
+          ],
+          [
+            "y2",
+            "x1"
+          ],
+          [
+            "y2",
+            "x2"
+          ],
+          [
+            "y2",
+            "z1"
+          ],
+          [
+            "y2",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y1",
+            "y2"
+          ],
+          [
+            "y1",
+            "x1"
+          ],
+          [
+            "y1",
+            "_cons"
+          ],
+          [
+            "y2",
+            "x1"
+          ],
+          [
+            "y2",
+            "x2"
+          ],
+          [
+            "y2",
+            "z1"
+          ],
+          [
+            "y2",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.013635388789540357
+          },
+          {
+            "kind": "finite",
+            "value": 0.0033843523358404524
+          },
+          {
+            "kind": "finite",
+            "value": -0.025177631051836555
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0033843523358404524
+          },
+          {
+            "kind": "finite",
+            "value": 0.008104849875893955
+          },
+          {
+            "kind": "finite",
+            "value": -0.006025849337986872
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.025177631051836555
+          },
+          {
+            "kind": "finite",
+            "value": -0.006025849337986872
+          },
+          {
+            "kind": "finite",
+            "value": 0.054028012394267
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0072298798845835495
+          },
+          {
+            "kind": "finite",
+            "value": 5.42118865532008e-6
+          },
+          {
+            "kind": "finite",
+            "value": -0.00003776315163698288
+          },
+          {
+            "kind": "finite",
+            "value": 0.00022272361455331682
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 5.42118865532008e-6
+          },
+          {
+            "kind": "finite",
+            "value": 0.006810681711856465
+          },
+          {
+            "kind": "finite",
+            "value": 0.0004055434036064164
+          },
+          {
+            "kind": "finite",
+            "value": -0.00018034584277389814
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.00003776315163698288
+          },
+          {
+            "kind": "finite",
+            "value": 0.0004055434036064164
+          },
+          {
+            "kind": "finite",
+            "value": 0.007191360886888234
+          },
+          {
+            "kind": "finite",
+            "value": -0.0001273024051487298
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.00022272361455331682
+          },
+          {
+            "kind": "finite",
+            "value": -0.00018034584277389814
+          },
+          {
+            "kind": "finite",
+            "value": -0.0001273024051487298
+          },
+          {
+            "kind": "finite",
+            "value": 0.0075079097258357284
+          }
+        ]
+      },
+      "V_r3_nodfk": {
+        "rows": 7,
+        "cols": 7,
+        "row_stripes": [
+          [
+            "y1",
+            "y2"
+          ],
+          [
+            "y1",
+            "x1"
+          ],
+          [
+            "y1",
+            "_cons"
+          ],
+          [
+            "y2",
+            "x1"
+          ],
+          [
+            "y2",
+            "x2"
+          ],
+          [
+            "y2",
+            "z1"
+          ],
+          [
+            "y2",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y1",
+            "y2"
+          ],
+          [
+            "y1",
+            "x1"
+          ],
+          [
+            "y1",
+            "_cons"
+          ],
+          [
+            "y2",
+            "x1"
+          ],
+          [
+            "y2",
+            "x2"
+          ],
+          [
+            "y2",
+            "z1"
+          ],
+          [
+            "y2",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.013635388789540357
+          },
+          {
+            "kind": "finite",
+            "value": 0.0033843523358404524
+          },
+          {
+            "kind": "finite",
+            "value": -0.025177631051836555
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0033843523358404524
+          },
+          {
+            "kind": "finite",
+            "value": 0.008104849875893955
+          },
+          {
+            "kind": "finite",
+            "value": -0.006025849337986872
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.025177631051836555
+          },
+          {
+            "kind": "finite",
+            "value": -0.006025849337986872
+          },
+          {
+            "kind": "finite",
+            "value": 0.054028012394267
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0072298798845835495
+          },
+          {
+            "kind": "finite",
+            "value": 5.42118865532008e-6
+          },
+          {
+            "kind": "finite",
+            "value": -0.00003776315163698288
+          },
+          {
+            "kind": "finite",
+            "value": 0.00022272361455331682
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 5.42118865532008e-6
+          },
+          {
+            "kind": "finite",
+            "value": 0.006810681711856465
+          },
+          {
+            "kind": "finite",
+            "value": 0.0004055434036064164
+          },
+          {
+            "kind": "finite",
+            "value": -0.00018034584277389814
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.00003776315163698288
+          },
+          {
+            "kind": "finite",
+            "value": 0.0004055434036064164
+          },
+          {
+            "kind": "finite",
+            "value": 0.007191360886888234
+          },
+          {
+            "kind": "finite",
+            "value": -0.0001273024051487298
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.00022272361455331682
+          },
+          {
+            "kind": "finite",
+            "value": -0.00018034584277389814
+          },
+          {
+            "kind": "finite",
+            "value": -0.0001273024051487298
+          },
+          {
+            "kind": "finite",
+            "value": 0.0075079097258357284
+          }
+        ]
+      },
+      "V_r3_nosm": {
+        "rows": 7,
+        "cols": 7,
+        "row_stripes": [
+          [
+            "y1",
+            "y2"
+          ],
+          [
+            "y1",
+            "x1"
+          ],
+          [
+            "y1",
+            "_cons"
+          ],
+          [
+            "y2",
+            "x1"
+          ],
+          [
+            "y2",
+            "x2"
+          ],
+          [
+            "y2",
+            "z1"
+          ],
+          [
+            "y2",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y1",
+            "y2"
+          ],
+          [
+            "y1",
+            "x1"
+          ],
+          [
+            "y1",
+            "_cons"
+          ],
+          [
+            "y2",
+            "x1"
+          ],
+          [
+            "y2",
+            "x2"
+          ],
+          [
+            "y2",
+            "z1"
+          ],
+          [
+            "y2",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.013985014143118374
+          },
+          {
+            "kind": "finite",
+            "value": 0.0034711306008620166
+          },
+          {
+            "kind": "finite",
+            "value": -0.02582321133521709
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0034711306008620166
+          },
+          {
+            "kind": "finite",
+            "value": 0.00831266653937845
+          },
+          {
+            "kind": "finite",
+            "value": -0.006180358295371177
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.02582321133521709
+          },
+          {
+            "kind": "finite",
+            "value": -0.006180358295371177
+          },
+          {
+            "kind": "finite",
+            "value": 0.05541334604540229
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.007479186087500253
+          },
+          {
+            "kind": "finite",
+            "value": 5.608126195158724e-6
+          },
+          {
+            "kind": "finite",
+            "value": -0.00003906532927963763
+          },
+          {
+            "kind": "finite",
+            "value": 0.00023040373919308728
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 5.608126195158724e-6
+          },
+          {
+            "kind": "finite",
+            "value": 0.007045532805368784
+          },
+          {
+            "kind": "finite",
+            "value": 0.0004195276589031911
+          },
+          {
+            "kind": "finite",
+            "value": -0.00018656466493851607
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.00003906532927963763
+          },
+          {
+            "kind": "finite",
+            "value": 0.0004195276589031911
+          },
+          {
+            "kind": "finite",
+            "value": 0.007439338848505101
+          },
+          {
+            "kind": "finite",
+            "value": -0.0001316921432573072
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.00023040373919308728
+          },
+          {
+            "kind": "finite",
+            "value": -0.00018656466493851607
+          },
+          {
+            "kind": "finite",
+            "value": -0.0001316921432573072
+          },
+          {
+            "kind": "finite",
+            "value": 0.007766803164657682
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 120.\n. melogit yb x1, level(90) || id:\n\nFitting fixed-effects model:\n\nIteration 0:  Log likelihood = -70.772848  \nIteration 1:  Log likelihood = -70.758999  \nIteration 2:  Log likelihood = -70.758996  \n\nRefining starting values:\n\nGrid node 0:  Log likelihood = -67.251265\n\nFitting full model:\n\nIteration 0:  Log likelihood = -67.251265  \nIteration 1:  Log likelihood = -66.735004  \nIteration 2:  Log likelihood = -66.734647  \nIteration 3:  Log likelihood = -66.734647  \n\nMixed-effects logistic regression               Number of obs     =        120\nGroup variable: id                              Number of groups  =         10\n\n                                                Obs per group:\n                                                              min =         12\n                                                              avg =       12.0\n                                                              max =         12\n\nIntegration method: mvaghermite                 Integration pts.  =          7\n\n                                                Wald chi2(1)      =      20.16\nLog likelihood = -66.734647                     Prob > chi2       =     0.0000\n------------------------------------------------------------------------------\n          yb | Coefficient  Std. err.      z    P>|z|     [90% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    1.33333   .2969479     4.49   0.000     .8448939    1.821765\n       _cons |   .1768377   .4032055     0.44   0.661    -.4863762    .8400517\n-------------+----------------------------------------------------------------\nid           |\n   var(_cons)|   1.116972   .8481715                      .3203325    3.894788\n------------------------------------------------------------------------------\nLR test vs. logistic model: chibar2(01) = 8.05        Prob >= chibar2 = 0.0023\n\nFitting fixed-effects model:\n\nIteration 0:  Log likelihood = -70.772848  \nIteration 1:  Log likelihood = -70.758999  \nIteration 2:  Log likelihood = -70.758996  \n\nRefining starting values:\n\nGrid node 0:  Log likelihood = -67.251265\n\nFitting full model:\n\nIteration 0:  Log likelihood = -67.251265  \nIteration 1:  Log likelihood = -66.735004  \nIteration 2:  Log likelihood = -66.734647  \nIteration 3:  Log likelihood = -66.734647  \n\nMixed-effects logistic regression               Number of obs     =        120\nGroup variable: id                              Number of groups  =         10\n\n                                                Obs per group:\n                                                              min =         12\n                                                              avg =       12.0\n                                                              max =         12\n\nIntegration method: mvaghermite                 Integration pts.  =          7\n\n                                                Wald chi2(1)      =      20.16\nLog likelihood = -66.734647                     Prob > chi2       =     0.0000\n------------------------------------------------------------------------------\n          yb | Odds ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   3.793654   1.126518     4.49   0.000     2.119802    6.789225\n       _cons |   1.193437   .4812005     0.44   0.661     .5414901    2.630321\n-------------+----------------------------------------------------------------\nid           |\n   var(_cons)|   1.116972   .8481715                      .2521643    4.947675\n------------------------------------------------------------------------------\nNote: Estimates are transformed only in the first equation to odds ratios.\nNote: _cons estimates baseline odds (conditional on zero random effects).\nLR test vs. logistic model: chibar2(01) = 8.05        Prob >= chibar2 = 0.0023\n\nFitting fixed-effects model:\n\nIteration 0:  Log likelihood = -70.772848  \nIteration 1:  Log likelihood = -70.758999  \nIteration 2:  Log likelihood = -70.758996  \n\nRefining starting values:\n\nGrid node 0:  Log likelihood = -67.251265\n\nFitting full model:\n\nIteration 0:  Log pseudolikelihood = -67.251265  \nIteration 1:  Log pseudolikelihood = -66.735004  \nIteration 2:  Log pseudolikelihood = -66.734647  \nIteration 3:  Log pseudolikelihood = -66.734647  \n\nMixed-effects logistic regression               Number of obs     =        120\nGroup variable: id                              Number of groups  =         10\n\n                                                Obs per group:\n                                                              min =         12\n                                                              avg =       12.0\n                                                              max =         12\n\nIntegration method: mvaghermite                 Integration pts.  =          7\n\n                                                Wald chi2(1)      =      28.64\nLog pseudolikelihood = -66.734647               Prob > chi2       =     0.0000\n                                    (Std. err. adjusted for 10 clusters in id)\n------------------------------------------------------------------------------\n             |               Robust\n          yb | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    1.33333   .2491394     5.35   0.000     .8450255    1.821634\n       _cons |   .1768377   .4281986     0.41   0.680    -.6624161    1.016092\n-------------+----------------------------------------------------------------\nid           |\n   var(_cons)|   1.116972   .6881401                      .3339161    3.736349\n------------------------------------------------------------------------------\n\nFitting fixed-effects model:\n\nIteration 0:  Log likelihood = -70.772848  \nIteration 1:  Log likelihood = -70.758999  \nIteration 2:  Log likelihood = -70.758996  \n\nRefining starting values:\n\nGrid node 0:  Log likelihood = -69.760435\n\nFitting full model:\n\nIteration 0:  Log likelihood = -69.760435  (not concave)\nIteration 1:  Log likelihood = -68.269833  (not concave)\nIteration 2:  Log likelihood = -67.583149  \nIteration 3:  Log likelihood = -67.427181  (backed up)\nIteration 4:  Log likelihood = -67.354327  (backed up)\nIteration 5:  Log likelihood = -67.350795  (backed up)\nIteration 6:  Log likelihood = -67.349048  (backed up)\nIteration 7:  Log likelihood = -67.348614  (backed up)\nIteration 8:  Log likelihood = -67.348506  (backed up)\nIteration 9:  Log likelihood = -67.348452  (backed up)\nIteration 10: Log likelihood = -67.348438  (backed up)\nIteration 11: Log likelihood = -67.348435  (backed up)\nIteration 12: Log likelihood = -67.348435  (backed up)\nIteration 13: Log likelihood = -67.348435  (backed up)\nIteration 14: Log likelihood = -67.348435  (backed up)\nIteration 15: Log likelihood = -67.348435  (backed up)\nIteration 16: Log likelihood = -67.348435  (not concave)\nIteration 17: Log likelihood = -67.348435  (backed up)\nIteration 18: Log likelihood = -67.348435  (backed up)\nIteration 19: Log likelihood = -67.348435  (not concave)\nIteration 20: Log likelihood = -67.348435  (not concave)\nIteration 21: Log likelihood = -67.348435  (not concave)\nIteration 22: Log likelihood = -67.348435  (backed up)\nIteration 23: Log likelihood = -67.348435  (not concave)\nIteration 24: Log likelihood = -67.348435  (backed up)\nIteration 25: Log likelihood = -67.348435  (not concave)\nIteration 26: Log likelihood = -67.348435  (backed up)\nIteration 27: Log likelihood = -67.348434  (backed up)\nIteration 28: Log likelihood = -67.348434  (not concave)\nIteration 29: Log likelihood = -67.348434  (not concave)\nIteration 30: Log likelihood = -67.348434  \nIteration 31: Log likelihood = -67.348432  (backed up)\nIteration 32: Log likelihood = -67.348428  (not concave)\nIteration 33: Log likelihood = -67.348427  \nIteration 34: Log likelihood = -67.348425  (backed up)\nIteration 35: Log likelihood = -67.348408  (backed up)\nIteration 36: Log likelihood = -67.348339  (not concave)\nIteration 37: Log likelihood = -67.348325  (not concave)\nIteration 38: Log likelihood = -67.348322  \nIteration 39: Log likelihood = -67.343901  (backed up)\nIteration 40: Log likelihood = -67.341704  (backed up)\nIteration 41: Log likelihood = -67.337329  (not concave)\nIteration 42: Log likelihood = -67.336454  \nIteration 43: Log likelihood = -67.327794  (not concave)\nIteration 44: Log likelihood = -67.324336  (not concave)\nIteration 45: Log likelihood = -67.321574  \nIteration 46: Log likelihood = -66.735225  (not concave)\nIteration 47: Log likelihood = -66.735221  (backed up)\nIteration 48: Log likelihood = -66.734648  \nIteration 49: Log likelihood = -66.734647  \n\nMixed-effects logistic regression               Number of obs     =        120\n\n        Grouping information\n        -------------------------------------------------------------\n                        |     No. of       Observations per group\n         Group variable |     groups    Minimum    Average    Maximum\n        ----------------+--------------------------------------------\n                     id |         10         12       12.0         12\n                    sub |         30          4        4.0          4\n        -------------------------------------------------------------\n\nIntegration method: mvaghermite                 Integration pts.  =          7\n\n                                                Wald chi2(1)      =      20.16\nLog likelihood = -66.734647                     Prob > chi2       =     0.0000\n------------------------------------------------------------------------------\n          yb | Coefficient  Std. err.      z    P>|z|     [90% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.333288   .2969345     4.49   0.000     .8448743    1.821702\n       _cons |   .1768571    .403146     0.44   0.661    -.4862591    .8399733\n-------------+----------------------------------------------------------------\nid           |\n   var(_cons)|   1.116509    .847699                      .3202565    3.892481\n-------------+----------------------------------------------------------------\nid>sub       |\n   var(_cons)|   3.93e-34   2.52e-17                             .           .\n------------------------------------------------------------------------------\nLR test vs. logistic model: chibar2(01) = 8.05        Prob >= chibar2 = 0.0023\n\nFitting fixed-effects model:\n\nIteration 0:  Log likelihood = -70.772848  \nIteration 1:  Log likelihood = -70.758999  \nIteration 2:  Log likelihood = -70.758996  \n\nRefining starting values:\n\nGrid node 0:  Log likelihood = -67.251265\n\nFitting full model:\n\nIteration 0:  Log likelihood = -67.251265  \nIteration 1:  Log likelihood = -66.735004  \nIteration 2:  Log likelihood = -66.734647  \nIteration 3:  Log likelihood = -66.734647  \n\nMixed-effects logistic regression               Number of obs     =        120\nGroup variable: id                              Number of groups  =         10\n\n                                                Obs per group:\n                                                              min =         12\n                                                              avg =       12.0\n                                                              max =         12\n\nIntegration method: mvaghermite                 Integration pts.  =          7\n\n                                                Wald chi2(1)      =      20.16\nLog likelihood = -66.734647                     Prob > chi2       =     0.0000\n------------------------------------------------------------------------------\n          yb | Coefficient  Std. err.      z    P>|z|     [90% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    1.33333   .2969479     4.49   0.000     .8448939    1.821765\n       _cons |   .1768377   .4032055     0.44   0.661    -.4863762    .8400517\n-------------+----------------------------------------------------------------\nid           |\n   var(_cons)|   1.116972   .8481715                      .3203325    3.894788\n------------------------------------------------------------------------------\nLR test vs. logistic model: chibar2(01) = 8.05        Prob >= chibar2 = 0.0023\n\nFitting fixed-effects model:\n\nIteration 0:  Log likelihood = -162.49168  \nIteration 1:  Log likelihood = -161.44188  \nIteration 2:  Log likelihood = -161.43885  \nIteration 3:  Log likelihood = -161.43885  \n\nRefining starting values:\n\nGrid node 0:  Log likelihood =  -176.0417\n\nFitting full model:\n\nIteration 0:  Log likelihood =  -176.0417  (not concave)\nIteration 1:  Log likelihood = -169.94847  (not concave)\nIteration 2:  Log likelihood = -164.24497  (not concave)\nIteration 3:  Log likelihood = -163.00003  (not concave)\nIteration 4:  Log likelihood = -161.90088  (not concave)\nIteration 5:  Log likelihood = -161.44472  (not concave)\nIteration 6:  Log likelihood = -161.44401  (not concave)\nIteration 7:  Log likelihood = -161.44372  (not concave)\nIteration 8:  Log likelihood =  -161.4437  (not concave)\nIteration 9:  Log likelihood = -161.44369  (not concave)\nIteration 10: Log likelihood = -161.44369  (not concave)\nIteration 11: Log likelihood = -161.44369  (not concave)\nIteration 12: Log likelihood = -161.44369  (not concave)\nIteration 13: Log likelihood = -161.44369  (not concave)\nIteration 14: Log likelihood = -161.44369  (not concave)\nIteration 15: Log likelihood = -161.44369  (not concave)\nIteration 16: Log likelihood = -161.44369  (backed up)\nIteration 17: Log likelihood = -161.44369  (not concave)\nIteration 18: Log likelihood = -161.44369  (backed up)\nIteration 19: Log likelihood = -161.44369  (not concave)\nIteration 20: Log likelihood = -161.44369  (not concave)\nIteration 21: Log likelihood = -161.44369  (not concave)\nIteration 22: Log likelihood = -161.44369  (not concave)\nIteration 23: Log likelihood = -161.44369  (not concave)\nIteration 24: Log likelihood = -161.44369  (backed up)\nIteration 25: Log likelihood = -161.44369  (backed up)\nIteration 26: Log likelihood = -161.44369  (not concave)\nIteration 27: Log likelihood = -161.44369  (not concave)\nIteration 28: Log likelihood = -161.44369  (not concave)\nIteration 29: Log likelihood = -161.44369  (not concave)\nIteration 30: Log likelihood = -161.44369  (backed up)\nIteration 31: Log likelihood = -161.44369  (not concave)\nIteration 32: Log likelihood = -161.44369  (not concave)\nIteration 33: Log likelihood = -161.44369  (not concave)\nIteration 34: Log likelihood = -161.44369  (not concave)\nIteration 35: Log likelihood = -161.44369  (not concave)\nIteration 36: Log likelihood = -161.44369  (not concave)\nIteration 37: Log likelihood = -161.44369  (backed up)\nIteration 38: Log likelihood = -161.44369  (not concave)\nIteration 39: Log likelihood = -161.44369  (not concave)\nIteration 40: Log likelihood = -161.44369  (not concave)\nIteration 41: Log likelihood = -161.44369  (not concave)\nIteration 42: Log likelihood = -161.44369  (backed up)\nIteration 43: Log likelihood = -161.44369  (backed up)\nIteration 44: Log likelihood = -161.44365  (backed up)\nIteration 45: Log likelihood = -161.44358  (not concave)\nIteration 46: Log likelihood = -161.44357  (not concave)\nIteration 47: Log likelihood = -161.44356  \nIteration 48: Log likelihood = -161.44002  \nIteration 49: Log likelihood = -161.43885  \nIteration 50: Log likelihood = -161.43885  \n\nMixed-effects Poisson regression                Number of obs     =        120\nGroup variable: id                              Number of groups  =         10\n\n                                                Obs per group:\n                                                              min =         12\n                                                              avg =       12.0\n                                                              max =         12\n\nIntegration method: mvaghermite                 Integration pts.  =          7\n\n                                                Wald chi2(1)      =       9.96\nLog likelihood = -161.43885                     Prob > chi2       =     0.0016\n------------------------------------------------------------------------------\n          yc |        IRR   Std. err.      z    P>|z|     [90% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.250358   .0885239     3.16   0.002     1.112908    1.404784\n       _cons |   1.726613   .1211205     7.79   0.000     1.538451    1.937787\n-------------+----------------------------------------------------------------\nid           |\n   var(_cons)|   1.21e-35   4.54e-19                             .           .\n------------------------------------------------------------------------------\nNote: Estimates are transformed only in the first equation to incidence-rate ratios.\nNote: _cons estimates baseline incidence rate (conditional on zero random effects).\nLR test vs. Poisson model: chi2(0) = 0.00                 Prob > chi2 =      .\n\nNote: LR test is conservative and provided only for reference.\n\nRefining starting values: \n\nIteration 0:  Log likelihood = -67.251268  \nIteration 1:  Log likelihood = -66.735178  \nIteration 2:  Log likelihood = -66.734649  \n\nPerforming gradient-based optimization: \n\nIteration 0:  Log likelihood = -66.734649  \nIteration 1:  Log likelihood = -66.734649  \n\nMixed-effects logistic regression               Number of obs     =        120\nGroup variable: id                              Number of groups  =         10\n\n                                                Obs per group:\n                                                              min =         12\n                                                              avg =       12.0\n                                                              max =         12\n\nIntegration points =   7                        Wald chi2(1)      =      20.16\nLog likelihood = -66.734649                     Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n          yb | Odds ratio   Std. err.      z    P>|z|     [90% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   3.793648   1.126519     4.49   0.000     2.327724    6.182764\n       _cons |   1.193434   .4811984     0.44   0.661     .6148497    2.316478\n------------------------------------------------------------------------------\nNote: _cons estimates baseline odds (conditional on zero random effects).\n\n------------------------------------------------------------------------------\n  Random-effects parameters  |   Estimate   Std. err.     [90% conf. interval]\n-----------------------------+------------------------------------------------\nid: Identity                 |\n                   sd(_cons) |   1.056858   .4012784      .5659588    1.973552\n------------------------------------------------------------------------------\nLR test vs. logistic model: chibar2(01) = 8.05        Prob >= chibar2 = 0.0023\n. capture melogit yb x1, cov(un) || id:\n. xtmixed y1 x1 || id:\n\nPerforming EM optimization: \n\nPerforming gradient-based optimization: \n\nIteration 0:  Log likelihood = -175.19735  \nIteration 1:  Log likelihood = -174.99837  \nIteration 2:  Log likelihood = -174.99836  \n\nComputing standard errors:\n\nMixed-effects ML regression                          Number of obs    =    120\nGroup variable: id                                   Number of groups =     10\n                                                     Obs per group:\n                                                                  min =     12\n                                                                  avg =   12.0\n                                                                  max =     12\n                                                     Wald chi2(1)     =  17.05\nLog likelihood = -174.99836                          Prob > chi2      = 0.0000\n\n------------------------------------------------------------------------------\n          y1 | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3851406   .0932617     4.13   0.000     .2023511    .5679301\n       _cons |   1.509542   .0949971    15.89   0.000     1.323352    1.695733\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n  Random-effects parameters  |   Estimate   Std. err.     [95% conf. interval]\n-----------------------------+------------------------------------------------\nid: Identity                 |\n                   sd(_cons) |   2.28e-09   1.56e-08      3.57e-15    .0014586\n-----------------------------+------------------------------------------------\n                sd(Residual) |   1.040167   .0671425      .9165543    1.180451\n------------------------------------------------------------------------------\nLR test vs. linear model: chibar2(01) = 2.3e-13       Prob >= chibar2 = 1.0000\n\nMixed-effects ML regression                          Number of obs    =    120\nGroup variable: id                                   Number of groups =     10\n                                                     Obs per group:\n                                                                  min =     12\n                                                                  avg =   12.0\n                                                                  max =     12\n                                                     Wald chi2(1)     =  17.05\nLog likelihood = -174.99836                          Prob > chi2      = 0.0000\n\n------------------------------------------------------------------------------\n          y1 | Coefficient  Std. err.      z    P>|z|     [90% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3851406   .0932617     4.13   0.000     .2317388    .5385424\n       _cons |   1.509542   .0949971    15.89   0.000     1.353286    1.665799\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n  Random-effects parameters  |   Estimate   Std. err.     [90% conf. interval]\n-----------------------------+------------------------------------------------\nid: Identity                 |\n                   sd(_cons) |   2.28e-09   1.56e-08      3.06e-14      .00017\n-----------------------------+------------------------------------------------\n                sd(Residual) |   1.040167   .0671425      .9353881    1.156683\n------------------------------------------------------------------------------\nLR test vs. linear model: chibar2(01) = 2.3e-13       Prob >= chibar2 = 1.0000\n\nPerforming EM optimization ...\n\nPerforming gradient-based optimization: \nIteration 0:  Log likelihood = -175.19735  \nIteration 1:  Log likelihood = -174.99837  \nIteration 2:  Log likelihood = -174.99836  \n\nComputing standard errors ...\n\nMixed-effects ML regression                          Number of obs    =    120\nGroup variable: id                                   Number of groups =     10\n                                                     Obs per group:\n                                                                  min =     12\n                                                                  avg =   12.0\n                                                                  max =     12\n                                                     Wald chi2(1)     =  17.05\nLog likelihood = -174.99836                          Prob > chi2      = 0.0000\n\n------------------------------------------------------------------------------\n          y1 | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3851406   .0932617     4.13   0.000     .2023511    .5679301\n       _cons |   1.509542   .0949971    15.89   0.000     1.323351    1.695733\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n  Random-effects parameters  |   Estimate   Std. err.     [95% conf. interval]\n-----------------------------+------------------------------------------------\nid: Identity                 |\n                  var(_cons) |   5.02e-08          .             .           .\n-----------------------------+------------------------------------------------\n               var(Residual) |   1.081947   .1396788      .8400717    1.393464\n------------------------------------------------------------------------------\nLR test vs. linear model: chibar2(01) = 0.00          Prob >= chibar2 = 1.0000\n\nMixed-effects ML regression                          Number of obs    =    120\nGroup variable: id                                   Number of groups =     10\n                                                     Obs per group:\n                                                                  min =     12\n                                                                  avg =   12.0\n                                                                  max =     12\n                                                     Wald chi2(1)     =  17.05\nLog likelihood = -174.99836                          Prob > chi2      = 0.0000\n\n------------------------------------------------------------------------------\n          y1 | Coefficient  Std. err.      z    P>|z|     [90% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3851406   .0932617     4.13   0.000     .2317388    .5385424\n       _cons |   1.509542   .0949971    15.89   0.000     1.353286    1.665799\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n  Random-effects parameters  |   Estimate   Std. err.     [90% conf. interval]\n-----------------------------+------------------------------------------------\nid: Identity                 |\n                  var(_cons) |   5.02e-08          .             .           .\n-----------------------------+------------------------------------------------\n               var(Residual) |   1.081947   .1396788       .874951    1.337914\n------------------------------------------------------------------------------\nLR test vs. linear model: chibar2(01) = 0.00          Prob >= chibar2 = 1.0000\n\nFitting fixed-effects model:\n\nIteration 0:  Log likelihood = -70.772848  \nIteration 1:  Log likelihood = -70.758999  \nIteration 2:  Log likelihood = -70.758996  \n\nRefining starting values:\n\nGrid node 0:  Log likelihood = -67.251265\n\nFitting full model:\n\nIteration 0:  Log likelihood = -67.251265  \nIteration 1:  Log likelihood = -66.735004  \nIteration 2:  Log likelihood = -66.734647  \nIteration 3:  Log likelihood = -66.734647  \n\nMixed-effects logistic regression               Number of obs     =        120\nGroup variable: id                              Number of groups  =         10\n\n                                                Obs per group:\n                                                              min =         12\n                                                              avg =       12.0\n                                                              max =         12\n\nIntegration method: mvaghermite                 Integration pts.  =          7\n\n                                                Wald chi2(1)      =      20.16\nLog likelihood = -66.734647                     Prob > chi2       =     0.0000\n------------------------------------------------------------------------------\n          yb | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    1.33333   .2969479     4.49   0.000     .7513226    1.915337\n       _cons |   .1768377   .4032055     0.44   0.661    -.6134304    .9671059\n-------------+----------------------------------------------------------------\nid           |\n   var(_cons)|   1.116972   .8481715                      .2521643    4.947675\n------------------------------------------------------------------------------\nLR test vs. logistic model: chibar2(01) = 8.05        Prob >= chibar2 = 0.0023\n\nMixed-effects logistic regression               Number of obs     =        120\nGroup variable: id                              Number of groups  =         10\n\n                                                Obs per group:\n                                                              min =         12\n                                                              avg =       12.0\n                                                              max =         12\n\nIntegration method: mvaghermite                 Integration pts.  =          7\n\n                                                Wald chi2(1)      =      20.16\nLog likelihood = -66.734647                     Prob > chi2       =     0.0000\n------------------------------------------------------------------------------\n          yb | Odds ratio   Std. err.      z    P>|z|     [90% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   3.793654   1.126518     4.49   0.000     2.327731    6.182764\n       _cons |   1.193437   .4812005     0.44   0.661     .6148504    2.316487\n-------------+----------------------------------------------------------------\nid           |\n   var(_cons)|   1.116972   .8481715                      .3203325    3.894788\n------------------------------------------------------------------------------\nNote: Estimates are transformed only in the first equation to odds ratios.\nNote: _cons estimates baseline odds (conditional on zero random effects).\nLR test vs. logistic model: chibar2(01) = 8.05        Prob >= chibar2 = 0.0023\n\nRefining starting values: \n\nIteration 0:  Log likelihood = -67.251268  \nIteration 1:  Log likelihood = -66.735178  \nIteration 2:  Log likelihood = -66.734649  \n\nPerforming gradient-based optimization: \n\nIteration 0:  Log likelihood = -66.734649  \nIteration 1:  Log likelihood = -66.734649  \n\nMixed-effects logistic regression               Number of obs     =        120\nGroup variable: id                              Number of groups  =         10\n\n                                                Obs per group:\n                                                              min =         12\n                                                              avg =       12.0\n                                                              max =         12\n\nIntegration points =   7                        Wald chi2(1)      =      20.16\nLog likelihood = -66.734649                     Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n          yb | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.333328   .2969488     4.49   0.000     .7513193    1.915337\n       _cons |   .1768352   .4032047     0.44   0.661    -.6134315    .9671019\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n  Random-effects parameters  |   Estimate   Std. err.     [95% conf. interval]\n-----------------------------+------------------------------------------------\nid: Identity                 |\n                   sd(_cons) |   1.056858   .4012784      .5021391    2.224382\n------------------------------------------------------------------------------\nLR test vs. logistic model: chibar2(01) = 8.05        Prob >= chibar2 = 0.0023\n\nMixed-effects logistic regression               Number of obs     =        120\nGroup variable: id                              Number of groups  =         10\n\n                                                Obs per group:\n                                                              min =         12\n                                                              avg =       12.0\n                                                              max =         12\n\nIntegration points =   7                        Wald chi2(1)      =      20.16\nLog likelihood = -66.734649                     Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n          yb | Coefficient  Std. err.      z    P>|z|     [90% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.333328   .2969488     4.49   0.000     .8448909    1.821765\n       _cons |   .1768352   .4032047     0.44   0.661    -.4863775    .8400479\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n  Random-effects parameters  |   Estimate   Std. err.     [90% conf. interval]\n-----------------------------+------------------------------------------------\nid: Identity                 |\n                   sd(_cons) |   1.056858   .4012784      .5659588    1.973552\n------------------------------------------------------------------------------\nLR test vs. logistic model: chibar2(01) = 8.05        Prob >= chibar2 = 0.0023\n. sureg (eq1: y1 x1) (eq2: y2 x2)\n\nSeemingly unrelated regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\neq1                  120        1     1.043588      0.1187      29.26   0.0000\neq2                  120        1     1.161033      0.1105      12.54   0.0004\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\neq1          |\n          x1 |   .4680621   .0865371     5.41   0.000     .2984525    .6376718\n       _cons |   1.512092   .0949911    15.92   0.000     1.325912    1.698271\n-------------+----------------------------------------------------------------\neq2          |\n          x2 |   .3309341   .0934384     3.54   0.000     .1477982      .51407\n       _cons |   1.845668   .1058378    17.44   0.000      1.63823    2.053106\n------------------------------------------------------------------------------\n\nSeemingly unrelated regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\neq1                  120        1     1.043588      0.1187      29.26   0.0000\neq2                  120        1     1.161033      0.1105      12.54   0.0004\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\neq1          |\n          x1 |   .4680621   .0865371     5.41   0.000     .2984525    .6376718\n       _cons |   1.512092   .0949911    15.92   0.000     1.325912    1.698271\n-------------+----------------------------------------------------------------\neq2          |\n          x2 |   .3309341   .0934384     3.54   0.000     .1477982      .51407\n       _cons |   1.845668   .1058378    17.44   0.000      1.63823    2.053106\n------------------------------------------------------------------------------\n\nSeemingly unrelated regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\n1                    120        1     1.043588      0.1187      29.26   0.0000\n2                    120        1     1.161033      0.1105      12.54   0.0004\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n1            |\n          x1 |   .4680621   .0865371     5.41   0.000     .2984525    .6376718\n       _cons |   1.512092   .0949911    15.92   0.000     1.325912    1.698271\n-------------+----------------------------------------------------------------\n2            |\n          x2 |   .3309341   .0934384     3.54   0.000     .1477982      .51407\n       _cons |   1.845668   .1058378    17.44   0.000      1.63823    2.053106\n------------------------------------------------------------------------------\n\nSeemingly unrelated regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\neq1                  120        2     1.027615      0.1454      20.42   0.0000\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n          y1 | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\neq1          |\n          x1 |   .3853112   .0921363     4.18   0.000     .2047274    .5658949\n          x2 |   .1533233   .0892763     1.72   0.086    -.0216549    .3283015\n       _cons |   1.505631   .0938783    16.04   0.000     1.321633    1.689629\n------------------------------------------------------------------------------\n\nSeemingly unrelated regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\neq1                  120        1     1.043588      0.1187      29.26   0.0000\neq2                  120        1     1.161033      0.1105      12.54   0.0004\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\neq1          |\n          x1 |   .4680621   .0865371     5.41   0.000     .2984525    .6376718\n       _cons |   1.512092   .0949911    15.92   0.000     1.325912    1.698271\n-------------+----------------------------------------------------------------\neq2          |\n          x2 |   .3309341   .0934384     3.54   0.000     .1477982      .51407\n       _cons |   1.845668   .1058378    17.44   0.000      1.63823    2.053106\n------------------------------------------------------------------------------\n\nSeemingly unrelated regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\neq1                  120        1     1.043588      0.1187      29.26   0.0000\neq2                  120        1     1.161033      0.1105      12.54   0.0004\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\neq1          |\n          x1 |   .4680621   .0865371     5.41   0.000     .2984525    .6376718\n       _cons |   1.512092   .0949911    15.92   0.000     1.325912    1.698271\n-------------+----------------------------------------------------------------\neq2          |\n          x2 |   .3309341   .0934384     3.54   0.000     .1477982      .51407\n       _cons |   1.845668   .1058378    17.44   0.000      1.63823    2.053106\n------------------------------------------------------------------------------\n\nSeemingly unrelated regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\neq1                  120        1     1.043588      0.1187      29.26   0.0000\neq2                  120        1     1.161033      0.1105      12.54   0.0004\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\neq1          |\n          x1 |   .4680621   .0865371     5.41   0.000     .2984525    .6376718\n       _cons |   1.512092   .0949911    15.92   0.000     1.325912    1.698271\n-------------+----------------------------------------------------------------\neq2          |\n          x2 |   .3309341   .0934384     3.54   0.000     .1477982      .51407\n       _cons |   1.845668   .1058378    17.44   0.000      1.63823    2.053106\n------------------------------------------------------------------------------\n\nSeemingly unrelated regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\neq1                  120        1     1.043588      0.1187      28.77   0.0000\neq2                  120        1     1.161033      0.1105      12.33   0.0004\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\neq1          |\n          x1 |   .4680621   .0872674     5.36   0.000     .2970212    .6391031\n       _cons |   1.512092   .0957927    15.79   0.000     1.324341    1.699842\n-------------+----------------------------------------------------------------\neq2          |\n          x2 |   .3309341   .0942269     3.51   0.000     .1462527    .5156155\n       _cons |   1.845668   .1067309    17.29   0.000     1.636479    2.054856\n------------------------------------------------------------------------------\nNote: Small-sample degrees-of-freedom adjustment applied when estimating\n      covariance matrix of residuals.\n\nSeemingly unrelated regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\neq1                  120        1     1.043588      0.1187      29.26   0.0000\neq2                  120        1     1.161033      0.1105      12.54   0.0004\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\neq1          |\n          x1 |   .4680621   .0865371     5.41   0.000     .2984525    .6376718\n       _cons |   1.512092   .0949911    15.92   0.000     1.325912    1.698271\n-------------+----------------------------------------------------------------\neq2          |\n          x2 |   .3309341   .0934384     3.54   0.000     .1477982      .51407\n       _cons |   1.845668   .1058378    17.44   0.000      1.63823    2.053106\n------------------------------------------------------------------------------\n\nSeemingly unrelated regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\neq1                  120        1     1.043588      0.1187      29.26   0.0000\neq2                  120        1     1.161033      0.1105      12.54   0.0004\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [90% conf. interval]\n-------------+----------------------------------------------------------------\neq1          |\n          x1 |   .4680621   .0865371     5.41   0.000     .3257212     .610403\n       _cons |   1.512092   .0949911    15.92   0.000     1.355845    1.668338\n-------------+----------------------------------------------------------------\neq2          |\n          x2 |   .3309341   .0934384     3.54   0.000     .1772416    .4846266\n       _cons |   1.845668   .1058378    17.44   0.000      1.67158    2.019755\n------------------------------------------------------------------------------\n. reg3 (y1 = y2 x1) (y2 = x1 x2 z1), 2sls nodfk\n\nTwo-stage least-squares regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"         F      P>F\n------------------------------------------------------------------------------\ny1                   120        2     .9627437      0.2687      16.58   0.0000\ny2                   120        3     .9645414      0.4066      27.41   0.0000\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\ny1           |\n          y2 |    .416724   .1167707     3.57   0.000     .1866627    .6467853\n          x1 |    .488573   .0900269     5.43   0.000     .3112021    .6659438\n       _cons |    .740065   .2324393     3.18   0.002     .2821138    1.198016\n-------------+----------------------------------------------------------------\ny2           |\n          x1 |   -.250938   .0850287    -2.95   0.003    -.4184614   -.0834147\n          x2 |   .4284899   .0825269     5.19   0.000     .2658957    .5910842\n          z1 |   .6042848   .0848019     7.13   0.000     .4372083    .7713613\n       _cons |   1.825732   .0866482    21.07   0.000     1.655018    1.996447\n------------------------------------------------------------------------------\nEndogenous: y1 y2 \nExogenous:  x1 x2 z1 \n\nTwo-stage least-squares regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\ny1                   120        2     .9506332      0.2687      32.33   0.0000\ny2                   120        3     .9483295      0.4066      79.48   0.0000\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\ny1           |\n          y2 |    .416724   .1182583     3.52   0.000     .1849421    .6485059\n          x1 |    .488573   .0911738     5.36   0.000     .3098756    .6672704\n       _cons |    .740065   .2354004     3.14   0.002     .2786888    1.201441\n-------------+----------------------------------------------------------------\ny2           |\n          x1 |   -.250938   .0864823    -2.90   0.004    -.4204402   -.0814359\n          x2 |   .4284899   .0839377     5.10   0.000     .2639751    .5930048\n          z1 |   .6042848   .0862516     7.01   0.000     .4352348    .7733348\n       _cons |   1.825732   .0881295    20.72   0.000     1.653002    1.998463\n------------------------------------------------------------------------------\nNote: Small-sample degrees-of-freedom adjustment applied when estimating\n      covariance matrix of residuals.\nEndogenous: y1 y2 \nExogenous:  x1 x2 z1 \n\nTwo-stage least-squares regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\ny1                   120        2     .9506332      0.2687      33.15   0.0000\ny2                   120        3     .9483295      0.4066      82.22   0.0000\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\ny1           |\n          y2 |    .416724   .1167707     3.57   0.000     .1878577    .6455903\n          x1 |    .488573   .0900269     5.43   0.000     .3121234    .6650225\n       _cons |    .740065   .2324393     3.18   0.001     .2844925    1.195638\n-------------+----------------------------------------------------------------\ny2           |\n          x1 |   -.250938   .0850287    -2.95   0.003    -.4175912   -.0842849\n          x2 |   .4284899   .0825269     5.19   0.000     .2667403    .5902396\n          z1 |   .6042848   .0848019     7.13   0.000     .4380761    .7704934\n       _cons |   1.825732   .0866482    21.07   0.000     1.655905     1.99556\n------------------------------------------------------------------------------\nEndogenous: y1 y2 \nExogenous:  x1 x2 z1 \n. sureg (eq1: y1 = x1 x2) (eq2: y2 = x1 x2)\n\nSeemingly unrelated regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\neq1                  120        2     1.027615      0.1454      20.42   0.0000\neq2                  120        2     1.131316      0.1555      22.09   0.0000\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\neq1          |\n          x1 |   .3853112   .0921363     4.18   0.000     .2047274    .5658949\n          x2 |   .1533233   .0892763     1.72   0.086    -.0216549    .3283015\n       _cons |   1.505631   .0938783    16.04   0.000     1.321633    1.689629\n-------------+----------------------------------------------------------------\neq2          |\n          x1 |  -.2477648   .1014342    -2.44   0.015    -.4465722   -.0489575\n          x2 |   .3944124   .0982856     4.01   0.000     .2017763    .5870486\n       _cons |    1.83643   .1033521    17.77   0.000     1.633863    2.038996\n------------------------------------------------------------------------------\n\nSeemingly unrelated regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\neq1                  120        2     1.027615      0.1454      20.42   0.0000\neq2                  120        2     1.131316      0.1555      22.09   0.0000\n------------------------------------------------------------------------------\n\n\nSeemingly unrelated regression\n------------------------------------------------------------------------------\nEquation             Obs   Params         RMSE  \"R-squared\"      chi2   P>chi2\n------------------------------------------------------------------------------\neq1                  120        2     1.027615      0.1454      20.42   0.0000\neq2                  120        2     1.131316      0.1555      22.09   0.0000\n------------------------------------------------------------------------------\n\n\n ( 1)  [eq1]x1 - [eq2]x1 = 0\n\n           chi2(  1) =   34.70\n         Prob > chi2 =    0.0000\n\n ( 1)  [eq1]x1 - [eq2]x1 = 0\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         (1) |    .633076   .1074709     5.89   0.000      .422437     .843715\n------------------------------------------------------------------------------\n\n       _nl_1: _b[eq1:x1] - _b[eq2:x1]\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _nl_1 |    .633076   .1074709     5.89   0.000      .422437     .843715\n------------------------------------------------------------------------------\n. melogit yb x1 x2\n\nIteration 0:  Log likelihood = -70.422079  \nIteration 1:  Log likelihood = -70.408117  \nIteration 2:  Log likelihood = -70.408113  \n\nLogistic regression                             Number of obs     =        120\n\n                                                Wald chi2(2)      =      18.70\nLog likelihood = -70.408113                     Prob > chi2       =     0.0001\n------------------------------------------------------------------------------\n          yb | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.058525   .2473449     4.28   0.000     .5737376    1.543312\n          x2 |   .1597487   .1915917     0.83   0.404    -.2157641    .5352615\n       _cons |   .1342321   .2036718     0.66   0.510    -.2649572    .5334215\n------------------------------------------------------------------------------\n\nIteration 0:  Log likelihood = -70.638932  \nIteration 1:  Log likelihood = -70.625915  \nIteration 2:  Log likelihood = -70.625912  \n\nLogistic regression                             Number of obs     =        120\n\n                                                Wald chi2(2)      =      18.63\nLog likelihood = -70.625912                     Prob > chi2       =     0.0001\n ( 1)  [yb]_cons = 0\n------------------------------------------------------------------------------\n          yb | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.056755   .2476543     4.27   0.000     .5713616    1.542149\n          x2 |   .1586296   .1913953     0.83   0.407    -.2164983    .5337575\n       _cons |          0  (omitted)\n------------------------------------------------------------------------------\n. capture melogit yb x1, level(90) || id:, level(80)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

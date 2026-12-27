@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "case_id": "w2mid_est_12_mlogit_label_lookups",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(bh_same)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(bm)": {
+            "kind": "float",
+            "value": -0.016584948735340558
+          },
+          "scalar(bm_same)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(lest)": {
+            "kind": "float",
+            "value": -0.009968531266211948
+          },
+          "scalar(lrc)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(pl_same)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(plrc)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(pm_same)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(prc)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(pwrc)": {
+            "kind": "float",
+            "value": 303.0
+          },
+          "scalar(px_same)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(pxrc)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(sm_same)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(tdf)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(trc)": {
+            "kind": "float",
+            "value": 0.0
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 90.\n\nIteration 0:  Log likelihood = -98.875106  \nIteration 1:  Log likelihood = -98.820923  \nIteration 2:  Log likelihood = -98.820915  \n\nMultinomial logistic regression                         Number of obs =     90\n                                                        LR chi2(2)    =   0.11\n                                                        Prob > chi2   = 0.9473\nLog likelihood = -98.820915                             Pseudo R2     = 0.0005\n\n------------------------------------------------------------------------------\n         cat | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nLow          |  (base outcome)\n-------------+----------------------------------------------------------------\nMiddle       |\n           x |  -.0165849   .0814752    -0.20   0.839    -.1762733    .1431034\n       _cons |   .0826482   .4812075     0.17   0.864    -.8605013    1.025798\n-------------+----------------------------------------------------------------\nHigh         |\n           x |  -.0265535   .0815426    -0.33   0.745    -.1863741    .1332671\n       _cons |   .1309952   .4781189     0.27   0.784    -.8061006    1.068091\n------------------------------------------------------------------------------\n(option pr assumed; predicted probability)\n(option pr assumed; predicted probability)\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n         dpm |         90           0           0          0          0\n(option pr assumed; predicted probability)\n(option pr assumed; predicted probability)\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n         dpl |         90           0           0          0          0\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n         dpx |         90           0           0          0          0\n(option pr assumed; predicted probability)\noutcome Nope not found\n\n ( 1)  [Middle]x = 0\n\n           chi2(  1) =    0.04\n         Prob > chi2 =    0.8387\n\n ( 1)  - [Middle]x + [High]x = 0\n\n------------------------------------------------------------------------------\n         cat | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         (1) |  -.0099685   .0815305    -0.12   0.903    -.1697653    .1498282\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

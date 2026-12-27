@@ -1,0 +1,145 @@
+{
+  "fixture_version": 1,
+  "protocol_version": "1.0",
+  "name": "session_eval",
+  "description": "session.eval results: success, Stata errors as rc (not JSON-RPC errors), graphics commands recording plots (plots_added) through the dispatcher, unimplemented graph families keeping r(199), and estimation cards attached when e() changes.",
+  "setup": {
+    "eval": ["set obs 5", "generate x = _n", "generate y = 2*x + mod(_n, 2)"]
+  },
+  "steps": [
+    {
+      "name": "display",
+      "request": { "jsonrpc": "2.0", "protocol_version": "1.0", "id": 1, "method": "session.eval", "params": { "code": "display 1+1" } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 1,
+        "result": {
+          "rc": 0, "ok": true, "cancelled": false, "output": "2\n", "output_truncated": false, "error": null,
+          "dataset_revision": "$number", "structural_revision": "$number", "n_obs": 5, "n_vars": 2,
+          "estimation_changed": false, "estimation_card": null, "plots_added": [], "duration_ms": "$number"
+        }
+      }
+    },
+    {
+      "name": "stata_error_is_a_result",
+      "request": { "jsonrpc": "2.0", "id": 2, "method": "session.eval", "params": { "code": "nosuchcommand" } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 2,
+        "result": {
+          "rc": 199, "ok": false, "cancelled": false, "output": "", "output_truncated": false,
+          "error": { "rc": 199, "message": "$nonempty_string" },
+          "dataset_revision": "$number", "structural_revision": "$number", "n_obs": 5, "n_vars": 2,
+          "estimation_changed": false, "estimation_card": null, "plots_added": [], "duration_ms": "$number"
+        }
+      }
+    },
+    {
+      "name": "twoway_records_plot",
+      "request": { "jsonrpc": "2.0", "id": 3, "method": "session.eval", "params": { "code": "twoway scatter y x" } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 3,
+        "result": {
+          "rc": 0, "ok": true, "cancelled": false, "output": "", "output_truncated": false, "error": null,
+          "dataset_revision": "$number", "structural_revision": "$number", "n_obs": 5, "n_vars": 2,
+          "estimation_changed": false, "estimation_card": null, "plots_added": ["plot-1"], "duration_ms": "$number"
+        }
+      }
+    },
+    {
+      "name": "scatter_records_plot",
+      "request": { "jsonrpc": "2.0", "id": 4, "method": "session.eval", "params": { "code": "scatter y x" } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 4,
+        "result": {
+          "rc": 0, "ok": true, "cancelled": false, "output": "", "output_truncated": false, "error": null,
+          "dataset_revision": "$number", "structural_revision": "$number", "n_obs": 5, "n_vars": 2,
+          "estimation_changed": false, "estimation_card": null, "plots_added": ["plot-2"], "duration_ms": "$number"
+        }
+      }
+    },
+    {
+      "name": "histogram_records_plot",
+      "request": { "jsonrpc": "2.0", "id": 5, "method": "session.eval", "params": { "code": "histogram x" } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 5,
+        "result": {
+          "rc": 0, "ok": true, "cancelled": false, "output": "", "output_truncated": false, "error": null,
+          "dataset_revision": "$number", "structural_revision": "$number", "n_obs": 5, "n_vars": 2,
+          "estimation_changed": false, "estimation_card": null, "plots_added": ["plot-3"], "duration_ms": "$number"
+        }
+      }
+    },
+    {
+      "name": "graph_export_writes_svg",
+      "request": { "jsonrpc": "2.0", "id": 6, "method": "session.eval", "params": { "code": "graph export fig.svg" } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 6,
+        "result": {
+          "rc": 0, "ok": true, "cancelled": false, "output": "file fig.svg saved as SVG format\n", "output_truncated": false, "error": null,
+          "dataset_revision": "$number", "structural_revision": "$number", "n_obs": 5, "n_vars": 2,
+          "estimation_changed": false, "estimation_card": null, "plots_added": [], "duration_ms": "$number"
+        }
+      },
+      "files_after": { "fig.svg": true }
+    },
+    {
+      "name": "binscatter_records_plot",
+      "request": { "jsonrpc": "2.0", "id": 7, "method": "session.eval", "params": { "code": "binscatter y x" } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 7,
+        "result": {
+          "rc": 0, "ok": true, "cancelled": false, "output": "", "output_truncated": false, "error": null,
+          "dataset_revision": "$number", "structural_revision": "$number", "n_obs": 5, "n_vars": 2,
+          "estimation_changed": false, "estimation_card": null, "plots_added": ["plot-4"], "duration_ms": "$number"
+        }
+      }
+    },
+    {
+      "name": "coefplot_without_estimates",
+      "request": { "jsonrpc": "2.0", "id": 8, "method": "session.eval", "params": { "code": "coefplot" } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 8,
+        "result": {
+          "rc": 301, "ok": false, "cancelled": false, "output": "", "output_truncated": false, "error": { "rc": 301, "message": "last estimates not found" },
+          "dataset_revision": "$number", "structural_revision": "$number", "n_obs": 5, "n_vars": 2,
+          "estimation_changed": false, "estimation_card": null, "plots_added": [], "duration_ms": "$number"
+        }
+      }
+    },
+    {
+      "name": "capture_keeps_rc_zero",
+      "request": { "jsonrpc": "2.0", "id": 9, "method": "session.eval", "params": { "code": "capture graph describe\ndisplay _rc" } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 9,
+        "result": {
+          "rc": 0, "ok": true, "cancelled": false, "output": "199\n", "output_truncated": false, "error": null,
+          "dataset_revision": "$number", "structural_revision": "$number", "n_obs": 5, "n_vars": 2,
+          "estimation_changed": false, "estimation_card": null, "plots_added": [], "duration_ms": "$number"
+        }
+      }
+    },
+    {
+      "name": "estimation_attaches_card",
+      "request": { "jsonrpc": "2.0", "id": 10, "method": "session.eval", "params": { "code": "quietly regress y x" } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 10,
+        "result": {
+          "rc": 0, "ok": true, "cancelled": false, "output": "", "output_truncated": false, "error": null,
+          "dataset_revision": "$number", "structural_revision": "$number", "n_obs": 5, "n_vars": 2,
+          "estimation_changed": true, "estimation_card": "$object", "plots_added": [], "duration_ms": "$number"
+        }
+      }
+    },
+    {
+      "name": "data_change_reports_shape",
+      "request": { "jsonrpc": "2.0", "id": 11, "method": "session.eval", "params": { "code": "generate z = x*y" } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 11,
+        "result": {
+          "rc": 0, "ok": true, "cancelled": false, "output": "", "output_truncated": false, "error": null,
+          "dataset_revision": "$number", "structural_revision": "$number", "n_obs": 5, "n_vars": 3,
+          "estimation_changed": false, "estimation_card": null, "plots_added": [], "duration_ms": "$number"
+        }
+      }
+    }
+  ]
+}

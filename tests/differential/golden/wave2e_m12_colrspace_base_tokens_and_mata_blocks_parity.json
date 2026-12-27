@@ -1,0 +1,463 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2e_m12_colrspace_base_tokens_and_mata_blocks_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(a2_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ado_nl_sum)": {
+        "kind": "float",
+        "value": 60.0
+      },
+      "scalar(cls_shadow_sum)": {
+        "kind": "float",
+        "value": 4049.0
+      },
+      "scalar(end_sum)": {
+        "kind": "float",
+        "value": 1010.0
+      },
+      "scalar(fb_5dot)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(fb_b36_l)": {
+        "kind": "float",
+        "value": 35.0
+      },
+      "scalar(fb_b36_u)": {
+        "kind": "float",
+        "value": 35.0
+      },
+      "scalar(fb_b37_bad)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(fb_b37_l)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(fb_b37_u)": {
+        "kind": "float",
+        "value": 36.0
+      },
+      "scalar(fb_b62_Z)": {
+        "kind": "float",
+        "value": 61.0
+      },
+      "scalar(fb_b62_z)": {
+        "kind": "float",
+        "value": 35.0
+      },
+      "scalar(fb_badbase)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(fb_bin)": {
+        "kind": "float",
+        "value": -5.25
+      },
+      "scalar(fb_dot5)": {
+        "kind": "float",
+        "value": 0.5
+      },
+      "scalar(fb_empty_c)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(fb_empty_r)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(fb_hex)": {
+        "kind": "float",
+        "value": 255.5
+      },
+      "scalar(fb_maxd)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(fb_mdot_m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(fb_mind)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(fb_negdot5)": {
+        "kind": "float",
+        "value": -0.5
+      },
+      "scalar(fb_nul)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(fb_over)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(fb_pdot_m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(fb_posdot5)": {
+        "kind": "float",
+        "value": 0.5
+      },
+      "scalar(fb_sci10)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(fb_sci16)": {
+        "kind": "float",
+        "value": 485.0
+      },
+      "scalar(fb_sp_sign)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(fb_subnorm)": {
+        "kind": "float",
+        "value": 5e-324
+      },
+      "scalar(fb_sview_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(fb_tab)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(fb_under)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(fe_empty_cleared)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(fe_fn_sum)": {
+        "kind": "float",
+        "value": 34.0
+      },
+      "scalar(fe_loc_cleared)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ib1_err)": {
+        "kind": "float",
+        "value": 7.76101960475728e-11
+      },
+      "scalar(ib1_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ib2_err)": {
+        "kind": "float",
+        "value": 7.630812171913847e-21
+      },
+      "scalar(ib2_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ib3_err)": {
+        "kind": "float",
+        "value": 0.052500000000009095
+      },
+      "scalar(ib3_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ib4_err)": {
+        "kind": "float",
+        "value": 1e-20
+      },
+      "scalar(ib4_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ib5_err_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ib5_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ib_b62_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ib_emp_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ib_fd0_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ib_fd1000_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ib_fd1001_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ib_nonlv)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ib_rebind_str)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ib_rebind_view)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ib_xview_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rc_fb_bmat)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_fb_bstr)": {
+        "kind": "float",
+        "value": 3253.0
+      },
+      "scalar(rc_fb_bv1)": {
+        "kind": "float",
+        "value": 3103.0
+      },
+      "scalar(rc_fb_bv2)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_fb_sreal)": {
+        "kind": "float",
+        "value": 3254.0
+      },
+      "scalar(rc_ib_bmat)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_ib_bstr)": {
+        "kind": "float",
+        "value": 3253.0
+      },
+      "scalar(rc_ib_bv1)": {
+        "kind": "float",
+        "value": 3103.0
+      },
+      "scalar(rc_ib_fdstr)": {
+        "kind": "float",
+        "value": 3253.0
+      },
+      "scalar(rc_ib_fdstrmat)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_ib_xstr)": {
+        "kind": "float",
+        "value": 3253.0
+      },
+      "scalar(rc_tok_prmat)": {
+        "kind": "float",
+        "value": 3254.0
+      },
+      "scalar(rc_tok_psmat)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_tok_rmat)": {
+        "kind": "float",
+        "value": 3254.0
+      },
+      "scalar(rc_tok_smat)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(tok10_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(tok11_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(tok1_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(tok2_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(tok3_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(tok4_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(tok5_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(tok6_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(tok7_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(tok8_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(tok9_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(tok_sview_ok)": {
+        "kind": "float",
+        "value": 1.0
+      }
+    },
+    "matrices": {
+      "A2_MAT": {
+        "rows": 1,
+        "cols": 13,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ],
+          [
+            "",
+            "c4"
+          ],
+          [
+            "",
+            "c5"
+          ],
+          [
+            "",
+            "c6"
+          ],
+          [
+            "",
+            "c7"
+          ],
+          [
+            "",
+            "c8"
+          ],
+          [
+            "",
+            "c9"
+          ],
+          [
+            "",
+            "c10"
+          ],
+          [
+            "",
+            "c11"
+          ],
+          [
+            "",
+            "c12"
+          ],
+          [
+            "",
+            "c13"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.1071487177940904
+          },
+          {
+            "kind": "finite",
+            "value": 2.0344439357957027
+          },
+          {
+            "kind": "finite",
+            "value": -1.1071487177940904
+          },
+          {
+            "kind": "finite",
+            "value": -2.0344439357957027
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 3.141592653589793
+          },
+          {
+            "kind": "finite",
+            "value": 1.5707963267948966
+          },
+          {
+            "kind": "finite",
+            "value": -1.5707963267948966
+          },
+          {
+            "kind": "finite",
+            "value": 3.141592653589793
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -3.141592653589793
+          },
+          {
+            "kind": "finite",
+            "value": -3.141592653589793
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 2.\n. mata:\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: m12_a = 101\n\n: end;\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: m12_b = 202\n\n: end ;\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: m12_c = 303\n\n: end; // trailing comment\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: m12_d = 404\n\n: end /* block comment */ ;\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: st_numscalar(\"end_sum\", m12_a + m12_b + m12_c + m12_d)\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. adopath ++ \"w2e_m12_ado\"\n  [1]              \"w2e_m12_ado\"\n  [2]  (BASE)      \"/usr/local/stata19/ado/base/\"\n  [3]  (SITE)      \"/usr/local/ado/\"\n  [4]              \".\"\n  [5]  (PERSONAL)  \"~/ado/personal/\"\n  [6]  (PLUS)      \"~/ado/plus/\"\n  [7]  (OLDPLACE)  \"~/ado/\"\n. mata:\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: // 1. frombase values & edge cases\n: st_numscalar(\"fb_hex\", frombase(16, \"  ff.8  \"))\n\n: st_numscalar(\"fb_bin\", frombase(2, \"-101.01\"))\n\n: st_numscalar(\"fb_b36_u\", frombase(36, \"Z\"))\n\n: st_numscalar(\"fb_b36_l\", frombase(36, \"z\"))\n\n: st_numscalar(\"fb_b37_l\", frombase(37, \"a\"))\n\n: st_numscalar(\"fb_b37_u\", frombase(37, \"A\"))\n\n: st_numscalar(\"fb_b37_bad\", missing(frombase(37, \"B\")))\n\n: st_numscalar(\"fb_b62_Z\", frombase(62, \"Z\"))\n\n: st_numscalar(\"fb_b62_z\", frombase(62, \"z\"))\n\n: st_numscalar(\"fb_dot5\", frombase(10, \".5\"))\n\n: st_numscalar(\"fb_5dot\", frombase(10, \"5.\"))\n\n: st_numscalar(\"fb_negdot5\", frombase(10, \"-.5\"))\n\n: st_numscalar(\"fb_posdot5\", frombase(10, \"+.5\"))\n\n: st_numscalar(\"fb_pdot_m\", missing(frombase(10, \"+.\")))\n\n: st_numscalar(\"fb_mdot_m\", missing(frombase(10, \"-.\")))\n\n: st_numscalar(\"fb_sp_sign\", missing(frombase(10, \"+ 5\")))\n\n: st_numscalar(\"fb_tab\", missing(frombase(16, char(9) + \"ff\")))\n\n: st_numscalar(\"fb_nul\", missing(frombase(16, \"ff\" + char(0))))\n\n: st_numscalar(\"fb_sci10\", missing(frombase(10, \"1e5\")))\n\n: st_numscalar(\"fb_sci16\", frombase(16, \"1e5\"))\n\n: st_numscalar(\"fb_subnorm\", frombase(2, \"0.\" + \"0\"*1073 + \"1\"))\n\n: st_numscalar(\"fb_under\", frombase(2, \"0.\" + \"0\"*2000 + \"1\"))\n\n: st_numscalar(\"fb_badbase\", missing(frombase(1, \"10\")) & missing(frombase(63, \"10\")) & missing(frombase(10.5, \"10\")))\n\n: st_numscalar(\"fb_empty_r\", rows(frombase(1, J(0, 2, \"\"))))\n\n: st_numscalar(\"fb_empty_c\", cols(frombase(1, J(0, 2, \"\"))))\n\n: st_numscalar(\"fb_maxd\", frombase(16, inbase(16, c(\"maxdouble\"))) == c(\"maxdouble\"))\n\n: st_numscalar(\"fb_mind\", frombase(16, inbase(16, c(\"mindouble\"))) == c(\"mindouble\"))\n\n: st_numscalar(\"fb_over\", missing(frombase(10, \"1\" + \"0\"*308)) & missing(frombase(10, \"-1\" + \"0\"*308)))\n\n: \n: // 2. inbase values, err output, boundaries & views\n: err = 999\n\n: ib1 = inbase(16, 1/3, 8, err)\n\n: st_numscalar(\"ib1_ok\", ib1 == \"0.55555555\")\n\n: st_numscalar(\"ib1_err\", err)\n\n: ib2 = inbase(10, 1 - 2^-53, 20, err)\n\n: st_numscalar(\"ib2_ok\", ib2 == \"0.99999999999999986895\")\n\n: st_numscalar(\"ib2_err\", err)\n\n: ib3 = inbase(16, 1000.99, 1, err)\n\n: st_numscalar(\"ib3_ok\", ib3 == \"3e8.f\")\n\n: st_numscalar(\"ib3_err\", err)\n\n: ib4 = inbase(2, -1e-20, 8, err)\n\n: st_numscalar(\"ib4_ok\", ib4 == \"-0\")\n\n: st_numscalar(\"ib4_err\", err)\n\n: ib5 = inbase(16, (10, . \\ .a, -0), ., err)\n\n: st_numscalar(\"ib5_ok\", ib5[1,1] == \"a\" & ib5[1,2] == \".\" & ib5[2,1] == \".\" & ib5[2,2] == \"0\")\n\n: st_numscalar(\"ib5_err_ok\", err[1,1] == 0 & err[1,2] == 0 & err[2,1] == 0 & err[2,2] == 0)\n\n: ib_fd1000 = inbase(16, 0.5, 1000, err)\n\n: st_numscalar(\"ib_fd1000_ok\", ib_fd1000 == \"0.8\" & err == 0)\n\n: ib_fd1001 = inbase(16, 0.5, 1001, err)\n\n: st_numscalar(\"ib_fd1001_ok\", ib_fd1001 == \".\" & missing(err))\n\n: ib_fd0 = inbase(16, 0.5, 0, err)\n\n: st_numscalar(\"ib_fd0_ok\", ib_fd0 == \".\" & missing(err))\n\n: ib_b62 = inbase(62, (35, 36, 61))\n\n: st_numscalar(\"ib_b62_ok\", ib_b62[1] == \"z\" & ib_b62[2] == \"A\" & ib_b62[3] == \"Z\")\n\n: ib_emp = inbase(1, J(0, 2, .), 8, err)\n\n: st_numscalar(\"ib_emp_ok\", rows(ib_emp) == 0 & cols(ib_emp) == 2 & rows(err) == 0 & cols(err) == 2)\n\n: // Non-lvalue 4th arg and string var rebound to real\n: st_numscalar(\"ib_nonlv\", inbase(16, 1.5, 4, 0) == \"1.8\" & inbase(16, 1.5, 4, \"x\") == \"1.8\")\n\n: err_s = \"before\"\n\n: _ = inbase(16, 1.5, 4, err_s)\n\n: st_numscalar(\"ib_rebind_str\", eltype(err_s) == \"real\" & err_s == 0)\n\n: // Passing view as 4th arg rebinds variable without mutating dataset\n: V_err = .; st_view(V_err, ., \"bv\")\n\n: _ = inbase(16, (1.5 \\ 2.25), 4, V_err)\n\n: st_numscalar(\"ib_rebind_view\", !isview(V_err) & st_data(1, \"bv\") == 16 & st_data(2, \"bv\") == 16)\n\n: // Views in allowed positions (s in frombase; x and fdigits in inbase; s and parse in tokens)\n: vb1 = .; st_view(vb1, 1, \"bv\")\n\n: vb2 = .; st_view(vb2, ., \"bv\")\n\n: vs1 = \"\"; st_sview(vs1, 1, \"sv\")\n\n: vs2 = \"\"; st_sview(vs2, ., \"sv\")\n\n: st_numscalar(\"fb_sview_ok\", frombase(16, vs1) == 255 & colsum(frombase(16, vs2)) == 510)\n\n: st_numscalar(\"ib_xview_ok\", inbase(16, vb1, vb1) == \"10\" & inbase(16, vb2)[2,1] == \"10\")\n\n: st_numscalar(\"tok_sview_ok\", tokens(vs1)[1] == \"ff\" & cols(tokens(\"a f b\", vs1)) == 3 & tokens(\"a f b\", vs1)[1] == \"a \")\n\n: \n: // 3. tokens(s [, parsechars])\n: Q = char(34); BT = char(96); SQ = char(39); OQ = BT + Q; CQ = Q + SQ\n\n: t1 = tokens(\"  228 26 28 ,  55 126 184  \", \",\")\n\n: st_numscalar(\"tok1_ok\", cols(t1) == 3 & t1[1] == \"228 26 28 \" & t1[2] == \",\" & t1[3] == \"55 126 184  \")\n\n: t2 = tokens(\"  a  b  \", \"\")\n\n: st_numscalar(\"tok2_ok\", cols(t2) == 1 & t2[1] == \"a  b  \")\n\n: t3 = tokens(\"   \", \",\")\n\n: st_numscalar(\"tok3_ok\", rows(t3) == 1 & cols(t3) == 0)\n\n: t4 = tokens(\"a \" + Q + Q + \" b\")\n\n: st_numscalar(\"tok4_ok\", cols(t4) == 3 & t4[1] == \"a\" & t4[2] == \"\" & t4[3] == \"b\")\n\n: t5 = tokens(Q + \"a,b\" + Q + \"   , c\", \",\")\n\n: st_numscalar(\"tok5_ok\", cols(t5) == 3 & t5[1] == \"a,b\" & t5[2] == \",\" & t5[3] == \"c\")\n\n: t6 = tokens(\"a\" + Q + \"b\" + Q + \"c\", Q)\n\n: st_numscalar(\"tok6_ok\", cols(t6) == 3 & t6[1] == \"a\" & t6[2] == \"b\" & t6[3] == \"c\")\n\n: t7 = tokens(OQ + \"a \" + OQ + \"b\" + CQ + \" c\" + CQ + \" d\", \" \")\n\n: st_numscalar(\"tok7_ok\", cols(t7) == 2 & t7[1] == (\"a \" + OQ + \"b\" + CQ + \" c\") & t7[2] == \"d\")\n\n: t8 = tokens(\"a\" + char(195) + char(169) + \"b\", char(195) + char(169))\n\n: st_numscalar(\"tok8_ok\", cols(t8) == 4 & ascii(t8[2]) == 195 & ascii(t8[3]) == 169)\n\n: t9 = tokens(\"  a  \" + char(0) + \"  b\", \",\")\n\n: st_numscalar(\"tok9_ok\", cols(t9) == 1 & t9[1] == \"a  \")\n\n: t10 = tokens(\"a,b;c\", \",\" + char(0) + \";\")\n\n: st_numscalar(\"tok10_ok\", cols(t10) == 3 & t10[3] == \"b;c\")\n\n: t11 = tokens(char(9) + \"a\" + char(9) + \"b\", \" \")\n\n: st_numscalar(\"tok11_ok\", cols(t11) == 1 & strlen(t11[1]) == 4)\n\n: \n: // 4. atan2(x, y): Mata (x, y) order, quadrants, axes, signed zeros, missing\n: nz = -1e-300 * 1e-300\n\n: st_matrix(\"A2_MAT\", ( ///\n>     atan2(1, 2), atan2(-1, 2), atan2(1, -2), atan2(-1, -2), ///\n>     atan2(0, 0), atan2(1, 0), atan2(-1, 0), atan2(0, 1), atan2(0, -1), ///\n>     atan2(nz, 0), atan2(0, nz), atan2(nz, nz), atan2(-1, nz) ///\n> ))\n\n: st_numscalar(\"a2_miss\", missing(atan2(., 1)) & missing(atan2(1, .)))\n\n: \n: // 5. Bare class method calls with same-named local/param/member/funcptr\n: real scalar m12_g() return(777)\n\n: real scalar m12_priv() return(888)\n\n: class M12Sub {\n>     real scalar tag()\n> }\n\n: real scalar M12Sub::tag() return(42)\n\n: class M12SubDer extends M12Sub {\n>     real scalar tag()\n> }\n\n: real scalar M12SubDer::tag() return(999)\n\n: class M12Base {\n>     private real scalar m12_priv()\n>     protected real scalar inh()\n> }\n\n: real scalar M12Base::m12_priv() return(111)\n\n: real scalar M12Base::inh() return(222)\n\n: class M12Cls extends M12Base {\n>     real scalar mem\n>     class M12SubDer scalar sub_der\n>     real scalar mem()\n>     real scalar fp()\n>     real scalar m12_g()\n>     pointer(class M12Sub scalar) scalar mksub()\n>     real scalar run()\n> }\n\n: real scalar M12Cls::mem() return(333)\n\n: real scalar M12Cls::fp() return(555)\n\n: real scalar M12Cls::m12_g() return(444)\n\n: pointer(class M12Sub scalar) scalar M12Cls::mksub() {\n>     return(&sub_der)\n> }\n\n: real scalar M12Cls::run(string scalar m12_g, real scalar inh) {\n>     real scalar mksub, m12_priv\n>     pointer(function) scalar fp\n>     this.mem = 11\n>     mksub = 99\n>     m12_priv = 88\n>     fp = &m12_g()\n>     return(m12_g() + (::m12_g()) + inh() + mem + mem() + fp() + (*fp)() + m12_priv() + (mksub())->tag())\n> }\nnote: argument m12_g unused.\nnote: argument inh unused.\nnote: variable mksub set but not used.\nnote: variable m12_priv set but not used.\n\n: cls_inst = M12Cls()\n\n: st_numscalar(\"cls_shadow_sum\", cls_inst.run(\"arg\", 5))\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. capture mata: _e = frombase((1,2), \"10\")\n",
+    "output_files": {},
+    "completed": true
+  }
+}

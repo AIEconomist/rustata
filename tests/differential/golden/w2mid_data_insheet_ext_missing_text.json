@@ -1,0 +1,353 @@
+{
+  "schema_version": 1,
+  "case_id": "w2mid_data_insheet_ext_missing_text",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(D_p3)": {
+        "kind": "string",
+        "value": "N=3 K=1 | v1 str2 []: <x> <.A> <1>"
+      },
+      "scalar(D_p8)": {
+        "kind": "string",
+        "value": "N=2 K=2 | x byte []: 1 2 | y str1 []: <.> <b>"
+      },
+      "scalar(D_q13)": {
+        "kind": "string",
+        "value": "N=3 K=1 | v1 str3 []: <x> <.aa> <1>"
+      },
+      "scalar(D_q14)": {
+        "kind": "string",
+        "value": "N=3 K=1 | v1 str3 []: <x> <-.a> <1>"
+      },
+      "scalar(D_q16)": {
+        "kind": "string",
+        "value": "N=3 K=1 | v1 str2 []: <x> <._> <1>"
+      },
+      "scalar(D_q18)": {
+        "kind": "string",
+        "value": "N=3 K=1 | v1 str3 []: <x> <.a1> <1>"
+      },
+      "scalar(D_q21)": {
+        "kind": "string",
+        "value": "N=3 K=1 | v1 str3 []: <x> <. a> <1>"
+      },
+      "scalar(D_q24)": {
+        "kind": "string",
+        "value": "N=2 K=1 | v1 str1 []: <.> <x>"
+      },
+      "scalar(D_q26)": {
+        "kind": "string",
+        "value": "N=2 K=1 | v1 str1 []: <x> <.>"
+      },
+      "scalar(D_r30)": {
+        "kind": "string",
+        "value": "N=3 K=1 | v1 str3 []: <x> <.a.> <1>"
+      },
+      "scalar(D_r31)": {
+        "kind": "string",
+        "value": "N=3 K=1 | v1 str3 []: <x> <+.a> <1>"
+      },
+      "scalar(D_r35)": {
+        "kind": "string",
+        "value": "N=3 K=1 | v1 str3 []: <x> <.a> <abc>"
+      },
+      "scalar(D_r36)": {
+        "kind": "string",
+        "value": "N=1 K=2 | a byte [.A]: 1 | y byte []: 2"
+      },
+      "scalar(D_r37)": {
+        "kind": "string",
+        "value": "N=3 K=1 | v1 str2 []: <x> <.Z> <.z>"
+      },
+      "scalar(D_r38)": {
+        "kind": "string",
+        "value": "N=3 K=1 | v1 str2 []: <x> <..> <1>"
+      },
+      "scalar(D_s1)": {
+        "kind": "string",
+        "value": "N=2 K=2 | x byte []: 1 2 | y str5 []: <12345> <b>"
+      },
+      "scalar(D_s10)": {
+        "kind": "string",
+        "value": "N=2 K=2 | x byte []: 1 2 | y str4 []: <.abc> <b>"
+      },
+      "scalar(D_s12)": {
+        "kind": "string",
+        "value": "N=2 K=2 | x byte []: 1 2 | y str2 []: <-5> <b>"
+      },
+      "scalar(D_s13)": {
+        "kind": "string",
+        "value": "N=2 K=2 | x byte []: 1 2 | y str1 []: <> <b>"
+      },
+      "scalar(D_s2)": {
+        "kind": "string",
+        "value": "N=2 K=2 | x byte []: 1 2 | y str4 []: <1.50> <b>"
+      },
+      "scalar(D_s3)": {
+        "kind": "string",
+        "value": "N=2 K=2 | x byte []: 1 2 | y str1 []: <.> <b>"
+      },
+      "scalar(D_s4)": {
+        "kind": "string",
+        "value": "N=2 K=2 | x byte []: 1 2 | y str2 []: <.a> <bb>"
+      },
+      "scalar(D_s5)": {
+        "kind": "string",
+        "value": "N=2 K=2 | x byte []: 1 2 | y str1 []: <b> <.>"
+      },
+      "scalar(D_s6)": {
+        "kind": "string",
+        "value": "N=2 K=2 | x byte []: 1 2 | y str3 []: <1e3> <b>"
+      },
+      "scalar(D_s8)": {
+        "kind": "string",
+        "value": "N=3 K=1 | v1 str3 []: <x> <.a> <abc>"
+      },
+      "scalar(D_t11)": {
+        "kind": "string",
+        "value": "N=3 K=1 | v1 str1 []: <x> <1> <.>"
+      },
+      "scalar(D_t13)": {
+        "kind": "string",
+        "value": "N=4 K=1 | v1 str4 []: <x> <1.5> <.a> <abcd>"
+      },
+      "scalar(D_t14)": {
+        "kind": "string",
+        "value": "N=3 K=1 | v1 str3 []: <x> <007> <b>"
+      },
+      "scalar(D_t15)": {
+        "kind": "string",
+        "value": "N=1 K=2 | v1 byte [7]: 1 | y byte []: 2"
+      },
+      "scalar(D_t16)": {
+        "kind": "string",
+        "value": "N=2 K=2 | x byte []: 1 2 | y str4 []: <0x10> <b>"
+      },
+      "scalar(D_t17)": {
+        "kind": "string",
+        "value": "N=2 K=2 | x byte []: 1 2 | y str3 []: <1d2> <b>"
+      },
+      "scalar(D_t18)": {
+        "kind": "string",
+        "value": "N=3 K=2 | x byte []: 1 2 3 | y str1 []: <.> <b> <.>"
+      },
+      "scalar(D_t5)": {
+        "kind": "string",
+        "value": "N=2 K=1 | v1 str3 []: <.b> <abc>"
+      },
+      "scalar(D_w10)": {
+        "kind": "string",
+        "value": "N=3 K=2 | v1 str1 []: <x> <1> <2> | v2 str1 []: <y> <.> <b>"
+      },
+      "scalar(rc_p3)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_p8)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_q13)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_q14)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_q16)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_q18)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_q21)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_q24)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_q26)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_r30)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_r31)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_r35)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_r36)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_r37)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_r38)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_s1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_s10)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_s12)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_s13)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_s2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_s3)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_s4)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_s5)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_s6)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_s8)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_t11)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_t13)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_t14)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_t15)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_t16)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_t17)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_t18)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_t5)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_w10)": {
+        "kind": "float",
+        "value": 0.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 3,
+      "variables": [
+        {
+          "name": "x",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": null,
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "y",
+          "storage_type": {
+            "kind": "str",
+            "width": 1
+          },
+          "label": null,
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "."
+            },
+            {
+              "kind": "str",
+              "value": "b"
+            },
+            {
+              "kind": "str",
+              "value": "."
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "(file p3.csv not found)\n(1 var, 3 obs)\n.     foreach v of varlist _all {\n  2.         local t : type `v'\n  3.         local l : variable label `v'\n  4.         local d `\"`d' | `v' `t' [`l']:\"'\n  5.         forvalues i = 1/`=_N' {\n  6.             cap confirm numeric variable `v'\n  7.             if _rc == 0 {\n  8.                 local d `\"`d' `=string(`v'[`i'], \"%21.0g\")'\"'\n  9.             }\n 10.             else {\n 11.                 local s = `v'[`i']\n 12.                 local d `\"`d' <`s'>\"'\n 13.             }\n 14.         }\n 15.     }\n. }\n(file p8.csv not found)\n(2 vars, 2 obs)\n.     foreach v of varlist _all {\n  2.         local t : type `v'\n  3.         local l : variable label `v'\n  4.         local d `\"`d' | `v' `t' [`l']:\"'\n  5.         forvalues i = 1/`=_N' {\n  6.             cap confirm numeric variable `v'\n  7.             if _rc == 0 {\n  8.                 local d `\"`d' `=string(`v'[`i'], \"%21.0g\")'\"'\n  9.             }\n 10.             else {\n 11.                 local s = `v'[`i']\n 12.                 local d `\"`d' <`s'>\"'\n 13.             }\n 14.         }\n 15.     }\n. }\n(file q13.csv not found)\n(1 var, 3 obs)\n.     foreach v of varlist _all {\n  2.         local t : type `v'\n  3.         local l : variable label `v'\n  4.         local d `\"`d' | `v' `t' [`l']:\"'\n  5.         forvalues i = 1/`=_N' {\n  6.             cap confirm numeric variable `v'\n  7.             if _rc == 0 {\n  8.                 local d `\"`d' `=string(`v'[`i'], \"%21.0g\")'\"'\n  9.             }\n 10.             else {\n 11.                 local s = `v'[`i']\n 12.                 local d `\"`d' <`s'>\"'\n 13.             }\n 14.         }\n 15.     }\n. }\n(file q14.csv not found)\n(1 var, 3 obs)\n.     foreach v of varlist _all {\n  2.         local t : type `v'\n  3.         local l : variable label `v'\n  4.         local d `\"`d' | `v' `t' [`l']:\"'\n  5.         forvalues i = 1/`=_N' {\n  6.             cap confirm numeric variable `v'\n  7.             if _rc == 0 {\n  8.                 local d `\"`d' `=string(`v'[`i'], \"%21.0g\")'\"'\n  9.             }\n 10.             else {\n 11.                 local s = `v'[`i']\n 12.                 local d `\"`d' <`s'>\"'\n 13.             }\n 14.         }\n 15.     }\n. }\n(file q16.csv not found)\n(1 var, 3 obs)\n.     foreach v of varlist _all {\n  2.         local t : type `v'\n  3.         local l : variable label `v'\n  4.         local d `\"`d' | `v' `t' [`l']:\"'\n  5.         forvalues i = 1/`=_N' {\n  6.             cap confirm numeric variable `v'\n  7.             if _rc == 0 {\n  8.                 local d `\"`d' `=string(`v'[`i'], \"%21.0g\")'\"'\n  9.             }\n 10.             else {\n 11.                 local s = `v'[`i']\n 12.                 local d `\"`d' <`s'>\"'\n 13.             }\n 14.         }\n 15.     }\n. }\n(file q18.csv not found)\n(1 var, 3 obs)\n.     foreach v of varlist _all {\n  2.         local t : type `v'\n  3.         local l : variable label `v'\n  4.         local d `\"`d' | `v' `t' [`l']:\"'\n  5.         forvalues i = 1/`=_N' {\n  6.             cap confirm numeric variable `v'\n  7.             if _rc == 0 {\n  8.                 local d `\"`d' `=string(`v'[`i'], \"%21.0g\")'\"'\n  9.             }\n 10.             else {\n 11.                 local s = `v'[`i']\n 12.                 local d `\"`d' <`s'>\"'\n 13.             }\n 14.         }\n 15.     }\n. }\n(file q21.csv not found)\n(1 var, 3 obs)\n.     foreach v of varlist _all {\n  2.         local t : type `v'\n  3.         local l : variable label `v'\n  4.         local d `\"`d' | `v' `t' [`l']:\"'\n  5.         forvalues i = 1/`=_N' {\n  6.             cap confirm numeric variable `v'\n  7.             if _rc == 0 {\n  8.                 local d `\"`d' `=string(`v'[`i'], \"%21.0g\")'\"'\n  9.             }\n 10.             else {\n 11.                 local s = `v'[`i']\n 12.                 local d `\"`d' <`s'>\"'\n 13.             }\n 14.         }\n 15.     }\n. }\n(file q24.csv not found)\n(1 var, 2 obs)\n.     foreach v of varlist _all {\n  2.         local t : type `v'\n  3.         local l : variable label `v'\n  4.         local d `\"`d' | `v' `t' [`l']:\"'\n  5.         forvalues i = 1/`=_N' {\n  6.             cap confirm numeric variable `v'\n  7.             if _rc == 0 {\n  8.                 local d `\"`d' `=string(`v'[`i'], \"%21.0g\")'\"'\n  9.             }\n 10.             else {\n 11.                 local s = `v'[`i']\n 12.                 local d `\"`d' <`s'>\"'\n 13.             }\n 14.         }\n 15.     }\n. }\n(file q26.csv not found)\n(1 var, 2 obs)\n.     foreach v of varlist _all {\n  2.         local t : type `v'\n  3.         local l : variable label `v'\n  4.         local d `\"`d' | `v' `t' [`l']:\"'\n  5.         forvalues i = 1/`=_N' {\n  6.             cap confirm numeric variable `v'\n  7.             if _rc == 0 {\n  8.                 local d `\"`d' `=string(`v'[`i'], \"%21.0g\")'\"'\n  9.             }\n 10.             else {\n 11.                 local s = `v'[`i']\n 12.                 local d `\"`d' <`s'>\"'\n 13.             }\n 14.         }\n 15.     }\n. }\n(file r30.csv not found)\n(1 var, 3 obs)\n.     foreach v of varlist _all {\n  2.         local t : type `v'\n  3.         local l : variable label `v'\n  4.         local d `\"`d' | `v' `t' [`l']:\"'\n  5.         forvalues i = 1/`=_N' {\n  6.             cap confirm numeric variable `v'\n  7.             if _rc == 0 {\n  8.                 local d `\"`d' `=string(`v'[`i'], \"%21.0g\")'\"'\n  9.             }\n 10.             else {\n 11.                 local s = `v'[`i']\n 12.                 local d `\"`d' <`s'>\"'\n 13.             }\n 14.         }\n 15.     }\n. }\n(file r31.csv not found)\n(1 var, 3 obs)\n.     foreach v of varlist _all {\n  2.         local t : type `v'\n  3.         local l : variable label `v'\n  4.         local d `\"`d' | `v' `t' [`l']:\"'\n  5.         forvalues i = 1/`=_N' {\n  6.             cap confirm numeric variable `v'\n  7.             if _rc == 0 {\n  8.                 local d `\"`d' `=string(`v'[`i'], \"%21.0g\")'\"'\n  9.             }\n 10.             else {\n 11.                 local s = `v'[`i']\n 12.                 local d `\"`d' <`s'>\"'\n 13.             }\n 14.         }\n 15.     }\n. }\n(file r35.csv not found)\n(1 var, 3 obs)\n.     foreach v of varlist _all {\n  2.         local t : type `v'\n  3.         local l : variable label `v'\n  4.         local d `\"`d' | `v' `t' [`l']:\"'\n  5.         forvalues i = 1/`=_N' {\n  6.             cap confirm numeric variable `v'\n  7.             if _rc == 0 {\n  8.                 local d `\"`d' `=string(`v'[`i'], \"%21.0g\")'\"'\n  9.             }\n 10.             else {\n 11.                 local s = `v'[`i']\n 12.                 local d `\"`d' <`s'>\"'\n 13.             }\n 14.         }\n 15.     }\n. }\n(file r36.csv not found)\n(2 vars, 1 obs)\n.     foreach v of varlist _all {\n  2.         local t : type `v'\n  3.         local l : variable label `v'\n  4.         local d `\"`d' | `v' `t' [`l']:\"'\n  5.         forvalues i = 1/`=_N' {\n  6.             cap confirm numeric variable `v'\n  7.             if _rc == 0 {\n  8.                 local d `\"`d' `=string(`v'[`i'], \"%21.0g\")'\"'\n  9.             }\n 10.             else {\n 11.                 local s = `v'[`i']\n 12.                 local d `\"`d' <`s'>\"'\n 13.             }\n 14.         }\n 15.     }\n. }\n(file r37.csv not found)\n(1 var, 3 obs)\n.     foreach v of varlist _all {\n  2.         local t : type `v'\n  3.         local l : variable label `v'\n  4.         local d `\"`d' | `v' `t' [`l']:\"'\n  5.         forvalues i = 1/`=_N' {\n  6.             cap confirm numeric variable `v'\n  7.             if _rc == 0 {\n  8.                 local d `\"`d' `=string(`v'[`i'], \"%21.0g\")'\"'\n  9.             }\n 10.             else {\n 11.                 local s = `v'[`i']\n 12.                 local d `\"`d' <`s'>\"'\n 13.             }\n 14.         }\n 15.     }\n. }\n(file r38.csv not found)\n(1 var, 3 obs)\n.     foreach v of varlist _all {\n  2.         local t : type `v'\n  3.         local l : variable label `v'\n  4.         local d `\"`d' | `v' `t' [`l']:\"'\n  5.         forvalues i = 1/`=_N' {\n  6.             cap confirm numeric variable `v'\n  7.             if _rc == 0 {\n  8.                 local d `\"`d' `=string(`v'[`i'], \"%21.0g\")'\"'\n  9.             }\n 10.             else {\n 11.                 local s = `v'[`i']\n 12.                 local d `\"`d' <`s'>\"'\n 13.             }\n 14.         }\n 15.     }\n. }\n(file s1.csv not found)\n(2 vars, 2 obs)\n.     foreach v of varlist _all {\n  2.         local t : type `v'\n  3.         local l : variable label `v'\n  4.         local d `\"`d' | `v' `t' [`l']:\"'\n  5.         forvalues i = 1/`=_N' {\n  6.             cap confirm numeric variable `v'\n  7.             if _rc == 0 {\n  8.                 local d `\"`d' `=string(`v'[`i'], \"%21.0g\")'\"'\n  9.             }\n 10.             else {\n 11.                 local s = `v'[`i']\n 12.                 local d `\"`d' <`s'>\"'\n 13.             }\n 14.         }\n 15.     }\n. }\n(file s2.csv not found)\n(2 vars, 2 obs)\n.     foreach v of varlist _all {\n  2.         local t : type `v'\n  3.         local l : variable label `v'\n  4.         local d `\"`d' | `v' `t' [`l']:\"'\n  5.         forvalues i = 1/`=_N' {\n  6.             cap confirm numeric variable `v'\n  7.             if _rc == 0 {\n  8.                 local d `\"`d' `=string(`v'[`i'], \"%21.0g\")'\"'\n  9.             }\n 10.             else {\n 11.                 local s = `v'[`i']\n 12.                 local d `\"`d' <`s'>\"'\n 13.             }\n 14.         }\n 15.     }\n. }\n(file s3.csv not found)\n(2 vars, 2 obs)\n.     foreach v of varlist _all {\n  2.         local t : type `v'\n  3.         local l : variable label `v'\n  4.         local d `\"`d' | `v' `t' [`l']:\"'\n  5.         forvalues i = 1/`=_N' {\n  6.             cap confirm numeric variable `v'\n  7.             if _rc == 0 {\n  8.                 local d `\"`d' `=string(`v'[`i'], \"%21.0g\")'\"'\n  9.             }\n 10.             else {\n 11.                 local s = `v'[`i']\n 12.                 local d `\"`d' <`s'>\"'\n 13.             }\n 14.         }\n 15.     }\n. }\n(file s4.csv not found)\n(2 vars, 2 obs)\n.     foreach v of varlist _all {\n  2.         local t : type `v'\n  3.         local l : variable label `v'\n  4.         local d `\"`d' | `v' `t' [`l']:\"'\n  5.         forvalues i = 1/`=_N' {\n  6.             cap confirm numeric variable `v'\n  7.             if _rc == 0 {\n  8.                 local d `\"`d' `=string(`v'[`i'], \"%21.0g\")'\"'\n  9.             }\n 10.             else {\n 11.                 local s = `v'[`i']\n 12.                 local d `\"`d' <`s'>\"'\n 13.             }\n 14.         }\n 15.     }\n. }\n(file s5.csv not found)\n(2 vars, 2 obs)\n.     foreach v of varlist _all {\n  2.         local t : type `v'\n  3.         local l : variable label `v'\n  4.         local d `\"`d' | `v' `t' [`l']:\"'\n  5.         forvalues i = 1/`=_N' {\n  6.             cap confirm numeric variable `v'\n  7.             if _rc == 0 {\n  8.                 local d `\"`d' `=string(`v'[`i'], \"%21.0g\")'\"'\n  9.             }\n 10.             else {\n 11.                 local s = `v'[`i']\n 12.                 local d `\"`d' <`s'>\"'\n 13.             }\n 14.         }\n 15.     }\n. }\n(file s6.csv not found)\n(2 vars, 2 obs)\n.     foreach v of varlist _all {\n  2.         local t : type `v'\n  3.         local l : variable label `v'\n  4.         local d `\"`d' | `v' `t' [`l']:\"'\n  5.         forvalues i = 1/`=_N' {\n  6.             cap confirm numeric variable `v'\n  7.             if _rc == 0 {\n  8.                 local d `\"`d' `=string(`v'[`i'], \"%21.0g\")'\"'\n  9.             }\n 10.             else {\n 11.                 local s = `v'[`i']\n 12.                 local d `\"`d' <`s'>\"'\n 13.             }\n 14.         }\n 15.     }\n. }\n(file s8.csv not found)\n(1 var, 3 obs)\n.     foreach v of varlist _all {\n  2.         local t : type `v'\n  3.         local l : variable label `v'\n  4.         local d `\"`d' | `v' `t' [`l']:\"'\n  5.         forvalues i = 1/`=_N' {\n  6.             cap confirm numeric variable `v'\n  7.             if _rc == 0 {\n  8.                 local d `\"`d' `=string(`v'[`i'], \"%21.0g\")'\"'\n  9.             }\n 10.             else {\n 11.                 local s = `v'[`i']\n 12.                 local d `\"`d' <`s'>\"'\n 13.             }\n 14.         }\n 15.     }\n. }\n(file s10.csv not found)\n(2 vars, 2 obs)\n.     foreach v of varlist _all {\n  2.         local t : type `v'\n  3.         local l : variable label `v'\n  4.         local d `\"`d' | `v' `t' [`l']:\"'\n  5.         forvalues i = 1/`=_N' {\n  6.             cap confirm numeric variable `v'\n  7.             if _rc == 0 {\n  8.                 local d `\"`d' `=string(`v'[`i'], \"%21.0g\")'\"'\n  9.             }\n 10.             else {\n 11.                 local s = `v'[`i']\n 12.                 local d `\"`d' <`s'>\"'\n 13.             }\n 14.         }\n 15.     }\n. }\n(file s12.csv not found)\n(2 vars, 2 obs)\n.     foreach v of varlist _all {\n  2.         local t : type `v'\n  3.         local l : variable label `v'\n  4.         local d `\"`d' | `v' `t' [`l']:\"'\n  5.         forvalues i = 1/`=_N' {\n  6.             cap confirm numeric variable `v'\n  7.             if _rc == 0 {\n  8.                 local d `\"`d' `=string(`v'[`i'], \"%21.0g\")'\"'\n  9.             }\n 10.             else {\n 11.                 local s = `v'[`i']\n 12.                 local d `\"`d' <`s'>\"'\n 13.             }\n 14.         }\n 15.     }\n. }\n(file s13.csv not found)\n(2 vars, 2 obs)\n.     foreach v of varlist _all {\n  2.         local t : type `v'\n  3.         local l : variable label `v'\n  4.         local d `\"`d' | `v' `t' [`l']:\"'\n  5.         forvalues i = 1/`=_N' {\n  6.             cap confirm numeric variable `v'\n  7.             if _rc == 0 {\n  8.                 local d `\"`d' `=string(`v'[`i'], \"%21.0g\")'\"'\n  9.             }\n 10.             else {\n 11.                 local s = `v'[`i']\n 12.                 local d `\"`d' <`s'>\"'\n 13.             }\n 14.         }\n 15.     }\n. }\n(file t5.csv not found)\n(1 var, 2 obs)\n.     foreach v of varlist _all {\n  2.         local t : type `v'\n  3.         local l : variable label `v'\n  4.         local d `\"`d' | `v' `t' [`l']:\"'\n  5.         forvalues i = 1/`=_N' {\n  6.             cap confirm numeric variable `v'\n  7.             if _rc == 0 {\n  8.                 local d `\"`d' `=string(`v'[`i'], \"%21.0g\")'\"'\n  9.             }\n 10.             else {\n 11.                 local s = `v'[`i']\n 12.                 local d `\"`d' <`s'>\"'\n 13.             }\n 14.         }\n 15.     }\n. }\n(file t11.csv not found)\n(1 var, 3 obs)\n.     foreach v of varlist _all {\n  2.         local t : type `v'\n  3.         local l : variable label `v'\n  4.         local d `\"`d' | `v' `t' [`l']:\"'\n  5.         forvalues i = 1/`=_N' {\n  6.             cap confirm numeric variable `v'\n  7.             if _rc == 0 {\n  8.                 local d `\"`d' `=string(`v'[`i'], \"%21.0g\")'\"'\n  9.             }\n 10.             else {\n 11.                 local s = `v'[`i']\n 12.                 local d `\"`d' <`s'>\"'\n 13.             }\n 14.         }\n 15.     }\n. }\n(file t13.csv not found)\n(1 var, 4 obs)\n.     foreach v of varlist _all {\n  2.         local t : type `v'\n  3.         local l : variable label `v'\n  4.         local d `\"`d' | `v' `t' [`l']:\"'\n  5.         forvalues i = 1/`=_N' {\n  6.             cap confirm numeric variable `v'\n  7.             if _rc == 0 {\n  8.                 local d `\"`d' `=string(`v'[`i'], \"%21.0g\")'\"'\n  9.             }\n 10.             else {\n 11.                 local s = `v'[`i']\n 12.                 local d `\"`d' <`s'>\"'\n 13.             }\n 14.         }\n 15.     }\n. }\n(file t14.csv not found)\n(1 var, 3 obs)\n.     foreach v of varlist _all {\n  2.         local t : type `v'\n  3.         local l : variable label `v'\n  4.         local d `\"`d' | `v' `t' [`l']:\"'\n  5.         forvalues i = 1/`=_N' {\n  6.             cap confirm numeric variable `v'\n  7.             if _rc == 0 {\n  8.                 local d `\"`d' `=string(`v'[`i'], \"%21.0g\")'\"'\n  9.             }\n 10.             else {\n 11.                 local s = `v'[`i']\n 12.                 local d `\"`d' <`s'>\"'\n 13.             }\n 14.         }\n 15.     }\n. }\n(file t15.csv not found)\n(2 vars, 1 obs)\n.     foreach v of varlist _all {\n  2.         local t : type `v'\n  3.         local l : variable label `v'\n  4.         local d `\"`d' | `v' `t' [`l']:\"'\n  5.         forvalues i = 1/`=_N' {\n  6.             cap confirm numeric variable `v'\n  7.             if _rc == 0 {\n  8.                 local d `\"`d' `=string(`v'[`i'], \"%21.0g\")'\"'\n  9.             }\n 10.             else {\n 11.                 local s = `v'[`i']\n 12.                 local d `\"`d' <`s'>\"'\n 13.             }\n 14.         }\n 15.     }\n. }\n(file t16.csv not found)\n(2 vars, 2 obs)\n.     foreach v of varlist _all {\n  2.         local t : type `v'\n  3.         local l : variable label `v'\n  4.         local d `\"`d' | `v' `t' [`l']:\"'\n  5.         forvalues i = 1/`=_N' {\n  6.             cap confirm numeric variable `v'\n  7.             if _rc == 0 {\n  8.                 local d `\"`d' `=string(`v'[`i'], \"%21.0g\")'\"'\n  9.             }\n 10.             else {\n 11.                 local s = `v'[`i']\n 12.                 local d `\"`d' <`s'>\"'\n 13.             }\n 14.         }\n 15.     }\n. }\n(file t17.csv not found)\n(2 vars, 2 obs)\n.     foreach v of varlist _all {\n  2.         local t : type `v'\n  3.         local l : variable label `v'\n  4.         local d `\"`d' | `v' `t' [`l']:\"'\n  5.         forvalues i = 1/`=_N' {\n  6.             cap confirm numeric variable `v'\n  7.             if _rc == 0 {\n  8.                 local d `\"`d' `=string(`v'[`i'], \"%21.0g\")'\"'\n  9.             }\n 10.             else {\n 11.                 local s = `v'[`i']\n 12.                 local d `\"`d' <`s'>\"'\n 13.             }\n 14.         }\n 15.     }\n. }\n(file t18.csv not found)\n(2 vars, 3 obs)\n.     foreach v of varlist _all {\n  2.         local t : type `v'\n  3.         local l : variable label `v'\n  4.         local d `\"`d' | `v' `t' [`l']:\"'\n  5.         forvalues i = 1/`=_N' {\n  6.             cap confirm numeric variable `v'\n  7.             if _rc == 0 {\n  8.                 local d `\"`d' `=string(`v'[`i'], \"%21.0g\")'\"'\n  9.             }\n 10.             else {\n 11.                 local s = `v'[`i']\n 12.                 local d `\"`d' <`s'>\"'\n 13.             }\n 14.         }\n 15.     }\n. }\n(file w10.csv not found)\n(2 vars, 3 obs)\n.     foreach v of varlist _all {\n  2.         local t : type `v'\n  3.         local l : variable label `v'\n  4.         local d `\"`d' | `v' `t' [`l']:\"'\n  5.         forvalues i = 1/`=_N' {\n  6.             cap confirm numeric variable `v'\n  7.             if _rc == 0 {\n  8.                 local d `\"`d' `=string(`v'[`i'], \"%21.0g\")'\"'\n  9.             }\n 10.             else {\n 11.                 local s = `v'[`i']\n 12.                 local d `\"`d' <`s'>\"'\n 13.             }\n 14.         }\n 15.     }\n. }\n(file last.csv not found)\n(2 vars, 3 obs)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

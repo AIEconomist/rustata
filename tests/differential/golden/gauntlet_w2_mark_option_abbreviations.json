@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "case_id": "gauntlet_w2_mark_option_abbreviations",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(probe_text)": {
+        "kind": "string",
+        "value": "marksample novarlist rc 0 n 5|marksample novarl rc 0 n 5|marksample novar rc 0 n 5|marksample nova rc 0 n 5|marksample nov rc 0 n 5|marksample no rc 198 n -1|marksample n rc 198 n -1|marksample strok rc 0 n 4|marksample stro rc 0 n 4|marksample str rc 0 n 4|marksample st rc 0 n 4|marksample s rc 0 n 4|marksample zeroweight rc 0 n 0|marksample zerow rc 0 n 0|marksample zero rc 0 n 0|marksample zer rc 198 n -1|marksample ze rc 198 n -1|marksample z rc 198 n -1|marksample noby rc 0 n 0|marksample nob rc 198 n -1|markout strok rc 0 n 4|markout stro rc 0 n 4|markout str rc 0 n 4|markout st rc 0 n 4|markout s rc 0 n 4|markout sysmissok rc 0 n 0|markout sysmiss rc 0 n 0|markout sysm rc 198 n -1|markout sys rc 198 n -1|"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 5.\n(1 real change made, 1 to missing)\n(file __probe.txt not found)\n.     tempname zzin\n.     file open `zzin' using \"__probe.txt\", read text\n.     file read `zzin' zzline\n.     while r(eof) == 0 {\n  2.         local zzall `\"`macval(zzall)'`macval(zzline)'|\"'\n  3.         file read `zzin' zzline\n  4.     }\n.     file close `zzin'\n. }\n",
+    "output_files": {},
+    "completed": true
+  }
+}

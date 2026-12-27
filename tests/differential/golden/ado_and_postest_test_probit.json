@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "case_id": "ado_and_postest_test_probit",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "r(chi2)": {
+        "kind": "float",
+        "value": 4.382634333200842
+      },
+      "r(df)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "r(drop)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "r(p)": {
+        "kind": "float",
+        "value": 0.11176943265515348
+      },
+      "scalar(c1)": {
+        "kind": "float",
+        "value": 2.0331042056613904
+      },
+      "scalar(c1df)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(c1p)": {
+        "kind": "float",
+        "value": 0.15390597687552196
+      },
+      "scalar(c2)": {
+        "kind": "float",
+        "value": 4.382634333200842
+      },
+      "scalar(c2df)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(c2p)": {
+        "kind": "float",
+        "value": 0.11176943265515348
+      },
+      "scalar(c3)": {
+        "kind": "float",
+        "value": 4.3755723124242865
+      },
+      "scalar(c4)": {
+        "kind": "float",
+        "value": 0.581383995692154
+      },
+      "scalar(c5)": {
+        "kind": "float",
+        "value": 0.0029059964719219886
+      },
+      "scalar(c6)": {
+        "kind": "float",
+        "value": 4.382634333200842
+      },
+      "scalar(c6df)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(z1est)": {
+        "kind": "float",
+        "value": -0.05679467030042279
+      },
+      "scalar(z1lb)": {
+        "kind": "float",
+        "value": -0.6881670511053961
+      },
+      "scalar(z1p)": {
+        "kind": "float",
+        "value": 0.8600525913166707
+      },
+      "scalar(z1se)": {
+        "kind": "float",
+        "value": 0.3221346850172545
+      },
+      "scalar(z1ub)": {
+        "kind": "float",
+        "value": 0.5745777105045506
+      },
+      "scalar(z1z)": {
+        "kind": "float",
+        "value": -0.17630721850824818
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 80.\n\nIteration 0:  Log likelihood = -54.825137  \nIteration 1:  Log likelihood = -52.303753  \nIteration 2:  Log likelihood = -52.298126  \nIteration 3:  Log likelihood = -52.298126  \n\nProbit regression                                       Number of obs =     80\n                                                        LR chi2(4)    =   5.05\n                                                        Prob > chi2   = 0.2818\nLog likelihood = -52.298126                             Pseudo R2     = 0.0461\n\n------------------------------------------------------------------------------\n       y_bin | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3257857   .2284821     1.43   0.154     -.122031    .7736024\n          x2 |  -.3825804   .2387894    -1.60   0.109     -.850599    .0854382\n             |\n      sector |\n          2  |   .0212861   .3522902     0.06   0.952      -.66919    .7117621\n          3  |   .0406344   .3710547     0.11   0.913    -.6866194    .7678882\n             |\n       _cons |   .1497262   .2549379     0.59   0.557     -.349943    .6493953\n------------------------------------------------------------------------------\n\n ( 1)  [y_bin]x1 = 0\n\n           chi2(  1) =    2.03\n         Prob > chi2 =    0.1539\n\n ( 1)  [y_bin]x1 = 0\n ( 2)  [y_bin]x2 = 0\n\n           chi2(  2) =    4.38\n         Prob > chi2 =    0.1118\n\n ( 1)  [y_bin]x1 - [y_bin]x2 = 0\n\n           chi2(  1) =    4.38\n         Prob > chi2 =    0.0365\n\n ( 1)  [y_bin]x1 = .5\n\n           chi2(  1) =    0.58\n         Prob > chi2 =    0.4458\n\n ( 1)  [y_bin]2.sector - [y_bin]3.sector = 0\n\n           chi2(  1) =    0.00\n         Prob > chi2 =    0.9570\n\n ( 1)  [y_bin]x1 = 0\n\n           chi2(  1) =    2.03\n         Prob > chi2 =    0.1539\n\n ( 1)  [y_bin]x1 = 0\n ( 2)  [y_bin]x2 = 0\n\n           chi2(  2) =    4.38\n         Prob > chi2 =    0.1118\n\n ( 1)  [y_bin]x1 + [y_bin]x2 = 0\n\n------------------------------------------------------------------------------\n       y_bin | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         (1) |  -.0567947   .3221347    -0.18   0.860    -.6881671    .5745777\n------------------------------------------------------------------------------\n\n ( 1)  [y_bin]x1 = 0\n ( 2)  [y_bin]x2 = 0\n\n           chi2(  2) =    4.38\n         Prob > chi2 =    0.1118\n",
+    "output_files": {},
+    "completed": true
+  }
+}

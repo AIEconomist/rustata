@@ -1,0 +1,19 @@
+# Dependencies and build output never enter git (ui/dist and public/wasm are built worktree-locally).
+node_modules/
+dist/
+public/wasm/
+
+# Playwright artifacts
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# Vite / Vitest / TypeScript caches
+.vite/
+coverage/
+*.tsbuildinfo
+
+# Local env overrides
+.env.local
+.env.*.local

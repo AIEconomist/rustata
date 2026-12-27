@@ -1,0 +1,284 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2e_m19_ado_text_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(txt_0)": {
+        "kind": "string",
+        "value": "0|_b[x] = 0 & M[1,1]"
+      },
+      "scalar(txt_1)": {
+        "kind": "string",
+        "value": "0|_b[x] = 0 & M[1,1]"
+      },
+      "scalar(txt_10)": {
+        "kind": "string",
+        "value": "0|m=_b[x], reps(2): regress y x"
+      },
+      "scalar(txt_11)": {
+        "kind": "string",
+        "value": "0|m=_b[x], reps(2): regress y x"
+      },
+      "scalar(txt_12)": {
+        "kind": "string",
+        "value": "0|_b[x] 1 el(M,1,1)"
+      },
+      "scalar(txt_13)": {
+        "kind": "string",
+        "value": "0|_b[x]"
+      },
+      "scalar(txt_14)": {
+        "kind": "string",
+        "value": "0|_b[x]"
+      },
+      "scalar(txt_15)": {
+        "kind": "string",
+        "value": "0|"
+      },
+      "scalar(txt_16)": {
+        "kind": "string",
+        "value": "0|_b[x] = 0"
+      },
+      "scalar(txt_17)": {
+        "kind": "string",
+        "value": "0|_b[x]"
+      },
+      "scalar(txt_18)": {
+        "kind": "string",
+        "value": "0|"
+      },
+      "scalar(txt_19)": {
+        "kind": "string",
+        "value": "0|_b[x] = 0"
+      },
+      "scalar(txt_2)": {
+        "kind": "string",
+        "value": "0|_b[x] = 0 & M[1,1]"
+      },
+      "scalar(txt_20)": {
+        "kind": "string",
+        "value": "0|x _b[x]: regress y x"
+      },
+      "scalar(txt_3)": {
+        "kind": "string",
+        "value": "0|_b[x] = 0 & M[1,1]"
+      },
+      "scalar(txt_4)": {
+        "kind": "string",
+        "value": "0|_b[x] e(N) r(mean)"
+      },
+      "scalar(txt_5)": {
+        "kind": "string",
+        "value": "0|_b[x] e(N) r(mean)"
+      },
+      "scalar(txt_6)": {
+        "kind": "string",
+        "value": "0|x if x > _b[x], replace"
+      },
+      "scalar(txt_7)": {
+        "kind": "string",
+        "value": "0|x if x > _b[x], replace"
+      },
+      "scalar(txt_8)": {
+        "kind": "string",
+        "value": "0|x _b[x]: regress y x"
+      },
+      "scalar(txt_9)": {
+        "kind": "string",
+        "value": "0|x _b[x]: regress y x"
+      },
+      "scalar(vce_0)": {
+        "kind": "string",
+        "value": "0|logit d x, vce(cluster id)|vce(cluster id)||||"
+      },
+      "scalar(vce_1)": {
+        "kind": "string",
+        "value": "0|logit d x||cluster id|||"
+      },
+      "scalar(vce_10)": {
+        "kind": "string",
+        "value": "0|logit d x||boot, reps(5) nodots|||"
+      },
+      "scalar(vce_11)": {
+        "kind": "string",
+        "value": "0|logit d x||oim|||"
+      },
+      "scalar(vce_12)": {
+        "kind": "string",
+        "value": "0|logit d x||r|||"
+      },
+      "scalar(vce_13)": {
+        "kind": "string",
+        "value": "0|logit d x||cl id|||"
+      },
+      "scalar(vce_14)": {
+        "kind": "string",
+        "value": "0|logit d x, or|or|cluster id||eform(`\"Odds ratio\"')|or"
+      },
+      "scalar(vce_15)": {
+        "kind": "string",
+        "value": "0|logit d x|||||"
+      },
+      "scalar(vce_16)": {
+        "kind": "string",
+        "value": "0|logit d x||nosuch|||"
+      },
+      "scalar(vce_17)": {
+        "kind": "string",
+        "value": "0|logit d x||cluster nosuch|||"
+      },
+      "scalar(vce_18)": {
+        "kind": "string",
+        "value": "0|logit d x||cluster id, nmp1|||"
+      },
+      "scalar(vce_19)": {
+        "kind": "string",
+        "value": "0|logit d x|| cluster   id |||"
+      },
+      "scalar(vce_2)": {
+        "kind": "string",
+        "value": "0|logit d x|||||"
+      },
+      "scalar(vce_20)": {
+        "kind": "string",
+        "value": "0|regress y x||hc3|||"
+      },
+      "scalar(vce_21)": {
+        "kind": "string",
+        "value": "0|regress y x||rob|90||"
+      },
+      "scalar(vce_22)": {
+        "kind": "string",
+        "value": "0|regress y x, noconstant|noconstant|cluster id|||"
+      },
+      "scalar(vce_23)": {
+        "kind": "string",
+        "value": "0|regress y x, vce(ols)|vce(ols)|robust|||"
+      },
+      "scalar(vce_24)": {
+        "kind": "string",
+        "value": "0|logit d x||bootstrap, cluster(id)|||"
+      },
+      "scalar(vce_25)": {
+        "kind": "string",
+        "value": "0|logit d x||robust, foo|||"
+      },
+      "scalar(vce_26)": {
+        "kind": "string",
+        "value": "0|logit d x, vce(bootstrap)|vce(bootstrap)||||"
+      },
+      "scalar(vce_27)": {
+        "kind": "string",
+        "value": "0|logit d x, vce(jackknife)|vce(jackknife)||||"
+      },
+      "scalar(vce_28)": {
+        "kind": "string",
+        "value": "0|logit d x, vce(nosuch)|vce(nosuch)||||"
+      },
+      "scalar(vce_29)": {
+        "kind": "string",
+        "value": "111|"
+      },
+      "scalar(vce_3)": {
+        "kind": "string",
+        "value": "0|logit d x||robust|||"
+      },
+      "scalar(vce_30)": {
+        "kind": "string",
+        "value": "0|regress y x||boots|||"
+      },
+      "scalar(vce_31)": {
+        "kind": "string",
+        "value": "0|regress y x||bs|||"
+      },
+      "scalar(vce_32)": {
+        "kind": "string",
+        "value": "0|regress y x||bstrap|||"
+      },
+      "scalar(vce_33)": {
+        "kind": "string",
+        "value": "0|regress y x||brr|||"
+      },
+      "scalar(vce_34)": {
+        "kind": "string",
+        "value": "0|regress y x||svy|||"
+      },
+      "scalar(vce_35)": {
+        "kind": "string",
+        "value": "0|regress y x||sdr|||"
+      },
+      "scalar(vce_36)": {
+        "kind": "string",
+        "value": "0|regress y x||linearized|||"
+      },
+      "scalar(vce_37)": {
+        "kind": "string",
+        "value": "0|mylogit d x||cluster id|||"
+      },
+      "scalar(vce_38)": {
+        "kind": "string",
+        "value": "111|"
+      },
+      "scalar(vce_39)": {
+        "kind": "string",
+        "value": "0|regress|||||"
+      },
+      "scalar(vce_4)": {
+        "kind": "string",
+        "value": "0|logit d x, robust|robust||||"
+      },
+      "scalar(vce_40)": {
+        "kind": "string",
+        "value": "0|regress||robust|||"
+      },
+      "scalar(vce_41)": {
+        "kind": "string",
+        "value": "0|mylogit d x, or|or|||eform(`\"Odds ratio\"')|or"
+      },
+      "scalar(vce_42)": {
+        "kind": "string",
+        "value": "0|mylogit d x, irr|irr|||eform(`\"IRR\"')|irr"
+      },
+      "scalar(vce_43)": {
+        "kind": "string",
+        "value": "0|mylogit d x, or|or||||or"
+      },
+      "scalar(vce_44)": {
+        "kind": "string",
+        "value": "0|myplain d x||||eform(`\"exp(b)\"')|eform"
+      },
+      "scalar(vce_45)": {
+        "kind": "string",
+        "value": "0|mylogit d x||||eform(`\"exp(b)\"')|eform"
+      },
+      "scalar(vce_5)": {
+        "kind": "string",
+        "value": "0|logit d x, cluster(id)|cluster(id)||||"
+      },
+      "scalar(vce_6)": {
+        "kind": "string",
+        "value": "0|logit d x||bootstrap|||"
+      },
+      "scalar(vce_7)": {
+        "kind": "string",
+        "value": "0|logit d x||bootstrap, reps(10)|||"
+      },
+      "scalar(vce_8)": {
+        "kind": "string",
+        "value": "0|logit d x||jackknife|||"
+      },
+      "scalar(vce_9)": {
+        "kind": "string",
+        "value": "0|logit d x||jack|||"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n(5 missing values generated)\n. program define m19_ri, rclass\n  1.     return add\n  2.     matrix X = return(b)\n  3.     return scalar inner = X[1, 2] + return(s)\n  4. end\n",
+    "output_files": {},
+    "completed": true
+  }
+}

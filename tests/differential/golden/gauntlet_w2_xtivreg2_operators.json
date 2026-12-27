@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "case_id": "gauntlet_w2_xtivreg2_operators",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(probe_text)": {
+        "kind": "string",
+        "value": "x1 y (d = z q c.d) rc 198|x2 y w (d = z q c.d) rc 198|x3 y c.w (d = z q w) rc 198|x4 y w c.d (d = z q) rc 198|x5 y w (c.d = z q d) rc 198|x6 y w (d = z q c.z) rc 198|x7 y w (c.d = z q) rc 198|x8 y w (d = z q o.d) rc 101|x9 y w (d = z q i.id) rc 101|x10 y c.(w) (d = z q) rc 198|x11 y w (d = z q L.d) rc 111|x12 y w (d = z q 2.id) rc 198|x13 y w (d = z q dl dlong) rc 0 N 48 [d w] b      2.5645947 se     .197207078 b     1.15157249 se     .324236877| dups=[dlong] collin=[] instd=[d] instd1=[d] inexog=[w] inexog1=[w] exexog=[z q dlong dlong] exexog1=[z q dlong]| df_m=             10 rankxx=              2 rankzz=              4 exexog_ct=              3 inexog_ct=              1 endog_ct=              1 j=      37.640994 jdf=              2 idstat=     39.6666188 cdf=     1427.79338|x14 y w (d dl = z q r dlong) rc 0 N 48 [d dlong w] b     97.5156742 se     191.599965 b     -98.125199 se     194.800661 b    -.203276603 se     3.36954974| dups=[dlong] collin=[] instd=[d dlong] instd1=[d dlong] inexog=[w] inexog1=[w] exexog=[z q r dlong] exexog1=[z q r]| df_m=             11 rankxx=              3 rankzz=              4 exexog_ct=              3 inexog_ct=              1 endog_ct=              2 j=    .0126710652 jdf=              1 idstat=     .308159819 cdf=    .0931656936|s y w (d = z q dl) rc 0 N 48 [d w] b      2.5645947 se     .197207078 b     1.15157249 se     .324236877|s y w (dl = z q d) rc 0 N 48 [dlong w] b     2.55335426 se     .198161103 b     1.14185034 se      .32909159|y1 y w (d = z q ib2.id) rc 101|y2 y w (d = z q io.d) rc 101|y3 y w (d = z q co.d) rc 198|y4 y w (d = z q cL.d) rc 198|y5 y w (d = z q L.c.d) rc 198|y6 y w (d = z q w#d) rc 101|y7 y w (d = z q c.w#c.d) rc 198|y8 y w (d = z q 2b.id) rc 198|y9 y w (d = z q bn.id) rc 101|y10 y w (d = z q c.nosuch) rc 111|y11 y w (d = z q i.nosuch) rc 111|y12 y i.w (d = z c.q) rc 198|y13 y c.w (d = z i.q) rc 101|y14 y w (i.d = z q) rc 101|y15 y w (c.d = z i.q) rc 198|y16 y w (d = z q 2.d) rc 198|y17 y w (d = z q cD.d) rc 198|y18 y w (d = z q id#id) rc 101|y19 y c.w##c.w (d = z q) rc 198|y20 c.y w (d = z q) rc 198|y21 i.y w (d = z q) rc 101|y22 y w (d = z q o(1).id) rc 101|"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": ". quietly adopath ++ \"`c(pwd)'/zzado\"\nNumber of observations (_N) was 0, now 48.\n\nPanel variable: id (balanced)\n  2.     local ++i\n  3.     capture xtivreg2 `cmd', fe small\n  4.     ivw \"x`i' `cmd'\" `=_rc'\n  5. }\n(file __probe.txt not found)\n\nPanel variable: id (strongly balanced)\n Time variable: t, 1 to 6\n         Delta: 1 unit\n  2.     local ++i\n  3.     capture xtivreg2 `cmd', fe small\n  4.     ivw \"y`i' `cmd'\" `=_rc'\n  5. }\n.     tempname zzin\n.     file open `zzin' using \"__probe.txt\", read text\n.     file read `zzin' zzline\n.     while r(eof) == 0 {\n  2.         local zzall `\"`macval(zzall)'`macval(zzline)'|\"'\n  3.         file read `zzin' zzline\n  4.     }\n.     file close `zzin'\n. }\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -1,0 +1,2419 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2c_m2_meta_postest_bias_trimfill",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(N)": {
+            "kind": "float",
+            "value": 12.0
+          },
+          "r(predict_label)": {
+            "kind": "string",
+            "value": "Fitted values; fixed portion (xb)"
+          }
+        },
+        "matrices": {
+          "r(V)": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "1bn._at"
+              ],
+              [
+                "",
+                "2._at"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "1bn._at"
+              ],
+              [
+                "",
+                "2._at"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0043330256669971146
+              },
+              {
+                "kind": "finite",
+                "value": 0.0006860196531632192
+              },
+              {
+                "kind": "finite",
+                "value": 0.0006860196531632205
+              },
+              {
+                "kind": "finite",
+                "value": 0.0021107554132444883
+              }
+            ]
+          },
+          "r(b)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "1bn._at"
+              ],
+              [
+                "",
+                "2._at"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.17107203333874865
+              },
+              {
+                "kind": "finite",
+                "value": 0.6083723127999465
+              }
+            ]
+          },
+          "r(table)": {
+            "rows": 9,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "z"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "1bn._at"
+              ],
+              [
+                "",
+                "2._at"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.17107203333874865
+              },
+              {
+                "kind": "finite",
+                "value": 0.6083723127999465
+              },
+              {
+                "kind": "finite",
+                "value": 0.06582572192537743
+              },
+              {
+                "kind": "finite",
+                "value": 0.04594295825525919
+              },
+              {
+                "kind": "finite",
+                "value": 2.5988630027131716
+              },
+              {
+                "kind": "finite",
+                "value": 13.241905525974808
+              },
+              {
+                "kind": "finite",
+                "value": 0.009353309338970817
+              },
+              {
+                "kind": "finite",
+                "value": 5.025731887966821e-40
+              },
+              {
+                "kind": "finite",
+                "value": 0.04205598910866032
+              },
+              {
+                "kind": "finite",
+                "value": 0.5183257692764114
+              },
+              {
+                "kind": "finite",
+                "value": 0.300088077568837
+              },
+              {
+                "kind": "finite",
+                "value": 0.6984188563234817
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 12.\n(12 missing values generated)\n(12 missing values generated)\n(12 missing values generated)\n(12 missing values generated)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(4 real changes made)\n(4 real changes made)\n(4 real changes made)\n\nMeta-analysis setting information\n\n Study information\n    No. of studies: 12\n       Study label: study\n        Study size: N/A\n\n       Effect size\n              Type: <generic>\n             Label: Effect size\n          Variable: es\n\n         Precision\n         Std. err.: se\n                CI: [_meta_cil, _meta_ciu]\n          CI level: 95%\n\n  Model and method\n             Model: Random effects\n            Method: REML\n\nAdjusted predictions                                        Number of obs = 12\n\nExpression: Fitted values; fixed portion (xb), predict(fitted fixedonly)\n1._at: x1 = 1\n2._at: x1 = 3\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         _at |\n          1  |    .171072   .0658257     2.60   0.009      .042056    .3000881\n          2  |   .6083723    .045943    13.24   0.000     .5183258    .6984189\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(N)": {
+            "kind": "float",
+            "value": 12.0
+          },
+          "r(predict_label)": {
+            "kind": "string",
+            "value": "Fitted values; fixed portion (xb)"
+          }
+        },
+        "matrices": {
+          "r(V)": {
+            "rows": 3,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "1bn.grp"
+              ],
+              [
+                "",
+                "2.grp"
+              ],
+              [
+                "",
+                "3.grp"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "1bn.grp"
+              ],
+              [
+                "",
+                "2.grp"
+              ],
+              [
+                "",
+                "3.grp"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0011458244910184648
+              },
+              {
+                "kind": "finite",
+                "value": -0.000014214128362616783
+              },
+              {
+                "kind": "finite",
+                "value": -0.00014238806177290582
+              },
+              {
+                "kind": "finite",
+                "value": -0.000014214128362616892
+              },
+              {
+                "kind": "finite",
+                "value": 0.0013331633564652294
+              },
+              {
+                "kind": "finite",
+                "value": 0.000016132318674292603
+              },
+              {
+                "kind": "finite",
+                "value": -0.00014238806177290582
+              },
+              {
+                "kind": "finite",
+                "value": 0.000016132318674292765
+              },
+              {
+                "kind": "finite",
+                "value": 0.001429770856353455
+              }
+            ]
+          },
+          "r(b)": {
+            "rows": 1,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "1bn.grp"
+              ],
+              [
+                "",
+                "2.grp"
+              ],
+              [
+                "",
+                "3.grp"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.5153396558776234
+              },
+              {
+                "kind": "finite",
+                "value": 0.4795334270704075
+              },
+              {
+                "kind": "finite",
+                "value": 0.4541839552846961
+              }
+            ]
+          },
+          "r(table)": {
+            "rows": 9,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "z"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "1bn.grp"
+              ],
+              [
+                "",
+                "2.grp"
+              ],
+              [
+                "",
+                "3.grp"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.5153396558776234
+              },
+              {
+                "kind": "finite",
+                "value": 0.4795334270704075
+              },
+              {
+                "kind": "finite",
+                "value": 0.4541839552846961
+              },
+              {
+                "kind": "finite",
+                "value": 0.03385002940941802
+              },
+              {
+                "kind": "finite",
+                "value": 0.03651250958870438
+              },
+              {
+                "kind": "finite",
+                "value": 0.037812310909986116
+              },
+              {
+                "kind": "finite",
+                "value": 15.224201126816205
+              },
+              {
+                "kind": "finite",
+                "value": 13.13340092127651
+              },
+              {
+                "kind": "finite",
+                "value": 12.011536569819844
+              },
+              {
+                "kind": "finite",
+                "value": 2.4432478453872777e-52
+              },
+              {
+                "kind": "finite",
+                "value": 2.1192089385222534e-39
+              },
+              {
+                "kind": "finite",
+                "value": 3.0904874763399616e-33
+              },
+              {
+                "kind": "finite",
+                "value": 0.4489948173595425
+              },
+              {
+                "kind": "finite",
+                "value": 0.40797022329137356
+              },
+              {
+                "kind": "finite",
+                "value": 0.3800731877288923
+              },
+              {
+                "kind": "finite",
+                "value": 0.5816844943957044
+              },
+              {
+                "kind": "finite",
+                "value": 0.5510966308494415
+              },
+              {
+                "kind": "finite",
+                "value": 0.5282947228404998
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nPredictive margins                                          Number of obs = 12\n\nExpression: Fitted values; fixed portion (xb), predict(fitted fixedonly)\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         grp |\n          1  |   .5153397     .03385    15.22   0.000     .4489948    .5816845\n          2  |   .4795334   .0365125    13.13   0.000     .4079702    .5510966\n          3  |    .454184   .0378123    12.01   0.000     .3800732    .5282947\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(chi2)": {
+            "kind": "float",
+            "value": 0.1111807238169961
+          },
+          "r(df)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "r(p)": {
+            "kind": "float",
+            "value": 0.7388038820722456
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "\n ( 1)  2.grp - 3.grp = 0\n\n           chi2(  1) =    0.11\n         Prob > chi2 =    0.7388\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(beta1)": {
+            "kind": "float",
+            "value": -3.3986203532966055
+          },
+          "r(p)": {
+            "kind": "float",
+            "value": 0.1290749110417917
+          },
+          "r(se)": {
+            "kind": "float",
+            "value": 2.239234360277058
+          },
+          "r(z)": {
+            "kind": "float",
+            "value": -1.5177600047527395
+          }
+        },
+        "matrices": {
+          "r(table)": {
+            "rows": 9,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "z"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_meta_se"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": -3.3986203532966055
+              },
+              {
+                "kind": "finite",
+                "value": 0.9570341571271883
+              },
+              {
+                "kind": "finite",
+                "value": 2.239234360277058
+              },
+              {
+                "kind": "finite",
+                "value": 0.346501211401473
+              },
+              {
+                "kind": "finite",
+                "value": -1.5177600047527395
+              },
+              {
+                "kind": "finite",
+                "value": 2.7619936832437864
+              },
+              {
+                "kind": "finite",
+                "value": 0.1290749110417917
+              },
+              {
+                "kind": "finite",
+                "value": 0.005744958991066726
+              },
+              {
+                "kind": "finite",
+                "value": -7.787439052384227
+              },
+              {
+                "kind": "finite",
+                "value": 0.2779042621808018
+              },
+              {
+                "kind": "finite",
+                "value": 0.9901983457910157
+              },
+              {
+                "kind": "finite",
+                "value": 1.6361640520735747
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\n  Effect-size label: Effect size\n        Effect size: es\n          Std. err.: se\n\nRegression-based Egger test for small-study effects\nRandom-effects model\nMethod: REML\n\nH0: beta1 = 0; no small-study effects\n            beta1 =     -3.40\n      SE of beta1 =     2.239\n                z =     -1.52\n       Prob > |z| =    0.1291\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(beta1)": {
+            "kind": "float",
+            "value": -3.3954590215191427
+          },
+          "r(p)": {
+            "kind": "float",
+            "value": 0.15851905973956892
+          },
+          "r(se)": {
+            "kind": "float",
+            "value": 2.4080076806061492
+          },
+          "r(z)": {
+            "kind": "float",
+            "value": -1.4100698468970123
+          }
+        },
+        "matrices": {
+          "r(table)": {
+            "rows": 9,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "z"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_meta_se"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": -3.3954590215191427
+              },
+              {
+                "kind": "finite",
+                "value": 0.9565641106819548
+              },
+              {
+                "kind": "finite",
+                "value": 2.4080076806061492
+              },
+              {
+                "kind": "finite",
+                "value": 0.3742846035035156
+              },
+              {
+                "kind": "finite",
+                "value": -1.4100698468970123
+              },
+              {
+                "kind": "finite",
+                "value": 2.5557132239156344
+              },
+              {
+                "kind": "finite",
+                "value": 0.15851905973956892
+              },
+              {
+                "kind": "finite",
+                "value": 0.010597041393553679
+              },
+              {
+                "kind": "finite",
+                "value": -8.115067350003024
+              },
+              {
+                "kind": "finite",
+                "value": 0.2229797678472102
+              },
+              {
+                "kind": "finite",
+                "value": 1.3241493069647392
+              },
+              {
+                "kind": "finite",
+                "value": 1.6901484535166995
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\n  Effect-size label: Effect size\n        Effect size: es\n          Std. err.: se\n\nRegression-based Egger test for small-study effects\nRandom-effects model\nMethod: Sidik–Jonkman\n\nH0: beta1 = 0; no small-study effects\n            beta1 =     -3.40\n      SE of beta1 =     2.408\n                z =     -1.41\n       Prob > |z| =    0.1585\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(beta1)": {
+            "kind": "float",
+            "value": -3.4008301948502577
+          },
+          "r(p)": {
+            "kind": "float",
+            "value": 0.16959175856845576
+          },
+          "r(se)": {
+            "kind": "float",
+            "value": 2.297369326639158
+          },
+          "r(t)": {
+            "kind": "float",
+            "value": -1.480314965215176
+          }
+        },
+        "matrices": {
+          "r(table)": {
+            "rows": 9,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "t"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_meta_se"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": -3.4008301948502577
+              },
+              {
+                "kind": "finite",
+                "value": 0.957363882344941
+              },
+              {
+                "kind": "finite",
+                "value": 2.297369326639158
+              },
+              {
+                "kind": "finite",
+                "value": 0.3545697606928044
+              },
+              {
+                "kind": "finite",
+                "value": -1.480314965215176
+              },
+              {
+                "kind": "finite",
+                "value": 2.7000719984533346
+              },
+              {
+                "kind": "finite",
+                "value": 0.16959175856845576
+              },
+              {
+                "kind": "finite",
+                "value": 0.022310607606894208
+              },
+              {
+                "kind": "finite",
+                "value": -8.519688048896509
+              },
+              {
+                "kind": "finite",
+                "value": 0.1673332228058283
+              },
+              {
+                "kind": "finite",
+                "value": 1.718027659195993
+              },
+              {
+                "kind": "finite",
+                "value": 1.7473945418840535
+              },
+              {
+                "kind": "finite",
+                "value": 10.0
+              },
+              {
+                "kind": "finite",
+                "value": 10.0
+              },
+              {
+                "kind": "finite",
+                "value": 2.228138851986273
+              },
+              {
+                "kind": "finite",
+                "value": 2.228138851986273
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\n  Effect-size label: Effect size\n        Effect size: es\n          Std. err.: se\n\nRegression-based Egger test for small-study effects\nRandom-effects model\nMethod: DerSimonian–Laird\nSE adjustment: Knapp–Hartung\n\nH0: beta1 = 0; no small-study effects\n            beta1 =     -3.40\n      SE of beta1 =     2.297\n                t =     -1.48\n       Prob > |t| =    0.1696\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(beta1)": {
+            "kind": "float",
+            "value": -3.4008301948502577
+          },
+          "r(p)": {
+            "kind": "float",
+            "value": 0.16959175856845576
+          },
+          "r(se)": {
+            "kind": "float",
+            "value": 2.297369326639158
+          },
+          "r(t)": {
+            "kind": "float",
+            "value": -1.480314965215176
+          }
+        },
+        "matrices": {
+          "r(table)": {
+            "rows": 9,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "t"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_meta_se"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": -3.4008301948502577
+              },
+              {
+                "kind": "finite",
+                "value": 0.957363882344941
+              },
+              {
+                "kind": "finite",
+                "value": 2.297369326639158
+              },
+              {
+                "kind": "finite",
+                "value": 0.3545697606928044
+              },
+              {
+                "kind": "finite",
+                "value": -1.480314965215176
+              },
+              {
+                "kind": "finite",
+                "value": 2.7000719984533346
+              },
+              {
+                "kind": "finite",
+                "value": 0.16959175856845576
+              },
+              {
+                "kind": "finite",
+                "value": 0.022310607606894208
+              },
+              {
+                "kind": "finite",
+                "value": -8.519688048896509
+              },
+              {
+                "kind": "finite",
+                "value": 0.1673332228058283
+              },
+              {
+                "kind": "finite",
+                "value": 1.718027659195993
+              },
+              {
+                "kind": "finite",
+                "value": 1.7473945418840535
+              },
+              {
+                "kind": "finite",
+                "value": 10.0
+              },
+              {
+                "kind": "finite",
+                "value": 10.0
+              },
+              {
+                "kind": "finite",
+                "value": 2.228138851986273
+              },
+              {
+                "kind": "finite",
+                "value": 2.228138851986273
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\n  Effect-size label: Effect size\n        Effect size: es\n          Std. err.: se\n\nRegression-based Egger test for small-study effects\nRandom-effects model\nMethod: DerSimonian–Laird\nSE adjustment: Truncated Knapp–Hartung\n\nH0: beta1 = 0; no small-study effects\n            beta1 =     -3.40\n      SE of beta1 =     2.297\n                t =     -1.48\n       Prob > |t| =    0.1696\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(beta1)": {
+            "kind": "float",
+            "value": -0.7793482117073861
+          },
+          "r(p)": {
+            "kind": "float",
+            "value": 0.5587175045399735
+          },
+          "r(se)": {
+            "kind": "float",
+            "value": 1.3327944128913953
+          },
+          "r(z)": {
+            "kind": "float",
+            "value": -0.5847475080696428
+          }
+        },
+        "matrices": {
+          "r(table)": {
+            "rows": 9,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "z"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_meta_se"
+              ],
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": -0.7793482117073861
+              },
+              {
+                "kind": "finite",
+                "value": 0.21001322852107213
+              },
+              {
+                "kind": "finite",
+                "value": 0.08202412993316455
+              },
+              {
+                "kind": "finite",
+                "value": 1.3327944128913953
+              },
+              {
+                "kind": "finite",
+                "value": 0.038550761822591546
+              },
+              {
+                "kind": "finite",
+                "value": 0.24160400389381348
+              },
+              {
+                "kind": "finite",
+                "value": -0.5847475080696428
+              },
+              {
+                "kind": "finite",
+                "value": 5.4477063122005545
+              },
+              {
+                "kind": "finite",
+                "value": 0.3394982227579916
+              },
+              {
+                "kind": "finite",
+                "value": 0.5587175045399735
+              },
+              {
+                "kind": "finite",
+                "value": 5.102351540193202e-8
+              },
+              {
+                "kind": "finite",
+                "value": 0.7342344357046652
+              },
+              {
+                "kind": "finite",
+                "value": -3.391577259770727
+              },
+              {
+                "kind": "finite",
+                "value": 0.13445512377221103
+              },
+              {
+                "kind": "finite",
+                "value": -0.3915110162193848
+              },
+              {
+                "kind": "finite",
+                "value": 1.832880836355955
+              },
+              {
+                "kind": "finite",
+                "value": 0.2855713332699332
+              },
+              {
+                "kind": "finite",
+                "value": 0.5555592760857139
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\n  Effect-size label: Effect size\n        Effect size: es\n          Std. err.: se\n\nRegression-based Egger test for small-study effects\nRandom-effects model\nMethod: REML\nModerators: x1\n\nH0: beta1 = 0; no small-study effects\n            beta1 =     -0.78\n      SE of beta1 =     1.333\n                z =     -0.58\n       Prob > |z| =    0.5587\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(beta1)": {
+            "kind": "float",
+            "value": -0.7793476378293399
+          },
+          "r(p)": {
+            "kind": "float",
+            "value": 0.2263482916518025
+          },
+          "r(se)": {
+            "kind": "float",
+            "value": 0.6001191331681726
+          },
+          "r(t)": {
+            "kind": "float",
+            "value": -1.2986548749328775
+          }
+        },
+        "matrices": {
+          "r(table)": {
+            "rows": 9,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "t"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_meta_se"
+              ],
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": -0.7793476378293399
+              },
+              {
+                "kind": "finite",
+                "value": 0.21001283892334455
+              },
+              {
+                "kind": "finite",
+                "value": 0.08202493405320266
+              },
+              {
+                "kind": "finite",
+                "value": 0.6001191331681726
+              },
+              {
+                "kind": "finite",
+                "value": 0.01735830015268945
+              },
+              {
+                "kind": "finite",
+                "value": 0.10878721518391742
+              },
+              {
+                "kind": "finite",
+                "value": -1.2986548749328775
+              },
+              {
+                "kind": "finite",
+                "value": 12.098698436828544
+              },
+              {
+                "kind": "finite",
+                "value": 0.7539942438505296
+              },
+              {
+                "kind": "finite",
+                "value": 0.2263482916518025
+              },
+              {
+                "kind": "finite",
+                "value": 7.180721524622044e-7
+              },
+              {
+                "kind": "finite",
+                "value": 0.47011879353569086
+              },
+              {
+                "kind": "finite",
+                "value": -2.136911433457971
+              },
+              {
+                "kind": "finite",
+                "value": 0.17074563589893693
+              },
+              {
+                "kind": "finite",
+                "value": -0.16406884399596572
+              },
+              {
+                "kind": "finite",
+                "value": 0.5782161577992911
+              },
+              {
+                "kind": "finite",
+                "value": 0.24928004194775216
+              },
+              {
+                "kind": "finite",
+                "value": 0.32811871210237104
+              },
+              {
+                "kind": "finite",
+                "value": 9.0
+              },
+              {
+                "kind": "finite",
+                "value": 9.0
+              },
+              {
+                "kind": "finite",
+                "value": 9.0
+              },
+              {
+                "kind": "finite",
+                "value": 2.2621571627982044
+              },
+              {
+                "kind": "finite",
+                "value": 2.2621571627982044
+              },
+              {
+                "kind": "finite",
+                "value": 2.2621571627982044
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\n  Effect-size label: Effect size\n        Effect size: es\n          Std. err.: se\n\nRegression-based Egger test for small-study effects\nRandom-effects model\nMethod: DerSimonian–Laird\nModerators: x1\nSE adjustment: Knapp–Hartung\n\nH0: beta1 = 0; no small-study effects\n            beta1 =     -0.78\n      SE of beta1 =     0.600\n                t =     -1.30\n       Prob > |t| =    0.2263\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(beta1)": {
+            "kind": "float",
+            "value": -3.561322658839128
+          },
+          "r(p)": {
+            "kind": "float",
+            "value": 0.13418148434832836
+          },
+          "r(se)": {
+            "kind": "float",
+            "value": 2.185022648017324
+          },
+          "r(t)": {
+            "kind": "float",
+            "value": -1.6298790596384207
+          }
+        },
+        "matrices": {
+          "r(table)": {
+            "rows": 9,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "t"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_meta_se"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": -3.561322658839128
+              },
+              {
+                "kind": "finite",
+                "value": 0.9815316642508827
+              },
+              {
+                "kind": "finite",
+                "value": 2.185022648017324
+              },
+              {
+                "kind": "finite",
+                "value": 0.31304812839511087
+              },
+              {
+                "kind": "finite",
+                "value": -1.6298790596384207
+              },
+              {
+                "kind": "finite",
+                "value": 3.1354017967871424
+              },
+              {
+                "kind": "finite",
+                "value": 0.13418148434832836
+              },
+              {
+                "kind": "finite",
+                "value": 0.010592697726385198
+              },
+              {
+                "kind": "finite",
+                "value": -8.429856513356455
+              },
+              {
+                "kind": "finite",
+                "value": 0.28401696683214894
+              },
+              {
+                "kind": "finite",
+                "value": 1.3072111956781987
+              },
+              {
+                "kind": "finite",
+                "value": 1.6790463616696165
+              },
+              {
+                "kind": "finite",
+                "value": 10.0
+              },
+              {
+                "kind": "finite",
+                "value": 10.0
+              },
+              {
+                "kind": "finite",
+                "value": 2.228138851986273
+              },
+              {
+                "kind": "finite",
+                "value": 2.228138851986273
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\n  Effect-size label: Effect size\n        Effect size: es\n          Std. err.: se\n\nRegression-based Egger test for small-study effects\nFixed-effects model\nMethod: Inverse-variance\n\nH0: beta1 = 0; no small-study effects\n            beta1 =     -3.56\n      SE of beta1 =     2.185\n                t =     -1.63\n       Prob > |t| =    0.1342\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(p)": {
+            "kind": "float",
+            "value": 0.08647112777407262
+          },
+          "r(score)": {
+            "kind": "float",
+            "value": -26.0
+          },
+          "r(se_score)": {
+            "kind": "float",
+            "value": 14.583095236151571
+          },
+          "r(z)": {
+            "kind": "float",
+            "value": -1.8514587995741028
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "\n  Effect-size label: Effect size\n        Effect size: es\n          Std. err.: se\n\nBegg's test for small-study effects\n\nKendall's score =    -26.00\n    SE of score =    14.583\n              z =     -1.85\n     Prob > |z| =    0.0865\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(p)": {
+            "kind": "float",
+            "value": 0.08647112777407262
+          },
+          "r(score)": {
+            "kind": "float",
+            "value": 26.0
+          },
+          "r(se_score)": {
+            "kind": "float",
+            "value": 14.583095236151571
+          },
+          "r(z)": {
+            "kind": "float",
+            "value": 1.7143137033093543
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "(12 real changes made)\n\nMeta-analysis setting information\n\n Study information\n    No. of studies: 12\n       Study label: Generic\n        Study size: N/A\n\n       Effect size\n              Type: <generic>\n             Label: Effect size\n          Variable: es\n\n         Precision\n         Std. err.: se\n                CI: [_meta_cil, _meta_ciu]\n          CI level: 95%\n\n  Model and method\n             Model: Random effects\n            Method: REML\n\n  Effect-size label: Effect size\n        Effect size: es\n          Std. err.: se\n\nBegg's test for small-study effects\n\nKendall's score =     26.00\n    SE of score =    14.583\n              z =      1.71\n     Prob > |z| =    0.0865\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(K_imputed)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "r(K_observed)": {
+            "kind": "float",
+            "value": 12.0
+          },
+          "r(K_total)": {
+            "kind": "float",
+            "value": 14.0
+          },
+          "r(side)": {
+            "kind": "string",
+            "value": "right"
+          }
+        },
+        "matrices": {
+          "r(table)": {
+            "rows": 2,
+            "cols": 4,
+            "row_stripes": [
+              [
+                "",
+                "Observed"
+              ],
+              [
+                "",
+                "Total"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "Nb studies"
+              ],
+              [
+                "",
+                "ES"
+              ],
+              [
+                "",
+                "Lower CI"
+              ],
+              [
+                "",
+                "Upper CI"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 12.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.443045050376381
+              },
+              {
+                "kind": "finite",
+                "value": 0.2781745211289339
+              },
+              {
+                "kind": "finite",
+                "value": 0.607915579623828
+              },
+              {
+                "kind": "finite",
+                "value": 14.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.5204960535545698
+              },
+              {
+                "kind": "finite",
+                "value": 0.33864555850443157
+              },
+              {
+                "kind": "finite",
+                "value": 0.7023465486047081
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\n  Effect-size label: Effect size\n        Effect size: es\n          Std. err.: se\n\nNonparametric trim-and-fill analysis of publication bias\nLinear estimator, imputing on the right\n\nIteration                            Number of studies =     14\n  Model: Random-effects                       observed =     12\n Method: REML                                  imputed =      2\n\nPooling\n  Model: Random-effects\n Method: REML\n\n---------------------------------------------------------------\n             Studies |      Effect size    [95% conf. interval]\n---------------------+-----------------------------------------\n            Observed |            0.443       0.278       0.608\n  Observed + Imputed |            0.520       0.339       0.702\n---------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(K_imputed)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "r(K_observed)": {
+            "kind": "float",
+            "value": 12.0
+          },
+          "r(K_total)": {
+            "kind": "float",
+            "value": 12.0
+          },
+          "r(side)": {
+            "kind": "string",
+            "value": "left"
+          }
+        },
+        "matrices": {
+          "r(table)": {
+            "rows": 2,
+            "cols": 4,
+            "row_stripes": [
+              [
+                "",
+                "Observed"
+              ],
+              [
+                "",
+                "Total"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "Nb studies"
+              ],
+              [
+                "",
+                "ES"
+              ],
+              [
+                "",
+                "Lower CI"
+              ],
+              [
+                "",
+                "Upper CI"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 12.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.4430450503763809
+              },
+              {
+                "kind": "finite",
+                "value": 0.2781745211289338
+              },
+              {
+                "kind": "finite",
+                "value": 0.607915579623828
+              },
+              {
+                "kind": "finite",
+                "value": 12.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.4430450503763809
+              },
+              {
+                "kind": "finite",
+                "value": 0.2781745211289338
+              },
+              {
+                "kind": "finite",
+                "value": 0.607915579623828
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\n  Effect-size label: Effect size\n        Effect size: es\n          Std. err.: se\n\nNonparametric trim-and-fill analysis of publication bias\nRun estimator, imputing on the left\n\nIteration                            Number of studies =     12\n  Model: Random-effects                       observed =     12\n Method: REML                                  imputed =      0\n\nPooling\n  Model: Random-effects\n Method: REML\n\n---------------------------------------------------------------\n             Studies |      Effect size    [95% conf. interval]\n---------------------+-----------------------------------------\n            Observed |            0.443       0.278       0.608\n  Observed + Imputed |            0.443       0.278       0.608\n---------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(K_imputed)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "r(K_observed)": {
+            "kind": "float",
+            "value": 12.0
+          },
+          "r(K_total)": {
+            "kind": "float",
+            "value": 14.0
+          },
+          "r(side)": {
+            "kind": "string",
+            "value": "right"
+          }
+        },
+        "matrices": {
+          "r(table)": {
+            "rows": 2,
+            "cols": 4,
+            "row_stripes": [
+              [
+                "",
+                "Observed"
+              ],
+              [
+                "",
+                "Total"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "Nb studies"
+              ],
+              [
+                "",
+                "ES"
+              ],
+              [
+                "",
+                "Lower CI"
+              ],
+              [
+                "",
+                "Upper CI"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 12.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.443045050376381
+              },
+              {
+                "kind": "finite",
+                "value": 0.2781745211289339
+              },
+              {
+                "kind": "finite",
+                "value": 0.607915579623828
+              },
+              {
+                "kind": "finite",
+                "value": 14.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.5204960535545698
+              },
+              {
+                "kind": "finite",
+                "value": 0.33864555850443157
+              },
+              {
+                "kind": "finite",
+                "value": 0.7023465486047081
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\n  Effect-size label: Effect size\n        Effect size: es\n          Std. err.: se\n\nNonparametric trim-and-fill analysis of publication bias\nQuadratic estimator, imputing on the right\n\nIteration                            Number of studies =     14\n  Model: Random-effects                       observed =     12\n Method: REML                                  imputed =      2\n\nPooling\n  Model: Random-effects\n Method: REML\n\n---------------------------------------------------------------\n             Studies |      Effect size    [95% conf. interval]\n---------------------+-----------------------------------------\n            Observed |            0.443       0.278       0.608\n  Observed + Imputed |            0.520       0.339       0.702\n---------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(K_imputed)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "r(K_observed)": {
+            "kind": "float",
+            "value": 12.0
+          },
+          "r(K_total)": {
+            "kind": "float",
+            "value": 14.0
+          },
+          "r(side)": {
+            "kind": "string",
+            "value": "right"
+          }
+        },
+        "matrices": {
+          "r(table)": {
+            "rows": 2,
+            "cols": 4,
+            "row_stripes": [
+              [
+                "",
+                "Observed"
+              ],
+              [
+                "",
+                "Total"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "Nb studies"
+              ],
+              [
+                "",
+                "ES"
+              ],
+              [
+                "",
+                "Lower CI"
+              ],
+              [
+                "",
+                "Upper CI"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 12.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.44413732397673233
+              },
+              {
+                "kind": "finite",
+                "value": 0.2850244434633672
+              },
+              {
+                "kind": "finite",
+                "value": 0.6032502044900975
+              },
+              {
+                "kind": "finite",
+                "value": 14.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.520789806505555
+              },
+              {
+                "kind": "finite",
+                "value": 0.3529713521864143
+              },
+              {
+                "kind": "finite",
+                "value": 0.6886082608246956
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\n  Effect-size label: Effect size\n        Effect size: es\n          Std. err.: se\n\nNonparametric trim-and-fill analysis of publication bias\nLinear estimator, imputing on the right\n\nIteration                            Number of studies =     14\n  Model: Random-effects                       observed =     12\n Method: DerSimonian–Laird                     imputed =      2\n\nPooling\n  Model: Random-effects\n Method: DerSimonian–Laird\n\n---------------------------------------------------------------\n             Studies |      Effect size    [95% conf. interval]\n---------------------+-----------------------------------------\n            Observed |            0.444       0.285       0.603\n  Observed + Imputed |            0.521       0.353       0.689\n---------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(K_imputed)": {
+            "kind": "float",
+            "value": 3.0
+          },
+          "r(K_observed)": {
+            "kind": "float",
+            "value": 12.0
+          },
+          "r(K_total)": {
+            "kind": "float",
+            "value": 15.0
+          },
+          "r(side)": {
+            "kind": "string",
+            "value": "right"
+          }
+        },
+        "matrices": {
+          "r(table)": {
+            "rows": 2,
+            "cols": 4,
+            "row_stripes": [
+              [
+                "",
+                "Observed"
+              ],
+              [
+                "",
+                "Total"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "Nb studies"
+              ],
+              [
+                "",
+                "ES"
+              ],
+              [
+                "",
+                "Lower CI"
+              ],
+              [
+                "",
+                "Upper CI"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 12.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.4855274650517077
+              },
+              {
+                "kind": "finite",
+                "value": 0.404466338181332
+              },
+              {
+                "kind": "finite",
+                "value": 0.5665885919220833
+              },
+              {
+                "kind": "finite",
+                "value": 15.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.5668524978926284
+              },
+              {
+                "kind": "finite",
+                "value": 0.4914248538158825
+              },
+              {
+                "kind": "finite",
+                "value": 0.6422801419693742
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\n  Effect-size label: Effect size\n        Effect size: es\n          Std. err.: se\n\nNonparametric trim-and-fill analysis of publication bias\nLinear estimator, imputing on the right\n\nIteration                            Number of studies =     15\n  Model: Common-effect                        observed =     12\n Method: Inverse-variance                      imputed =      3\n\nPooling\n  Model: Common-effect\n Method: Inverse-variance\n\n---------------------------------------------------------------\n             Studies |      Effect size    [95% conf. interval]\n---------------------+-----------------------------------------\n            Observed |            0.486       0.404       0.567\n  Observed + Imputed |            0.567       0.491       0.642\n---------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(K_imputed)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "r(K_observed)": {
+            "kind": "float",
+            "value": 12.0
+          },
+          "r(K_total)": {
+            "kind": "float",
+            "value": 14.0
+          },
+          "r(side)": {
+            "kind": "string",
+            "value": "right"
+          }
+        },
+        "matrices": {
+          "r(table)": {
+            "rows": 2,
+            "cols": 4,
+            "row_stripes": [
+              [
+                "",
+                "Observed"
+              ],
+              [
+                "",
+                "Total"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "Nb studies"
+              ],
+              [
+                "",
+                "ES"
+              ],
+              [
+                "",
+                "Lower CI"
+              ],
+              [
+                "",
+                "Upper CI"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 12.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.4855274650517077
+              },
+              {
+                "kind": "finite",
+                "value": 0.404466338181332
+              },
+              {
+                "kind": "finite",
+                "value": 0.5665885919220833
+              },
+              {
+                "kind": "finite",
+                "value": 14.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.5340749204023125
+              },
+              {
+                "kind": "finite",
+                "value": 0.4563659456331788
+              },
+              {
+                "kind": "finite",
+                "value": 0.6117838951714463
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\n  Effect-size label: Effect size\n        Effect size: es\n          Std. err.: se\n\nNonparametric trim-and-fill analysis of publication bias\nLinear estimator, imputing on the right\n\nIteration                            Number of studies =     14\n  Model: Random-effects                       observed =     12\n Method: REML                                  imputed =      2\n\nPooling\n  Model: Fixed-effects\n Method: Inverse-variance\n\n---------------------------------------------------------------\n             Studies |      Effect size    [95% conf. interval]\n---------------------+-----------------------------------------\n            Observed |            0.486       0.404       0.567\n  Observed + Imputed |            0.534       0.456       0.612\n---------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(K_imputed)": {
+            "kind": "float",
+            "value": 3.0
+          },
+          "r(K_observed)": {
+            "kind": "float",
+            "value": 12.0
+          },
+          "r(K_total)": {
+            "kind": "float",
+            "value": 15.0
+          },
+          "r(side)": {
+            "kind": "string",
+            "value": "right"
+          }
+        },
+        "matrices": {
+          "r(table)": {
+            "rows": 2,
+            "cols": 4,
+            "row_stripes": [
+              [
+                "",
+                "Observed"
+              ],
+              [
+                "",
+                "Total"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "Nb studies"
+              ],
+              [
+                "",
+                "ES"
+              ],
+              [
+                "",
+                "Lower CI"
+              ],
+              [
+                "",
+                "Upper CI"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 12.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.443045050376381
+              },
+              {
+                "kind": "finite",
+                "value": 0.2781745211289339
+              },
+              {
+                "kind": "finite",
+                "value": 0.607915579623828
+              },
+              {
+                "kind": "finite",
+                "value": 15.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.5621937068414512
+              },
+              {
+                "kind": "finite",
+                "value": 0.3729734234195959
+              },
+              {
+                "kind": "finite",
+                "value": 0.7514139902633065
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\n  Effect-size label: Effect size\n        Effect size: es\n          Std. err.: se\n\nNonparametric trim-and-fill analysis of publication bias\nLinear estimator, imputing on the right\n\nIteration                            Number of studies =     15\n  Model: Fixed-effects                        observed =     12\n Method: Inverse-variance                      imputed =      3\n\nPooling\n  Model: Random-effects\n Method: REML\n\n---------------------------------------------------------------\n             Studies |      Effect size    [95% conf. interval]\n---------------------+-----------------------------------------\n            Observed |            0.443       0.278       0.608\n  Observed + Imputed |            0.562       0.373       0.751\n---------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "case_id": "w2mid_est_21a_stset_exit_carry_repro",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(nf_a)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(ns_a)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "scalar(rc_a)": {
+            "kind": "float",
+            "value": 0.0
+          }
+        },
+        "matrices": {
+          "XA": {
+            "rows": 3,
+            "cols": 4,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ],
+              [
+                "",
+                "r2"
+              ],
+              [
+                "",
+                "r3"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_st"
+              ],
+              [
+                "",
+                "_t0"
+              ],
+              [
+                "",
+                "_t"
+              ],
+              [
+                "",
+                "_d"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 1.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 1.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 1.0
+              },
+              {
+                "kind": "finite",
+                "value": 1.0
+              },
+              {
+                "kind": "finite",
+                "value": 2.0
+              },
+              {
+                "kind": "finite",
+                "value": 1.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 3.\n(2 missing values generated)\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t[_n-1], t]\n     Exit on or before: time ending\n\n--------------------------------------------------------------------------\n          3  total observations\n          1  observation begins on or after exit\n--------------------------------------------------------------------------\n          2  observations remaining, representing\n          1  subject\n          1  failure in single-failure-per-subject data\n          2  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =         2\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

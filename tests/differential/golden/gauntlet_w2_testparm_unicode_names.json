@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "case_id": "gauntlet_w2_testparm_unicode_names",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(probe_text)": {
+        "kind": "string",
+        "value": "[nov] i.région rc 111|[nov] 1.région rc 111|[nov] rég* rc 111|[nov] ib(2).région rc 111|[nov] i.région#i.g rc 111|[nov] région##g rc 111|[nov] c.région rc 111|[nov] i.élan rc 111|[reg] i.région rc 0 F      .731697075 p      .483280053 df 2 df_r 117 drop 0|[reg] 1.région 2.région rc 0 F      .731697075 p      .483280053 df 2 df_r 117 drop 0|[reg] 1.région rc 0 F      .343454726 p      .558970713 df 1 df_r 117 drop 0|[reg] rég* rc 111|[reg] ib(2).région rc 0 F      .731697075 p      .483280053 df 2 df_r 117 drop 0|[reg] ib(last).région 1.région rc 0 F      .343454726 p      .558970713 df 1 df_r 117 drop 0|[reg] ib(2).région ib(1).région rc 198|[reg] i.région, equal rc 0 F      .388708981 p      .534192349 df 1 df_r 117 drop 0|[reg] i(1 2).région rc 0 F      .731697075 p      .483280053 df 2 df_r 117 drop 0|[reg] i.régio rc 111|[reg] i.élan rc 111|[reg] 2.région rc 0 F      1.46292752 p      .228903189 df 1 df_r 117 drop 0|[reg] test 1.région rc 0 F      .343454726 p      .558970713 df 1 df_r 117 drop 0|[reg] test 1.région = 2.région rc 0 F      .388708981 p      .534192349 df 1 df_r 117 drop 0|[reg] test _b[2.région] = 0 rc 0 F      1.46292752 p      .228903189 df 1 df_r 117 drop 0|[int] i.région#i.g rc 0 F      .210734765 p      .972723539 df 6 df_r 106 drop 0|[int] région##g rc 0 F      344.660139 p  1.30862938e-77 df 11 df_r 106 drop 0|[int] i.région 1.région i.région#i.g rc 0 F      1.17891183 p         .324343 df 4 df_r 106 drop 0|[int] c.régional rc 0 F      1183.02056 p  2.53498958e-59 df 1 df_r 106 drop 0|[int] régional rc 0 F      1183.02056 p  2.53498958e-59 df 1 df_r 106 drop 0|[int] rég* rc 0 F      1183.02056 p  2.53498958e-59 df 1 df_r 106 drop 0|[int] i.élan rc 0 F     .0134080823 p      .908035463 df 1 df_r 106 drop 0|[int] élan rc 111|[int] 1.élan#c.x rc 111|[int] i.(région élan) rc 0 F      2.15091301 p     .0981829731 df 3 df_r 106 drop 0|"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 120.\n(file __probe.txt not found)\n.     tempname zzin\n.     file open `zzin' using \"__probe.txt\", read text\n.     file read `zzin' zzline\n.     while r(eof) == 0 {\n  2.         local zzall `\"`macval(zzall)'`macval(zzline)'|\"'\n  3.         file read `zzin' zzline\n  4.     }\n.     file close `zzin'\n. }\n",
+    "output_files": {},
+    "completed": true
+  }
+}

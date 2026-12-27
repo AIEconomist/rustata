@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "case_id": "gauntlet_w2_subinstr_quoting",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(probe_text)": {
+        "kind": "string",
+        "value": "w1 rc 0 [2]|w2 rc 0 [2]|w3 rc 0 [2]|w4 rc 0 [b\"]|w5 rc 0 [3]|s7 rc 198 []|s8 rc 198 []|w6 rc 0 [2]|s3 rc 198 []|s9 rc 101 []|s10 rc 198 []|s11 rc 198 []|s12 rc 101 []|s13 rc 198 []|t1 rc 198 []|t2 rc 198 []|t3 rc 198 []|t4 rc 101 []|t5 rc 198 []|t6 rc 198 []|t7 rc 198 []|t8 rc 101 []|t9 rc 101 []|"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "(file __probe.txt not found)\n.     tempname zzin\n.     file open `zzin' using \"__probe.txt\", read text\n.     file read `zzin' zzline\n.     while r(eof) == 0 {\n  2.         local zzall `\"`macval(zzall)'`macval(zzline)'|\"'\n  3.         file read `zzin' zzline\n  4.     }\n.     file close `zzin'\n. }\n",
+    "output_files": {},
+    "completed": true
+  }
+}

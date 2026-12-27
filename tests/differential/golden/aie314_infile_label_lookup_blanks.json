@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "case_id": "aie314_infile_label_lookup_blanks",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(blank)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(dict_b)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(dict_c)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(free1)": {
+        "kind": "float",
+        "value": 1221.0
+      },
+      "scalar(free2)": {
+        "kind": "float",
+        "value": 345.0
+      },
+      "scalar(free3)": {
+        "kind": "float",
+        "value": 233.0
+      },
+      "scalar(if_a)": {
+        "kind": "float",
+        "value": 121.0
+      },
+      "scalar(if_n)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(in_1)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(in_2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(inner)": {
+        "kind": "float",
+        "value": 1232.0
+      },
+      "scalar(new)": {
+        "kind": "float",
+        "value": 1241.0
+      },
+      "scalar(old)": {
+        "kind": "float",
+        "value": 1261.0
+      },
+      "scalar(plain)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(quoted)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(text)": {
+        "kind": "string",
+        "value": "notso"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "(file d.txt not found)\n(file d.dct not found)\n\ninfile dictionary using d.txt {\n_column(1) byte ans:yn %5f\n_column(8) int val %3f\n_column(11) byte b:yn %6f\n}\n\n(4 observations read)\n\ninfile dictionary using d.txt {\n_column(1) byte ans:yn %5f\n_column(8) int val %3f\n_column(11) byte b:yn %6f\n}\n\n(4 observations read)\n\ninfile dictionary using d.txt {\n_column(1) byte ans:yn %5f\n_column(8) int val %3f\n_column(11) byte b:yn %6f\n}\n\n(3 observations read)\n\ninfile dictionary using d.txt {\n_column(1) byte ans:yn %5f\n_column(8) int val %3f\n_column(11) byte b:yn %6f\n}\n\n(2 observations read)\n(file f.raw not found)\n(2 observations read)\n'no' cannot be read as a number for d[1]\n'not so' cannot be read as a number for a[2]\n' 5' cannot be read as a number for b[2]\n'7' cannot be read as a number for c[2]\n(2 observations read)\n(file q.dct not found)\n\ninfile dictionary using f.raw {\nbyte a\nbyte b\nbyte c\nbyte d\n}\n\n' yes' cannot be read as a number for a[1]\n'yes' cannot be read as a number for b[1]\n'yes' cannot be read as a number for c[1]\n'no' cannot be read as a number for d[1]\n'not so' cannot be read as a number for a[2]\n(2 observations read)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

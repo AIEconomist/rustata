@@ -1,0 +1,480 @@
+{
+  "schema_version": 1,
+  "case_id": "aie279_m18_ml_edges",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(m18_again_b)": {
+        "kind": "float",
+        "value": 0.8869942057300408
+      },
+      "scalar(m18_again_converged)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_again_few)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_again_ic)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_again_ll)": {
+        "kind": "float",
+        "value": -53.876174007900474
+      },
+      "scalar(m18_again_v)": {
+        "kind": "float",
+        "value": 0.13515986024655932
+      },
+      "scalar(m18_bfgs_last)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m18_bfgs_rc2)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m18_bfgs_rc9)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m18_big_b)": {
+        "kind": "float",
+        "value": 1e+42
+      },
+      "scalar(m18_big_converged)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m18_big_ic)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m18_big_ll)": {
+        "kind": "float",
+        "value": -100.24999999999999
+      },
+      "scalar(m18_big_n)": {
+        "kind": "float",
+        "value": 8.0
+      },
+      "scalar(m18_big_v)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m18_d0_b)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m18_d0_converged)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_d0_ic)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_d0_ll)": {
+        "kind": "float",
+        "value": -69.31471805599453
+      },
+      "scalar(m18_d0_mc)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_d0_mp)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_d0_mv)": {
+        "kind": "float",
+        "value": 0.2857142856748923
+      },
+      "scalar(m18_d0_n)": {
+        "kind": "float",
+        "value": 29.0
+      },
+      "scalar(m18_d0_v)": {
+        "kind": "float",
+        "value": 0.04000000004211144
+      },
+      "scalar(m18_d1_10000_ll)": {
+        "kind": "float",
+        "value": -10.000000000000002
+      },
+      "scalar(m18_d1_10000_rank)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(m18_d1_100_ll)": {
+        "kind": "float",
+        "value": -10.00000000000092
+      },
+      "scalar(m18_d1_100_rank)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(m18_d1_b)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m18_d1_converged)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_d1_ic)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_d1_ll)": {
+        "kind": "float",
+        "value": -69.31471805599453
+      },
+      "scalar(m18_d1_mc)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_d1_mp)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_d1_mv)": {
+        "kind": "float",
+        "value": 0.2857142857143322
+      },
+      "scalar(m18_d1_n)": {
+        "kind": "float",
+        "value": 8.0
+      },
+      "scalar(m18_d1_v)": {
+        "kind": "float",
+        "value": 0.040000007224182524
+      },
+      "scalar(m18_d2_10000_ll)": {
+        "kind": "float",
+        "value": -10.000000000000002
+      },
+      "scalar(m18_d2_10000_rank)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(m18_d2_100_ll)": {
+        "kind": "float",
+        "value": -10.000000000000004
+      },
+      "scalar(m18_d2_100_rank)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(m18_d2_b)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m18_d2_converged)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_d2_ic)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_d2_ll)": {
+        "kind": "float",
+        "value": -69.31471805599453
+      },
+      "scalar(m18_d2_mc)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_d2_mp)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_d2_mv)": {
+        "kind": "float",
+        "value": 0.2857142857142857
+      },
+      "scalar(m18_d2_n)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(m18_d2_v)": {
+        "kind": "float",
+        "value": 0.04
+      },
+      "scalar(m18_dfp_last)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m18_dfp_rc2)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m18_dfp_rc9)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m18_dip_b)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(m18_dip_converged)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m18_dip_ic)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_dip_ll)": {
+        "kind": "float",
+        "value": -100.00000000951626
+      },
+      "scalar(m18_dip_n)": {
+        "kind": "float",
+        "value": 27.0
+      },
+      "scalar(m18_dip_v)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m18_end_bfgs)": {
+        "kind": "float",
+        "value": 1020.0
+      },
+      "scalar(m18_end_bfgs1)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(m18_end_bfgs10)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(m18_end_bfgs11)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m18_end_bfgs5)": {
+        "kind": "float",
+        "value": 50.0
+      },
+      "scalar(m18_end_bfgsn)": {
+        "kind": "float",
+        "value": 1010.0
+      },
+      "scalar(m18_end_bhhh15)": {
+        "kind": "float",
+        "value": 152.0
+      },
+      "scalar(m18_end_dfp1)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(m18_end_dfp10)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(m18_end_dfp11)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m18_end_dfp5)": {
+        "kind": "float",
+        "value": 50.0
+      },
+      "scalar(m18_end_dfpn)": {
+        "kind": "float",
+        "value": 1010.0
+      },
+      "scalar(m18_end_gf0)": {
+        "kind": "float",
+        "value": 1062.0
+      },
+      "scalar(m18_end_lf0)": {
+        "kind": "float",
+        "value": 1032.0
+      },
+      "scalar(m18_end_nr)": {
+        "kind": "float",
+        "value": 1020.0
+      },
+      "scalar(m18_end_rise3)": {
+        "kind": "float",
+        "value": 32.0
+      },
+      "scalar(m18_end_rise4)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m18_end_risen)": {
+        "kind": "float",
+        "value": 1040.0
+      },
+      "scalar(m18_far_b)": {
+        "kind": "float",
+        "value": 100499999.99999987
+      },
+      "scalar(m18_far_converged)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_far_ic)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(m18_far_ll)": {
+        "kind": "float",
+        "value": -100.0
+      },
+      "scalar(m18_far_v)": {
+        "kind": "float",
+        "value": 50000000040175.81
+      },
+      "scalar(m18_flat_b)": {
+        "kind": "float",
+        "value": 0.04999898084977794
+      },
+      "scalar(m18_flat_converged)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_flat_ic)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_flat_ll)": {
+        "kind": "float",
+        "value": -1.0
+      },
+      "scalar(m18_flat_n)": {
+        "kind": "float",
+        "value": 69.0
+      },
+      "scalar(m18_flat_v)": {
+        "kind": "float",
+        "value": 499999962.80747706
+      },
+      "scalar(m18_gap_rank)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m18_gap_rc)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m18_gap_v)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m18_gf0_v)": {
+        "kind": "float",
+        "value": 0.9999999076052988
+      },
+      "scalar(m18_lf0_v)": {
+        "kind": "float",
+        "value": 0.009999999975567027
+      },
+      "scalar(m18_nr_last)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m18_nr_rc2)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m18_nr_rc9)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m18_power_b)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(m18_power_converged)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m18_power_ic)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m18_power_ll)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m18_power_n)": {
+        "kind": "float",
+        "value": 105.0
+      },
+      "scalar(m18_power_v)": {
+        "kind": "float",
+        "value": 22219923242.381443
+      },
+      "scalar(m18_ridge_c)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m18_ridge_ic)": {
+        "kind": "float",
+        "value": 15.0
+      },
+      "scalar(m18_search_b)": {
+        "kind": "float",
+        "value": -6.647713767286263e-13
+      },
+      "scalar(m18_search_converged)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_search_ic)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_search_ll)": {
+        "kind": "float",
+        "value": -69.31471805599453
+      },
+      "scalar(m18_search_v)": {
+        "kind": "float",
+        "value": 0.0400000002984093
+      },
+      "scalar(m18_sep_rc)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m18_steep_b)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(m18_steep_converged)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_steep_ic)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_steep_ll)": {
+        "kind": "float",
+        "value": -101.000000001
+      },
+      "scalar(m18_steep_n)": {
+        "kind": "float",
+        "value": 212.0
+      },
+      "scalar(m18_steep_v)": {
+        "kind": "float",
+        "value": 1.361421738431016e-58
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": ". global reach 1e99\n.     args todo b lnf\n  2.     scalar `lnf' = -100 - 0.5 * (`b'[1, 1] - 1)^2 - 0.5 * `b'[1, 2]^2\n  3.     if `b'[1, 1] > 1.00001 & `b'[1, 2] > 0.00001 scalar `lnf' = .\n  4. end\n.     foreach i in 2 9 {\n  5.         capture ml model d0 m18_corner (y = x), maximize search(off) init(b0, copy) technique(`t') iterate(`i')\n  6.         scalar m18_`t'_rc`i' = _rc\n  7.     }\n  8. }\n.     args todo b lnf\n  2.     scalar `lnf' = -100 - 0.5 * (`b'[1, 1] - 1)^2 - 0.5 * (`b'[1, 2] - 1)^2\n  3.     if `b'[1, 1] > 0 & `b'[1, 2] > 0 scalar `lnf' = .\n  4. end\n.     args todo b lnf\n  2.     scalar m18_t = `b'[1, 1] - 1\n  3.     scalar `lnf' = -100 - (exp(-m18_t) + m18_t - 1) - 0.5 * `b'[1, 2]^2\n  4.     if m18_t > 0.0015 & `b'[1, 2] > 0.0015 scalar `lnf' = .\n  5. end\n. global gap1 0\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: void function m18_quad(todo, p, v, g, H)\n> {\n>     v = -10 - 2 * (p[1] - 1)^2 - (p[2] + 0.5)^2 - (p[1] - 1) * (p[2] + 0.5)\n>     if (todo >= 1) g = (-4 * (p[1] - 1) - (p[2] + 0.5), -2 * (p[2] + 0.5) - (p[1] - 1))\n>     if (todo >= 2) H = (-4, -1 \\ -1, -2)\n> }\n\n: void m18_mata(string scalar type)\n> {\n>     transmorphic S\n>     real rowvector p\n>     S = optimize_init()\n>     optimize_init_evaluator(S, &m18_quad())\n>     optimize_init_evaluatortype(S, type)\n>     optimize_init_params(S, (1, -0.5))\n>     optimize_init_tracelevel(S, \"none\")\n>     p = optimize(S)\n>     st_numscalar(\"m18_\" + type + \"_mc\", optimize_result_converged(S))\n>     st_numscalar(\"m18_\" + type + \"_mp\", p[1])\n>     st_numscalar(\"m18_\" + type + \"_mv\", optimize_result_V_oim(S)[1, 1])\n> }\n\n: m18_mata(\"d0\")\n\n: m18_mata(\"d1\")\n\n: m18_mata(\"d2\")\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -1,0 +1,323 @@
+{
+  "schema_version": 1,
+  "case_id": "ado_and_postest_xtreg_fe_robust",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "e(F)": {
+        "kind": "float",
+        "value": 69.38991637845817
+      },
+      "e(N)": {
+        "kind": "float",
+        "value": 57.0
+      },
+      "e(N_clust)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "e(N_g)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "e(Tbar)": {
+        "kind": "float",
+        "value": 5.7
+      },
+      "e(Tcon)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "e(clustvar)": {
+        "kind": "string",
+        "value": "firm"
+      },
+      "e(cmd)": {
+        "kind": "string",
+        "value": "xtreg"
+      },
+      "e(corr)": {
+        "kind": "float",
+        "value": 0.1334101604925346
+      },
+      "e(depvar)": {
+        "kind": "string",
+        "value": "y"
+      },
+      "e(df_a)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "e(df_m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "e(df_r)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "e(g_avg)": {
+        "kind": "float",
+        "value": 5.7
+      },
+      "e(g_max)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "e(g_min)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "e(ivar)": {
+        "kind": "string",
+        "value": "firm"
+      },
+      "e(ll)": {
+        "kind": "float",
+        "value": -9.200519091716385
+      },
+      "e(ll_0)": {
+        "kind": "float",
+        "value": -46.06878803060597
+      },
+      "e(model)": {
+        "kind": "string",
+        "value": "fe"
+      },
+      "e(predict)": {
+        "kind": "string",
+        "value": "xtrefe_p"
+      },
+      "e(r2)": {
+        "kind": "float",
+        "value": 0.725724847849029
+      },
+      "e(r2_a)": {
+        "kind": "float",
+        "value": 0.7155665088804746
+      },
+      "e(r2_b)": {
+        "kind": "float",
+        "value": 0.5746815649324959
+      },
+      "e(r2_o)": {
+        "kind": "float",
+        "value": 0.29081048579162316
+      },
+      "e(r2_w)": {
+        "kind": "float",
+        "value": 0.725724847849029
+      },
+      "e(rank)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "e(rho)": {
+        "kind": "float",
+        "value": 0.8928914767574322
+      },
+      "e(rmse)": {
+        "kind": "float",
+        "value": 0.2921487154357231
+      },
+      "e(rss)": {
+        "kind": "float",
+        "value": 4.608947084260129
+      },
+      "e(sigma)": {
+        "kind": "float",
+        "value": 0.9778733002078535
+      },
+      "e(sigma_e)": {
+        "kind": "float",
+        "value": 0.3200328831806066
+      },
+      "e(sigma_u)": {
+        "kind": "float",
+        "value": 0.9240211820854037
+      },
+      "e(vce)": {
+        "kind": "string",
+        "value": "cluster"
+      },
+      "e(vcetype)": {
+        "kind": "string",
+        "value": "Robust"
+      }
+    },
+    "matrices": {
+      "e(V)": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.004021600951077684
+          },
+          {
+            "kind": "finite",
+            "value": 0.00044221633534855366
+          },
+          {
+            "kind": "finite",
+            "value": -0.0012347020463835043
+          },
+          {
+            "kind": "finite",
+            "value": 0.00044221633534855366
+          },
+          {
+            "kind": "finite",
+            "value": 0.004522314704076358
+          },
+          {
+            "kind": "finite",
+            "value": -0.0001357681731333299
+          },
+          {
+            "kind": "finite",
+            "value": -0.0012347020463835043
+          },
+          {
+            "kind": "finite",
+            "value": -0.0001357681731333299
+          },
+          {
+            "kind": "finite",
+            "value": 0.00037907518967915025
+          }
+        ]
+      },
+      "e(b)": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.5946942441568267
+          },
+          {
+            "kind": "finite",
+            "value": -0.4115136767830574
+          },
+          {
+            "kind": "finite",
+            "value": 3.1253131706536053
+          }
+        ]
+      }
+    },
+    "sample": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n(3 observations deleted)\n\nPanel variable: firm (unbalanced)\n Time variable: year, 1 to 6\n         Delta: 1 unit\n\nFixed-effects (within) regression               Number of obs     =         57\nGroup variable: firm                            Number of groups  =         10\n\nR-squared:                                      Obs per group:\n     Within  = 0.7257                                         min =          3\n     Between = 0.5747                                         avg =        5.7\n     Overall = 0.2908                                         max =          6\n\n                                                F(2, 9)           =      69.39\ncorr(u_i, Xb) = 0.1334                          Prob > F          =     0.0000\n\n                                  (Std. err. adjusted for 10 clusters in firm)\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .5946942   .0634161     9.38   0.000     .4512371    .7381514\n          x2 |  -.4115137   .0672482    -6.12   0.000    -.5636396   -.2593878\n       _cons |   3.125313   .0194699   160.52   0.000     3.081269    3.169357\n-------------+----------------------------------------------------------------\n     sigma_u |  .92402118\n     sigma_e |  .32003288\n         rho |  .89289148   (fraction of variance due to u_i)\n------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

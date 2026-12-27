@@ -1,0 +1,543 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2i_r2_xtgls_regressions_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(all_ar1_chi2)": {
+        "kind": "float",
+        "value": 272658.69494366704
+      },
+      "scalar(het_c_b1)": {
+        "kind": "float",
+        "value": 2.3373400791900956
+      },
+      "scalar(it_b1)": {
+        "kind": "float",
+        "value": 2.2570435164567932
+      },
+      "scalar(it_meta_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(it_persisted_b1)": {
+        "kind": "float",
+        "value": 2.3373400791900956
+      },
+      "scalar(mix_2s_chi2)": {
+        "kind": "float",
+        "value": 27160.674470918337
+      },
+      "scalar(mix_igls_chi2)": {
+        "kind": "float",
+        "value": 18709.480485963682
+      },
+      "scalar(nmiss_if)": {
+        "kind": "float",
+        "value": 8.0
+      },
+      "scalar(nmiss_miss)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(nocon_df)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rc_corr_it1)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(rc_correlation)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_het_conv)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_het_it1)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(rc_nagar_ar1)": {
+        "kind": "float",
+        "value": 2000.0
+      },
+      "scalar(rc_nagar_psar1)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(rc_noc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_noco)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_noheader)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_rt_DW)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_rt_nocorr)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rho_alias_b1)": {
+        "kind": "float",
+        "value": 2.2830421020059206
+      },
+      "scalar(rt_th_b1)": {
+        "kind": "float",
+        "value": 2.251242725239912
+      },
+      "scalar(tol0_rc)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(tolneg_rc)": {
+        "kind": "float",
+        "value": 430.0
+      }
+    },
+    "matrices": {
+      "B_all_ar1": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.4839258941085185
+          },
+          {
+            "kind": "finite",
+            "value": 1.3663158206733939
+          }
+        ]
+      },
+      "B_mix_2s": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 2.0402618960089196
+          },
+          {
+            "kind": "finite",
+            "value": 1.481168536421643
+          }
+        ]
+      },
+      "B_mix_igls": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 2.196814179365903
+          },
+          {
+            "kind": "finite",
+            "value": 1.4338880921156036
+          }
+        ]
+      },
+      "S_all_ar1": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "_ee"
+          ],
+          [
+            "",
+            "_ee2"
+          ],
+          [
+            "",
+            "_ee3"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "_ee"
+          ],
+          [
+            "",
+            "_ee2"
+          ],
+          [
+            "",
+            "_ee3"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.1255365996154048
+          },
+          {
+            "kind": "finite",
+            "value": 0.03210423430413753
+          },
+          {
+            "kind": "finite",
+            "value": -0.06148565340958283
+          },
+          {
+            "kind": "finite",
+            "value": 0.03210423430413753
+          },
+          {
+            "kind": "finite",
+            "value": 0.08319322224471212
+          },
+          {
+            "kind": "finite",
+            "value": 0.11541047073254619
+          },
+          {
+            "kind": "finite",
+            "value": -0.06148565340958283
+          },
+          {
+            "kind": "finite",
+            "value": 0.11541047073254619
+          },
+          {
+            "kind": "finite",
+            "value": 0.26002469728300914
+          }
+        ]
+      },
+      "S_mix_2s": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "_ee"
+          ],
+          [
+            "",
+            "_ee2"
+          ],
+          [
+            "",
+            "_ee3"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "_ee"
+          ],
+          [
+            "",
+            "_ee2"
+          ],
+          [
+            "",
+            "_ee3"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.01833961634099717
+          },
+          {
+            "kind": "finite",
+            "value": 0.003299708723582907
+          },
+          {
+            "kind": "finite",
+            "value": 0.01703512156411439
+          },
+          {
+            "kind": "finite",
+            "value": 0.003299708723582907
+          },
+          {
+            "kind": "finite",
+            "value": 0.007769153162084641
+          },
+          {
+            "kind": "finite",
+            "value": 0.001063879799521984
+          },
+          {
+            "kind": "finite",
+            "value": 0.01703512156411439
+          },
+          {
+            "kind": "finite",
+            "value": 0.001063879799521984
+          },
+          {
+            "kind": "finite",
+            "value": 0.01772059835925785
+          }
+        ]
+      },
+      "S_mix_igls": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "_ee"
+          ],
+          [
+            "",
+            "_ee2"
+          ],
+          [
+            "",
+            "_ee3"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "_ee"
+          ],
+          [
+            "",
+            "_ee2"
+          ],
+          [
+            "",
+            "_ee3"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.029855771640266423
+          },
+          {
+            "kind": "finite",
+            "value": -0.01733556620165469
+          },
+          {
+            "kind": "finite",
+            "value": 0.013311917284088527
+          },
+          {
+            "kind": "finite",
+            "value": -0.01733556620165469
+          },
+          {
+            "kind": "finite",
+            "value": 0.09241242940912886
+          },
+          {
+            "kind": "finite",
+            "value": -0.0013979037731304414
+          },
+          {
+            "kind": "finite",
+            "value": 0.013311917284088527
+          },
+          {
+            "kind": "finite",
+            "value": -0.0013979037731304414
+          },
+          {
+            "kind": "finite",
+            "value": 0.006809502827486019
+          }
+        ]
+      },
+      "V_all_ar1": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 8.076162983398421e-6
+          },
+          {
+            "kind": "finite",
+            "value": 0.0000124340282357363
+          },
+          {
+            "kind": "finite",
+            "value": 0.0000124340282357363
+          },
+          {
+            "kind": "finite",
+            "value": 0.0006139381026645058
+          }
+        ]
+      },
+      "V_mix_2s": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.00015326087018799892
+          },
+          {
+            "kind": "finite",
+            "value": -0.00011705326320654383
+          },
+          {
+            "kind": "finite",
+            "value": -0.00011705326320654383
+          },
+          {
+            "kind": "finite",
+            "value": 0.0002846221396162957
+          }
+        ]
+      },
+      "V_mix_igls": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0002579436955656607
+          },
+          {
+            "kind": "finite",
+            "value": -0.0001565331081049851
+          },
+          {
+            "kind": "finite",
+            "value": -0.0001565331081049851
+          },
+          {
+            "kind": "finite",
+            "value": 0.0004789253457003907
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 18.\n\nPanel variable: id (strongly balanced)\n Time variable: t, 1 to 6\n         Delta: 1 unit\n. gen double y = 1.5 + 2.0 * x1 + cond(id == 2, ((-1)^t) * (1.2 + 0.15 * t), 0.25 * sin(_n * 1.1))\n. xtgls y x1, panels(corr) corr(psar1)\n\nCross-sectional time-series FGLS regression\n\nCoefficients:  generalized least squares\nPanels:        heteroskedastic with cross-sectional correlation\nCorrelation:   panel-specific AR(1)\n\nEstimated covariances      =         6          Number of obs     =         18\nEstimated autocorrelations =         3          Number of groups  =          3\nEstimated coefficients     =         2          Time periods      =          6\n                                                Wald chi2(1)      =   27160.67\n                                                Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   2.040262   .0123799   164.80   0.000     2.015998    2.064526\n       _cons |   1.481169   .0168707    87.80   0.000     1.448102    1.514235\n------------------------------------------------------------------------------\n\nIteration 1:  Tolerance = .00245904\nIteration 2:  Tolerance = .00208449\nIteration 3:  Tolerance = .00180984\nIteration 4:  Tolerance = .00160533\nIteration 5:  Tolerance = .00145105\nIteration 6:  Tolerance = .00133381\nIteration 7:  Tolerance = .0012446\nIteration 8:  Tolerance = .00117706\nIteration 9:  Tolerance = .00112664\nIteration 10: Tolerance = .00108997\nIteration 11: Tolerance = .00106451\nIteration 12: Tolerance = .00104829\nIteration 13: Tolerance = .0010397\nIteration 14: Tolerance = .0010374\nIteration 15: Tolerance = .00104018\nIteration 16: Tolerance = .00104692\nIteration 17: Tolerance = .0010565\nIteration 18: Tolerance = .00106782\nIteration 19: Tolerance = .00107971\nIteration 20: Tolerance = .00109102\nIteration 21: Tolerance = .00110058\nIteration 22: Tolerance = .00110726\nIteration 23: Tolerance = .00111003\nIteration 24: Tolerance = .00110805\nIteration 25: Tolerance = .00110068\nIteration 26: Tolerance = .00108756\nIteration 27: Tolerance = .00106859\nIteration 28: Tolerance = .00104399\nIteration 29: Tolerance = .00101418\nIteration 30: Tolerance = .00097981\nIteration 31: Tolerance = .00094164\nIteration 32: Tolerance = .00090047\nIteration 33: Tolerance = .00085714\nIteration 34: Tolerance = .00081244\nIteration 35: Tolerance = .00076707\nIteration 36: Tolerance = .00072166\nIteration 37: Tolerance = .00067675\nIteration 38: Tolerance = .00063276\nIteration 39: Tolerance = .00059004\nIteration 40: Tolerance = .00054887\nIteration 41: Tolerance = .00050943\nIteration 42: Tolerance = .00047186\nIteration 43: Tolerance = .00043625\nIteration 44: Tolerance = .00040264\nIteration 45: Tolerance = .00037104\nIteration 46: Tolerance = .00034144\nIteration 47: Tolerance = .00031378\nIteration 48: Tolerance = .00028802\nIteration 49: Tolerance = .00026408\nIteration 50: Tolerance = .00024189\nIteration 51: Tolerance = .00022136\nIteration 52: Tolerance = .00020241\nIteration 53: Tolerance = .00018493\nIteration 54: Tolerance = .00016884\nIteration 55: Tolerance = .00015405\nIteration 56: Tolerance = .00014048\nIteration 57: Tolerance = .00012803\nIteration 58: Tolerance = .00011663\nIteration 59: Tolerance = .00010619\nIteration 60: Tolerance = .00009665\nIteration 61: Tolerance = .00008793\nIteration 62: Tolerance = .00007998\nIteration 63: Tolerance = .00007272\nIteration 64: Tolerance = .0000661\nIteration 65: Tolerance = .00006007\nIteration 66: Tolerance = .00005457\nIteration 67: Tolerance = .00004957\nIteration 68: Tolerance = .00004502\nIteration 69: Tolerance = .00004088\nIteration 70: Tolerance = .00003711\nIteration 71: Tolerance = .00003368\nIteration 72: Tolerance = .00003057\nIteration 73: Tolerance = .00002774\nIteration 74: Tolerance = .00002518\nIteration 75: Tolerance = .00002284\nIteration 76: Tolerance = .00002072\nIteration 77: Tolerance = .0000188\nIteration 78: Tolerance = .00001705\nIteration 79: Tolerance = .00001547\nIteration 80: Tolerance = .00001403\nIteration 81: Tolerance = .00001272\nIteration 82: Tolerance = .00001154\nIteration 83: Tolerance = .00001046\nIteration 84: Tolerance = 9.488e-06\nIteration 85: Tolerance = 8.603e-06\nIteration 86: Tolerance = 7.801e-06\nIteration 87: Tolerance = 7.073e-06\nIteration 88: Tolerance = 6.413e-06\nIteration 89: Tolerance = 5.814e-06\nIteration 90: Tolerance = 5.272e-06\nIteration 91: Tolerance = 4.779e-06\nIteration 92: Tolerance = 4.333e-06\nIteration 93: Tolerance = 3.928e-06\nIteration 94: Tolerance = 3.561e-06\nIteration 95: Tolerance = 3.228e-06\nIteration 96: Tolerance = 2.927e-06\nIteration 97: Tolerance = 2.653e-06\nIteration 98: Tolerance = 2.405e-06\nIteration 99: Tolerance = 2.180e-06\nIteration 100: Tolerance = 1.977e-06\nIteration 101: Tolerance = 1.792e-06\nIteration 102: Tolerance = 1.624e-06\nIteration 103: Tolerance = 1.472e-06\nIteration 104: Tolerance = 1.335e-06\nIteration 105: Tolerance = 1.210e-06\nIteration 106: Tolerance = 1.097e-06\nIteration 107: Tolerance = 9.942e-07\nIteration 108: Tolerance = 9.012e-07\nIteration 109: Tolerance = 8.169e-07\nIteration 110: Tolerance = 7.405e-07\nIteration 111: Tolerance = 6.712e-07\nIteration 112: Tolerance = 6.084e-07\nIteration 113: Tolerance = 5.515e-07\nIteration 114: Tolerance = 4.999e-07\nIteration 115: Tolerance = 4.532e-07\nIteration 116: Tolerance = 4.108e-07\nIteration 117: Tolerance = 3.724e-07\nIteration 118: Tolerance = 3.375e-07\nIteration 119: Tolerance = 3.059e-07\nIteration 120: Tolerance = 2.773e-07\nIteration 121: Tolerance = 2.514e-07\nIteration 122: Tolerance = 2.279e-07\nIteration 123: Tolerance = 2.065e-07\nIteration 124: Tolerance = 1.872e-07\nIteration 125: Tolerance = 1.697e-07\nIteration 126: Tolerance = 1.538e-07\nIteration 127: Tolerance = 1.394e-07\nIteration 128: Tolerance = 1.264e-07\nIteration 129: Tolerance = 1.146e-07\nIteration 130: Tolerance = 1.039e-07\nIteration 131: Tolerance = 9.413e-08\n\nCross-sectional time-series FGLS regression\n\nCoefficients:  generalized least squares\nPanels:        heteroskedastic with cross-sectional correlation\nCorrelation:   panel-specific AR(1)\n\nEstimated covariances      =         6          Number of obs     =         18\nEstimated autocorrelations =         3          Number of groups  =          3\nEstimated coefficients     =         2          Time periods      =          6\n                                                Wald chi2(1)      =   18709.48\n                                                Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   2.196814   .0160606   136.78   0.000     2.165336    2.228292\n       _cons |   1.433888   .0218844    65.52   0.000     1.390996    1.476781\n------------------------------------------------------------------------------\n. preserve\n(18 real changes made)\n\nCross-sectional time-series FGLS regression\n\nCoefficients:  generalized least squares\nPanels:        heteroskedastic with cross-sectional correlation\nCorrelation:   common AR(1) coefficient for all panels  (-1.0899)\n\nEstimated covariances      =         6          Number of obs     =         18\nEstimated autocorrelations =         1          Number of groups  =          3\nEstimated coefficients     =         2          Time periods      =          6\n                                                Wald chi2(1)      =  272658.69\n                                                Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.483926   .0028419   522.17   0.000     1.478356    1.489496\n       _cons |   1.366316   .0247778    55.14   0.000     1.317752    1.414879\n------------------------------------------------------------------------------\n. preserve\n\nCross-sectional time-series FGLS regression\n\nCoefficients:  generalized least squares\nPanels:        homoskedastic\nCorrelation:   common AR(1) coefficient for all panels  (-0.1168)\n\nEstimated covariances      =         1          Number of obs     =         18\nEstimated autocorrelations =         1          Number of groups  =          3\nEstimated coefficients     =         2          Time periods      =          6\n                                                Wald chi2(1)      =      53.50\n                                                Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   2.257044   .3085831     7.31   0.000     1.652232    2.861855\n       _cons |   1.369431   .2686034     5.10   0.000     .8429781    1.895884\n------------------------------------------------------------------------------\n\nCross-sectional time-series FGLS regression\n\nCoefficients:  generalized least squares\nPanels:        heteroskedastic\nCorrelation:   no autocorrelation\n\nEstimated covariances      =         3          Number of obs     =         18\nEstimated autocorrelations =         0          Number of groups  =          3\nEstimated coefficients     =         2          Time periods      =          6\n                                                Wald chi2(1)      =    2334.13\n                                                Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    2.33734   .0483793    48.31   0.000     2.242518    2.432162\n       _cons |   1.346341   .0334626    40.23   0.000     1.280756    1.411927\n------------------------------------------------------------------------------\n. xtgls y x1, panels(het) igls iterate(1)\nconvergence not achieved\n\nCross-sectional time-series FGLS regression\n\nCoefficients:  generalized least squares\nPanels:        heteroskedastic\nCorrelation:   no autocorrelation\n\nEstimated covariances      =         3          Number of obs     =         18\nEstimated autocorrelations =         0          Number of groups  =          3\nEstimated coefficients     =         2          Time periods      =          6\n                                                Wald chi2(1)      =    2334.13\nLog likelihood             = -1.782567          Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    2.33734   .0483793    48.31   0.000     2.242518    2.432162\n       _cons |   1.346341   .0334626    40.23   0.000     1.280756    1.411927\n------------------------------------------------------------------------------\nconvergence not achieved\n\nCross-sectional time-series FGLS regression\n\nCoefficients:  generalized least squares\nPanels:        heteroskedastic with cross-sectional correlation\nCorrelation:   no autocorrelation\n\nEstimated covariances      =         6          Number of obs     =         18\nEstimated autocorrelations =         0          Number of groups  =          3\nEstimated coefficients     =         2          Time periods      =          6\n                                                Wald chi2(1)      =    9047.69\nLog likelihood             =  2.131665          Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   2.271147   .0238768    95.12   0.000      2.22435    2.317945\n       _cons |   1.387847   .0198765    69.82   0.000     1.348889    1.426804\n------------------------------------------------------------------------------\n\nIteration 1:  Tolerance = .00809175\nIteration 2:  Tolerance = .0013396\nIteration 3:  Tolerance = .00012135\nIteration 4:  Tolerance = 9.692e-06\nIteration 5:  Tolerance = 7.648e-07\nIteration 6:  Tolerance = 6.030e-08\n\nCross-sectional time-series FGLS regression\n\nCoefficients:  generalized least squares\nPanels:        heteroskedastic\nCorrelation:   no autocorrelation\n\nEstimated covariances      =         3          Number of obs     =         18\nEstimated autocorrelations =         0          Number of groups  =          3\nEstimated coefficients     =         2          Time periods      =          6\n                                                Wald chi2(1)      =    6798.93\nLog likelihood             = -.3353864          Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   2.369296   .0287342    82.46   0.000     2.312978    2.425614\n       _cons |   1.332605   .0194932    68.36   0.000     1.294399    1.370811\n------------------------------------------------------------------------------\n. preserve\n(2 real changes made, 2 to missing)\n\nCross-sectional time-series FGLS regression\n\nCoefficients:  generalized least squares\nPanels:        homoskedastic\nCorrelation:   no autocorrelation\n\nEstimated covariances      =         1          Number of obs     =         16\nEstimated autocorrelations =         0          Number of groups  =          3\nEstimated coefficients     =         2          Obs per group:\n                                                              min =          4\n                                                              avg =   5.333333\n                                                              max =          6\n                                                Wald chi2(1)      =      31.88\nLog likelihood             = -23.65486          Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   2.272784   .4025577     5.65   0.000     1.483785    3.061783\n       _cons |   1.362813   .3421745     3.98   0.000     .6921629    2.033462\n------------------------------------------------------------------------------\n\nCross-sectional time-series FGLS regression\n\nCoefficients:  generalized least squares\nPanels:        homoskedastic\nCorrelation:   no autocorrelation\n\nEstimated covariances      =         1          Number of obs     =         10\nEstimated autocorrelations =         0          Number of groups  =          2\nEstimated coefficients     =         2          Obs per group:\n                                                              min =          4\n                                                              avg =          5\n                                                              max =          6\n                                                Wald chi2(1)      =      15.76\nLog likelihood             = -17.12665          Prob > chi2       =     0.0001\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   2.249233   .5665159     3.97   0.000     1.138882    3.359584\n       _cons |   1.365885   .5323864     2.57   0.010     .3224267    2.409343\n------------------------------------------------------------------------------\n\nCross-sectional time-series FGLS regression\n\nCoefficients:  generalized least squares\nPanels:        heteroskedastic\nCorrelation:   no autocorrelation\n\nEstimated covariances      =         3          Number of obs     =         18\nEstimated autocorrelations =         0          Number of groups  =          3\nEstimated coefficients     =         2          Time periods      =          6\n                                                Wald chi2(1)      =    2334.13\n                                                Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    2.33734   .0483793    48.31   0.000     2.242518    2.432162\n       _cons |   1.346341   .0334626    40.23   0.000     1.280756    1.411927\n------------------------------------------------------------------------------\n\nCross-sectional time-series FGLS regression\n\nCoefficients:  generalized least squares\nPanels:        homoskedastic\nCorrelation:   common AR(1) coefficient for all panels  (0.0461)\n\nEstimated covariances      =         1          Number of obs     =         18\nEstimated autocorrelations =         1          Number of groups  =          3\nEstimated coefficients     =         2          Time periods      =          6\n                                                Wald chi2(1)      =      34.97\n                                                Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   2.283042   .3860825     5.91   0.000     1.526334     3.03975\n       _cons |   1.365173   .3445295     3.96   0.000     .6899076    2.040438\n------------------------------------------------------------------------------\n\nCross-sectional time-series FGLS regression\n\nCoefficients:  generalized least squares\nPanels:        homoskedastic\nCorrelation:   common AR(1) coefficient for all panels  (-0.1492)\n\nEstimated covariances      =         1          Number of obs     =         18\nEstimated autocorrelations =         1          Number of groups  =          3\nEstimated coefficients     =         2          Time periods      =          6\n                                                Wald chi2(1)      =      58.43\n                                                Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   2.251243   .2945245     7.64   0.000     1.673985      2.8285\n       _cons |   1.370927   .2553744     5.37   0.000      .870402    1.871451\n------------------------------------------------------------------------------\n\nIteration 1:  Tolerance = .00809175\nIteration 2:  Tolerance = .0013396\nconvergence not achieved\n\nCross-sectional time-series FGLS regression\n\nCoefficients:  generalized least squares\nPanels:        heteroskedastic\nCorrelation:   no autocorrelation\n\nEstimated covariances      =         3          Number of obs     =         18\nEstimated autocorrelations =         0          Number of groups  =          3\nEstimated coefficients     =         2          Time periods      =          6\n                                                Wald chi2(1)      =    6642.56\nLog likelihood             = -.3367561          Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   2.368852    .029065    81.50   0.000     2.311886    2.425818\n       _cons |   1.332795   .0197227    67.58   0.000     1.294139    1.371451\n------------------------------------------------------------------------------\n\nIteration 1:  Tolerance = .00809175\nIteration 2:  Tolerance = .0013396\nconvergence not achieved\n\nCross-sectional time-series FGLS regression\n\nCoefficients:  generalized least squares\nPanels:        heteroskedastic\nCorrelation:   no autocorrelation\n\nEstimated covariances      =         3          Number of obs     =         18\nEstimated autocorrelations =         0          Number of groups  =          3\nEstimated coefficients     =         2          Time periods      =          6\n                                                Wald chi2(1)      =    6642.56\nLog likelihood             = -.3367561          Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   2.368852    .029065    81.50   0.000     2.311886    2.425818\n       _cons |   1.332795   .0197227    67.58   0.000     1.294139    1.371451\n------------------------------------------------------------------------------\n\nCross-sectional time-series FGLS regression\n\nCoefficients:  generalized least squares\nPanels:        homoskedastic\nCorrelation:   no autocorrelation\n\nEstimated covariances      =         1          Number of obs     =         18\nEstimated autocorrelations =         0          Number of groups  =          3\nEstimated coefficients     =         1          Time periods      =          6\n                                                Wald chi2(1)      =      77.63\nLog likelihood             = -31.81148          Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    3.32387   .3772446     8.81   0.000     2.584485    4.063256\n------------------------------------------------------------------------------\n(12 observations deleted)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

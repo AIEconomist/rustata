@@ -1,0 +1,148 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2e_m19_expression_split_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(spl_0)": {
+        "kind": "string",
+        "value": "0|"
+      },
+      "scalar(spl_1)": {
+        "kind": "string",
+        "value": "0|0|2||(_b) (_se)||"
+      },
+      "scalar(spl_10)": {
+        "kind": "string",
+        "value": "0|2|0|([y]) (x)||a _pm_2|"
+      },
+      "scalar(spl_11)": {
+        "kind": "string",
+        "value": "0|0|1||(_se y)||"
+      },
+      "scalar(spl_12)": {
+        "kind": "string",
+        "value": "0|1|1|([x])|(_b y)|_pm_1|_eq"
+      },
+      "scalar(spl_13)": {
+        "kind": "string",
+        "value": "0|1|1|([y])|(_b)|a|_eq"
+      },
+      "scalar(spl_14)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(spl_15)": {
+        "kind": "string",
+        "value": "0|0|1||(_b y)||"
+      },
+      "scalar(spl_16)": {
+        "kind": "string",
+        "value": "0|1|1|([\"y\",\"x\"])|(_se)|_pm_1|_eq"
+      },
+      "scalar(spl_17)": {
+        "kind": "string",
+        "value": "0|1|0|([\"y\",x]_b)||_pm_1|"
+      },
+      "scalar(spl_18)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(spl_19)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(spl_2)": {
+        "kind": "string",
+        "value": "0|1|2|(1)|(_b y) (_se)|_pm_1|_eq"
+      },
+      "scalar(spl_20)": {
+        "kind": "string",
+        "value": "7|"
+      },
+      "scalar(spl_21)": {
+        "kind": "string",
+        "value": "7|"
+      },
+      "scalar(spl_22)": {
+        "kind": "string",
+        "value": "7|"
+      },
+      "scalar(spl_23)": {
+        "kind": "string",
+        "value": "7|"
+      },
+      "scalar(spl_24)": {
+        "kind": "string",
+        "value": "7|"
+      },
+      "scalar(spl_25)": {
+        "kind": "string",
+        "value": "0|4|0|(1) (2) (3) (4)||_cons _se str5 _all|"
+      },
+      "scalar(spl_26)": {
+        "kind": "string",
+        "value": "7|"
+      },
+      "scalar(spl_27)": {
+        "kind": "string",
+        "value": "0|1|0|(x)||m|_all"
+      },
+      "scalar(spl_28)": {
+        "kind": "string",
+        "value": "0|111|1|x||"
+      },
+      "scalar(spl_29)": {
+        "kind": "string",
+        "value": "0|111|_b[x]|_b[_cons]|x|"
+      },
+      "scalar(spl_3)": {
+        "kind": "string",
+        "value": "0|1|2|(_se)|(_b y) (_se y)|_pm_1|_eq"
+      },
+      "scalar(spl_30)": {
+        "kind": "string",
+        "value": "0|111||||"
+      },
+      "scalar(spl_31)": {
+        "kind": "string",
+        "value": "0|109|_b[x]|||"
+      },
+      "scalar(spl_32)": {
+        "kind": "string",
+        "value": "0|0|x|_b[_cons]||2"
+      },
+      "scalar(spl_4)": {
+        "kind": "string",
+        "value": "0|2|0|(r(table)) ([1,1])||_pm_1 _pm_2|"
+      },
+      "scalar(spl_5)": {
+        "kind": "string",
+        "value": "0|3|0|(e(b)) ([1,2]) (x)||a _pm_2 _pm_3|"
+      },
+      "scalar(spl_6)": {
+        "kind": "string",
+        "value": "0|2|0|(M) ([1,1])||_pm_1 _pm_2|"
+      },
+      "scalar(spl_7)": {
+        "kind": "string",
+        "value": "0|2|0|(M[1,1][2]) (x)||_pm_1 _pm_2|"
+      },
+      "scalar(spl_8)": {
+        "kind": "string",
+        "value": "0|2|0|([y]) (_b[x])||_pm_1 _pm_2|"
+      },
+      "scalar(spl_9)": {
+        "kind": "string",
+        "value": "0|3|0|([y]) (x) (2)||_pm_1 _pm_2 _pm_3|"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n(5 missing values generated)\n. program define m19_ri, rclass\n  1.     return add\n  2.     matrix X = return(b)\n  3.     return scalar inner = X[1, 2] + return(s)\n  4. end\n",
+    "output_files": {},
+    "completed": true
+  }
+}

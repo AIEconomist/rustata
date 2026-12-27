@@ -1,0 +1,1636 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2c_m1_re_high_sigma_margins",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(N)": {
+            "kind": "float",
+            "value": 400.0
+          },
+          "r(predict_label)": {
+            "kind": "string",
+            "value": "Marginal predicted mean"
+          }
+        },
+        "matrices": {
+          "r(V)": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0025829254858441546
+              }
+            ]
+          },
+          "r(b)": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.5331709097787446
+              }
+            ]
+          },
+          "r(table)": {
+            "rows": 9,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "z"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.5331709097787446
+              },
+              {
+                "kind": "finite",
+                "value": 0.05082248996108076
+              },
+              {
+                "kind": "finite",
+                "value": 10.490845887067719
+              },
+              {
+                "kind": "finite",
+                "value": 9.517249253024699e-26
+              },
+              {
+                "kind": "finite",
+                "value": 0.43356065985037784
+              },
+              {
+                "kind": "finite",
+                "value": 0.6327811597071114
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 400.\n\nPanel variable: id (strongly balanced)\n Time variable: t, 1 to 10\n         Delta: 1 unit\n(360 real changes made)\n(360 real changes made)\n\nFitting fixed-effects model:\n\nIteration 0:  Log likelihood =  -262.2365  \nIteration 1:  Log likelihood = -262.00274  \nIteration 2:  Log likelihood = -262.00256  \nIteration 3:  Log likelihood = -262.00256  \n\nRefining starting values:\n\nGrid node 0:  Log likelihood = -217.84128\n\nFitting full model:\n\nIteration 0:  Log likelihood = -217.84128  \nIteration 1:  Log likelihood = -209.01461  \nIteration 2:  Log likelihood = -206.47092  \nIteration 3:  Log likelihood = -206.14359  \nIteration 4:  Log likelihood =  -206.1404  \nIteration 5:  Log likelihood = -206.14043  \nIteration 6:  Log likelihood = -206.14043  \n\nMixed-effects logistic regression               Number of obs     =        400\nGroup variable: id                              Number of groups  =         40\n\n                                                Obs per group:\n                                                              min =         10\n                                                              avg =       10.0\n                                                              max =         10\n\nIntegration method: mvaghermite                 Integration pts.  =          7\n\n                                                Wald chi2(2)      =      32.73\nLog likelihood = -206.14043                     Prob > chi2       =     0.0000\n------------------------------------------------------------------------------\n       yb_hi | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .7113089   .1578608     4.51   0.000     .4019074     1.02071\n          x2 |  -.6119942   .1429043    -4.28   0.000    -.8920815   -.3319068\n       _cons |   .3020733   .3773389     0.80   0.423    -.4374974    1.041644\n-------------+----------------------------------------------------------------\nid           |\n   var(_cons)|   4.845126   1.709504                      2.426476    9.674625\n------------------------------------------------------------------------------\nLR test vs. logistic model: chibar2(01) = 111.72      Prob >= chibar2 = 0.0000\n\nPredictive margins                                         Number of obs = 400\nModel VCE: OIM\n\nExpression: Marginal predicted mean, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   .5331709   .0508225    10.49   0.000     .4335607    .6327812\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(N)": {
+            "kind": "float",
+            "value": 400.0
+          },
+          "r(predict_label)": {
+            "kind": "string",
+            "value": "Marginal predicted mean"
+          }
+        },
+        "matrices": {
+          "r(V)": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.00037800995525243966
+              },
+              {
+                "kind": "finite",
+                "value": -0.000019559940632530078
+              },
+              {
+                "kind": "finite",
+                "value": -0.00001955994063253008
+              },
+              {
+                "kind": "finite",
+                "value": 0.00033109791279724966
+              }
+            ]
+          },
+          "r(b)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.09577382485376955
+              },
+              {
+                "kind": "finite",
+                "value": -0.08240164148834392
+              }
+            ]
+          },
+          "r(table)": {
+            "rows": 9,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "z"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.09577382485376955
+              },
+              {
+                "kind": "finite",
+                "value": -0.08240164148834392
+              },
+              {
+                "kind": "finite",
+                "value": 0.019442478115004776
+              },
+              {
+                "kind": "finite",
+                "value": 0.018196096086722825
+              },
+              {
+                "kind": "finite",
+                "value": 4.926009137685791
+              },
+              {
+                "kind": "finite",
+                "value": -4.52853409300636
+              },
+              {
+                "kind": "finite",
+                "value": 8.392607447692235e-7
+              },
+              {
+                "kind": "finite",
+                "value": 5.939429906791547e-6
+              },
+              {
+                "kind": "finite",
+                "value": 0.05766726797815199
+              },
+              {
+                "kind": "finite",
+                "value": -0.11806533447755087
+              },
+              {
+                "kind": "finite",
+                "value": 0.1338803817293871
+              },
+              {
+                "kind": "finite",
+                "value": -0.04673794849913697
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nFitting fixed-effects model:\n\nIteration 0:  Log likelihood =  -262.2365  \nIteration 1:  Log likelihood = -262.00274  \nIteration 2:  Log likelihood = -262.00256  \nIteration 3:  Log likelihood = -262.00256  \n\nRefining starting values:\n\nGrid node 0:  Log likelihood = -217.84128\n\nFitting full model:\n\nIteration 0:  Log likelihood = -217.84128  \nIteration 1:  Log likelihood = -209.01461  \nIteration 2:  Log likelihood = -206.47092  \nIteration 3:  Log likelihood = -206.14359  \nIteration 4:  Log likelihood =  -206.1404  \nIteration 5:  Log likelihood = -206.14043  \nIteration 6:  Log likelihood = -206.14043  \n\nMixed-effects logistic regression               Number of obs     =        400\nGroup variable: id                              Number of groups  =         40\n\n                                                Obs per group:\n                                                              min =         10\n                                                              avg =       10.0\n                                                              max =         10\n\nIntegration method: mvaghermite                 Integration pts.  =          7\n\n                                                Wald chi2(2)      =      32.73\nLog likelihood = -206.14043                     Prob > chi2       =     0.0000\n------------------------------------------------------------------------------\n       yb_hi | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .7113089   .1578608     4.51   0.000     .4019074     1.02071\n          x2 |  -.6119942   .1429043    -4.28   0.000    -.8920815   -.3319068\n       _cons |   .3020733   .3773389     0.80   0.423    -.4374974    1.041644\n-------------+----------------------------------------------------------------\nid           |\n   var(_cons)|   4.845126   1.709504                      2.426476    9.674625\n------------------------------------------------------------------------------\nLR test vs. logistic model: chibar2(01) = 111.72      Prob >= chibar2 = 0.0000\n\nAverage marginal effects                                   Number of obs = 400\nModel VCE: OIM\n\nExpression: Marginal predicted mean, predict()\ndy/dx wrt:  x1 x2\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .0957738   .0194425     4.93   0.000     .0576673    .1338804\n          x2 |  -.0824016   .0181961    -4.53   0.000    -.1180653   -.0467379\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(N)": {
+            "kind": "float",
+            "value": 400.0
+          },
+          "r(predict_label)": {
+            "kind": "string",
+            "value": "Marginal predicted mean"
+          }
+        },
+        "matrices": {
+          "r(V)": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.00038585454394951215
+              },
+              {
+                "kind": "finite",
+                "value": -0.0000287482113137005
+              },
+              {
+                "kind": "finite",
+                "value": -0.0000287482113137005
+              },
+              {
+                "kind": "finite",
+                "value": 0.0003371742356736082
+              }
+            ]
+          },
+          "r(b)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.09542808487825676
+              },
+              {
+                "kind": "finite",
+                "value": -0.08211479874145497
+              }
+            ]
+          },
+          "r(table)": {
+            "rows": 9,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "z"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.09542808487825676
+              },
+              {
+                "kind": "finite",
+                "value": -0.08211479874145497
+              },
+              {
+                "kind": "finite",
+                "value": 0.019643180596571223
+              },
+              {
+                "kind": "finite",
+                "value": 0.01836230474841348
+              },
+              {
+                "kind": "finite",
+                "value": 4.858077051682456
+              },
+              {
+                "kind": "finite",
+                "value": -4.47192222689528
+              },
+              {
+                "kind": "finite",
+                "value": 1.1853128527192582e-6
+              },
+              {
+                "kind": "finite",
+                "value": 7.751962198302057e-6
+              },
+              {
+                "kind": "finite",
+                "value": 0.05692815836716115
+              },
+              {
+                "kind": "finite",
+                "value": -0.1181042547214942
+              },
+              {
+                "kind": "finite",
+                "value": 0.13392801138935237
+              },
+              {
+                "kind": "finite",
+                "value": -0.046125342761415736
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nFitting fixed-effects model:\n\nIteration 0:  Log likelihood =  -262.2365  \nIteration 1:  Log likelihood = -262.00274  \nIteration 2:  Log likelihood = -262.00256  \nIteration 3:  Log likelihood = -262.00256  \n\nRefining starting values:\n\nGrid node 0:  Log likelihood = -217.84132\n\nFitting full model:\n\nIteration 0:  Log likelihood = -217.84132  \nIteration 1:  Log likelihood = -209.01546  \nIteration 2:  Log likelihood = -206.47763  \nIteration 3:  Log likelihood = -206.15339  \nIteration 4:  Log likelihood = -206.14986  \nIteration 5:  Log likelihood = -206.14985  \n\nMixed-effects logistic regression               Number of obs     =        400\nGroup variable: id                              Number of groups  =         40\n\n                                                Obs per group:\n                                                              min =         10\n                                                              avg =       10.0\n                                                              max =         10\n\nIntegration method: mvaghermite                 Integration pts.  =         12\n\n                                                Wald chi2(2)      =      32.70\nLog likelihood = -206.14985                     Prob > chi2       =     0.0000\n------------------------------------------------------------------------------\n       yb_hi | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .7111536   .1578942     4.50   0.000     .4016866    1.020621\n          x2 |  -.6119397   .1429194    -4.28   0.000    -.8920567   -.3318228\n       _cons |   .3019568   .3808827     0.79   0.428    -.4445595    1.048473\n-------------+----------------------------------------------------------------\nid           |\n   var(_cons)|   4.816947   1.686851                      2.424873    9.568743\n------------------------------------------------------------------------------\nLR test vs. logistic model: chibar2(01) = 111.71      Prob >= chibar2 = 0.0000\n\nAverage marginal effects                                   Number of obs = 400\nModel VCE: OIM\n\nExpression: Marginal predicted mean, predict()\ndy/dx wrt:  x1 x2\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .0954281   .0196432     4.86   0.000     .0569282     .133928\n          x2 |  -.0821148   .0183623    -4.47   0.000    -.1181043   -.0461253\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(N)": {
+            "kind": "float",
+            "value": 400.0
+          },
+          "r(predict_label)": {
+            "kind": "string",
+            "value": "Marginal predicted mean"
+          }
+        },
+        "matrices": {
+          "r(V)": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.003374781925190566
+              }
+            ]
+          },
+          "r(b)": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.36800120089631005
+              }
+            ]
+          },
+          "r(table)": {
+            "rows": 9,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "z"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.36800120089631005
+              },
+              {
+                "kind": "finite",
+                "value": 0.058092873273669
+              },
+              {
+                "kind": "finite",
+                "value": 6.334704760818039
+              },
+              {
+                "kind": "finite",
+                "value": 2.3779617626017747e-10
+              },
+              {
+                "kind": "finite",
+                "value": 0.2541412615214694
+              },
+              {
+                "kind": "finite",
+                "value": 0.48186114027115073
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nFitting fixed-effects model:\n\nIteration 0:  Log likelihood =  -246.1706  \nIteration 1:  Log likelihood = -246.08007  \nIteration 2:  Log likelihood = -246.08005  \n\nRefining starting values:\n\nGrid node 0:  Log likelihood = -174.50414\n\nFitting full model:\n\nIteration 0:  Log likelihood = -174.50414  \nIteration 1:  Log likelihood = -149.78619  \nIteration 2:  Log likelihood = -140.80731  \nIteration 3:  Log likelihood = -136.50516  \nIteration 4:  Log likelihood = -135.82776  \nIteration 5:  Log likelihood = -135.76969  \nIteration 6:  Log likelihood = -135.76901  \nIteration 7:  Log likelihood =   -135.769  \n\nMixed-effects logistic regression               Number of obs     =        400\nGroup variable: id                              Number of groups  =         40\n\n                                                Obs per group:\n                                                              min =         10\n                                                              avg =       10.0\n                                                              max =         10\n\nIntegration method: mvaghermite                 Integration pts.  =         25\n\n                                                Wald chi2(2)      =      31.53\nLog likelihood = -135.769                       Prob > chi2       =     0.0000\n------------------------------------------------------------------------------\n       yb_vh | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.101168   .2406358     4.58   0.000     .6295307    1.572806\n          x2 |  -.8707723   .1970532    -4.42   0.000    -1.256989   -.4845552\n       _cons |   -1.68885   .8354015    -2.02   0.043    -3.326207   -.0514929\n-------------+----------------------------------------------------------------\nid           |\n   var(_cons)|   22.43578    9.59887                      9.699852      51.894\n------------------------------------------------------------------------------\nLR test vs. logistic model: chibar2(01) = 220.62      Prob >= chibar2 = 0.0000\n\nPredictive margins                                         Number of obs = 400\nModel VCE: OIM\n\nExpression: Marginal predicted mean, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   .3680012   .0580929     6.33   0.000     .2541413    .4818611\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(N)": {
+            "kind": "float",
+            "value": 400.0
+          },
+          "r(predict_label)": {
+            "kind": "string",
+            "value": "Marginal predicted mean"
+          }
+        },
+        "matrices": {
+          "r(V)": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "x1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0003309331569952814
+              }
+            ]
+          },
+          "r(b)": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.07876991135911846
+              }
+            ]
+          },
+          "r(table)": {
+            "rows": 9,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "z"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.07876991135911846
+              },
+              {
+                "kind": "finite",
+                "value": 0.018191568294000423
+              },
+              {
+                "kind": "finite",
+                "value": 4.3300231231353905
+              },
+              {
+                "kind": "finite",
+                "value": 0.000014909368538283589
+              },
+              {
+                "kind": "finite",
+                "value": 0.04311509268057688
+              },
+              {
+                "kind": "finite",
+                "value": 0.11442473003766003
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nFitting fixed-effects model:\n\nIteration 0:  Log likelihood =  -246.1706  \nIteration 1:  Log likelihood = -246.08007  \nIteration 2:  Log likelihood = -246.08005  \n\nRefining starting values:\n\nGrid node 0:  Log likelihood = -174.50414\n\nFitting full model:\n\nIteration 0:  Log likelihood = -174.50414  \nIteration 1:  Log likelihood = -149.78619  \nIteration 2:  Log likelihood = -140.80731  \nIteration 3:  Log likelihood = -136.50516  \nIteration 4:  Log likelihood = -135.82776  \nIteration 5:  Log likelihood = -135.76969  \nIteration 6:  Log likelihood = -135.76901  \nIteration 7:  Log likelihood =   -135.769  \n\nMixed-effects logistic regression               Number of obs     =        400\nGroup variable: id                              Number of groups  =         40\n\n                                                Obs per group:\n                                                              min =         10\n                                                              avg =       10.0\n                                                              max =         10\n\nIntegration method: mvaghermite                 Integration pts.  =         25\n\n                                                Wald chi2(2)      =      31.53\nLog likelihood = -135.769                       Prob > chi2       =     0.0000\n------------------------------------------------------------------------------\n       yb_vh | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.101168   .2406358     4.58   0.000     .6295307    1.572806\n          x2 |  -.8707723   .1970532    -4.42   0.000    -1.256989   -.4845552\n       _cons |   -1.68885   .8354015    -2.02   0.043    -3.326207   -.0514929\n-------------+----------------------------------------------------------------\nid           |\n   var(_cons)|   22.43578    9.59887                      9.699852      51.894\n------------------------------------------------------------------------------\nLR test vs. logistic model: chibar2(01) = 220.62      Prob >= chibar2 = 0.0000\n\nAverage marginal effects                                   Number of obs = 400\nModel VCE: OIM\n\nExpression: Marginal predicted mean, predict()\ndy/dx wrt:  x1\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .0787699   .0181916     4.33   0.000     .0431151    .1144247\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(N)": {
+            "kind": "float",
+            "value": 400.0
+          },
+          "r(predict_label)": {
+            "kind": "string",
+            "value": "Pr(yb_hi=1)"
+          }
+        },
+        "matrices": {
+          "r(V)": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0026213347008523205
+              }
+            ]
+          },
+          "r(b)": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.533022160310451
+              }
+            ]
+          },
+          "r(table)": {
+            "rows": 9,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "z"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.533022160310451
+              },
+              {
+                "kind": "finite",
+                "value": 0.051198971677684314
+              },
+              {
+                "kind": "finite",
+                "value": 10.410798163408721
+              },
+              {
+                "kind": "finite",
+                "value": 2.21357874251053e-25
+              },
+              {
+                "kind": "finite",
+                "value": 0.4326740197767035
+              },
+              {
+                "kind": "finite",
+                "value": 0.6333703008441985
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nFitting comparison model:\n\nIteration 0:  Log likelihood = -275.81213  \nIteration 1:  Log likelihood = -262.04454  \nIteration 2:  Log likelihood = -262.00257  \nIteration 3:  Log likelihood = -262.00256  \n\nFitting full model:\n\ntau =  0.0    Log likelihood = -262.00256\ntau =  0.1    Log likelihood = -248.21537\ntau =  0.2    Log likelihood = -237.78621\ntau =  0.3    Log likelihood = -229.61276\ntau =  0.4    Log likelihood = -223.07653\ntau =  0.5    Log likelihood = -217.84132\ntau =  0.6    Log likelihood = -213.77175\ntau =  0.7    Log likelihood = -210.95112\ntau =  0.8    Log likelihood = -209.90963\n\nIteration 0:  Log likelihood = -210.94979  \nIteration 1:  Log likelihood =  -206.1775  \nIteration 2:  Log likelihood = -206.15029  \nIteration 3:  Log likelihood = -206.15029  \n\nRandom-effects logistic regression                   Number of obs    =    400\nGroup variable: id                                   Number of groups =     40\n\nRandom effects u_i ~ Gaussian                        Obs per group:\n                                                                  min =     10\n                                                                  avg =   10.0\n                                                                  max =     10\n\nIntegration method: mvaghermite                      Integration pts. =     30\n\n                                                     Wald chi2(2)     =  32.70\nLog likelihood = -206.15029                          Prob > chi2      = 0.0000\n\n------------------------------------------------------------------------------\n       yb_hi | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .7111457   .1578963     4.50   0.000     .4016746    1.020617\n          x2 |  -.6119398   .1429204    -4.28   0.000    -.8920586   -.3318209\n       _cons |   .3019825   .3811632     0.79   0.428    -.4450836    1.049049\n-------------+----------------------------------------------------------------\n    /lnsig2u |   1.571816   .3499088                      .8860073    2.257625\n-------------+----------------------------------------------------------------\n     sigma_u |   2.194398   .3839197                      1.557378    3.091982\n         rho |   .5941067   .0843784                      .4243747    .7439835\n------------------------------------------------------------------------------\nLR test of rho=0: chibar2(01) = 111.70                 Prob >= chibar2 = 0.000\n\nPredictive margins                                         Number of obs = 400\nModel VCE: OIM\n\nExpression: Pr(yb_hi=1), predict(pr)\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   .5330222    .051199    10.41   0.000      .432674    .6333703\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(N)": {
+            "kind": "float",
+            "value": 400.0
+          },
+          "r(predict_label)": {
+            "kind": "string",
+            "value": "Pr(yb_hi=1)"
+          }
+        },
+        "matrices": {
+          "r(V)": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.000385216184240292
+              },
+              {
+                "kind": "finite",
+                "value": -0.000028071109661147428
+              },
+              {
+                "kind": "finite",
+                "value": -0.000028071109661147438
+              },
+              {
+                "kind": "finite",
+                "value": 0.0003367463528309767
+              }
+            ]
+          },
+          "r(b)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0954493839043858
+              },
+              {
+                "kind": "finite",
+                "value": -0.08213405255647098
+              }
+            ]
+          },
+          "r(table)": {
+            "rows": 9,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "z"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0954493839043858
+              },
+              {
+                "kind": "finite",
+                "value": -0.08213405255647098
+              },
+              {
+                "kind": "finite",
+                "value": 0.019626924981776744
+              },
+              {
+                "kind": "finite",
+                "value": 0.01835064992938879
+              },
+              {
+                "kind": "finite",
+                "value": 4.863185852751202
+              },
+              {
+                "kind": "finite",
+                "value": -4.4758116400516315
+              },
+              {
+                "kind": "finite",
+                "value": 1.1551129257679067e-6
+              },
+              {
+                "kind": "finite",
+                "value": 7.612157447999924e-6
+              },
+              {
+                "kind": "finite",
+                "value": 0.05698131781283393
+              },
+              {
+                "kind": "finite",
+                "value": -0.11810066551097548
+              },
+              {
+                "kind": "finite",
+                "value": 0.1339174499959377
+              },
+              {
+                "kind": "finite",
+                "value": -0.046167439601966474
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nFitting comparison model:\n\nIteration 0:  Log likelihood = -275.81213  \nIteration 1:  Log likelihood = -262.04454  \nIteration 2:  Log likelihood = -262.00257  \nIteration 3:  Log likelihood = -262.00256  \n\nFitting full model:\n\ntau =  0.0    Log likelihood = -262.00256\ntau =  0.1    Log likelihood = -248.21537\ntau =  0.2    Log likelihood = -237.78621\ntau =  0.3    Log likelihood = -229.61276\ntau =  0.4    Log likelihood = -223.07653\ntau =  0.5    Log likelihood = -217.84132\ntau =  0.6    Log likelihood = -213.77175\ntau =  0.7    Log likelihood = -210.95112\ntau =  0.8    Log likelihood = -209.90963\n\nIteration 0:  Log likelihood = -210.94979  \nIteration 1:  Log likelihood =  -206.1775  \nIteration 2:  Log likelihood = -206.15029  \nIteration 3:  Log likelihood = -206.15029  \n\nRandom-effects logistic regression                   Number of obs    =    400\nGroup variable: id                                   Number of groups =     40\n\nRandom effects u_i ~ Gaussian                        Obs per group:\n                                                                  min =     10\n                                                                  avg =   10.0\n                                                                  max =     10\n\nIntegration method: mvaghermite                      Integration pts. =     30\n\n                                                     Wald chi2(2)     =  32.70\nLog likelihood = -206.15029                          Prob > chi2      = 0.0000\n\n------------------------------------------------------------------------------\n       yb_hi | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .7111457   .1578963     4.50   0.000     .4016746    1.020617\n          x2 |  -.6119398   .1429204    -4.28   0.000    -.8920586   -.3318209\n       _cons |   .3019825   .3811632     0.79   0.428    -.4450836    1.049049\n-------------+----------------------------------------------------------------\n    /lnsig2u |   1.571816   .3499088                      .8860073    2.257625\n-------------+----------------------------------------------------------------\n     sigma_u |   2.194398   .3839197                      1.557378    3.091982\n         rho |   .5941067   .0843784                      .4243747    .7439835\n------------------------------------------------------------------------------\nLR test of rho=0: chibar2(01) = 111.70                 Prob >= chibar2 = 0.000\n\nAverage marginal effects                                   Number of obs = 400\nModel VCE: OIM\n\nExpression: Pr(yb_hi=1), predict(pr)\ndy/dx wrt:  x1 x2\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .0954494   .0196269     4.86   0.000     .0569813    .1339174\n          x2 |  -.0821341   .0183506    -4.48   0.000    -.1181007   -.0461674\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(N)": {
+            "kind": "float",
+            "value": 400.0
+          },
+          "r(predict_label)": {
+            "kind": "string",
+            "value": "Pr(yb_hi=1)"
+          }
+        },
+        "matrices": {
+          "r(V)": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0026127913051513163
+              }
+            ]
+          },
+          "r(b)": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.5326034927536629
+              }
+            ]
+          },
+          "r(table)": {
+            "rows": 9,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "z"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.5326034927536629
+              },
+              {
+                "kind": "finite",
+                "value": 0.05111547031135795
+              },
+              {
+                "kind": "finite",
+                "value": 10.41961444371798
+              },
+              {
+                "kind": "finite",
+                "value": 2.0176946937147994e-25
+              },
+              {
+                "kind": "finite",
+                "value": 0.43241901189057497
+              },
+              {
+                "kind": "finite",
+                "value": 0.6327879736167509
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nFitting comparison model:\n\nIteration 0:  Log likelihood = -275.81213  \nIteration 1:  Log likelihood = -262.00223  \nIteration 2:  Log likelihood = -261.96344  \nIteration 3:  Log likelihood = -261.96344  \n\nFitting full model:\n\nrho =  0.0    Log likelihood = -261.96344\nrho =  0.1    Log likelihood = -235.03238\nrho =  0.2    Log likelihood = -222.37868\nrho =  0.3    Log likelihood = -215.39081\nrho =  0.4    Log likelihood = -211.47629\nrho =  0.5    Log likelihood = -209.64069\nrho =  0.6    Log likelihood = -209.52862\nrho =  0.7    Log likelihood = -211.45938\n\nIteration 0:  Log likelihood = -209.10659  \nIteration 1:  Log likelihood = -205.60071  \nIteration 2:  Log likelihood = -205.58157  \nIteration 3:  Log likelihood = -205.58157  \n\nRandom-effects probit regression                     Number of obs    =    400\nGroup variable: id                                   Number of groups =     40\n\nRandom effects u_i ~ Gaussian                        Obs per group:\n                                                                  min =     10\n                                                                  avg =   10.0\n                                                                  max =     10\n\nIntegration method: mvaghermite                      Integration pts. =     12\n\n                                                     Wald chi2(2)     =  35.29\nLog likelihood = -205.58157                          Prob > chi2      = 0.0000\n\n------------------------------------------------------------------------------\n       yb_hi | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .4205962   .0907453     4.63   0.000     .2427387    .5984536\n          x2 |  -.3604215   .0821172    -4.39   0.000    -.5213682   -.1994747\n       _cons |   .1744455   .2213965     0.79   0.431    -.2594837    .6083747\n-------------+----------------------------------------------------------------\n    /lnsig2u |   .4937041   .3369299                     -.1666663    1.154075\n-------------+----------------------------------------------------------------\n     sigma_u |    1.27999   .2156334                      .9200446    1.780755\n         rho |   .6209786   .0793012                      .4584296    .7602544\n------------------------------------------------------------------------------\nLR test of rho=0: chibar2(01) = 112.76                 Prob >= chibar2 = 0.000\n\nPredictive margins                                         Number of obs = 400\nModel VCE: OIM\n\nExpression: Pr(yb_hi=1), predict(pr)\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   .5326035   .0511155    10.42   0.000      .432419     .632788\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(N)": {
+            "kind": "float",
+            "value": 400.0
+          },
+          "r(predict_label)": {
+            "kind": "string",
+            "value": "Pr(yb_hi=1)"
+          }
+        },
+        "matrices": {
+          "r(V)": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.000382264931024468
+              },
+              {
+                "kind": "finite",
+                "value": -0.000023012207828785183
+              },
+              {
+                "kind": "finite",
+                "value": -0.000023012207828785163
+              },
+              {
+                "kind": "finite",
+                "value": 0.00033391488612673545
+              }
+            ]
+          },
+          "r(b)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0970129408392396
+              },
+              {
+                "kind": "finite",
+                "value": -0.08313329917162947
+              }
+            ]
+          },
+          "r(table)": {
+            "rows": 9,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "z"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0970129408392396
+              },
+              {
+                "kind": "finite",
+                "value": -0.08313329917162947
+              },
+              {
+                "kind": "finite",
+                "value": 0.019551596636194907
+              },
+              {
+                "kind": "finite",
+                "value": 0.018273338122158617
+              },
+              {
+                "kind": "finite",
+                "value": 4.961893529434027
+              },
+              {
+                "kind": "finite",
+                "value": -4.549431451214727
+              },
+              {
+                "kind": "finite",
+                "value": 6.980926094925908e-7
+              },
+              {
+                "kind": "finite",
+                "value": 5.379105283839818e-6
+              },
+              {
+                "kind": "finite",
+                "value": 0.05869251559204312
+              },
+              {
+                "kind": "finite",
+                "value": -0.11894838376838313
+              },
+              {
+                "kind": "finite",
+                "value": 0.1353333660864361
+              },
+              {
+                "kind": "finite",
+                "value": -0.047318214574875804
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nFitting comparison model:\n\nIteration 0:  Log likelihood = -275.81213  \nIteration 1:  Log likelihood = -262.00223  \nIteration 2:  Log likelihood = -261.96344  \nIteration 3:  Log likelihood = -261.96344  \n\nFitting full model:\n\nrho =  0.0    Log likelihood = -261.96344\nrho =  0.1    Log likelihood = -235.03238\nrho =  0.2    Log likelihood = -222.37868\nrho =  0.3    Log likelihood = -215.39081\nrho =  0.4    Log likelihood = -211.47629\nrho =  0.5    Log likelihood = -209.64069\nrho =  0.6    Log likelihood = -209.52862\nrho =  0.7    Log likelihood = -211.45938\n\nIteration 0:  Log likelihood = -209.10659  \nIteration 1:  Log likelihood = -205.60071  \nIteration 2:  Log likelihood = -205.58157  \nIteration 3:  Log likelihood = -205.58157  \n\nRandom-effects probit regression                     Number of obs    =    400\nGroup variable: id                                   Number of groups =     40\n\nRandom effects u_i ~ Gaussian                        Obs per group:\n                                                                  min =     10\n                                                                  avg =   10.0\n                                                                  max =     10\n\nIntegration method: mvaghermite                      Integration pts. =     12\n\n                                                     Wald chi2(2)     =  35.29\nLog likelihood = -205.58157                          Prob > chi2      = 0.0000\n\n------------------------------------------------------------------------------\n       yb_hi | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .4205962   .0907453     4.63   0.000     .2427387    .5984536\n          x2 |  -.3604215   .0821172    -4.39   0.000    -.5213682   -.1994747\n       _cons |   .1744455   .2213965     0.79   0.431    -.2594837    .6083747\n-------------+----------------------------------------------------------------\n    /lnsig2u |   .4937041   .3369299                     -.1666663    1.154075\n-------------+----------------------------------------------------------------\n     sigma_u |    1.27999   .2156334                      .9200446    1.780755\n         rho |   .6209786   .0793012                      .4584296    .7602544\n------------------------------------------------------------------------------\nLR test of rho=0: chibar2(01) = 112.76                 Prob >= chibar2 = 0.000\n\nAverage marginal effects                                   Number of obs = 400\nModel VCE: OIM\n\nExpression: Pr(yb_hi=1), predict(pr)\ndy/dx wrt:  x1 x2\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .0970129   .0195516     4.96   0.000     .0586925    .1353334\n          x2 |  -.0831333   .0182733    -4.55   0.000    -.1189484   -.0473182\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

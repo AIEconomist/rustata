@@ -1,0 +1,753 @@
+{
+  "schema_version": 1,
+  "case_id": "community_11_weakivtest",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(k1_F_eff)": {
+            "kind": "float",
+            "value": 16.286063853255374
+          },
+          "scalar(k1_K)": {
+            "kind": "float",
+            "value": 3.0
+          },
+          "scalar(k1_K_eff_LIML_30)": {
+            "kind": "float",
+            "value": 3.0
+          },
+          "scalar(k1_K_eff_LIML_5)": {
+            "kind": "float",
+            "value": 3.0
+          },
+          "scalar(k1_K_eff_TSLS_30)": {
+            "kind": "float",
+            "value": 3.0
+          },
+          "scalar(k1_K_eff_TSLS_5)": {
+            "kind": "float",
+            "value": 3.0
+          },
+          "scalar(k1_K_eff_simp_5)": {
+            "kind": "float",
+            "value": 3.0
+          },
+          "scalar(k1_N)": {
+            "kind": "float",
+            "value": 600.0
+          },
+          "scalar(k1_c_LIML_10)": {
+            "kind": "float",
+            "value": 8.525146
+          },
+          "scalar(k1_c_LIML_20)": {
+            "kind": "float",
+            "value": 5.898205
+          },
+          "scalar(k1_c_LIML_30)": {
+            "kind": "float",
+            "value": 4.930217
+          },
+          "scalar(k1_c_LIML_5)": {
+            "kind": "float",
+            "value": 13.2527
+          },
+          "scalar(k1_c_TSLS_10)": {
+            "kind": "float",
+            "value": 8.525146
+          },
+          "scalar(k1_c_TSLS_20)": {
+            "kind": "float",
+            "value": 5.898205
+          },
+          "scalar(k1_c_TSLS_30)": {
+            "kind": "float",
+            "value": 4.930217
+          },
+          "scalar(k1_c_TSLS_5)": {
+            "kind": "float",
+            "value": 13.2527
+          },
+          "scalar(k1_c_simp_10)": {
+            "kind": "float",
+            "value": 17.66866
+          },
+          "scalar(k1_c_simp_20)": {
+            "kind": "float",
+            "value": 10.94506
+          },
+          "scalar(k1_c_simp_30)": {
+            "kind": "float",
+            "value": 8.520149
+          },
+          "scalar(k1_c_simp_5)": {
+            "kind": "float",
+            "value": 30.13019
+          },
+          "scalar(k1_eps)": {
+            "kind": "float",
+            "value": 0.001
+          },
+          "scalar(k1_level)": {
+            "kind": "float",
+            "value": 0.05
+          },
+          "scalar(k1_x_LIML_30)": {
+            "kind": "float",
+            "value": 1.11
+          },
+          "scalar(k1_x_LIML_5)": {
+            "kind": "float",
+            "value": 6.666666
+          },
+          "scalar(k1_x_TSLS_30)": {
+            "kind": "float",
+            "value": 1.11
+          },
+          "scalar(k1_x_TSLS_5)": {
+            "kind": "float",
+            "value": 6.666666
+          },
+          "scalar(k2_F_eff)": {
+            "kind": "float",
+            "value": 15.812402884822967
+          },
+          "scalar(k2_K)": {
+            "kind": "float",
+            "value": 3.0
+          },
+          "scalar(k2_K_eff_LIML_30)": {
+            "kind": "float",
+            "value": 2.660072
+          },
+          "scalar(k2_K_eff_LIML_5)": {
+            "kind": "float",
+            "value": 2.584975
+          },
+          "scalar(k2_K_eff_TSLS_30)": {
+            "kind": "float",
+            "value": 2.650901
+          },
+          "scalar(k2_K_eff_TSLS_5)": {
+            "kind": "float",
+            "value": 2.582595
+          },
+          "scalar(k2_K_eff_simp_5)": {
+            "kind": "float",
+            "value": 2.573029
+          },
+          "scalar(k2_N)": {
+            "kind": "float",
+            "value": 600.0
+          },
+          "scalar(k2_c_LIML_10)": {
+            "kind": "float",
+            "value": 9.732883
+          },
+          "scalar(k2_c_LIML_20)": {
+            "kind": "float",
+            "value": 6.627479
+          },
+          "scalar(k2_c_LIML_30)": {
+            "kind": "float",
+            "value": 5.474366
+          },
+          "scalar(k2_c_LIML_5)": {
+            "kind": "float",
+            "value": 15.29228
+          },
+          "scalar(k2_c_TSLS_10)": {
+            "kind": "float",
+            "value": 10.56277
+          },
+          "scalar(k2_c_TSLS_20)": {
+            "kind": "float",
+            "value": 7.095418
+          },
+          "scalar(k2_c_TSLS_30)": {
+            "kind": "float",
+            "value": 5.811477
+          },
+          "scalar(k2_c_TSLS_5)": {
+            "kind": "float",
+            "value": 16.79556
+          },
+          "scalar(k2_c_simp_10)": {
+            "kind": "float",
+            "value": 18.2293
+          },
+          "scalar(k2_c_simp_20)": {
+            "kind": "float",
+            "value": 11.35125
+          },
+          "scalar(k2_c_simp_30)": {
+            "kind": "float",
+            "value": 8.854406
+          },
+          "scalar(k2_c_simp_5)": {
+            "kind": "float",
+            "value": 30.9014
+          },
+          "scalar(k2_eps)": {
+            "kind": "float",
+            "value": 0.001
+          },
+          "scalar(k2_level)": {
+            "kind": "float",
+            "value": 0.05
+          },
+          "scalar(k2_x_LIML_30)": {
+            "kind": "float",
+            "value": 1.300388
+          },
+          "scalar(k2_x_LIML_5)": {
+            "kind": "float",
+            "value": 7.810136
+          },
+          "scalar(k2_x_TSLS_30)": {
+            "kind": "float",
+            "value": 1.48561
+          },
+          "scalar(k2_x_TSLS_5)": {
+            "kind": "float",
+            "value": 8.922584
+          },
+          "scalar(k3_F_eff)": {
+            "kind": "float",
+            "value": 16.118148205813366
+          },
+          "scalar(k3_K)": {
+            "kind": "float",
+            "value": 3.0
+          },
+          "scalar(k3_K_eff_LIML_30)": {
+            "kind": "float",
+            "value": 2.095361
+          },
+          "scalar(k3_K_eff_LIML_5)": {
+            "kind": "float",
+            "value": 1.999869
+          },
+          "scalar(k3_K_eff_TSLS_30)": {
+            "kind": "float",
+            "value": 2.086497
+          },
+          "scalar(k3_K_eff_TSLS_5)": {
+            "kind": "float",
+            "value": 1.997852
+          },
+          "scalar(k3_K_eff_simp_5)": {
+            "kind": "float",
+            "value": 1.988724
+          },
+          "scalar(k3_N)": {
+            "kind": "float",
+            "value": 600.0
+          },
+          "scalar(k3_c_LIML_10)": {
+            "kind": "float",
+            "value": 10.61314
+          },
+          "scalar(k3_c_LIML_20)": {
+            "kind": "float",
+            "value": 6.862541
+          },
+          "scalar(k3_c_LIML_30)": {
+            "kind": "float",
+            "value": 5.48643
+          },
+          "scalar(k3_c_LIML_5)": {
+            "kind": "float",
+            "value": 17.43069
+          },
+          "scalar(k3_c_TSLS_10)": {
+            "kind": "float",
+            "value": 11.31324
+          },
+          "scalar(k3_c_TSLS_20)": {
+            "kind": "float",
+            "value": 7.251616
+          },
+          "scalar(k3_c_TSLS_30)": {
+            "kind": "float",
+            "value": 5.764537
+          },
+          "scalar(k3_c_TSLS_5)": {
+            "kind": "float",
+            "value": 18.71727
+          },
+          "scalar(k3_c_simp_10)": {
+            "kind": "float",
+            "value": 17.12081
+          },
+          "scalar(k3_c_simp_20)": {
+            "kind": "float",
+            "value": 10.44422
+          },
+          "scalar(k3_c_simp_30)": {
+            "kind": "float",
+            "value": 8.034161
+          },
+          "scalar(k3_c_simp_5)": {
+            "kind": "float",
+            "value": 29.50038
+          },
+          "scalar(k3_eps)": {
+            "kind": "float",
+            "value": 0.001
+          },
+          "scalar(k3_level)": {
+            "kind": "float",
+            "value": 0.1
+          },
+          "scalar(k3_x_LIML_30)": {
+            "kind": "float",
+            "value": 1.705148
+          },
+          "scalar(k3_x_LIML_5)": {
+            "kind": "float",
+            "value": 10.24113
+          },
+          "scalar(k3_x_TSLS_30)": {
+            "kind": "float",
+            "value": 1.872913
+          },
+          "scalar(k3_x_TSLS_5)": {
+            "kind": "float",
+            "value": 11.24872
+          },
+          "scalar(k4_F_eff)": {
+            "kind": "float",
+            "value": 16.28606385325539
+          },
+          "scalar(k4_K)": {
+            "kind": "float",
+            "value": 3.0
+          },
+          "scalar(k4_K_eff_LIML_30)": {
+            "kind": "float",
+            "value": 3.0
+          },
+          "scalar(k4_K_eff_LIML_5)": {
+            "kind": "float",
+            "value": 3.0
+          },
+          "scalar(k4_K_eff_TSLS_30)": {
+            "kind": "float",
+            "value": 3.0
+          },
+          "scalar(k4_K_eff_TSLS_5)": {
+            "kind": "float",
+            "value": 3.0
+          },
+          "scalar(k4_K_eff_simp_5)": {
+            "kind": "float",
+            "value": 3.0
+          },
+          "scalar(k4_N)": {
+            "kind": "float",
+            "value": 600.0
+          },
+          "scalar(k4_c_LIML_10)": {
+            "kind": "float",
+            "value": 8.525146
+          },
+          "scalar(k4_c_LIML_20)": {
+            "kind": "float",
+            "value": 5.898205
+          },
+          "scalar(k4_c_LIML_30)": {
+            "kind": "float",
+            "value": 4.930217
+          },
+          "scalar(k4_c_LIML_5)": {
+            "kind": "float",
+            "value": 13.2527
+          },
+          "scalar(k4_c_TSLS_10)": {
+            "kind": "float",
+            "value": 8.525146
+          },
+          "scalar(k4_c_TSLS_20)": {
+            "kind": "float",
+            "value": 5.898205
+          },
+          "scalar(k4_c_TSLS_30)": {
+            "kind": "float",
+            "value": 4.930217
+          },
+          "scalar(k4_c_TSLS_5)": {
+            "kind": "float",
+            "value": 13.2527
+          },
+          "scalar(k4_c_simp_10)": {
+            "kind": "float",
+            "value": 17.66866
+          },
+          "scalar(k4_c_simp_20)": {
+            "kind": "float",
+            "value": 10.94506
+          },
+          "scalar(k4_c_simp_30)": {
+            "kind": "float",
+            "value": 8.520149
+          },
+          "scalar(k4_c_simp_5)": {
+            "kind": "float",
+            "value": 30.13019
+          },
+          "scalar(k4_eps)": {
+            "kind": "float",
+            "value": 0.001
+          },
+          "scalar(k4_level)": {
+            "kind": "float",
+            "value": 0.05
+          },
+          "scalar(k4_x_LIML_30)": {
+            "kind": "float",
+            "value": 1.11
+          },
+          "scalar(k4_x_LIML_5)": {
+            "kind": "float",
+            "value": 6.666666
+          },
+          "scalar(k4_x_TSLS_30)": {
+            "kind": "float",
+            "value": 1.11
+          },
+          "scalar(k4_x_TSLS_5)": {
+            "kind": "float",
+            "value": 6.666666
+          },
+          "scalar(k5_F_eff)": {
+            "kind": "float",
+            "value": 15.812402893440172
+          },
+          "scalar(k5_K)": {
+            "kind": "float",
+            "value": 3.0
+          },
+          "scalar(k5_K_eff_LIML_30)": {
+            "kind": "float",
+            "value": 2.660072
+          },
+          "scalar(k5_K_eff_LIML_5)": {
+            "kind": "float",
+            "value": 2.584975
+          },
+          "scalar(k5_K_eff_TSLS_30)": {
+            "kind": "float",
+            "value": 2.650901
+          },
+          "scalar(k5_K_eff_TSLS_5)": {
+            "kind": "float",
+            "value": 2.582595
+          },
+          "scalar(k5_K_eff_simp_5)": {
+            "kind": "float",
+            "value": 2.573029
+          },
+          "scalar(k5_N)": {
+            "kind": "float",
+            "value": 600.0
+          },
+          "scalar(k5_c_LIML_10)": {
+            "kind": "float",
+            "value": 9.732883
+          },
+          "scalar(k5_c_LIML_20)": {
+            "kind": "float",
+            "value": 6.627479
+          },
+          "scalar(k5_c_LIML_30)": {
+            "kind": "float",
+            "value": 5.474366
+          },
+          "scalar(k5_c_LIML_5)": {
+            "kind": "float",
+            "value": 15.29228
+          },
+          "scalar(k5_c_TSLS_10)": {
+            "kind": "float",
+            "value": 10.56277
+          },
+          "scalar(k5_c_TSLS_20)": {
+            "kind": "float",
+            "value": 7.095417
+          },
+          "scalar(k5_c_TSLS_30)": {
+            "kind": "float",
+            "value": 5.811476
+          },
+          "scalar(k5_c_TSLS_5)": {
+            "kind": "float",
+            "value": 16.79556
+          },
+          "scalar(k5_c_simp_10)": {
+            "kind": "float",
+            "value": 18.2293
+          },
+          "scalar(k5_c_simp_20)": {
+            "kind": "float",
+            "value": 11.35125
+          },
+          "scalar(k5_c_simp_30)": {
+            "kind": "float",
+            "value": 8.854406
+          },
+          "scalar(k5_c_simp_5)": {
+            "kind": "float",
+            "value": 30.9014
+          },
+          "scalar(k5_eps)": {
+            "kind": "float",
+            "value": 0.01
+          },
+          "scalar(k5_level)": {
+            "kind": "float",
+            "value": 0.05
+          },
+          "scalar(k5_x_LIML_30)": {
+            "kind": "float",
+            "value": 1.300388
+          },
+          "scalar(k5_x_LIML_5)": {
+            "kind": "float",
+            "value": 7.810136
+          },
+          "scalar(k5_x_TSLS_30)": {
+            "kind": "float",
+            "value": 1.48561
+          },
+          "scalar(k5_x_TSLS_5)": {
+            "kind": "float",
+            "value": 8.922582
+          },
+          "scalar(k6_F_eff)": {
+            "kind": "float",
+            "value": 16.118148276630183
+          },
+          "scalar(k6_K)": {
+            "kind": "float",
+            "value": 3.0
+          },
+          "scalar(k6_K_eff_LIML_30)": {
+            "kind": "float",
+            "value": 2.095361
+          },
+          "scalar(k6_K_eff_LIML_5)": {
+            "kind": "float",
+            "value": 1.999869
+          },
+          "scalar(k6_K_eff_TSLS_30)": {
+            "kind": "float",
+            "value": 2.086497
+          },
+          "scalar(k6_K_eff_TSLS_5)": {
+            "kind": "float",
+            "value": 1.997852
+          },
+          "scalar(k6_K_eff_simp_5)": {
+            "kind": "float",
+            "value": 1.988724
+          },
+          "scalar(k6_N)": {
+            "kind": "float",
+            "value": 600.0
+          },
+          "scalar(k6_c_LIML_10)": {
+            "kind": "float",
+            "value": 12.31712
+          },
+          "scalar(k6_c_LIML_20)": {
+            "kind": "float",
+            "value": 8.216331
+          },
+          "scalar(k6_c_LIML_30)": {
+            "kind": "float",
+            "value": 6.681458
+          },
+          "scalar(k6_c_LIML_5)": {
+            "kind": "float",
+            "value": 19.62298
+          },
+          "scalar(k6_c_TSLS_10)": {
+            "kind": "float",
+            "value": 13.07412
+          },
+          "scalar(k6_c_TSLS_20)": {
+            "kind": "float",
+            "value": 8.646437
+          },
+          "scalar(k6_c_TSLS_30)": {
+            "kind": "float",
+            "value": 6.993674
+          },
+          "scalar(k6_c_TSLS_5)": {
+            "kind": "float",
+            "value": 20.98933
+          },
+          "scalar(k6_c_simp_10)": {
+            "kind": "float",
+            "value": 19.29342
+          },
+          "scalar(k6_c_simp_20)": {
+            "kind": "float",
+            "value": 12.13415
+          },
+          "scalar(k6_c_simp_30)": {
+            "kind": "float",
+            "value": 9.507532
+          },
+          "scalar(k6_c_simp_5)": {
+            "kind": "float",
+            "value": 32.35157
+          },
+          "scalar(k6_eps)": {
+            "kind": "float",
+            "value": 0.001
+          },
+          "scalar(k6_level)": {
+            "kind": "float",
+            "value": 0.05
+          },
+          "scalar(k6_x_LIML_30)": {
+            "kind": "float",
+            "value": 1.705148
+          },
+          "scalar(k6_x_LIML_5)": {
+            "kind": "float",
+            "value": 10.24113
+          },
+          "scalar(k6_x_TSLS_30)": {
+            "kind": "float",
+            "value": 1.872913
+          },
+          "scalar(k6_x_TSLS_5)": {
+            "kind": "float",
+            "value": 11.24872
+          },
+          "scalar(k7_F_eff)": {
+            "kind": "float",
+            "value": 13.963565971322026
+          },
+          "scalar(k7_K)": {
+            "kind": "float",
+            "value": 3.0
+          },
+          "scalar(k7_K_eff_LIML_30)": {
+            "kind": "float",
+            "value": 2.624104
+          },
+          "scalar(k7_K_eff_LIML_5)": {
+            "kind": "float",
+            "value": 2.543549
+          },
+          "scalar(k7_K_eff_TSLS_30)": {
+            "kind": "float",
+            "value": 2.615684
+          },
+          "scalar(k7_K_eff_TSLS_5)": {
+            "kind": "float",
+            "value": 2.54138
+          },
+          "scalar(k7_K_eff_simp_5)": {
+            "kind": "float",
+            "value": 2.530956
+          },
+          "scalar(k7_N)": {
+            "kind": "float",
+            "value": 600.0
+          },
+          "scalar(k7_c_LIML_10)": {
+            "kind": "float",
+            "value": 9.867439
+          },
+          "scalar(k7_c_LIML_20)": {
+            "kind": "float",
+            "value": 6.709436
+          },
+          "scalar(k7_c_LIML_30)": {
+            "kind": "float",
+            "value": 5.535898
+          },
+          "scalar(k7_c_LIML_5)": {
+            "kind": "float",
+            "value": 15.51803
+          },
+          "scalar(k7_c_TSLS_10)": {
+            "kind": "float",
+            "value": 10.57562
+          },
+          "scalar(k7_c_TSLS_20)": {
+            "kind": "float",
+            "value": 7.109151
+          },
+          "scalar(k7_c_TSLS_30)": {
+            "kind": "float",
+            "value": 5.824086
+          },
+          "scalar(k7_c_TSLS_5)": {
+            "kind": "float",
+            "value": 16.79998
+          },
+          "scalar(k7_c_simp_10)": {
+            "kind": "float",
+            "value": 18.29248
+          },
+          "scalar(k7_c_simp_20)": {
+            "kind": "float",
+            "value": 11.39711
+          },
+          "scalar(k7_c_simp_30)": {
+            "kind": "float",
+            "value": 8.892205
+          },
+          "scalar(k7_c_simp_5)": {
+            "kind": "float",
+            "value": 30.98816
+          },
+          "scalar(k7_eps)": {
+            "kind": "float",
+            "value": 0.001
+          },
+          "scalar(k7_level)": {
+            "kind": "float",
+            "value": 0.05
+          },
+          "scalar(k7_x_LIML_30)": {
+            "kind": "float",
+            "value": 1.321044
+          },
+          "scalar(k7_x_LIML_5)": {
+            "kind": "float",
+            "value": 7.934198
+          },
+          "scalar(k7_x_TSLS_30)": {
+            "kind": "float",
+            "value": 1.478728
+          },
+          "scalar(k7_x_TSLS_5)": {
+            "kind": "float",
+            "value": 8.881248
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 600.\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

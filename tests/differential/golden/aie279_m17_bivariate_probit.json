@@ -1,0 +1,132 @@
+{
+  "schema_version": 1,
+  "case_id": "aie279_m17_bivariate_probit",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(m17_a1_b)": {
+        "kind": "float",
+        "value": 6.42725962902697
+      },
+      "scalar(m17_a1_ll)": {
+        "kind": "float",
+        "value": -698.70718768579
+      },
+      "scalar(m17_a1_r)": {
+        "kind": "float",
+        "value": 0.5735330569081498
+      },
+      "scalar(m17_a1_s)": {
+        "kind": "float",
+        "value": 1.768871534813338
+      },
+      "scalar(m17_a2_b)": {
+        "kind": "float",
+        "value": 70.05928243405566
+      },
+      "scalar(m17_a2_p)": {
+        "kind": "float",
+        "value": 258.63145021519335
+      },
+      "scalar(m17_a2_s)": {
+        "kind": "float",
+        "value": 55.4021685755171
+      },
+      "scalar(m17_a3_b)": {
+        "kind": "float",
+        "value": -15.024500291700978
+      },
+      "scalar(m17_a3_r)": {
+        "kind": "float",
+        "value": -0.9764883143128323
+      },
+      "scalar(m17_a3_s)": {
+        "kind": "float",
+        "value": 4.523099568325673
+      },
+      "scalar(m17_a4_b)": {
+        "kind": "float",
+        "value": 1.517474067035344
+      },
+      "scalar(m17_a4_ll)": {
+        "kind": "float",
+        "value": -777.1086998298249
+      },
+      "scalar(m17_a4_s)": {
+        "kind": "float",
+        "value": 10.16768154106049
+      },
+      "scalar(m17_b1_b)": {
+        "kind": "float",
+        "value": 34.03727442648352
+      },
+      "scalar(m17_b1_s)": {
+        "kind": "float",
+        "value": 16.80681532427066
+      },
+      "scalar(m17_b2_b)": {
+        "kind": "float",
+        "value": 0.4384577943561716
+      },
+      "scalar(m17_b2_ll)": {
+        "kind": "float",
+        "value": -1353.2752883552655
+      },
+      "scalar(m17_b2_s)": {
+        "kind": "float",
+        "value": 1.2519710441113845
+      },
+      "scalar(m17_b3_b)": {
+        "kind": "float",
+        "value": 16.41220503075722
+      },
+      "scalar(m17_b3_s)": {
+        "kind": "float",
+        "value": 6.661568888116267
+      },
+      "scalar(m17_b4_b)": {
+        "kind": "float",
+        "value": -8.944227645033793
+      },
+      "scalar(m17_b4_s)": {
+        "kind": "float",
+        "value": 2.2073106686463637
+      },
+      "scalar(m17_b5_b)": {
+        "kind": "float",
+        "value": 0.10457322473225605
+      },
+      "scalar(m17_b5_s)": {
+        "kind": "float",
+        "value": 0.011267198141558736
+      },
+      "scalar(m17_c1_b)": {
+        "kind": "float",
+        "value": 26.13661056508789
+      },
+      "scalar(m17_c1_ll)": {
+        "kind": "float",
+        "value": -564.8079332348416
+      },
+      "scalar(m17_c1_s)": {
+        "kind": "float",
+        "value": 32.63507093583212
+      },
+      "scalar(m17_c2_b)": {
+        "kind": "float",
+        "value": -16.217621897704305
+      },
+      "scalar(m17_c2_s)": {
+        "kind": "float",
+        "value": 20.817173642722416
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 600.\n. quietly biprobit y1 y2 x1 x2, `tl'\n. quietly biprobit y1 y2 x1 i.f [pw = w1], vce(cluster cl) `tl'\n. quietly heckprobit y1 x1 i.f, select(y4 = x1 x2 u3) `tl'\n",
+    "output_files": {},
+    "completed": true
+  }
+}

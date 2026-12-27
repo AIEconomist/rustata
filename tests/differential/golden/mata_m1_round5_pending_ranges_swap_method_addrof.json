@@ -1,0 +1,152 @@
+{
+  "schema_version": 1,
+  "case_id": "mata_m1_round5_pending_ranges_swap_method_addrof",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(r5_addr_i)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(r5_addr_val)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(r5_meth_ret)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "scalar(r5_meth_wx)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(r5_methb_ret)": {
+        "kind": "float",
+        "value": 17.0
+      },
+      "scalar(r5_methb_wx)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(r5_mswap_cx)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(r5_mswap_px)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(r5_p01_obx)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(r5_p01_ret)": {
+        "kind": "float",
+        "value": 3333.0
+      },
+      "scalar(r5_p11_3_alias)": {
+        "kind": "float",
+        "value": 19.0
+      },
+      "scalar(r5_p11_3_bx)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(r5_p11_3_v1)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(r5_p11_3_v2)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(r5_p11_bx)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(r5_p11_inter_bx)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(r5_p11_ptr_bx)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(r5_p11_ptr_val)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(r5_p11_seen)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(r5_p11_swap_sum)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(r5_p21_obx)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(r5_p21_ret)": {
+        "kind": "float",
+        "value": 77.0
+      },
+      "scalar(r5_rng_01)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(r5_rng_015)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r5_rng_04_14)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r5_rng_19)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r5_rng_big)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r5_rng_eps)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(r5_rng_idx)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(r5_rng_neg)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r5_rswap_cx)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(r5_rswap_px)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(r5_swap_cx)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(r5_swap_px)": {
+        "kind": "float",
+        "value": 9.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: struct R5Box {\n>     real scalar x\n>     real rowvector v\n> }\n\n: struct R5Parent {\n>     struct R5Box scalar b\n> }\n\n: struct R5Node {\n>     real scalar x\n>     struct R5Node matrix nxt\n> }\n\n: class R5Leaf {\n>     public:\n>         real scalar x\n>         real scalar step()\n>         real scalar step_replace()\n> }\n\n: class R5Wrap {\n>     public:\n>         class R5Leaf scalar b\n> }\n\n: \n: // P0.1: pending ancestor (`o.b`) + active child (`o.b.x`)\n: real scalar r5_inner_p01(struct R5Parent scalar o, real scalar y) {\n>     o = R5Parent()\n>     o.b.x = 5\n>     y = 33\n>     return(y)\n> }\n\n: real scalar r5_outer_p01(struct R5Box scalar v, real scalar w) {\n>     return(100 * v.x + w)\n> }\n\n: \n: // Fable P2-1: outer frame child (`o.b.x`) + shallower pending ancestor (`o.b`)\n: real scalar r5_reset_p21(struct R5Parent scalar o) {\n>     o = R5Parent()\n>     o.b.x = 5\n>     return(1)\n> }\n\n: void r5_h_p21(struct R5Box scalar bb, real scalar dummy) {\n>     bb.x = 77\n> }\nnote: argument dummy unused.\n\n: real scalar r5_f_p21(struct R5Parent scalar o, real scalar y) {\n>     r5_h_p21(o.b, r5_reset_p21(o))\n>     return(y)\n> }\n\n: \n: // P1.1 / Fable P0-1: pending exact match sharing callee placeholder\n: real scalar r5_g_p11(real scalar a, struct R5Box scalar b) {\n>     b = R5Box()\n>     b.x = 5\n>     a = 9\n>     return(1)\n> }\n\n: void r5_put_p11(real scalar v, real scalar dummy) {\n>     st_numscalar(\"r5_p11_seen\", v)\n>     v = v + 100\n> }\nnote: argument dummy unused.\n\n: \n: // P0.3: overlapping `swap()` direct vs wrapper\n: void r5_myswap(transmorphic a, transmorphic b) {\n>     swap(a, b)\n> }\n\n: \n: // P0.4: method dispatch with receiver replaced during argument evaluation and inside body\n: real scalar r5_clearit(class R5Wrap scalar w)\n> {\n>     class R5Wrap scalar nw\n>     nw.b.x = 5\n>     w = nw\n>     return(33)\n> }\n\n: real scalar R5Leaf::step(real scalar d)\n> {\n>     x = x + d\n>     return(x)\n> }\n\n: real scalar R5Leaf::step_replace(transmorphic w)\n> {\n>     (void) r5_clearit(w)\n>     x = x + 10\n>     return(x)\n> }\n\n: \n: // Fable P0-1 variants: 3-arg, wrapper, builtin swap with pending detach, callee storing &a\n: void r5_put3(real scalar v1, real scalar v2, real scalar dummy) {\n>     st_numscalar(\"r5_p11_3_v1\", v1)\n>     st_numscalar(\"r5_p11_3_v2\", v2)\n>     v1 = v1 + 10\n>     st_numscalar(\"r5_p11_3_alias\", v2)\n> }\nnote: argument dummy unused.\n\n: real scalar r5_g_ptr(real scalar a, struct R5Box scalar b, pointer scalar out_p) {\n>     b = R5Box()\n>     b.x = 5\n>     a = 9\n>     out_p = &a\n>     return(1)\n> }\n\n: real scalar r5_g_mat(real rowvector m, struct R5Box scalar b) {\n>     b = R5Box()\n>     b.v = (5, 5)\n>     m = (9, 9)\n>     return(2)\n> }\n\n: \n: void r5_run() {\n>     struct R5Parent scalar o\n>     struct R5Box scalar b\n>     struct R5Box rowvector arr\n>     struct R5Node scalar n1, n2, n3, m1, m2, m3, tmp\n>     class R5Wrap scalar w, w2\n>     real rowvector rv\n>     pointer scalar p, gp\n>     real scalar i\n> \n>     // P0.1\n>     o = R5Parent()\n>     o.b.x = 7\n>     st_numscalar(\"r5_p01_ret\", r5_outer_p01(o.b, r5_inner_p01(o, o.b.x)))\n>     st_numscalar(\"r5_p01_obx\", o.b.x)\n> \n>     // Fable P2-1\n>     o = R5Parent()\n>     o.b.x = 7\n>     st_numscalar(\"r5_p21_ret\", r5_f_p21(o, o.b.x))\n>     st_numscalar(\"r5_p21_obx\", o.b.x)\n> \n>     // P1.1 / Fable P0-1: pending exact match sharing callee placeholder + variants\n>     b = R5Box()\n>     b.x = 7\n>     r5_put_p11(b.x, r5_g_p11(b.x, b))\n>     st_numscalar(\"r5_p11_bx\", b.x)\n> \n>     b = R5Box()\n>     b.x = 7\n>     r5_put3(b.x, b.x, r5_g_p11(b.x, b))\n>     st_numscalar(\"r5_p11_3_bx\", b.x)\n> \n>     b = R5Box()\n>     b.x = 7\n>     gp = NULL\n>     r5_put_p11(b.x, r5_g_ptr(b.x, b, gp))\n>     st_numscalar(\"r5_p11_ptr_val\", *gp)\n>     st_numscalar(\"r5_p11_ptr_bx\", b.x)\n> \n>     b = R5Box()\n>     b.v = (7, 7)\n>     swap(b.v, J(1, r5_g_mat(b.v, b), 3))\n>     st_numscalar(\"r5_p11_swap_sum\", sum(b.v))\n> \n>     // P0.2: fractional ranges (live Stata 19.5 uses floor(|y - x|) + 1)\n>     st_numscalar(\"r5_rng_04_14\", cols(0.4 .. 1.4))\n>     st_numscalar(\"r5_rng_neg\", rows((-0.4) :: (-1.4)))\n>     rv = (11, 22, 33)\n>     st_numscalar(\"r5_rng_idx\", sum(rv[1, 1.3 .. 2.3]))\n>     st_numscalar(\"r5_rng_015\", cols(0.15 .. 1.15))\n>     st_numscalar(\"r5_rng_01\", cols(0.1 .. 1.1))\n>     st_numscalar(\"r5_rng_19\", cols(1 .. 1.9))\n>     st_numscalar(\"r5_rng_big\", cols(1e16 .. 1e16))\n>     st_numscalar(\"r5_rng_eps\", cols((1e-17) .. 1.0))\n> \n>     // P0.3: direct swap(b, b.nxt) vs myswap(b, b.nxt) and reverse order\n>     n3 = R5Node()\n>     n3.x = 12\n>     n2 = R5Node()\n>     n2.x = 9\n>     n2.nxt = n3\n>     n1 = R5Node()\n>     n1.x = 7\n>     n1.nxt = n2\n>     swap(n1, n1.nxt)\n>     st_numscalar(\"r5_swap_px\", n1.x)\n>     tmp = n1.nxt\n>     st_numscalar(\"r5_swap_cx\", tmp.x)\n> \n>     m3 = R5Node()\n>     m3.x = 12\n>     m2 = R5Node()\n>     m2.x = 9\n>     m2.nxt = m3\n>     m1 = R5Node()\n>     m1.x = 7\n>     m1.nxt = m2\n>     r5_myswap(m1, m1.nxt)\n>     st_numscalar(\"r5_mswap_px\", m1.x)\n>     tmp = m1.nxt\n>     st_numscalar(\"r5_mswap_cx\", tmp.x)\n> \n>     n3 = R5Node()\n>     n3.x = 12\n>     n2 = R5Node()\n>     n2.x = 9\n>     n2.nxt = n3\n>     n1 = R5Node()\n>     n1.x = 7\n>     n1.nxt = n2\n>     swap(n1.nxt, n1)\n>     st_numscalar(\"r5_rswap_px\", n1.x)\n>     tmp = n1.nxt\n>     st_numscalar(\"r5_rswap_cx\", tmp.x)\n> \n>     // P0.4: method receiver replaced during argument evaluation and inside method body\n>     w.b.x = 7\n>     st_numscalar(\"r5_meth_ret\", w.b.step(r5_clearit(w)))\n>     st_numscalar(\"r5_meth_wx\", w.b.x)\n> \n>     w2.b.x = 7\n>     st_numscalar(\"r5_methb_ret\", w2.b.step_replace(w2))\n>     st_numscalar(\"r5_methb_wx\", w2.b.x)\n> \n>     // P0.5: single-evaluation address-of with effectful subscript on non-struct tail\n>     arr = R5Box(1, 2)\n>     arr[1].v = (10, 11)\n>     arr[2].v = (20, 21)\n>     i = 1\n>     p = &(arr[i++].v[1])\n>     st_numscalar(\"r5_addr_i\", i)\n>     st_numscalar(\"r5_addr_val\", *p)\n> }\n\n: r5_run()\n\n: // Interactive-level pending detach variant (Fable P0-1)\n: r5_gb = R5Box()\n\n: r5_gb.x = 7\n\n: r5_put_p11(r5_gb.x, r5_g_p11(r5_gb.x, r5_gb))\n\n: st_numscalar(\"r5_p11_inter_bx\", r5_gb.x)\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

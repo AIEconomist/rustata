@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "case_id": "mata_parity_control_flow",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(cls_big)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(cls_neg)": {
+        "kind": "float",
+        "value": -1.0
+      },
+      "scalar(cls_small)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cls_zero)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(collatz27)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(cond_neg)": {
+        "kind": "string",
+        "value": "nonpos"
+      },
+      "scalar(cond_pos)": {
+        "kind": "string",
+        "value": "pos"
+      },
+      "scalar(dowhile)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(fib15)": {
+        "kind": "float",
+        "value": 610.0
+      },
+      "scalar(gotos)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(nested)": {
+        "kind": "float",
+        "value": 140.0
+      },
+      "scalar(sumto)": {
+        "kind": "float",
+        "value": 867.0
+      },
+      "scalar(top_for)": {
+        "kind": "float",
+        "value": 55.0
+      },
+      "scalar(top_if)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(top_while)": {
+        "kind": "float",
+        "value": 6.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: real scalar fib(real scalar n)\n> {\n>     if (n <= 1) return(n)\n>     return(fib(n - 1) + fib(n - 2))\n> }\n\n: real scalar sumto(real scalar n)\n> {\n>     real scalar i, s\n>     s = 0\n>     for (i = 1; i <= n; i++) {\n>         if (mod(i, 3) == 0) continue\n>         if (i > 50) break\n>         s = s + i\n>     }\n>     return(s)\n> }\n\n: real scalar collatz(real scalar n)\n> {\n>     real scalar k\n>     k = 0\n>     while (n > 1) {\n>         if (mod(n, 2) == 0) n = n / 2\n>         else n = 3 * n + 1\n>         k++\n>     }\n>     return(k)\n> }\n\n: real scalar dowhile(real scalar n)\n> {\n>     real scalar k\n>     k = 0\n>     do {\n>         k = k + n\n>         n--\n>     } while (n > 0)\n>     return(k)\n> }\n\n: real scalar gotos(real scalar n)\n> {\n>     real scalar k\n>     k = 0\n> top:\n>     k = k + 1\n>     if (k < n) goto top\n>     return(k)\n> }\n\n: real scalar classify(real scalar x)\n> {\n>     if (x < 0) return(-1)\n>     else if (x == 0) return(0)\n>     else if (x < 10) return(1)\n>     else return(2)\n> }\n\n: real scalar nested(real scalar n)\n> {\n>     real scalar i, j, c\n>     c = 0\n>     for (i = 1; i <= n; i++) {\n>         for (j = 1; j <= n; j++) {\n>             if (j > i) break\n>             c = c + i * j\n>         }\n>     }\n>     return(c)\n> }\n\n: string scalar cond_str(real scalar x)\n> {\n>     return(x > 0 ? \"pos\" : \"nonpos\")\n> }\n\n: st_numscalar(\"fib15\", fib(15))\n\n: st_numscalar(\"sumto\", sumto(100))\n\n: st_numscalar(\"collatz27\", collatz(27))\n\n: st_numscalar(\"dowhile\", dowhile(4))\n\n: st_numscalar(\"gotos\", gotos(7))\n\n: st_numscalar(\"cls_neg\", classify(-3))\n\n: st_numscalar(\"cls_zero\", classify(0))\n\n: st_numscalar(\"cls_small\", classify(5))\n\n: st_numscalar(\"cls_big\", classify(50))\n\n: st_numscalar(\"nested\", nested(5))\n\n: st_strscalar(\"cond_pos\", cond_str(2))\n\n: st_strscalar(\"cond_neg\", cond_str(-2))\n\n: total = 0\n\n: for (i = 1; i <= 10; i++) total = total + i\n\n: st_numscalar(\"top_for\", total)\n\n: k = 0\n\n: while (k < 5) k = k + 2\n\n: st_numscalar(\"top_while\", k)\n\n: if (total > 50) st_numscalar(\"top_if\", 1)\n> else st_numscalar(\"top_if\", 0)\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

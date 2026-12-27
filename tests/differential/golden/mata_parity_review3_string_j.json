@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "case_id": "mata_parity_review3_string_j",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(j1)": {
+        "kind": "float",
+        "value": 200.0
+      },
+      "scalar(j2)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(j3)": {
+        "kind": "float",
+        "value": 20000.0
+      },
+      "scalar(j4)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(j5)": {
+        "kind": "float",
+        "value": 4000.0
+      },
+      "scalar(j6)": {
+        "kind": "float",
+        "value": 12000000.0
+      },
+      "scalar(j7)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(j8)": {
+        "kind": "float",
+        "value": 0.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: s = \"x\" * 20000\n\n: t = \"\"\n\n: for (i = 1; i <= 2000; i++) t = t + \"ab\"\n\n: X = J(200, 10, s)\n\n: st_numscalar(\"j1\", rows(X)); st_numscalar(\"j2\", cols(X)); st_numscalar(\"j3\", strlen(X[200, 10]))\n\n: Y = J(100, 5, (s, t))\n\n: st_numscalar(\"j4\", cols(Y)); st_numscalar(\"j5\", strlen(Y[100, 10])); st_numscalar(\"j6\", sum(strlen(Y)))\n\n: st_numscalar(\"j7\", Y[37, 4] == t & Y[99, 3] == s)\n\n: Z = J(2, 3, \"\")\n\n: st_numscalar(\"j8\", sum(strlen(Z)))\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

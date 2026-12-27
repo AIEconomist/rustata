@@ -1,0 +1,728 @@
+{
+  "schema_version": 1,
+  "case_id": "data_glue_fn_rename_wildcards",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(rc0)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc10)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc11)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc12)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc13)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc14)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc15)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc16)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc17)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(rc18)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc19)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc20)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc21)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc22)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(rc23)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc24)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc25)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc26)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc27)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc28)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc29)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc3)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc30)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc31)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc32)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc33)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc34)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc35)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc36)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc37)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc38)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc39)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc4)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc40)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc41)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(rc42)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc43)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc44)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc45)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc46)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc47)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc48)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc49)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc5)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc50)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc51)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc52)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc53)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc54)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc55)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc56)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc57)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc58)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc59)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc6)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc60)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc61)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc62)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc63)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc64)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc65)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc66)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc67)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc68)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc69)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc7)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc70)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc71)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc72)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc73)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc74)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc75)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc76)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc77)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(rc78)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(rc79)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc8)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc80)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc81)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc82)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc83)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc84)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc85)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc86)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc87)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc88)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc9)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(v0)": {
+        "kind": "string",
+        "value": "a_new b_new Cx v1 v10 v3 zz"
+      },
+      "scalar(v1)": {
+        "kind": "string",
+        "value": "a_new b_new Cx v1 v10 v3 zz"
+      },
+      "scalar(v10)": {
+        "kind": "string",
+        "value": "a b Cx v1 v10 v3 zz"
+      },
+      "scalar(v11)": {
+        "kind": "string",
+        "value": "old b_old Cx v1 v10 v3 zz"
+      },
+      "scalar(v12)": {
+        "kind": "string",
+        "value": "a_old b_old Cx w1 w10 w3 zz"
+      },
+      "scalar(v13)": {
+        "kind": "string",
+        "value": "a_old b_old Cx v1 v2 v3 zz"
+      },
+      "scalar(v14)": {
+        "kind": "string",
+        "value": "a_old b_old Cx v5 v6 v7 zz"
+      },
+      "scalar(v15)": {
+        "kind": "string",
+        "value": "a_old b_old Cx q1 q2 q3 zz"
+      },
+      "scalar(v16)": {
+        "kind": "string",
+        "value": "a_old b_old Cx q3 q4 q5 zz"
+      },
+      "scalar(v17)": {
+        "kind": "string",
+        "value": "a_old b_old Cx v1 v10 v3 zz"
+      },
+      "scalar(v18)": {
+        "kind": "string",
+        "value": "k1 k2 Cx v1 v10 v3 k3"
+      },
+      "scalar(v19)": {
+        "kind": "string",
+        "value": "a_old b_old Cx w1 v10 w3 zz"
+      },
+      "scalar(v2)": {
+        "kind": "string",
+        "value": "x y Cx v1 v10 v3 zz"
+      },
+      "scalar(v20)": {
+        "kind": "string",
+        "value": "a_old b_old Cx v01 v10 v03 zz"
+      },
+      "scalar(v21)": {
+        "kind": "string",
+        "value": "b_old a_old Cx v1 v10 v3 zz"
+      },
+      "scalar(v22)": {
+        "kind": "string",
+        "value": "a_old b_old Cx v1 v10 v3 zz"
+      },
+      "scalar(v23)": {
+        "kind": "string",
+        "value": "a_old b_old Cx v1 v10 v3 zz"
+      },
+      "scalar(v24)": {
+        "kind": "string",
+        "value": "a_old b_old Cx v1 v10 v3 zz"
+      },
+      "scalar(v25)": {
+        "kind": "string",
+        "value": "a_old b_old Cx v1 v10 v3 zz"
+      },
+      "scalar(v26)": {
+        "kind": "string",
+        "value": "a_old b_old Cx v1 v10 v3 zz"
+      },
+      "scalar(v27)": {
+        "kind": "string",
+        "value": "a_old b_old Cx v1 v10 v3 zz"
+      },
+      "scalar(v28)": {
+        "kind": "string",
+        "value": "a_old b_old Cx v1 v10 v3 yy"
+      },
+      "scalar(v29)": {
+        "kind": "string",
+        "value": "a_old b_old Cx v1 v10 v3 zz"
+      },
+      "scalar(v3)": {
+        "kind": "string",
+        "value": "a_old b_old cx v1 v10 v3 zz"
+      },
+      "scalar(v30)": {
+        "kind": "string",
+        "value": "a_old b_old Cx v1 v10 v3 zz"
+      },
+      "scalar(v31)": {
+        "kind": "string",
+        "value": "a_old_2 b_old_2 Cx_2 v1_2 v10_2 v3_2 zz_2"
+      },
+      "scalar(v32)": {
+        "kind": "string",
+        "value": "a_old b_old Cx v1x v10x v3x zz"
+      },
+      "scalar(v33)": {
+        "kind": "string",
+        "value": "a_old b_old Cx v1 v10 v3 zz"
+      },
+      "scalar(v34)": {
+        "kind": "string",
+        "value": "a_old b_old Cx v1 v10 v3 zz"
+      },
+      "scalar(v35)": {
+        "kind": "string",
+        "value": "A_OLD b_old Cx v1 v10 v3 zz"
+      },
+      "scalar(v36)": {
+        "kind": "string",
+        "value": "A_OLD b_old Cx v1 v10 v3 zz"
+      },
+      "scalar(v37)": {
+        "kind": "string",
+        "value": "a_old b_old Cx v1 v10 v3 zz"
+      },
+      "scalar(v38)": {
+        "kind": "string",
+        "value": "a_old b_old Cx v1 v10 v3 zz"
+      },
+      "scalar(v39)": {
+        "kind": "string",
+        "value": "a_old b_old Cx v3 v10 v1 zz"
+      },
+      "scalar(v4)": {
+        "kind": "string",
+        "value": "A_OLD B_OLD CX V1 V10 V3 ZZ"
+      },
+      "scalar(v40)": {
+        "kind": "string",
+        "value": "a_old b_old Cx r1 r2 r3 zz"
+      },
+      "scalar(v41)": {
+        "kind": "string",
+        "value": "a_old b_old Cx v1 v10 v3 zz"
+      },
+      "scalar(v42)": {
+        "kind": "string",
+        "value": "a_old b_old Cx v1 v10 v3 zz"
+      },
+      "scalar(v43)": {
+        "kind": "string",
+        "value": "a_old b_old cx v1 v10 v3 zz"
+      },
+      "scalar(v44)": {
+        "kind": "string",
+        "value": "a_old b_old Cx v1 v10 v3 zz"
+      },
+      "scalar(v45)": {
+        "kind": "string",
+        "value": "a b Cx v1 v10 v3 zz"
+      },
+      "scalar(v46)": {
+        "kind": "string",
+        "value": "a2old b2old Cx v1 v10 v3 zz"
+      },
+      "scalar(v47)": {
+        "kind": "string",
+        "value": "a_old b_old Cx w1 w10 w3 zz"
+      },
+      "scalar(v48)": {
+        "kind": "string",
+        "value": "a_old b_old Cx v1 v3 v2 zz"
+      },
+      "scalar(v49)": {
+        "kind": "string",
+        "value": "a_old b_old Cx x0 x1 x2 zz"
+      },
+      "scalar(v5)": {
+        "kind": "string",
+        "value": "A_Old B_Old Cx V1 V10 V3 Zz"
+      },
+      "scalar(v50)": {
+        "kind": "string",
+        "value": "v1 v2 v3 v4 v5 v6 v7"
+      },
+      "scalar(v51)": {
+        "kind": "string",
+        "value": "a_old b_old Cx v1 v10 v3 zz"
+      },
+      "scalar(v52)": {
+        "kind": "string",
+        "value": "a_old b_old Cx w1 v10 w3 zz"
+      },
+      "scalar(v53)": {
+        "kind": "string",
+        "value": "a_old b_old Cx v1 w10 v3 zz"
+      },
+      "scalar(v54)": {
+        "kind": "string",
+        "value": "a_old b_old Cx w1 v10 w3 zz"
+      },
+      "scalar(v55)": {
+        "kind": "string",
+        "value": "a_old b_old Cx v1 v10 v3 zz"
+      },
+      "scalar(v56)": {
+        "kind": "string",
+        "value": "A_Old b_old Cx v1 v10 v3 zz"
+      },
+      "scalar(v57)": {
+        "kind": "string",
+        "value": "a_old b_old Cx v1 v10 v3 zz"
+      },
+      "scalar(v58)": {
+        "kind": "string",
+        "value": "a_old b_old Cx v1 v10 v3 zz"
+      },
+      "scalar(v59)": {
+        "kind": "string",
+        "value": "a_old b_old Cx v1 v10 v3 zz"
+      },
+      "scalar(v6)": {
+        "kind": "string",
+        "value": "a_old b_old Cx V1 V10 V3 zz"
+      },
+      "scalar(v60)": {
+        "kind": "string",
+        "value": "a_old b_old Cx v1 v10 v3 zz"
+      },
+      "scalar(v61)": {
+        "kind": "string",
+        "value": "x b_old Cx v1 v10 v3 zz"
+      },
+      "scalar(v62)": {
+        "kind": "string",
+        "value": "a_old b_old Cx v1 v10 v3 zz"
+      },
+      "scalar(v63)": {
+        "kind": "string",
+        "value": "x b_old Cx v1 v10 v3 zz"
+      },
+      "scalar(v64)": {
+        "kind": "string",
+        "value": "x y Cx v1 v10 v3 zz"
+      },
+      "scalar(v65)": {
+        "kind": "string",
+        "value": "a_old b_old Cx v1 v10 v3 zz"
+      },
+      "scalar(v66)": {
+        "kind": "string",
+        "value": "x y Cx v1 v10 v3 zz"
+      },
+      "scalar(v67)": {
+        "kind": "string",
+        "value": "a_old b_old Cx v1 v10 v3 zz"
+      },
+      "scalar(v68)": {
+        "kind": "string",
+        "value": "a_old b_old Cx v1 v2 v3 zz"
+      },
+      "scalar(v69)": {
+        "kind": "string",
+        "value": "x b_old Cx v1 v10 v3 zz"
+      },
+      "scalar(v7)": {
+        "kind": "string",
+        "value": "pre_a_old pre_b_old pre_Cx pre_v1 pre_v10 pre_v3 pre_zz"
+      },
+      "scalar(v70)": {
+        "kind": "string",
+        "value": "a_old b_old cx v1 v10 v3 zz"
+      },
+      "scalar(v71)": {
+        "kind": "string",
+        "value": "a_old b_old Cx w1 w10 w3 zz"
+      },
+      "scalar(v72)": {
+        "kind": "string",
+        "value": "a_old b_old Cx v1 v10 v3 zz"
+      },
+      "scalar(v73)": {
+        "kind": "string",
+        "value": "a_old b_old Cx v1 v10 v3 zz"
+      },
+      "scalar(v74)": {
+        "kind": "string",
+        "value": "a_old b_old Cx v2 v20 v3 zz"
+      },
+      "scalar(v75)": {
+        "kind": "string",
+        "value": "a_old b_old Cx v1 v10 v3 zz"
+      },
+      "scalar(v76)": {
+        "kind": "string",
+        "value": "a_old b_old Cx v1 v10 v3 zz"
+      },
+      "scalar(v77)": {
+        "kind": "string",
+        "value": "a_old b_old Cx v1 v10 v3 zz"
+      },
+      "scalar(v78)": {
+        "kind": "string",
+        "value": "a_old b_old Cx v1 v10 v3 zz"
+      },
+      "scalar(v79)": {
+        "kind": "string",
+        "value": "_x b_old Cx v1 v10 v3 zz"
+      },
+      "scalar(v8)": {
+        "kind": "string",
+        "value": "a_old_s b_old_s Cx_s v1_s v10_s v3_s zz_s"
+      },
+      "scalar(v80)": {
+        "kind": "string",
+        "value": "a_old b_old Cx v1 v10 v3 zz"
+      },
+      "scalar(v81)": {
+        "kind": "string",
+        "value": "abcdefghijklmnopqrstuvwxyzabcdef b_old Cx v1 v10 v3 zz"
+      },
+      "scalar(v82)": {
+        "kind": "string",
+        "value": "a_old b_old Cx v1 v10 v3 zz"
+      },
+      "scalar(v83)": {
+        "kind": "string",
+        "value": "_all b_old Cx v1 v10 v3 zz"
+      },
+      "scalar(v84)": {
+        "kind": "string",
+        "value": "a_old b_old Cx v1 v10 v3 zz"
+      },
+      "scalar(v85)": {
+        "kind": "string",
+        "value": "a_old b_old Cx v1 v10 v3 zz"
+      },
+      "scalar(v86)": {
+        "kind": "string",
+        "value": "a_old b_old Cx v1 v10 v3 zz"
+      },
+      "scalar(v87)": {
+        "kind": "string",
+        "value": "a_old b_old Cx v1 v10 v3 zz"
+      },
+      "scalar(v88)": {
+        "kind": "string",
+        "value": "a_old b_old Cx v1 v10 v3 zz"
+      },
+      "scalar(v9)": {
+        "kind": "string",
+        "value": "a_old b_old Cx v1 v10 v3 zz"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 1.\ntoo many wildcards in newname\n    You requested a_old b_old be renamed pre_*.  There are more wildcards in new than in old.  Wildcards in old and new correspond one-to-one from left-to-right unless you specify explicit subscripts in new.  Anyway, rename ran out of wildcards in old\n    when matching the wildcards in new.  Perhaps you just made a mistake or perhaps you forgot an explicit subscript in new.  Or perhaps you forgot to specify option addnumber, which allows you to specify an extra #, (#), (##), ...\n2 variables already exist\n    For instance, you requested that variable a_old be renamed v1.  v1 is already an existing variable in the data.  The variables you specified that already exist are v1 and v3.\n1 variable already exists\n    You requested that variable a_old be renamed zz.  zz is already an existing variable in the data.\n1 new name specified repeatedly in newname\n    You requested the name x be assigned to 2 existing variables:  a_old and b_old.\n1 new name specified repeatedly in newname\n    You requested the name x be assigned to 2 existing variables:  a_old and b_old.\n1 new name specified repeatedly in newname\n    You requested the name x be assigned to 7 existing variables:  a_old, b_old, Cx, v1, v10, v3, and zz.\n1 new variable name invalid\n    You attempted to rename a_old to 1bad.  That is an invalid Stata variable name.\noldnames and newnames do not match\n    You specified 1 pattern or name for oldname and 2 patterns or names for newnames.\nvariable nosuch* not found\nvariable nosuch not found\n  (all newnames==oldnames)\n\n   oldname | newname\n  ---------+---------\n     a_old | a_old\n     b_old | b_old\n        Cx | cx\n        v1 | v1\n       v10 | v10\n        v3 | v3\n        zz | zz\n  -------------------\n  Note: 6 variables would be renamed to themselves.  For instance, variable a_old would be renamed a_old.  rename can handle that.\ntoo many wildcards in newname\n    You requested *_old be renamed .*.  There are more wildcards in new than in old.  Wildcards in old and new correspond one-to-one from left-to-right unless you specify explicit subscripts in new.  Anyway, rename ran out of wildcards in old when\n    matching the wildcards in new.  Perhaps you just made a mistake or perhaps you forgot an explicit subscript in new.  Or perhaps you forgot to specify option addnumber, which allows you to specify an extra #, (#), (##), ...\n  (all newnames==oldnames)\nvariable b_old already defined\n  (all newnames==oldnames)\n1 new name specified repeatedly in newname\n    You requested the name old be assigned to 2 existing variables:  a_old and b_old.\n  (all newnames==oldnames)\n? in newname incompatible with * in oldname\n    You requested v* be renamed w?.  Only ? or . in newname are compatible with ? in oldname.  ? means substitute the character here.  . means to skip substituting the character altogether.\nsyntax error\n    Syntax is\n        rename  oldname    newname   [, renumber[(#)] addnumber[(#)] sort ...]\n        rename (oldnames) (newnames) [, renumber[(#)] addnumber[(#)] sort ...]\n        rename  oldnames              , {upper|lower|proper}\nsyntax error\n    Syntax is\n        rename  oldname    newname   [, renumber[(#)] addnumber[(#)] sort ...]\n        rename (oldnames) (newnames) [, renumber[(#)] addnumber[(#)] sort ...]\n        rename  oldnames              , {upper|lower|proper}\n3 new variable names invalid\n    You attempted to rename v1 to 1, v10 to 10, ...  Those are invalid Stata variable names.\noption addnumber not allowed\ntoo many wildcards in newname\n    You requested v1-v3 be renamed r#.  There are more wildcards in new than in old.  Wildcards in old and new correspond one-to-one from left-to-right unless you specify explicit subscripts in new.  Anyway, rename ran out of wildcards in old when\n    matching the wildcards in new.  Perhaps you just made a mistake or perhaps you forgot an explicit subscript in new.  Or perhaps you forgot to specify option addnumber, which allows you to specify an extra #, (#), (##), ...\nvariable cx not found\n\n   oldname | newname\n  ---------+---------\n     a_old | a_new\n     b_old | b_new\n  -------------------\nsyntax error\n    Syntax is\n        rename  oldname    newname   [, renumber[(#)] addnumber[(#)] sort ...]\n        rename (oldnames) (newnames) [, renumber[(#)] addnumber[(#)] sort ...]\n        rename  oldnames              , {upper|lower|proper}\ntoo many wildcards in newname\n    You requested v# be renamed v_#_#.  There are more wildcards in new than in old.  Wildcards in old and new correspond one-to-one from left-to-right unless you specify explicit subscripts in new.  Anyway, rename ran out of wildcards in old when\n    matching the wildcards in new.  Perhaps you just made a mistake or perhaps you forgot an explicit subscript in new.  Or perhaps you forgot to specify option addnumber, which allows you to specify an extra #, (#), (##), ...\nmissing # specifier in newname\n    You specified newname v*, and you specified option addnumber.  Thus, rename expects to see one # specifier in newname.  # may be specified in any of its guises: #, (#), (##), ...\noptions upper and addnumber cannot be specified together\nvariable a_old already defined\n1 variable already exists\n    You requested that variable v3 be renamed v10.  v10 is already an existing variable in the data.\n1 new variable name invalid\n    You attempted to rename a_old to abcdefghijklmnopqrstuvwxyzabcdefg.  That is an invalid Stata variable name.\n2 new variable names invalid\n    You attempted to rename a_old to a_oldabcdefghijklmnopqrstuvwxyzab and b_old to b_oldabcdefghijklmnopqrstuvwxyzab.  Those are invalid Stata variable names.\nin invalid varname\noptions upper and lower cannot be specified together\nsyntax error\n    Syntax is\n        rename  oldname    newname   [, renumber[(#)] addnumber[(#)] sort ...]\n        rename (oldnames) (newnames) [, renumber[(#)] addnumber[(#)] sort ...]\n        rename  oldnames              , {upper|lower|proper}\nsyntax error\n    Syntax is\n        rename  oldname    newname   [, renumber[(#)] addnumber[(#)] sort ...]\n        rename (oldnames) (newnames) [, renumber[(#)] addnumber[(#)] sort ...]\n        rename  oldnames              , {upper|lower|proper}\nsyntax error\n    Syntax is\n        rename  oldname    newname   [, renumber[(#)] addnumber[(#)] sort ...]\n        rename (oldnames) (newnames) [, renumber[(#)] addnumber[(#)] sort ...]\n        rename  oldnames              , {upper|lower|proper}\n",
+    "output_files": {},
+    "completed": true
+  }
+}

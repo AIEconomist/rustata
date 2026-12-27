@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "case_id": "gauntlet_w2_nested_global_refs",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(probe_text)": {
+        "kind": "string",
+        "value": "1 [ a_t b_t]|2 [abc]|3 [1]|4 [abc]|5 [long]|6 [abc2]|7 [abc1]|8 [X]|9 [x]|10 [|]|11 timecontrol4 [ a_t b_t]|11 g1 [abc]|12 [display \"abc\"]|global __x rc 198|global _x rc 198|global _ rc 198|global x_ rc 0|global a__b rc 0|global X1 rc 0|global 1x rc 198|global abcdefghijklmnopqrstuvwxyz1234567 rc 198|global abcdefghijklmnopqrstuvwxyz12345 rc 0|global __y = rc 198|drop __x rc 0|local __z rc 0|"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "(file __probe.txt not found)\n.     tempname zzin\n.     file open `zzin' using \"__probe.txt\", read text\n.     file read `zzin' zzline\n.     while r(eof) == 0 {\n  2.         local zzall `\"`macval(zzall)'`macval(zzline)'|\"'\n  3.         file read `zzin' zzline\n  4.     }\n.     file close `zzin'\n. }\n",
+    "output_files": {},
+    "completed": true
+  }
+}

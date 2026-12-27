@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2j_m25_tostring",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "q generated as str8\nq was forced to string; some loss of information\n\n              q  \n  1.   1,234.57  \n  2.   2,469.13  \nq generated as str8\nq was forced to string; some loss of information\n\n              q  \n  1.   1,234.57  \n  2.   2,469.13  \nq generated as str4\nq was forced to string; some loss of information\n\n          q  \n  1.   1235  \n  2.   2469  \nq generated as str7\nq was forced to string; some loss of information\n\n             q  \n  1.   1234.57  \n  2.   2469.13  \nq generated as str8\n\n              q  \n  1.   1234.567  \n  2.   2469.134  \nq generated as str9\nq was forced to string; some loss of information\n\n               q  \n  1.   19may1963  \n  2.   05oct1966  \nq generated as str8\nz cannot be converted reversibly; no generate\nm generated as str2\nyear was float now str4\nmonth was byte now str2\n\n     +-------------------+\n     | year   month    m |\n     |-------------------|\n  1. | 1991       4   04 |\n  2. | 1992       8   08 |\n  3. | 1993      12   12 |\n     +-------------------+\n198\n198\n198\n198\nz was double now str8\n",
+    "output_files": {},
+    "completed": true
+  }
+}

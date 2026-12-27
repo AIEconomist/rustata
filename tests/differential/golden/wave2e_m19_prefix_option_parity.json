@@ -1,0 +1,280 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2e_m19_prefix_option_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(pop_0)": {
+        "kind": "string",
+        "value": "0|0 anything=[y x] anything0=[y x] cmdname=[logit] command=[logit y x, foo nolegend noheader or] efopt=[or] options=[foo nolegend noheader or] prefix_options=[nolegend noheader] version=[version 19.5:]"
+      },
+      "scalar(pop_1)": {
+        "kind": "string",
+        "value": "0|0 anything=[y x] anything0=[y x] cmdname=[logit] command=[logit y x, foo bar noheader vce(robust) or] efopt=[or] eform=[eform(`\"Odds ratio\"')] options=[foo bar noheader vce(robust) or] prefix_options=[noheader] version=[version 19.5:]"
+      },
+      "scalar(pop_10)": {
+        "kind": "string",
+        "value": "0|0 anything=[y x] anything0=[y x] cmdname=[logistic] command=[logistic y x, foo coef] efopt=[coef] options=[foo coef] version=[version 19.5:]"
+      },
+      "scalar(pop_11)": {
+        "kind": "string",
+        "value": "0|198 anything=[y x] anything0=[y x] cmdname=[logistic] efopt=[or] eform=[eform(`\"Odds ratio\"')]"
+      },
+      "scalar(pop_12)": {
+        "kind": "string",
+        "value": "0|0 anything=[y x] anything0=[y x] cmdname=[logistic] command=[logistic y x, coef] efopt=[coef] options=[coef] version=[version 19.5:]"
+      },
+      "scalar(pop_13)": {
+        "kind": "string",
+        "value": "0|198 anything=[y x] anything0=[y x] cmdname=[logistic] efopt=[eform(`\"a\"')]"
+      },
+      "scalar(pop_14)": {
+        "kind": "string",
+        "value": "0|0 anything=[y x] anything0=[y x] cmdname=[logistic] command=[logistic y x, coef] efopt=[coef] eform=[eform(`\"a\"')] options=[coef] version=[version 19.5:]"
+      },
+      "scalar(pop_15)": {
+        "kind": "string",
+        "value": "0|198 anything=[y x] anything0=[y x] cmdname=[logit] efopt=[eform(`\"a\"')]"
+      },
+      "scalar(pop_16)": {
+        "kind": "string",
+        "value": "0|0 anything=[y x] anything0=[y x] cmdname=[binreg] command=[binreg y x, rr] efopt=[rr] eform=[eform(`\"Risk ratio\"')] options=[rr] version=[version 19.5:]"
+      },
+      "scalar(pop_17)": {
+        "kind": "string",
+        "value": "0|198 kept=[1]"
+      },
+      "scalar(pop_18)": {
+        "kind": "string",
+        "value": "0|0 anything=[y x] anything0=[y x] cmdname=[binreg] command=[binreg y x, or] efopt=[or] eform=[eform(`\"Odds ratio\"')] options=[or] version=[version 19.5:]"
+      },
+      "scalar(pop_19)": {
+        "kind": "string",
+        "value": "0|198 kept=[1]"
+      },
+      "scalar(pop_2)": {
+        "kind": "string",
+        "value": "0|0 anything=[y x] anything0=[y x] cmdname=[logit] command=[logit y x, nodot nolegend noheader notable nodots] options=[nodot nolegend noheader notable nodots] prefix_options=[nolegend noheader notable nodots] version=[version 19.5:]"
+      },
+      "scalar(pop_20)": {
+        "kind": "string",
+        "value": "0|198 eform=[eform(`\"Odds ratio\"')] eform_cons_note=[odds ratios] eform_cons_ti=[Odds] opt=[or] str=[Odds ratio]"
+      },
+      "scalar(pop_21)": {
+        "kind": "string",
+        "value": "0|198 eform=[eform(`\"Odds ratio\"')] eform_cons_note=[odds ratios] eform_cons_ti=[Odds] opt=[or] options=[foo] str=[Odds ratio]"
+      },
+      "scalar(pop_22)": {
+        "kind": "string",
+        "value": "0|198 opt=[nohr]"
+      },
+      "scalar(pop_23)": {
+        "kind": "string",
+        "value": "0|198"
+      },
+      "scalar(pop_24)": {
+        "kind": "string",
+        "value": "0|199"
+      },
+      "scalar(pop_25)": {
+        "kind": "string",
+        "value": "0|199 after=[ by x : regress y x] before=[boot ] kept=[1]"
+      },
+      "scalar(pop_26)": {
+        "kind": "string",
+        "value": "0|199 after=[ bayes : regress y x] before=[boot ] kept=[1]"
+      },
+      "scalar(pop_27)": {
+        "kind": "string",
+        "value": "0|198 after=[ regress y x] before=[boot, level(5) ] kept=[1]"
+      },
+      "scalar(pop_28)": {
+        "kind": "string",
+        "value": "0|198 anything=[y x] anything0=[y x] cmdname=[regress] if=[if w] in=[in 1/2]"
+      },
+      "scalar(pop_29)": {
+        "kind": "string",
+        "value": "0|198 anything=[y x] anything0=[y x] cmdname=[logit] efopt=[eform] eform=[eform(`\"exp(b)\"')] level=[90]"
+      },
+      "scalar(pop_3)": {
+        "kind": "string",
+        "value": "0|0 anything=[y x] anything0=[y x] cmdname=[logit] command=[logit y x, noh noheader] options=[noh noheader] prefix_options=[noheader] version=[version 19.5:]"
+      },
+      "scalar(pop_30)": {
+        "kind": "string",
+        "value": "0|198 kept=[1]"
+      },
+      "scalar(pop_31)": {
+        "kind": "string",
+        "value": "0|198 kept=[1]"
+      },
+      "scalar(pop_32)": {
+        "kind": "string",
+        "value": "0|0 anything=[ (y x) (y w, foo)] anything0=[(y x, noh level(90)) (y w, foo coef)] cmdname=[regress] command=[regress (y x) (y w, foo), coef noheader] level=[90] options=[coef noheader] prefix_options=[noheader] version=[version 19.5:]"
+      },
+      "scalar(pop_33)": {
+        "kind": "string",
+        "value": "0|0 anything=[ (y x) (y w)] anything0=[(y x, vce(robust)) (y w, level(90))] cmdname=[regress] command=[regress (y x) (y w), level(90) noheader vce(robust)] level=[90] options=[level(90) noheader vce(robust)] prefix_options=[noheader] version=[version 19.5:]"
+      },
+      "scalar(pop_34)": {
+        "kind": "string",
+        "value": "0|0 anything=[ (y x) (y w, foo)] anything0=[(y x) y w] cmdname=[regress] command=[regress (y x) (y w, foo), noheader] options=[noheader] prefix_options=[noheader] version=[version 19.5:]"
+      },
+      "scalar(pop_35)": {
+        "kind": "string",
+        "value": "0|0 anything=[ (y x, or) (y w)] anything0=[(y x, or) (y w)] cmdname=[logit] command=[logit (y x, or) (y w)] version=[version 19.5:]"
+      },
+      "scalar(pop_36)": {
+        "kind": "string",
+        "value": "0|0 anything=[y x] anything0=[y x] cmdname=[logit] command=[logit y x, coef noheader] options=[coef noheader] prefix_options=[noheader] vce=[cluster w] version=[version 19.5:]"
+      },
+      "scalar(pop_37)": {
+        "kind": "string",
+        "value": "0|0 cmdname=[logit] command=[logit, noheader] options=[noheader] prefix_options=[noheader] replay=[replay] version=[version 19.5:]"
+      },
+      "scalar(pop_38)": {
+        "kind": "string",
+        "value": "0|0"
+      },
+      "scalar(pop_39)": {
+        "kind": "string",
+        "value": "0|0 eform=[eform(`\"Odds ratio\"')] eform_cons_note=[odds ratios] eform_cons_ti=[Odds] opt=[or] str=[Odds ratio]"
+      },
+      "scalar(pop_4)": {
+        "kind": "string",
+        "value": "0|0 anything=[y x] anything0=[y x] cmdname=[logit] command=[logit y x, noor foo or] efopt=[or] eform=[eform(`\"Odds ratio\"')] options=[noor foo or] version=[version 19.5:]"
+      },
+      "scalar(pop_40)": {
+        "kind": "string",
+        "value": "0|0 opt=[nohr]"
+      },
+      "scalar(pop_41)": {
+        "kind": "string",
+        "value": "0|0"
+      },
+      "scalar(pop_42)": {
+        "kind": "string",
+        "value": "0|0"
+      },
+      "scalar(pop_43)": {
+        "kind": "string",
+        "value": "0|0 opt=[nohr]"
+      },
+      "scalar(pop_44)": {
+        "kind": "string",
+        "value": "0|0 opt=[nohr]"
+      },
+      "scalar(pop_45)": {
+        "kind": "string",
+        "value": "0|198 kept=[1]"
+      },
+      "scalar(pop_46)": {
+        "kind": "string",
+        "value": "0|0"
+      },
+      "scalar(pop_47)": {
+        "kind": "string",
+        "value": "0|0 options=[foo]"
+      },
+      "scalar(pop_48)": {
+        "kind": "string",
+        "value": "0|0 eform=[eform(`\"Odds ratio\"')] eform_cons_note=[odds ratios] eform_cons_ti=[Odds] opt=[or] options=[noor] str=[Odds ratio]"
+      },
+      "scalar(pop_49)": {
+        "kind": "string",
+        "value": "0|198 kept=[1]"
+      },
+      "scalar(pop_5)": {
+        "kind": "string",
+        "value": "0|0 anything=[y x] anything0=[y x] cmdname=[logit] command=[logit y x, noor] options=[noor] version=[version 19.5:]"
+      },
+      "scalar(pop_50)": {
+        "kind": "string",
+        "value": "0|0"
+      },
+      "scalar(pop_51)": {
+        "kind": "string",
+        "value": "0|0 eform=[eform(`\"FOO\"')] opt=[foo] str=[FOO]"
+      },
+      "scalar(pop_52)": {
+        "kind": "string",
+        "value": "0|0 options=[foo]"
+      },
+      "scalar(pop_53)": {
+        "kind": "string",
+        "value": "0|0"
+      },
+      "scalar(pop_54)": {
+        "kind": "string",
+        "value": "0|0 eform=[eform(`\"RRR\"')] eform_cons_note=[relative-risk ratios] eform_cons_ti=[Rel. risk] eform_cons_ti2=[relative risk] opt=[rrr] options=[rrr] str=[RRR]"
+      },
+      "scalar(pop_55)": {
+        "kind": "string",
+        "value": "0|0 eform=[eform(`\"exp(b)\"')] opt=[eform] str=[exp(b)]"
+      },
+      "scalar(pop_56)": {
+        "kind": "string",
+        "value": "0|0 eform=[eform(`\"a\"')] options=[eform(b)] str=[a]"
+      },
+      "scalar(pop_57)": {
+        "kind": "string",
+        "value": "0|0 eqlist=[_eq2 _eq2] explist=[(_b[x]) (_b[w])] idlist=[b1 b1] k_eexp=[0] k_exp=[2]"
+      },
+      "scalar(pop_58)": {
+        "kind": "string",
+        "value": "0|0 eqlist=[_eq2 _eq2] explist=[(_b[x]) (_b[w])] idlist=[b1 b1] k_eexp=[0] k_exp=[2]"
+      },
+      "scalar(pop_59)": {
+        "kind": "string",
+        "value": "0|100"
+      },
+      "scalar(pop_6)": {
+        "kind": "string",
+        "value": "0|0 anything=[y x] anything0=[y x] cmdname=[logit] command=[logit y x, eform(b)] efopt=[eform(`\"a\"')] eform=[eform(`\"a\"')] options=[eform(b)] version=[version 19.5:]"
+      },
+      "scalar(pop_60)": {
+        "kind": "string",
+        "value": "0|0 newcmd=[y x,foo, bar] weight=[[aweight= x]]"
+      },
+      "scalar(pop_61)": {
+        "kind": "string",
+        "value": "0|0 newcmd=[ y x, foo [aw=x]]"
+      },
+      "scalar(pop_62)": {
+        "kind": "string",
+        "value": "0|0 newcmd=[ y x, foo, bar, [aw=x]]"
+      },
+      "scalar(pop_63)": {
+        "kind": "string",
+        "value": "0|0 newcmd=[y x,,if w , bar] weight=[[aweight= x]]"
+      },
+      "scalar(pop_64)": {
+        "kind": "string",
+        "value": "0|0 newcmd=[ y x, foo(1,2), [aw=x]]"
+      },
+      "scalar(pop_65)": {
+        "kind": "string",
+        "value": "0|0 newcmd=[ y x (w, 1) [aw=x]]"
+      },
+      "scalar(pop_7)": {
+        "kind": "string",
+        "value": "0|0 anything=[y x] anything0=[y x] cmdname=[logit] command=[logit y x, eform] efopt=[eform] eform=[eform(`\"exp(b)\"')] options=[eform] version=[version 19.5:]"
+      },
+      "scalar(pop_8)": {
+        "kind": "string",
+        "value": "0|0 anything=[y x] anything0=[y x] cmdname=[stcox] command=[stcox y x, noheader nohr] efopt=[nohr] options=[noheader nohr] prefix_options=[noheader] version=[version 19.5:]"
+      },
+      "scalar(pop_9)": {
+        "kind": "string",
+        "value": "0|198 kept=[1]"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n(5 missing values generated)\n. program define m19_ri, rclass\n  1.     return add\n  2.     matrix X = return(b)\n  3.     return scalar inner = X[1, 2] + return(s)\n  4. end\n",
+    "output_files": {},
+    "completed": true
+  }
+}

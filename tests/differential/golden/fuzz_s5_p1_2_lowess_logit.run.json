@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "case_id": "fuzz_s5_p1_2_lowess_logit",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(a_hi)": {
+            "kind": "float",
+            "value": 9.114920186119909
+          },
+          "scalar(a_lo)": {
+            "kind": "float",
+            "value": -9.200289036022172
+          },
+          "scalar(b_hi)": {
+            "kind": "float",
+            "value": 2.1972245773362196
+          },
+          "scalar(b_lo)": {
+            "kind": "float",
+            "value": -2.197224577336219
+          },
+          "scalar(lg_1)": {
+            "kind": "float",
+            "value": -2.9444389791664403
+          },
+          "scalar(lg_10)": {
+            "kind": "float",
+            "value": -0.24812009726832526
+          },
+          "scalar(lg_15)": {
+            "kind": "float",
+            "value": 3.2552030050074543
+          },
+          "scalar(lg_16)": {
+            "kind": "float",
+            "value": 5.237032343433674
+          },
+          "scalar(lg_17)": {
+            "kind": "float",
+            "value": 2.9444389791664394
+          },
+          "scalar(lg_20)": {
+            "kind": "float",
+            "value": 2.9444389791664394
+          },
+          "scalar(lg_4)": {
+            "kind": "float",
+            "value": -2.9444389791664403
+          },
+          "scalar(lg_5)": {
+            "kind": "float",
+            "value": -5.237032343433664
+          },
+          "scalar(lg_6)": {
+            "kind": "float",
+            "value": -3.2552030050074605
+          },
+          "scalar(med_10)": {
+            "kind": "float",
+            "value": -2.3025850929940455
+          },
+          "scalar(med_14)": {
+            "kind": "float",
+            "value": -0.4384411615008259
+          },
+          "scalar(med_15)": {
+            "kind": "float",
+            "value": 0.4384411615008253
+          },
+          "scalar(med_20)": {
+            "kind": "float",
+            "value": 2.3025850929940455
+          },
+          "scalar(med_21)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(med_9)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(mlg_16)": {
+            "kind": "float",
+            "value": 5.02593807372563
+          },
+          "scalar(mlg_5)": {
+            "kind": "float",
+            "value": -5.025938073725623
+          },
+          "scalar(nlg_1)": {
+            "kind": "float",
+            "value": -2.9444389791664403
+          },
+          "scalar(nlg_10)": {
+            "kind": "float",
+            "value": -0.13353139262452263
+          },
+          "scalar(nlg_20)": {
+            "kind": "float",
+            "value": 2.9444389791664394
+          },
+          "scalar(o_l)": {
+            "kind": "float",
+            "value": 2.1972245773362196
+          },
+          "scalar(sm_1)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(sm_4)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(z_a)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(z_al)": {
+            "kind": "float",
+            "value": 2.1972245773362196
+          },
+          "scalar(z_l)": {
+            "kind": "float",
+            "value": -2.197224577336219
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 20.\n. // i=5 (p=0.0053 in [1e-4, 1/N) -> NOT clamped), i=6 (p=0.0371 -> NOT clamped),\n. // i=16 (p=0.9947 in (1-1/N, 1-1e-4] -> NOT clamped), i=17 (p=1-1.37e-12 > 1-1e-4 -> clamped 1-1/20).\n. scalar lg_1 = lg[1]\n. clear\nNumber of observations (_N) was 0, now 10.\n. clear\nNumber of observations (_N) was 0, now 30.\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

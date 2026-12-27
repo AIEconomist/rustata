@@ -1,0 +1,163 @@
+{
+  "schema_version": 1,
+  "case_id": "mata_parity_review1_p_void",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(c1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(c2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(c3)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(c4)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(c5)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(c6)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(c7)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r3)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r4)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r5)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r6)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r7)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc3)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc4)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc5)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc6)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc7)": {
+        "kind": "float",
+        "value": 3200.0
+      },
+      "scalar(rc8)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc9)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(t1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(t2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(t3)": {
+        "kind": "float",
+        "value": 0.0
+      }
+    },
+    "matrices": {
+      "l5": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 3.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          }
+        ]
+      },
+      "l6": {
+        "rows": 1,
+        "cols": 0,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [],
+        "values": []
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: void vf(real scalar a) a = 1\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

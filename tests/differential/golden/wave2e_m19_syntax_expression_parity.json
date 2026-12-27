@@ -1,0 +1,712 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2e_m19_syntax_expression_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(chk_0)": {
+        "kind": "string",
+        "value": "111|"
+      },
+      "scalar(chk_1)": {
+        "kind": "string",
+        "value": "109|"
+      },
+      "scalar(chk_10)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_100)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_101)": {
+        "kind": "string",
+        "value": "0|0 . if 0 "
+      },
+      "scalar(chk_102)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_103)": {
+        "kind": "string",
+        "value": "0|0 . if 0 "
+      },
+      "scalar(chk_104)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_105)": {
+        "kind": "string",
+        "value": "0|0 . if 0 "
+      },
+      "scalar(chk_106)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_107)": {
+        "kind": "string",
+        "value": "111|"
+      },
+      "scalar(chk_108)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_109)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_11)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_110)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_111)": {
+        "kind": "string",
+        "value": "111|"
+      },
+      "scalar(chk_112)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_113)": {
+        "kind": "string",
+        "value": "111|"
+      },
+      "scalar(chk_114)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_115)": {
+        "kind": "string",
+        "value": "109|"
+      },
+      "scalar(chk_116)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_117)": {
+        "kind": "string",
+        "value": "109|"
+      },
+      "scalar(chk_118)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_119)": {
+        "kind": "string",
+        "value": "133|"
+      },
+      "scalar(chk_12)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_120)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_121)": {
+        "kind": "string",
+        "value": "132|"
+      },
+      "scalar(chk_122)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_123)": {
+        "kind": "string",
+        "value": "109|"
+      },
+      "scalar(chk_124)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_125)": {
+        "kind": "string",
+        "value": "109|"
+      },
+      "scalar(chk_126)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_127)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_128)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_129)": {
+        "kind": "string",
+        "value": "0|10 5.5 if x>0 "
+      },
+      "scalar(chk_13)": {
+        "kind": "string",
+        "value": "0|y|if st==\"abc\"||||"
+      },
+      "scalar(chk_130)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_131)": {
+        "kind": "string",
+        "value": "0|10 5.5 "
+      },
+      "scalar(chk_132)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_133)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_134)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_135)": {
+        "kind": "string",
+        "value": "0|0 . if 0 "
+      },
+      "scalar(chk_136)": {
+        "kind": "string",
+        "value": "0|"
+      },
+      "scalar(chk_137)": {
+        "kind": "string",
+        "value": "0|7 7 if x>A[1,2]*3"
+      },
+      "scalar(chk_138)": {
+        "kind": "string",
+        "value": "0|9 6 if el(A,1,1)==1 & x>5"
+      },
+      "scalar(chk_139)": {
+        "kind": "string",
+        "value": "0|6 7.5 if x>_b[x]*20"
+      },
+      "scalar(chk_14)": {
+        "kind": "string",
+        "value": "109|"
+      },
+      "scalar(chk_140)": {
+        "kind": "string",
+        "value": "0|10 5.5 if x>_b[_cons]"
+      },
+      "scalar(chk_141)": {
+        "kind": "string",
+        "value": "0|6 5.83333 if B[_n,1]==1"
+      },
+      "scalar(chk_142)": {
+        "kind": "string",
+        "value": "0|7 7 if x>rowsof(A)*4"
+      },
+      "scalar(chk_143)": {
+        "kind": "string",
+        "value": "0|6 7.5 if x>e(N)"
+      },
+      "scalar(chk_144)": {
+        "kind": "string",
+        "value": "0|7 7 if x>sc*3"
+      },
+      "scalar(chk_145)": {
+        "kind": "string",
+        "value": "0|10 5.5 "
+      },
+      "scalar(chk_146)": {
+        "kind": "string",
+        "value": "0|9 6 if x>5"
+      },
+      "scalar(chk_147)": {
+        "kind": "string",
+        "value": "0|9 6 if x>5 "
+      },
+      "scalar(chk_148)": {
+        "kind": "string",
+        "value": "0|10 5.5 if x>_se[x]*20 "
+      },
+      "scalar(chk_149)": {
+        "kind": "string",
+        "value": "0|10 5.5 if e(sample)"
+      },
+      "scalar(chk_15)": {
+        "kind": "string",
+        "value": "0|y|if sc||||"
+      },
+      "scalar(chk_150)": {
+        "kind": "string",
+        "value": "0|7 7 if x>colsof(e(b))*3"
+      },
+      "scalar(chk_151)": {
+        "kind": "string",
+        "value": "0|7 7 if x[2]<x"
+      },
+      "scalar(chk_152)": {
+        "kind": "string",
+        "value": "0|9 6 if x>trace(A)"
+      },
+      "scalar(chk_153)": {
+        "kind": "string",
+        "value": "0|7 7 if x>A[\"r1\",\"c2\"]*3"
+      },
+      "scalar(chk_154)": {
+        "kind": "string",
+        "value": "0|10 5.5 if A[9,9]>3"
+      },
+      "scalar(chk_155)": {
+        "kind": "string",
+        "value": "0|5 5 if 1.g"
+      },
+      "scalar(chk_156)": {
+        "kind": "string",
+        "value": "0|4 6 if x>3 & 1.g"
+      },
+      "scalar(chk_157)": {
+        "kind": "string",
+        "value": "0|5 5.5 "
+      },
+      "scalar(chk_158)": {
+        "kind": "string",
+        "value": "0|5 6 if 0.g & x>3"
+      },
+      "scalar(chk_159)": {
+        "kind": "string",
+        "value": "0|10 5.5 if x>matmissing(A)*3"
+      },
+      "scalar(chk_16)": {
+        "kind": "string",
+        "value": "109|"
+      },
+      "scalar(chk_160)": {
+        "kind": "string",
+        "value": "0|10 5.5 if issymmetric(A)==0"
+      },
+      "scalar(chk_161)": {
+        "kind": "string",
+        "value": "0|10 5.5 if (x>A[1,2])"
+      },
+      "scalar(chk_162)": {
+        "kind": "string",
+        "value": "0|0 . if inlist(x,A[1,2],A[1,1],5)"
+      },
+      "scalar(chk_163)": {
+        "kind": "string",
+        "value": "0|3 2 if inrange(x,A[1,1],A[2,2]*2)"
+      },
+      "scalar(chk_164)": {
+        "kind": "string",
+        "value": "0|0 . if s==\"a\" & x>A[1,2]"
+      },
+      "scalar(chk_165)": {
+        "kind": "string",
+        "value": "0|0 . if s==\"A[1,1]\""
+      },
+      "scalar(chk_166)": {
+        "kind": "string",
+        "value": "111|"
+      },
+      "scalar(chk_167)": {
+        "kind": "string",
+        "value": "0|10 5.5 if x>det(A)"
+      },
+      "scalar(chk_168)": {
+        "kind": "string",
+        "value": "0|6 5.5 if mod(x,A[1,2])==0"
+      },
+      "scalar(chk_169)": {
+        "kind": "string",
+        "value": "0|0 . if runiform()<2 & 0"
+      },
+      "scalar(chk_17)": {
+        "kind": "string",
+        "value": "0|y|if A[1,1]>0||||"
+      },
+      "scalar(chk_170)": {
+        "kind": "string",
+        "value": "0|24 240 = A[1,2]*x"
+      },
+      "scalar(chk_171)": {
+        "kind": "string",
+        "value": "0|5.85 58.5 = _b[x]*x "
+      },
+      "scalar(chk_172)": {
+        "kind": "string",
+        "value": "0|.6 6 = B[_n,1]"
+      },
+      "scalar(chk_173)": {
+        "kind": "string",
+        "value": "0|1.9 19 = cond(x>5,A[1,2],A[1,1])"
+      },
+      "scalar(chk_18)": {
+        "kind": "string",
+        "value": "0|y|if A[9,9]>0||||"
+      },
+      "scalar(chk_19)": {
+        "kind": "string",
+        "value": "111|"
+      },
+      "scalar(chk_2)": {
+        "kind": "string",
+        "value": "109|"
+      },
+      "scalar(chk_20)": {
+        "kind": "string",
+        "value": "0|y|if 1.x||||"
+      },
+      "scalar(chk_21)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_22)": {
+        "kind": "string",
+        "value": "111|"
+      },
+      "scalar(chk_23)": {
+        "kind": "string",
+        "value": "0|y|if e(sample)||||"
+      },
+      "scalar(chk_24)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_25)": {
+        "kind": "string",
+        "value": "0|y|if r(nosuch)>3||||"
+      },
+      "scalar(chk_26)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_27)": {
+        "kind": "string",
+        "value": "109|"
+      },
+      "scalar(chk_28)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_29)": {
+        "kind": "string",
+        "value": "0|y|if missing(s,x)||||"
+      },
+      "scalar(chk_3)": {
+        "kind": "string",
+        "value": "109|"
+      },
+      "scalar(chk_30)": {
+        "kind": "string",
+        "value": "0|y|if regexm(s,\"[a-z]+\")||||"
+      },
+      "scalar(chk_31)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_32)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_33)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_34)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_35)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_36)": {
+        "kind": "string",
+        "value": "0|y|if x >= 3 & (y<2 | s==\"a\")||||"
+      },
+      "scalar(chk_37)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_38)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_39)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_4)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_40)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_41)": {
+        "kind": "string",
+        "value": "0|y|if x>.||||"
+      },
+      "scalar(chk_42)": {
+        "kind": "string",
+        "value": "0|y|if x>.a & x<.z||||"
+      },
+      "scalar(chk_43)": {
+        "kind": "string",
+        "value": "0|y|if td(01jan2000)<x||||"
+      },
+      "scalar(chk_44)": {
+        "kind": "string",
+        "value": "0|y|if date(\"a\",\"DMY\")<x||||"
+      },
+      "scalar(chk_45)": {
+        "kind": "string",
+        "value": "0|y|if substr(s,1,1)==\"a\"||||"
+      },
+      "scalar(chk_46)": {
+        "kind": "string",
+        "value": "109|"
+      },
+      "scalar(chk_47)": {
+        "kind": "string",
+        "value": "0|y|if strpos(s,\"a\")||||"
+      },
+      "scalar(chk_48)": {
+        "kind": "string",
+        "value": "109|"
+      },
+      "scalar(chk_49)": {
+        "kind": "string",
+        "value": "109|"
+      },
+      "scalar(chk_5)": {
+        "kind": "string",
+        "value": "132|"
+      },
+      "scalar(chk_50)": {
+        "kind": "string",
+        "value": "109|"
+      },
+      "scalar(chk_51)": {
+        "kind": "string",
+        "value": "0|y|if e(cmd)==3||||"
+      },
+      "scalar(chk_52)": {
+        "kind": "string",
+        "value": "0|y|if c(N)>3||||"
+      },
+      "scalar(chk_53)": {
+        "kind": "string",
+        "value": "0|y|if x[_n-1]>3||||"
+      },
+      "scalar(chk_54)": {
+        "kind": "string",
+        "value": "109|"
+      },
+      "scalar(chk_55)": {
+        "kind": "string",
+        "value": "132|"
+      },
+      "scalar(chk_56)": {
+        "kind": "string",
+        "value": "0|y|if x>1/0||||"
+      },
+      "scalar(chk_57)": {
+        "kind": "string",
+        "value": "0|y|if autocode(x,3,1,20)==1||||"
+      },
+      "scalar(chk_58)": {
+        "kind": "string",
+        "value": "0|y|if runiform()<2||||"
+      },
+      "scalar(chk_59)": {
+        "kind": "string",
+        "value": "0|y|if x>3 ||||o1"
+      },
+      "scalar(chk_6)": {
+        "kind": "string",
+        "value": "132|"
+      },
+      "scalar(chk_60)": {
+        "kind": "string",
+        "value": "0|y|if w>1||||"
+      },
+      "scalar(chk_61)": {
+        "kind": "string",
+        "value": "0|y|if e>1||||"
+      },
+      "scalar(chk_62)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_63)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_64)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_65)": {
+        "kind": "string",
+        "value": "0|y|if cond(x>3,\"a\",\"b\")==\"a\"||||"
+      },
+      "scalar(chk_66)": {
+        "kind": "string",
+        "value": "0|y|if x==3 |in 1/10|fweight|= wt|"
+      },
+      "scalar(chk_67)": {
+        "kind": "string",
+        "value": "0|y|if colsof(A)>1||||"
+      },
+      "scalar(chk_68)": {
+        "kind": "string",
+        "value": "0|y|if el(A,1,1)||||"
+      },
+      "scalar(chk_69)": {
+        "kind": "string",
+        "value": "111|"
+      },
+      "scalar(chk_7)": {
+        "kind": "string",
+        "value": "133|"
+      },
+      "scalar(chk_70)": {
+        "kind": "string",
+        "value": "111|"
+      },
+      "scalar(chk_71)": {
+        "kind": "string",
+        "value": "303|"
+      },
+      "scalar(chk_72)": {
+        "kind": "string",
+        "value": "111|"
+      },
+      "scalar(chk_73)": {
+        "kind": "string",
+        "value": "109|"
+      },
+      "scalar(chk_74)": {
+        "kind": "string",
+        "value": "132|"
+      },
+      "scalar(chk_75)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_76)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_77)": {
+        "kind": "string",
+        "value": "0|y|sc||||"
+      },
+      "scalar(chk_78)": {
+        "kind": "string",
+        "value": "0|y|A[9,9]>0||||"
+      },
+      "scalar(chk_79)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_8)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_80)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_81)": {
+        "kind": "string",
+        "value": "109|"
+      },
+      "scalar(chk_82)": {
+        "kind": "string",
+        "value": "0|y|regexm(s,\"[a-z]+\")||||"
+      },
+      "scalar(chk_83)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_84)": {
+        "kind": "string",
+        "value": "0|y|x >= 3 & (y<2 | s==\"a\")||||"
+      },
+      "scalar(chk_85)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_86)": {
+        "kind": "string",
+        "value": "0|y|x>.a & x<.z||||"
+      },
+      "scalar(chk_87)": {
+        "kind": "string",
+        "value": "0|y|substr(s,1,1)==\"a\"||||"
+      },
+      "scalar(chk_88)": {
+        "kind": "string",
+        "value": "109|"
+      },
+      "scalar(chk_89)": {
+        "kind": "string",
+        "value": "0|y|e(cmd)==3||||"
+      },
+      "scalar(chk_9)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_90)": {
+        "kind": "string",
+        "value": "109|"
+      },
+      "scalar(chk_91)": {
+        "kind": "string",
+        "value": "0|y|autocode(x,3,1,20)==1||||"
+      },
+      "scalar(chk_92)": {
+        "kind": "string",
+        "value": "0|y|w>1||||"
+      },
+      "scalar(chk_93)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_94)": {
+        "kind": "string",
+        "value": "101|"
+      },
+      "scalar(chk_95)": {
+        "kind": "string",
+        "value": "111|"
+      },
+      "scalar(chk_96)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_97)": {
+        "kind": "string",
+        "value": "111|"
+      },
+      "scalar(chk_98)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(chk_99)": {
+        "kind": "string",
+        "value": "109|"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n(5 missing values generated)\n. program define m19_ri, rclass\n  1.     return add\n  2.     matrix X = return(b)\n  3.     return scalar inner = X[1, 2] + return(s)\n  4. end\nNumber of observations (_N) was 0, now 10.\n",
+    "output_files": {},
+    "completed": true
+  }
+}

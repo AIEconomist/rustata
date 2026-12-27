@@ -1,0 +1,152 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2b_m2_core_quickwins",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(euro_f_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(euro_fmt_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(mn_c2_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(mn_cols_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(mn_rows_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(mn_vl_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rc_jpeg_111)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_jpg_q0)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_jpg_q101)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_mn_conf)": {
+        "kind": "float",
+        "value": 503.0
+      },
+      "scalar(rc_mn_neg)": {
+        "kind": "float",
+        "value": 503.0
+      },
+      "scalar(rc_mn_novar)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_png_q)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_tsa_add0)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_tsa_badpan)": {
+        "kind": "float",
+        "value": 2000.0
+      },
+      "scalar(rc_tsa_notsfmt)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(tsa_gap_n)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(tsa_gap_t4)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(tsa_gap_t8)": {
+        "kind": "float",
+        "value": 8.0
+      },
+      "scalar(tsa_gap_x4_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(tsa_gap_x8)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(tsa_last1)": {
+        "kind": "float",
+        "value": 25.0
+      },
+      "scalar(tsa_last2)": {
+        "kind": "float",
+        "value": 731.0
+      },
+      "scalar(tsa_n1)": {
+        "kind": "float",
+        "value": 25.0
+      },
+      "scalar(tsa_n2)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(tsa_p1_max)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(tsa_p2_max)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(tsa_pn)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(tsa_pn2)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(tsa_th_n)": {
+        "kind": "float",
+        "value": 13.0
+      },
+      "scalar(tsa_tw_n)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(tsa_unsort_t1)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(tsa_unsort_tN)": {
+        "kind": "float",
+        "value": 22.0
+      },
+      "scalar(tsa_xmiss)": {
+        "kind": "float",
+        "value": 1.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 20.\n. *    to hardcoded /tmp which is read-only under DiffCase bwrap; full .jpg byte-stream decode\n. *    and confinement tests run in rustata-kernel unit tests)\n. quietly scatter y x\n. matrix M = (1, 2 \\ 3, 4)\n. tsset t\n\nTime variable: t, 1 to 20\n        Delta: 1 unit\n. preserve\nNumber of observations (_N) was 0, now 4.\n\nTime variable: t, 1 to 8, but with a gap\n        Delta: 1 unit\nNumber of observations (_N) was 0, now 5.\n\nTime variable: tw_v, 2019w51 to 2020w3\n        Delta: 1 week\nNumber of observations (_N) was 0, now 5.\n\nTime variable: th_v, 2019h2 to 2021h2\n        Delta: 1 halfyear\nNumber of observations (_N) was 0, now 10.\n\nTime variable: tm, 2020m1 to 2020m10\n        Delta: 1 month\nNumber of observations (_N) was 0, now 6.\n\nPanel variable: id (strongly balanced)\n Time variable: tm, 1 to 3\n         Delta: 1 unit\n. local fmt_out : display %9,2fc 1234.56\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -1,0 +1,592 @@
+{
+  "schema_version": 1,
+  "case_id": "aie279_m20_optimize_again",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 139,
+      "variables": [
+        {
+          "name": "line",
+          "storage_type": {
+            "kind": "str",
+            "width": 800
+          },
+          "label": null,
+          "display_format": "%800s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "d0_nr one: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "d0_nr new start: 0 0 0 2 1 | first 1 -2 | init 3 4 | params 1 -2 | value 0 0 | V .5 0 0 .25 | log 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "d0_nr new technique: 0 0 0 3 1 | first 3 4 | init 3 4 | params 1 -2 | value 0 -76 | V .5 0 0 .25 | log -76 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "d0_bfgs one: 0 0 0 6 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 -10.125 -.06365 -.060566 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "d0_bfgs new start: 0 0 0 2 1 | first 1 -2 | init 3 4 | params 1 -2 | value 0 0 | V .5 0 0 .25 | log 0 0 -.06365 -.060566 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "d0_bfgs new technique: 0 0 0 7 1 | first 3 4 | init 3 4 | params 1 -2 | value 0 -76 | V .5 0 0 .25 | log -76 -72 -1.04109 -.930314 -2.7e-06 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "d0_nm one: 0 0 0 36 1 | first .6 .25 | init .5 .25 | params 1 -1.99993 | value 0 -10.375 | V . . . . | log -.221235 -.021406 -.021406 -.019842 -.00002 -.00002 -.00002 -.00002 -.00002 -.00002 -.00002 -.00002 -9.0e-07 -9.0e-07 -9.0e-07 -2.4e-07 -2.4e-07 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "d0_nm new start: 0 0 0 10 1 | first 1.1 -1.99993 | init 3 4 | params 1 -1.99993 | value 0 0 | V . . . . | log 0 0 0 0 0 0 0 0 0 0 -9.0e-07 -2.4e-07 -2.4e-07 0 0 0 -.221235 -.021406 -.021406 -.019842"
+            },
+            {
+              "kind": "str",
+              "value": "d0_nm new technique: 0 0 0 32 1 | first 3.1 4 | init 3 4 | params 1.00003 -1.99996 | value 0 -76 | V . . . . | log -7.14998 -5.81878 -5.81878 -4.23117 -3.10413 -.374371 -.374371 -.374371 -.044093 -.026937 -.001513 -.001513 -.000054 -.000054 -.000028 -6.9e-06 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "d1_nr one: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "d1_nr new start: 0 0 0 2 1 | first 1 -2 | init 3 4 | params 1 -2 | value 0 0 | V .5 0 0 .25 | log 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "d1_nr new technique: 0 0 0 3 1 | first 3 4 | init 3 4 | params 1 -2 | value 0 -76 | V .5 0 0 .25 | log -76 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "d1_bfgs one: 0 0 0 6 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 -10.125 -.06365 -.060566 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "d1_bfgs new start: 0 0 0 2 1 | first 1 -2 | init 3 4 | params 1 -2 | value 0 0 | V .5 0 0 .25 | log 0 0 -.06365 -.060566 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "d1_bfgs new technique: 0 0 0 7 1 | first 3 4 | init 3 4 | params 1 -2 | value 0 -76 | V .5 0 0 .25 | log -76 -72 -1.04109 -.930314 -2.7e-06 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "d1_nm one: 0 0 0 36 1 | first .6 .25 | init .5 .25 | params 1 -1.99993 | value 0 -10.375 | V . . . . | log -.221235 -.021406 -.021406 -.019842 -.00002 -.00002 -.00002 -.00002 -.00002 -.00002 -.00002 -.00002 -9.0e-07 -9.0e-07 -9.0e-07 -2.4e-07 -2.4e-07 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "d1_nm new start: 0 0 0 10 1 | first 1.1 -1.99993 | init 3 4 | params 1 -1.99993 | value 0 0 | V . . . . | log 0 0 0 0 0 0 0 0 0 0 -9.0e-07 -2.4e-07 -2.4e-07 0 0 0 -.221235 -.021406 -.021406 -.019842"
+            },
+            {
+              "kind": "str",
+              "value": "d1_nm new technique: 0 0 0 32 1 | first 3.1 4 | init 3 4 | params 1.00003 -1.99996 | value 0 -76 | V . . . . | log -7.14998 -5.81878 -5.81878 -4.23117 -3.10413 -.374371 -.374371 -.374371 -.044093 -.026937 -.001513 -.001513 -.000054 -.000054 -.000028 -6.9e-06 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "d2_nr one: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "d2_nr new start: 0 0 0 2 1 | first 1 -2 | init 3 4 | params 1 -2 | value 0 0 | V .5 0 0 .25 | log 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "d2_nr new technique: 0 0 0 3 1 | first 3 4 | init 3 4 | params 1 -2 | value 0 -76 | V .5 0 0 .25 | log -76 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "d2_bfgs one: 0 0 0 6 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 -10.125 -.06365 -.060566 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "d2_bfgs new start: 0 0 0 2 1 | first 1 -2 | init 3 4 | params 1 -2 | value 0 0 | V .5 0 0 .25 | log 0 0 -.06365 -.060566 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "d2_bfgs new technique: 0 0 0 7 1 | first 3 4 | init 3 4 | params 1 -2 | value 0 -76 | V .5 0 0 .25 | log -76 -72 -1.04109 -.930314 -2.7e-06 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "d2_nm one: 0 0 0 36 1 | first .6 .25 | init .5 .25 | params 1 -1.99993 | value 0 -10.375 | V . . . . | log -.221235 -.021406 -.021406 -.019842 -.00002 -.00002 -.00002 -.00002 -.00002 -.00002 -.00002 -.00002 -9.0e-07 -9.0e-07 -9.0e-07 -2.4e-07 -2.4e-07 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "d2_nm new start: 0 0 0 10 1 | first 1.1 -1.99993 | init 3 4 | params 1 -1.99993 | value 0 0 | V . . . . | log 0 0 0 0 0 0 0 0 0 0 -9.0e-07 -2.4e-07 -2.4e-07 0 0 0 -.221235 -.021406 -.021406 -.019842"
+            },
+            {
+              "kind": "str",
+              "value": "d2_nm new technique: 0 0 0 32 1 | first 3.1 4 | init 3 4 | params 1.00003 -1.99996 | value 0 -76 | V . . . . | log -7.14998 -5.81878 -5.81878 -4.23117 -3.10413 -.374371 -.374371 -.374371 -.044093 -.026937 -.001513 -.001513 -.000054 -.000054 -.000028 -6.9e-06 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "nr limit: 0 0 0 4 1 | first .5 .25 | init .5 .25 | params .999964 -1.99984 | value 0 -51.3203 | V 6.4e+07 0 0 1.6e+06 | log -51.3203 -.000155 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "nr limit new start: 0 0 0 2 1 | first .999964 -1.99984 | init 3 4 | params .999998 -1.99999 | value 0 0 | V 3.7e+10 0 0 9.1e+08 | log 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "nr limit more: 0 0 0 2 1 | first .999998 -1.99999 | init 3 4 | params 1 -2 | value 0 0 | V 2.1e+13 0 0 5.2e+11 | log 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "bfgs limit: 0 0 0 4 0 | first .5 .25 | init .5 .25 | params .66027 -2.35009 | value -.043365 -51.3203 | V .722022 0 0 .339958 | log -51.3203 -.31022 -.142697 -.043365 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "bfgs limit new start: 0 0 0 4 0 | first .66027 -2.35009 | init 3 4 | params .951275 -2.04642 | value -.000015 -.043365 | V 35.1007 0 0 19.3399 | log -.043365 -.000679 -.000025 -.000015 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "bfgs limit more: 0 0 0 3 1 | first .951275 -2.04642 | init 3 4 | params .984973 -1.98857 | value 0 -.000015 | V 369.04 0 0 319.126 | log -.000015 -1.2e-07 0 -.000015 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "nm limit: 0 0 0 4 0 | first .6 .25 | init .5 .25 | params 1.0875 -.5 | value -10.1251 -51.3203 | V . . . . | log -51.3203 -35.337 -28.9183 -10.1251 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "nm limit new start: 0 0 0 4 0 | first 1.1875 -.5 | init 3 4 | params 1.35 -1.25 | value -.647819 -10.1251 | V . . . . | log -10.1251 -5.71538 -4.14736 -.647819 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "nm limit more: 0 0 0 17 1 | first 1.45 -1.25 | init 3 4 | params 1.00273 -1.99531 | value 0 -.647819 | V . . . . | log -.647819 -.245513 -.101788 -.083782 -.015019 -.015019 -.015019 -.015019 -.006205 -.00141 -.001013 -.000202 -.000202 -1.7e-06 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "nm near 0: 0 0 0 43 1 | first .03 -.04 | init .02 -.04 | params 1.0001 -1.99999 | value 0 -8.6436 | V . . . . | log -.02765 -.02684 -.023722 -.023722 -.017998 -.015942 -.006048 -.006048 -.00067 -.00067 -.00067 -4.9e-07 -4.9e-07 -4.9e-07 -4.9e-07 -4.9e-07 -4.9e-07 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "evaluator first: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "evaluator set: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "evaluator again: 0 0 0 3 1 | first 3 4 | init 3 4 | params 1 -2 | value 0 -76 | V .5 0 0 .25 | log -76 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "evaluatortype first: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "evaluatortype set: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "evaluatortype again: 0 0 0 3 1 | first 3 4 | init 3 4 | params 1 -2 | value 0 -76 | V .5 0 0 .25 | log -76 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "technique first: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "technique set: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "technique again: 0 0 0 3 1 | first 3 4 | init 3 4 | params 1 -2 | value 0 -76 | V .5 0 0 .25 | log -76 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "singularH first: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "singularH set: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "singularH again: 0 0 0 3 1 | first 3 4 | init 3 4 | params 1 -2 | value 0 -76 | V .5 0 0 .25 | log -76 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "constraints first: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "constraints set: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "constraints again: 0 0 0 3 1 | first -.5 .5 | init 3 4 | params 1.66667 -1.66667 | value -.666667 -14.75 | V .166667 -.166667 -.166667 .166667 | log -14.75 -.666667 -.666667 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "colstripe first: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "colstripe set: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "colstripe again: 0 0 0 3 1 | first 3 4 | init 3 4 | params 1 -2 | value 0 -76 | V .5 0 0 .25 | log -76 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "deltas first: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "deltas set: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "deltas again: 0 0 0 3 1 | first 3 4 | init 3 4 | params 1 -2 | value 0 -76 | V .5 0 0 .25 | log -76 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "which first: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "which set: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "which again: 0 0 0 2 1 | first 1 -2 | init 3 4 | params 1 -2 | value 0 0 | V .5 0 0 .25 | log 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "cluster first: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "cluster set: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "cluster again: 0 0 0 2 1 | first 1 -2 | init 3 4 | params 1 -2 | value 0 0 | V .5 0 0 .25 | log 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "maxiter first: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "maxiter set: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "maxiter again: 0 0 0 2 1 | first 1 -2 | init 3 4 | params 1 -2 | value 0 0 | V .5 0 0 .25 | log 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "ptol first: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "ptol set: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "ptol again: 0 0 0 2 1 | first 1 -2 | init 3 4 | params 1 -2 | value 0 0 | V .5 0 0 .25 | log 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "vtol first: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "vtol set: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "vtol again: 0 0 0 2 1 | first 1 -2 | init 3 4 | params 1 -2 | value 0 0 | V .5 0 0 .25 | log 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "nrtol first: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "nrtol set: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "nrtol again: 0 0 0 2 1 | first 1 -2 | init 3 4 | params 1 -2 | value 0 0 | V .5 0 0 .25 | log 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "ignorenrtol first: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "ignorenrtol set: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "ignorenrtol again: 0 0 0 2 1 | first 1 -2 | init 3 4 | params 1 -2 | value 0 0 | V .5 0 0 .25 | log 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "warning first: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "warning set: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "warning again: 0 0 0 2 1 | first 1 -2 | init 3 4 | params 1 -2 | value 0 0 | V .5 0 0 .25 | log 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "tracelevel first: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "tracelevel set: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "tracelevel again: 0 0 0 2 1 | first 1 -2 | init 3 4 | params 1 -2 | value 0 0 | V .5 0 0 .25 | log 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "dots first: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "dots set: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "dots again: 0 0 0 2 1 | first 1 -2 | init 3 4 | params 1 -2 | value 0 0 | V .5 0 0 .25 | log 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "evaluations first: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "evaluations set: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "evaluations again: 0 0 0 2 1 | first 1 -2 | init 3 4 | params 1 -2 | value 0 0 | V .5 0 0 .25 | log 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "verbose first: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "verbose set: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "verbose again: 0 0 0 2 1 | first 1 -2 | init 3 4 | params 1 -2 | value 0 0 | V .5 0 0 .25 | log 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "valueid first: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "valueid set: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "valueid again: 0 0 0 2 1 | first 1 -2 | init 3 4 | params 1 -2 | value 0 0 | V .5 0 0 .25 | log 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "iterid first: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "iterid set: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "iterid again: 0 0 0 2 1 | first 1 -2 | init 3 4 | params 1 -2 | value 0 0 | V .5 0 0 .25 | log 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "narguments first: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "narguments set: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "narguments again: 0 0 0 2 1 | first 1 -2 | init 3 4 | params 1 -2 | value 0 0 | V .5 0 0 .25 | log 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "longer first: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "longer set: 0 0 0 3 1 | first .5 .25 | init 3 4 5 | params 1 -2 | value 0 . | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "longer again: 0 0 0 2 1 | first 1 -2 | init 3 4 5 | params 1 -2 | value 0 0 | V .5 0 0 .25 | log 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "missing first: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "missing set: 0 0 0 3 1 | first .5 .25 | init . 4 | params 1 -2 | value 0 . | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "missing again: 0 0 0 2 1 | first 1 -2 | init . 4 | params 1 -2 | value 0 0 | V .5 0 0 .25 | log 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "none first: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "none set: 0 0 0 3 1 | first .5 .25 | init none | params 1 -2 | value 0 . | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "none again: 0 0 0 2 1 | first 1 -2 | init none | params 1 -2 | value 0 0 | V .5 0 0 .25 | log 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "query first: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "query set: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "query again: 0 0 0 2 1 | first 1 -2 | init .5 .25 | params 1 -2 | value 0 0 | V .5 0 0 .25 | log 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "argument one: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "argument set: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "argument other: 0 0 0 3 1 | first -5 -2 | init .5 .25 | params 7 -2 | value 0 -36 | V .5 0 0 .25 | log -36 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "copy: 0 0 0 2 1 | first 1 -2 | init 9 9 | params 7 -2 | value 0 0 | V .5 0 0 .25 | log 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "copy other type: 0 0 0 3 1 | first 3 9 | init 9 9 | params 7 -2 | value 0 -246 | V .5 0 0 .25 | log -246 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "copied: 0 0 0 2 1 | first 1 -2 | init .5 .25 | params 7 -2 | value 0 0 | V .5 0 0 .25 | log 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "nr hole: 1 1 1400 0 0 | first 6 0 | init 6 0 | params 6 0 | value . . | V . . . . | log 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "nr hole new start: 1 1 1400 0 0 | first 6 0 | init 2 0 | params 6 0 | value . . | V . . . . | log 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "nr hole new technique: 0 0 0 3 1 | first 2 0 | init 2 0 | params 1 -2 | value 0 -9 | V .5 0 0 .25 | log -9 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "bfgs hole: 1 1 1400 0 0 | first 6 0 | init 6 0 | params 6 0 | value . . | V . . . . | log 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "bfgs hole new start: 1 1 1400 0 0 | first 6 0 | init 2 0 | params 6 0 | value . . | V . . . . | log 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "bfgs hole new technique: 0 0 0 7 1 | first 2 0 | init 2 0 | params 1 -2 | value 0 -9 | V .5 0 0 .25 | log -9 -8 -.272699 -.211086 -7.4e-06 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "nm hole: 3 3 430 0 0 | first 6.1 0 | init 6 0 | params 6 0 | value . . | V . . . . | log 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "nm hole new start: 3 3 430 0 0 | first 6.1 0 | init 2 0 | params 6 0 | value . . | V . . . . | log 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "nm hole new technique: 0 0 0 27 1 | first 2.1 0 | init 2 0 | params 1 -2 | value 0 -9 | V . . . . | log -1.53641 -1.11953 -1.11953 -.468682 -.468682 -.137678 -.066409 -.005635 -.005635 -.001827 -.000092 -.000092 -8.4e-06 -8.4e-06 -8.4e-06 -1.5e-06 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "value: 0 .5 .25 .5 .25 -10.375 . 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "value new start: 0 .5 .25 .5 .25 -10.375 . 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "value run: 0 0 0 3 1 | first .5 .25 | init 3 4 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "value after run: 0 1 -2 1 -2 0 . -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "value new technique: 0 5 5 5 5 -114 . -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "value run new technique: 0 0 0 3 1 | first 5 5 | init 5 5 | params 1 -2 | value 0 -114 | V .5 0 0 .25 | log -114 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "scores: 0 0 0 3 0 | first .5 .25 | init .5 .25 | params 5.31916 1.25594 | value -8.97717 -51.9711 | V 2.50397 .06008 .06008 .094121 | log -51.9711 -13.2605 -8.97717 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "scores new start: 0 0 0 4 1 | first 5.31916 1.25594 | init 9 9 | params 5 1.29011 | value -8.95054 -8.97717 | V 2.64 0 0 .1 | log -8.97717 -8.95062 -8.95054 -8.95054 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "scores new evaluator: 0 0 0 8 1 | first 9 9 | init 9 9 | params 5 1.29011 | value -8.95054 -45 | V 2.64 0 0 .1 | log -45 -17.4851 -13.1572 -9.73481 -9.00351 -8.95108 -8.95054 -8.95054 0 0 0 0 0 0 0 0 0 0 0 0"
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: string scalar m20_text(real matrix x)\n> {\n>     real rowvector v\n>     if (rows(x) == 0 | cols(x) == 0) return(\"none\")\n>     v = vec(x')'\n>     v = v :* (abs(v) :> 1e-7 :| v :>= .) * (1 + 1e-9)\n>     return(invtokens(strofreal(v, \"%8.0g\")))\n> }\n\n: void m20_say(string scalar line)\n> {\n>     external string colvector LINES\n>     LINES = LINES \\ line\n> }\n\n: void m20_first(real rowvector p)\n> {\n>     external real rowvector FIRST\n>     if (cols(FIRST) == 0) FIRST = p\n> }\n\n: void m20_ev(real scalar todo, real rowvector p, real scalar v, real rowvector g, real matrix H)\n> {\n>     m20_first(p)\n>     v = -(p[1] - 1)^2 - 2 * (p[2] + 2)^2\n>     if (todo >= 1) g = (-2 * (p[1] - 1), -4 * (p[2] + 2))\n>     if (todo == 2) H = (-2, 0 \\ 0, -4)\n> }\n\n: void m20_hole(real scalar todo, real rowvector p, real scalar v, real rowvector g, real matrix H)\n> {\n>     m20_ev(todo, p, v, g, H)\n>     if (p[1] > 5) v = .\n> }\n\n: transmorphic m20_new(string scalar type, string scalar tech, pointer scalar f)\n> {\n>     transmorphic S\n>     S = optimize_init()\n>     optimize_init_evaluator(S, f)\n>     optimize_init_evaluatortype(S, type)\n>     optimize_init_technique(S, tech)\n>     optimize_init_params(S, (0.5, 0.25))\n>     if (tech == \"nm\") optimize_init_nmsimplexdeltas(S, (0.1, 0.1))\n>     optimize_init_tracelevel(S, \"none\")\n>     optimize_init_conv_warning(S, \"off\")\n>     return(S)\n> }\n\n: void m20_keep(string scalar tag, transmorphic S, real scalar rc)\n> {\n>     external real rowvector FIRST\n>     string scalar s\n>     s = m20_text((rc, optimize_result_errorcode(S), optimize_result_returncode(S), optimize_result_iterations(S), optimize_result_converged(S)))\n>     s = s + \" | first \" + m20_text(FIRST) + \" | init \" + m20_text(optimize_init_params(S)) + \" | params \" + m20_text(optimize_result_params(S))\n>     s = s + \" | value \" + m20_text((optimize_result_value(S), optimize_result_value0(S))) + \" | V \" + m20_text(optimize_result_V(S))\n>     s = s + \" | log \" + m20_text(optimize_result_iterationlog(S)')\n>     m20_say(tag + \": \" + s)\n> }\n\n: void m20_run(string scalar tag, transmorphic S)\n> {\n>     external real rowvector FIRST\n>     real scalar rc\n>     FIRST = J(1, 0, .)\n>     rc = _optimize(S)\n>     m20_keep(tag, S, rc)\n> }\n\n: LINES = J(0, 1, \"\")\n\n: FIRST = J(1, 0, .)\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: void m20_ev4(real scalar todo, real rowvector p, real scalar v, real rowvector g, real matrix H)\n> {\n>     m20_first(p)\n>     v = -(p[1] - 1)^4 - 2 * (p[2] + 2)^4\n>     if (todo >= 1) g = (-4 * (p[1] - 1)^3, -8 * (p[2] + 2)^3)\n>     if (todo == 2) H = (-12 * (p[1] - 1)^2, 0 \\ 0, -24 * (p[2] + 2)^2)\n> }\n\n: void m20_arg(real scalar todo, real rowvector p, real scalar a, real scalar v, real rowvector g, real matrix H)\n> {\n>     m20_ev(todo, (p[1] - a + 1, p[2]), v, g, H)\n> }\n\n: void m20_gf(real scalar todo, real rowvector p, real colvector y, real colvector v, real matrix g, real matrix H)\n> {\n>     m20_first(p)\n>     v = -(y :- p[1]):^2 :/ (2 * exp(2 * p[2])) :- p[2]\n>     if (todo >= 1) g = (y :- p[1]) :/ exp(2 * p[2]), (y :- p[1]):^2 :/ exp(2 * p[2]) :- 1\n> }\nnote: argument H unused.\n\n: void m20_value(string scalar tag, transmorphic S)\n> {\n>     external real rowvector FIRST\n>     real scalar rc\n>     FIRST = J(1, 0, .)\n>     rc = _optimize_evaluate(S)\n>     m20_say(tag + \": \" + m20_text((rc, FIRST, optimize_result_params(S), optimize_result_value(S), optimize_result_value0(S), optimize_result_iterationlog(S)')))\n> }\n\n: void m20_set(transmorphic S, string scalar what)\n> {\n>     if (what == \"evaluator\") optimize_init_evaluator(S, &m20_ev())\n>     if (what == \"evaluatortype\") optimize_init_evaluatortype(S, \"d2\")\n>     if (what == \"technique\") optimize_init_technique(S, \"nr\")\n>     if (what == \"singularH\") optimize_init_singularHmethod(S, \"m-marquardt\")\n>     if (what == \"constraints\") optimize_init_constraints(S, (1, 1, 0))\n>     if (what == \"colstripe\") optimize_init_colstripe(S, (\"\", \"a\" \\ \"\", \"b\"))\n>     if (what == \"deltas\") optimize_init_nmsimplexdeltas(S, (0.1, 0.1))\n>     if (what == \"which\") optimize_init_which(S, \"max\")\n>     if (what == \"cluster\") optimize_init_cluster(S, J(0, 0, .))\n>     if (what == \"maxiter\") optimize_init_conv_maxiter(S, 7)\n>     if (what == \"ptol\") optimize_init_conv_ptol(S, 1e-5)\n>     if (what == \"vtol\") optimize_init_conv_vtol(S, 1e-6)\n>     if (what == \"nrtol\") optimize_init_conv_nrtol(S, 1e-4)\n>     if (what == \"ignorenrtol\") optimize_init_conv_ignorenrtol(S, \"on\")\n>     if (what == \"warning\") optimize_init_conv_warning(S, \"off\")\n>     if (what == \"tracelevel\") optimize_init_tracelevel(S, \"none\")\n>     if (what == \"dots\") optimize_init_trace_dots(S, \"off\")\n>     if (what == \"evaluations\") optimize_init_evaluations(S, \"on\")\n>     if (what == \"verbose\") optimize_init_verbose(S, 0)\n>     if (what == \"valueid\") optimize_init_valueid(S, \"value\")\n>     if (what == \"iterid\") optimize_init_iterid(S, \"Step\")\n>     if (what == \"narguments\") optimize_init_narguments(S, 0)\n>     if (what == \"longer\") optimize_init_params(S, (3, 4, 5))\n>     if (what == \"missing\") optimize_init_params(S, (., 4))\n>     if (what == \"none\") optimize_init_params(S, J(1, 0, .))\n>     if (what == \"query\") {\n>         (void) optimize_init_params(S)\n>         (void) optimize_init_technique(S)\n>         (void) optimize_init_evaluator(S)\n>     }\n> }\n\n: void m20_all()\n> {\n>     transmorphic S, S2\n>     string rowvector types, techs, sets\n>     string scalar t\n>     real scalar i, j\n>     types = (\"d0\", \"d1\", \"d2\")\n>     techs = (\"nr\", \"bfgs\", \"nm\")\n>     for (i = 1; i <= 3; i++) {\n>         for (j = 1; j <= 3; j++) {\n>             t = types[i] + \"_\" + techs[j]\n>             S = m20_new(types[i], techs[j], &m20_ev())\n>             m20_run(t + \" one\", S)\n>             optimize_init_params(S, (3, 4))\n>             m20_run(t + \" new start\", S)\n>             optimize_init_technique(S, techs[j])\n>             m20_run(t + \" new technique\", S)\n>         }\n>     }\n>     for (j = 1; j <= 3; j++) {\n>         S = m20_new(\"d2\", techs[j], &m20_ev4())\n>         optimize_init_conv_maxiter(S, 3)\n>         m20_run(techs[j] + \" limit\", S)\n>         optimize_init_params(S, (3, 4))\n>         m20_run(techs[j] + \" limit new start\", S)\n>         optimize_init_conv_maxiter(S, 25)\n>         m20_run(techs[j] + \" limit more\", S)\n>     }\n>     // Near 0, from where steps are doubled again and again\n>     S = m20_new(\"d0\", \"nm\", &m20_ev())\n>     optimize_init_params(S, (0.02, -0.04))\n>     optimize_init_nmsimplexdeltas(S, (0.01, -0.01))\n>     m20_run(\"nm near 0\", S)\n>     sets = \"evaluator\", \"evaluatortype\", \"technique\", \"singularH\", \"constraints\", \"colstripe\", \"deltas\", \"which\", \"cluster\"\n>     sets = sets, \"maxiter\", \"ptol\", \"vtol\", \"nrtol\", \"ignorenrtol\", \"warning\", \"tracelevel\", \"dots\", \"evaluations\"\n>     sets = sets, \"verbose\", \"valueid\", \"iterid\", \"narguments\", \"longer\", \"missing\", \"none\", \"query\"\n>     for (i = 1; i <= cols(sets); i++) {\n>         S = m20_new(\"d2\", \"nr\", &m20_ev())\n>         m20_run(sets[i] + \" first\", S)\n>         m20_set(S, sets[i])\n>         m20_keep(sets[i] + \" set\", S, 0)\n>         if (i <= 22) optimize_init_params(S, (3, 4))\n>         m20_run(sets[i] + \" again\", S)\n>     }\n>     // Another argument, and a copy\n>     S = m20_new(\"d2\", \"nr\", &m20_arg())\n>     optimize_init_argument(S, 1, 1)\n>     m20_run(\"argument one\", S)\n>     optimize_init_argument(S, 1, 7)\n>     m20_keep(\"argument set\", S, 0)\n>     m20_run(\"argument other\", S)\n>     S2 = S\n>     optimize_init_params(S2, (9, 9))\n>     m20_run(\"copy\", S2)\n>     optimize_init_evaluatortype(S2, \"d1\")\n>     m20_run(\"copy other type\", S2)\n>     m20_run(\"copied\", S)\n>     // Failures\n>     for (j = 1; j <= 3; j++) {\n>         S = m20_new(\"d2\", techs[j], &m20_hole())\n>         optimize_init_params(S, (6, 0))\n>         m20_run(techs[j] + \" hole\", S)\n>         optimize_init_params(S, (2, 0))\n>         m20_run(techs[j] + \" hole new start\", S)\n>         optimize_init_technique(S, techs[j])\n>         m20_run(techs[j] + \" hole new technique\", S)\n>     }\n>     // The value alone\n>     S = m20_new(\"d2\", \"nr\", &m20_ev())\n>     m20_value(\"value\", S)\n>     optimize_init_params(S, (3, 4))\n>     m20_value(\"value new start\", S)\n>     m20_run(\"value run\", S)\n>     optimize_init_params(S, (5, 5))\n>     m20_value(\"value after run\", S)\n>     optimize_init_technique(S, \"nr\")\n>     m20_value(\"value new technique\", S)\n>     m20_run(\"value run new technique\", S)\n>     // Scores\n>     S = m20_new(\"gf1\", \"nr\", &m20_gf())\n>     optimize_init_argument(S, 1, (1 \\ 2 \\ 4 \\ 7 \\ 11))\n>     optimize_init_conv_maxiter(S, 2)\n>     m20_run(\"scores\", S)\n>     optimize_init_params(S, (9, 9))\n>     optimize_init_conv_maxiter(S, 50)\n>     m20_run(\"scores new start\", S)\n>     optimize_init_evaluator(S, &m20_gf())\n>     m20_run(\"scores new evaluator\", S)\n> }\n\n: m20_all()\ninitial values not feasible\ninitial values not feasible\ninitial values not feasible\ninitial values not feasible\nmissing values returned by evaluator\nmissing values returned by evaluator\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

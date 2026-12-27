@@ -1,0 +1,420 @@
+{
+  "schema_version": 1,
+  "case_id": "fuzz_s4_collapse_weights_cw_types",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(cw_n)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(iw_max_z)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(iw_min_a)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(noby_fn_b)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(noby_ln_dot)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(noby_max_z)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(noby_min_dot)": {
+        "kind": "float",
+        "value": 1.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 2,
+      "variables": [
+        {
+          "name": "g",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": null,
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": ".a"
+              }
+            }
+          ]
+        },
+        {
+          "name": "mb",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": "(min) xb",
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": ".a"
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            }
+          ]
+        },
+        {
+          "name": "mi",
+          "storage_type": {
+            "kind": "int"
+          },
+          "label": "(min) xi",
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": ".a"
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            }
+          ]
+        },
+        {
+          "name": "ml",
+          "storage_type": {
+            "kind": "long"
+          },
+          "label": "(min) xl",
+          "display_format": "%12.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": ".a"
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            }
+          ]
+        },
+        {
+          "name": "mf",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": "(min) xf",
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": ".a"
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            }
+          ]
+        },
+        {
+          "name": "md",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": "(min) xd",
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": ".a"
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            }
+          ]
+        },
+        {
+          "name": "xb",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": "(max) xb",
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": ".z"
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": ".c"
+              }
+            }
+          ]
+        },
+        {
+          "name": "xi",
+          "storage_type": {
+            "kind": "int"
+          },
+          "label": "(max) xi",
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": ".z"
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": ".c"
+              }
+            }
+          ]
+        },
+        {
+          "name": "xl",
+          "storage_type": {
+            "kind": "long"
+          },
+          "label": "(max) xl",
+          "display_format": "%12.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": ".z"
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": ".c"
+              }
+            }
+          ]
+        },
+        {
+          "name": "xf",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": "(max) xf",
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": ".z"
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": ".c"
+              }
+            }
+          ]
+        },
+        {
+          "name": "xd",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": "(max) xd",
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": ".z"
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": ".c"
+              }
+            }
+          ]
+        },
+        {
+          "name": "fb",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": "(firstnm) xb",
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": ".b"
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            }
+          ]
+        },
+        {
+          "name": "fs",
+          "storage_type": {
+            "kind": "str",
+            "width": 3
+          },
+          "label": "(firstnm) s",
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "hi"
+            }
+          ]
+        },
+        {
+          "name": "lb",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": "(lastnm) xb",
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": ".a"
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": ".a"
+              }
+            }
+          ]
+        },
+        {
+          "name": "ls",
+          "storage_type": {
+            "kind": "str",
+            "width": 3
+          },
+          "label": "(lastnm) s",
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "hi"
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [
+        "g"
+      ],
+      "unordered_tie_keys": null
+    },
+    "stdout": ". clear\nNumber of observations (_N) was 0, now 6.\n(4 missing values generated)\n(2 missing values generated)\n(file cw_in.dta not found)\nfile cw_in.dta saved\n(file cw_res.dta not found)\nfile cw_res.dta saved\n\n    Result                      Number of obs\n    -----------------------------------------\n    Not matched                             0\n    Matched                                 2  \n    -----------------------------------------\nfile cw_res.dta saved\n\n    Result                      Number of obs\n    -----------------------------------------\n    Not matched                             0\n    Matched                                 2  \n    -----------------------------------------\nfile cw_res.dta saved\n. clear\nNumber of observations (_N) was 0, now 4.\n(4 missing values generated)\n. clear\nNumber of observations (_N) was 0, now 6.\n(3 missing values generated)\n(1 missing value generated)\n. clear\nNumber of observations (_N) was 0, now 4.\n(4 missing values generated)\n. clear\nNumber of observations (_N) was 0, now 6.\n(3 missing values generated)\n(6 missing values generated)\n(6 missing values generated)\n(6 missing values generated)\n(6 missing values generated)\n(6 missing values generated)\n(5 missing values generated)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -1,0 +1,485 @@
+{
+  "schema_version": 1,
+  "case_id": "mata_aie199_value_labels_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(dotlbl_map_dot)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(dotlbl_t)": {
+        "kind": "string",
+        "value": "A|B|DOT"
+      },
+      "scalar(dup_after_drop)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(ex_no)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(ex_res)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(ex_us)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(ex_yes)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ghost_ex)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(load_no_et)": {
+        "kind": "string",
+        "value": "real,string"
+      },
+      "scalar(load_no_tc)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(load_no_tr)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(load_no_vc)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(load_no_vr)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(load_t)": {
+        "kind": "string",
+        "value": "NegFive|One|Two|MissA|MissZ"
+      },
+      "scalar(map_emp_c)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(map_emp_r)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(map_fl)": {
+        "kind": "string",
+        "value": "||NegFive||||"
+      },
+      "scalar(map_no)": {
+        "kind": "string",
+        "value": "|"
+      },
+      "scalar(map_r1)": {
+        "kind": "string",
+        "value": "One|Two||NegFive"
+      },
+      "scalar(map_r2)": {
+        "kind": "string",
+        "value": "|MissA||MissZ"
+      },
+      "scalar(map_sc)": {
+        "kind": "string",
+        "value": "One"
+      },
+      "scalar(mod_1)": {
+        "kind": "string",
+        "value": "Alpha|Beta|ExtA"
+      },
+      "scalar(mod_2)": {
+        "kind": "string",
+        "value": "Alpha||Gamma|ExtA"
+      },
+      "scalar(mod_del_all)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(newempty_ex)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r2_vl_2147)": {
+        "kind": "string",
+        "value": "dotkey"
+      },
+      "scalar(r2_vl_dot)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(r2_vl_long)": {
+        "kind": "float",
+        "value": 32000.0
+      },
+      "scalar(r2_vl_nul)": {
+        "kind": "string",
+        "value": "A"
+      },
+      "scalar(r2_vl_sp)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(r2_vl_tab)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_vl_uni)": {
+        "kind": "string",
+        "value": "yes"
+      },
+      "scalar(r2_vl_uni32)": {
+        "kind": "string",
+        "value": "max32"
+      },
+      "scalar(r2_vll_al1)": {
+        "kind": "float",
+        "value": 123.0
+      },
+      "scalar(r2_vll_al2)": {
+        "kind": "float",
+        "value": 456.0
+      },
+      "scalar(r2_vll_alm)": {
+        "kind": "float",
+        "value": 77.0
+      },
+      "scalar(r2_vll_ok_r)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(rc_drop_empty)": {
+        "kind": "float",
+        "value": 3300.0
+      },
+      "scalar(rc_ex_bad)": {
+        "kind": "float",
+        "value": 3300.0
+      },
+      "scalar(rc_ex_dig)": {
+        "kind": "float",
+        "value": 3300.0
+      },
+      "scalar(rc_ex_empty)": {
+        "kind": "float",
+        "value": 3300.0
+      },
+      "scalar(rc_ex_long)": {
+        "kind": "float",
+        "value": 3300.0
+      },
+      "scalar(rc_ex_num)": {
+        "kind": "float",
+        "value": 3254.0
+      },
+      "scalar(rc_ex_sp)": {
+        "kind": "float",
+        "value": 3300.0
+      },
+      "scalar(rc_ex_vec)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_load_empty)": {
+        "kind": "float",
+        "value": 3300.0
+      },
+      "scalar(rc_map_empty)": {
+        "kind": "float",
+        "value": 3300.0
+      },
+      "scalar(rc_map_num0)": {
+        "kind": "float",
+        "value": 3254.0
+      },
+      "scalar(rc_map_str1)": {
+        "kind": "float",
+        "value": 3253.0
+      },
+      "scalar(rc_map_vec0)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_mod_00)": {
+        "kind": "float",
+        "value": 3203.0
+      },
+      "scalar(rc_mod_colrow)": {
+        "kind": "float",
+        "value": 3203.0
+      },
+      "scalar(rc_mod_conf)": {
+        "kind": "float",
+        "value": 3200.0
+      },
+      "scalar(rc_mod_row)": {
+        "kind": "float",
+        "value": 3203.0
+      },
+      "scalar(rc_srch_num1)": {
+        "kind": "float",
+        "value": 3254.0
+      },
+      "scalar(rc_vl_uni33)": {
+        "kind": "float",
+        "value": 3300.0
+      },
+      "scalar(rc_vll_alias_ex)": {
+        "kind": "float",
+        "value": 3002.0
+      },
+      "scalar(rc_vll_alias_mem)": {
+        "kind": "float",
+        "value": 3002.0
+      },
+      "scalar(rc_vll_alias_no)": {
+        "kind": "float",
+        "value": 3002.0
+      },
+      "scalar(srch_dup)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(srch_missa)": {
+        "kind": "missing",
+        "value": ".a"
+      },
+      "scalar(srch_nolbl)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(srch_none)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(srch_one)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(tmod_nz)": {
+        "kind": "string",
+        "value": "zero"
+      },
+      "scalar(tmod_t)": {
+        "kind": "string",
+        "value": "neg|zero|pos2"
+      },
+      "scalar(varvl_after_drop)": {
+        "kind": "string",
+        "value": "dup"
+      },
+      "scalar(vldir0_c)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(vldir0_r)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(vldir0_v)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(vldir_sorted)": {
+        "kind": "string",
+        "value": "dup|mylbl"
+      }
+    },
+    "matrices": {
+      "dotlbl_v": {
+        "rows": 3,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ],
+          [
+            "",
+            "r3"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 2.0
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          }
+        ]
+      },
+      "load_v": {
+        "rows": 5,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ],
+          [
+            "",
+            "r3"
+          ],
+          [
+            "",
+            "r4"
+          ],
+          [
+            "",
+            "r5"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -5.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 2.0
+          },
+          {
+            "kind": "missing",
+            "value": ".a"
+          },
+          {
+            "kind": "missing",
+            "value": ".z"
+          }
+        ]
+      },
+      "srch_mat": {
+        "rows": 2,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "missing",
+            "value": ".z"
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 2.0
+          },
+          {
+            "kind": "finite",
+            "value": -5.0
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          }
+        ]
+      },
+      "tmod_v": {
+        "rows": 3,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ],
+          [
+            "",
+            "r3"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -1.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 2.\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: vd0 = st_vldir()\n\n: st_numscalar(\"vldir0_r\", rows(vd0))\n\n: st_numscalar(\"vldir0_c\", cols(vd0))\n\n: st_strscalar(\"vldir0_v\", vd0[1, 1])\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: st_numscalar(\"ex_yes\", st_vlexists(\"mylbl\"))\n\n: st_numscalar(\"ex_no\", st_vlexists(\"nope\"))\n\n: st_numscalar(\"ex_res\", st_vlexists(\"if\"))\n\n: st_numscalar(\"ex_us\", st_vlexists(\"_ok1\"))\n\n: \n: vd = sort(st_vldir()', 1)'\n\n: st_strscalar(\"vldir_sorted\", invtokens(vd, \"|\"))\n\n: \n: st_strscalar(\"map_sc\", st_vlmap(\"mylbl\", 1))\n\n: m2 = st_vlmap(\"mylbl\", (1, 2, 3, -5 \\ ., .a, .b, .z))\n\n: st_strscalar(\"map_r1\", invtokens(m2[1, .], \"|\"))\n\n: st_strscalar(\"map_r2\", invtokens(m2[2, .], \"|\"))\n\n: m_fl = st_vlmap(\"mylbl\", (1.4, 1.6, -5.0, -5.1, 2147483647, -2147483648, 1e20))\n\n: st_strscalar(\"map_fl\", invtokens(m_fl, \"|\"))\n\n: m_emp = st_vlmap(\"mylbl\", J(0, 2, .))\n\n: st_numscalar(\"map_emp_r\", rows(m_emp))\n\n: st_numscalar(\"map_emp_c\", cols(m_emp))\n\n: m_no = st_vlmap(\"nope\", (1, 2))\n\n: st_strscalar(\"map_no\", invtokens(m_no, \"|\"))\n\n: \n: values = .\n\n: text = \"\"\n\n: st_vlload(\"mylbl\", values, text)\n\n: st_matrix(\"load_v\", values)\n\n: st_strscalar(\"load_t\", invtokens(text', \"|\"))\n\n: \n: v2 = 99\n\n: t2 = \"xx\"\n\n: st_vlload(\"nope\", v2, t2)\n\n: st_numscalar(\"load_no_vr\", rows(v2))\n\n: st_numscalar(\"load_no_vc\", cols(v2))\n\n: st_numscalar(\"load_no_tr\", rows(t2))\n\n: st_numscalar(\"load_no_tc\", cols(t2))\n\n: st_strscalar(\"load_no_et\", eltype(v2) + \",\" + eltype(t2))\n\n: \n: // rvalue output slots are ignored without error\n: st_vlload(\"mylbl\", 1, \"abc\")\n\n: \n: st_numscalar(\"srch_one\", st_vlsearch(\"mylbl\", \"One\"))\n\n: st_numscalar(\"srch_missa\", st_vlsearch(\"mylbl\", \"MissA\"))\n\n: st_numscalar(\"srch_none\", st_vlsearch(\"mylbl\", \"Nope\"))\n\n: st_numscalar(\"srch_nolbl\", st_vlsearch(\"nope\", \"One\"))\n\n: st_numscalar(\"srch_dup\", st_vlsearch(\"dup\", \"Same\"))\n\n: st_matrix(\"srch_mat\", st_vlsearch(\"mylbl\", (\"One\", \"MissZ\", \"Nope\" \\ \"Two\", \"NegFive\", \"\")))\n\n: \n: st_vlmodify(\"newlbl\", (1 \\ 2 \\ .a), (\"Alpha\" \\ \"Beta\" \\ \"ExtA\"))\n\n: st_strscalar(\"mod_1\", invtokens(st_vlmap(\"newlbl\", (1, 2, .a)), \"|\"))\n\n: st_vlmodify(\"newlbl\", (2 \\ 3), (\"\" \\ \"Gamma\"))\n\n: st_strscalar(\"mod_2\", invtokens(st_vlmap(\"newlbl\", (1, 2, 3, .a)), \"|\"))\n\n: st_vlmodify(\"newlbl\", (1 \\ 3 \\ .a), (\"\" \\ \"\" \\ \"\"))\n\n: st_numscalar(\"mod_del_all\", st_vlexists(\"newlbl\"))\n\n: \n: // Truncation, negative zero, system missing dot, bounds, duplicate keys\n: st_vlmodify(\"tmod\", (1.9 \\ -1.9 \\ 0.0 \\ 1.0), (\"pos\" \\ \"neg\" \\ \"zero\" \\ \"pos2\"))\n\n: st_vlload(\"tmod\", values, text)\n\n: st_matrix(\"tmod_v\", values)\n\n: st_strscalar(\"tmod_t\", invtokens(text', \"|\"))\n\n: st_strscalar(\"tmod_nz\", st_vlmap(\"tmod\", -0.0))\n\n: \n: st_vlmodify(\"dotlbl\", (1 \\ . \\ 2), (\"A\" \\ \"DOT\" \\ \"B\"))\n\n: st_vlload(\"dotlbl\", values, text)\n\n: st_matrix(\"dotlbl_v\", values)\n\n: st_strscalar(\"dotlbl_t\", invtokens(text', \"|\"))\n\n: st_strscalar(\"dotlbl_map_dot\", st_vlmap(\"dotlbl\", .))\n\n: \n: st_vlmodify(\"ghost\", 1, \"\")\n\n: st_numscalar(\"ghost_ex\", st_vlexists(\"ghost\"))\n\n: st_vlmodify(\"newempty\", J(0, 1, .), J(0, 1, \"\"))\n\n: st_numscalar(\"newempty_ex\", st_vlexists(\"newempty\"))\n\n: \n: st_vldrop(\"dup\")\n\n: st_numscalar(\"dup_after_drop\", st_vlexists(\"dup\"))\n\n: st_strscalar(\"varvl_after_drop\", st_varvaluelabel(\"x\"))\n\n: st_vldrop(\"never_existed\")\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. mata:\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: st_vlmodify(\"r2vl\", (1 \\ . \\ 2 \\ 3 \\ 4 \\ 5), (\"one\" \\ \"dotkey\" \\ \"   \" \\ \"A\" + char(0) + \"B\" \\ 32005 * \"x\" \\ char(9)))\n\n: st_strscalar(\"r2_vl_2147\", st_vlmap(\"r2vl\", 2147483621))\n\n: st_strscalar(\"r2_vl_dot\", st_vlmap(\"r2vl\", .))\n\n: st_strscalar(\"r2_vl_sp\", st_vlmap(\"r2vl\", 2))\n\n: st_strscalar(\"r2_vl_nul\", st_vlmap(\"r2vl\", 3))\n\n: st_numscalar(\"r2_vl_long\", strlen(st_vlmap(\"r2vl\", 4)))\n\n: st_numscalar(\"r2_vl_tab\", strlen(st_vlmap(\"r2vl\", 5)))\n\n: st_vlmodify(\"café\", 1, \"yes\")\n\n: st_strscalar(\"r2_vl_uni\", st_vlmap(\"café\", 1))\n\n: st_vlmodify(32 * \"é\", 1, \"max32\")\n\n: st_strscalar(\"r2_vl_uni32\", st_vlmap(32 * \"é\", 1))\n\n: struct R2VlS {\n>     transmorphic a\n>     transmorphic b\n> }\n\n: r2s = R2VlS()\n\n: r2s.a = 77; r2s.b = 88\n\n: v_al = 123\n\n: v_al2 = 456\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: st_numscalar(\"r2_vll_al1\", v_al)\n\n: st_numscalar(\"r2_vll_al2\", v_al2)\n\n: st_numscalar(\"r2_vll_alm\", r2s.a)\n\n: st_vlload(\"r2vl\", r2s.a, r2s.b)\n\n: st_numscalar(\"r2_vll_ok_r\", rows(r2s.a))\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

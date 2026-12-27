@@ -1,0 +1,70 @@
+{
+  "fixture_version": 1,
+  "protocol_version": "1.0",
+  "name": "session_cancel",
+  "description": "Out-of-band session.cancel: idle cancel is a no-op; cancelling a running Mata infinite loop returns rc 1 (--Break--) with cancelled=true, leaves the prior dataset and e() untouched, and the next command runs cleanly.",
+  "setup": {
+    "eval": ["set obs 4", "generate x = _n", "generate y = 3*x + mod(_n, 3)", "quietly regress y x"]
+  },
+  "steps": [
+    {
+      "name": "idle_cancel_is_noop",
+      "request": { "jsonrpc": "2.0", "id": 1, "method": "session.cancel" },
+      "response": { "jsonrpc": "2.0", "protocol_version": "1.0", "id": 1, "result": { "requested": false, "request_id": null } }
+    },
+    {
+      "name": "cancel_mata_infinite_loop",
+      "request": { "jsonrpc": "2.0", "id": 2, "method": "session.eval", "params": { "code": "mata: while (1) { }" } },
+      "cancel_after_ms": 300,
+      "cancel_response": { "jsonrpc": "2.0", "protocol_version": "1.0", "id": "cancel-cancel_mata_infinite_loop", "result": { "requested": true, "request_id": 2 } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 2,
+        "result": {
+          "rc": 1, "ok": false, "cancelled": true, "output": "", "output_truncated": false,
+          "error": { "rc": 1, "message": "--Break--" },
+          "dataset_revision": "$number", "structural_revision": "$number", "n_obs": 4, "n_vars": 2,
+          "estimation_changed": false, "estimation_card": null, "plots_added": [], "duration_ms": "$number"
+        }
+      }
+    },
+    {
+      "name": "estimates_survive",
+      "request": { "jsonrpc": "2.0", "id": 3, "method": "session.eval", "params": { "code": "display e(cmd) \" \" e(N)" } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 3,
+        "result": {
+          "rc": 0, "ok": true, "cancelled": false, "output": "regress 4\n", "output_truncated": false, "error": null,
+          "dataset_revision": "$number", "structural_revision": "$number", "n_obs": 4, "n_vars": 2,
+          "estimation_changed": false, "estimation_card": null, "plots_added": [], "duration_ms": "$number"
+        }
+      }
+    },
+    {
+      "name": "next_command_runs",
+      "request": { "jsonrpc": "2.0", "id": 4, "method": "session.eval", "params": { "code": "summarize x, meanonly\ndisplay r(sum)" } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 4,
+        "result": {
+          "rc": 0, "ok": true, "cancelled": false, "output": "10\n", "output_truncated": false, "error": null,
+          "dataset_revision": "$number", "structural_revision": "$number", "n_obs": 4, "n_vars": 2,
+          "estimation_changed": false, "estimation_card": null, "plots_added": [], "duration_ms": "$number"
+        }
+      }
+    },
+    {
+      "name": "cancelled_event_recorded",
+      "request": { "jsonrpc": "2.0", "id": 5, "method": "events.poll", "params": { "after": 1 } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 5,
+        "result": {
+          "events": [
+            { "seq": 2, "request_id": 2, "kind": "cancelled", "data": { "rc": 1, "message": "--Break--" } },
+            { "seq": 3, "request_id": 3, "kind": "output", "data": { "text": "regress 4\n" } },
+            { "seq": 4, "request_id": 4, "kind": "output", "data": { "text": "10\n" } }
+          ],
+          "next_after": 4, "oldest_seq": 1, "dropped": false
+        }
+      }
+    }
+  ]
+}

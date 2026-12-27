@@ -1,0 +1,133 @@
+{
+  "schema_version": 1,
+  "case_id": "aie164_rreg_scale_1e_m162",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "e(N)": {
+        "kind": "float",
+        "value": 400.0
+      },
+      "e(rank)": {
+        "kind": "float",
+        "value": 2.0
+      }
+    },
+    "matrices": {
+      "e(V)": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "o.xb"
+          ],
+          [
+            "",
+            "x3"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "o.xb"
+          ],
+          [
+            "",
+            "x3"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.025288017339936974
+          },
+          {
+            "kind": "finite",
+            "value": -0.012592462963584357
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.012592462963584357
+          },
+          {
+            "kind": "finite",
+            "value": 0.008377054441454918
+          }
+        ]
+      },
+      "e(b)": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "o.xb"
+          ],
+          [
+            "",
+            "x3"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.7186862713520884
+          },
+          {
+            "kind": "finite",
+            "value": 3.5115707978866553
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 400.\nnote: xb omitted because of collinearity.\n\n   Huber iteration 1:  Maximum difference in weights = .40605419\n   Huber iteration 2:  Maximum difference in weights = .00429712\nBiweight iteration 3:  Maximum difference in weights = .15839183\nBiweight iteration 4:  Maximum difference in weights = .00368572\n\nRobust regression                               Number of obs     =        400\n                                                F(  1,       398) =      20.43\n                                                Prob > F          =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          xb |          0  (omitted)\n          x3 |  -.7186863   .1590221    -4.52   0.000    -1.031314   -.4060581\n       _cons |   3.511571   .0915263    38.37   0.000     3.331635    3.691506\n------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

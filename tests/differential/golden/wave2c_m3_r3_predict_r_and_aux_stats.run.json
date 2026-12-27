@@ -1,0 +1,372 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2c_m3_r3_predict_r_and_aux_stats",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(N)": {
+            "kind": "float",
+            "value": 600.0
+          },
+          "scalar(cnt_mlog_pr)": {
+            "kind": "float",
+            "value": 300.0
+          },
+          "scalar(cnt_mlog_xb)": {
+            "kind": "float",
+            "value": 300.0
+          },
+          "scalar(cnt_olog_stdp)": {
+            "kind": "float",
+            "value": 300.0
+          },
+          "scalar(cnt_olog_xb)": {
+            "kind": "float",
+            "value": 300.0
+          },
+          "scalar(cnt_oprob_xb)": {
+            "kind": "float",
+            "value": 300.0
+          },
+          "scalar(p_bip_ath)": {
+            "kind": "float",
+            "value": 1.47165771052268e-7
+          },
+          "scalar(p_etr_ath)": {
+            "kind": "float",
+            "value": 0.0013423356036349463
+          },
+          "scalar(p_etr_lns)": {
+            "kind": "float",
+            "value": 2.2711622895422862e-17
+          },
+          "scalar(p_heck_ath)": {
+            "kind": "float",
+            "value": 0.0033665390595465933
+          },
+          "scalar(p_heck_lns)": {
+            "kind": "float",
+            "value": 4.616691690351723e-8
+          },
+          "scalar(p_trn_sig)": {
+            "kind": "float",
+            "value": 1.882177812145795e-71
+          },
+          "scalar(z_bip_ath)": {
+            "kind": "float",
+            "value": 5.2560706543492595
+          },
+          "scalar(z_etr_ath)": {
+            "kind": "float",
+            "value": 3.2067715242829338
+          },
+          "scalar(z_etr_lns)": {
+            "kind": "float",
+            "value": 8.479010989356116
+          },
+          "scalar(z_heck_ath)": {
+            "kind": "float",
+            "value": 2.9321225189362976
+          },
+          "scalar(z_heck_lns)": {
+            "kind": "float",
+            "value": 5.465474880369507
+          },
+          "scalar(z_trn_sig)": {
+            "kind": "float",
+            "value": 17.873940301191432
+          }
+        },
+        "matrices": {
+          "r(V)": {
+            "rows": 3,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "1bn.g3"
+              ],
+              [
+                "",
+                "2.g3"
+              ],
+              [
+                "",
+                "3.g3"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "1bn.g3"
+              ],
+              [
+                "",
+                "2.g3"
+              ],
+              [
+                "",
+                "3.g3"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.00027852230669265425
+              },
+              {
+                "kind": "finite",
+                "value": 0.0002773545298185706
+              },
+              {
+                "kind": "finite",
+                "value": 0.00027822538417518196
+              },
+              {
+                "kind": "finite",
+                "value": 0.00027735452981857064
+              },
+              {
+                "kind": "finite",
+                "value": 0.0002786295758923972
+              },
+              {
+                "kind": "finite",
+                "value": 0.00027739713194649624
+              },
+              {
+                "kind": "finite",
+                "value": 0.00027822538417518196
+              },
+              {
+                "kind": "finite",
+                "value": 0.00027739713194649613
+              },
+              {
+                "kind": "finite",
+                "value": 0.00027832885926062695
+              }
+            ]
+          },
+          "r(b)": {
+            "rows": 1,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "1bn.g3"
+              ],
+              [
+                "",
+                "2.g3"
+              ],
+              [
+                "",
+                "3.g3"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.31906066688167034
+              },
+              {
+                "kind": "finite",
+                "value": 0.3181404610514343
+              },
+              {
+                "kind": "finite",
+                "value": 0.31909877235311673
+              }
+            ]
+          },
+          "r(table)": {
+            "rows": 9,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "z"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "1bn.g3"
+              ],
+              [
+                "",
+                "2.g3"
+              ],
+              [
+                "",
+                "3.g3"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.31906066688167034
+              },
+              {
+                "kind": "finite",
+                "value": 0.3181404610514343
+              },
+              {
+                "kind": "finite",
+                "value": 0.31909877235311673
+              },
+              {
+                "kind": "finite",
+                "value": 0.016688987587407878
+              },
+              {
+                "kind": "finite",
+                "value": 0.01669220104996334
+              },
+              {
+                "kind": "finite",
+                "value": 0.01668319091962407
+              },
+              {
+                "kind": "finite",
+                "value": 19.118036082812296
+              },
+              {
+                "kind": "finite",
+                "value": 19.059227725521136
+              },
+              {
+                "kind": "finite",
+                "value": 19.126962814875416
+              },
+              {
+                "kind": "finite",
+                "value": 1.7871097390074938e-81
+              },
+              {
+                "kind": "finite",
+                "value": 5.5081832723131105e-81
+              },
+              {
+                "kind": "finite",
+                "value": 1.5059650405877356e-81
+              },
+              {
+                "kind": "finite",
+                "value": 0.2863508522719149
+              },
+              {
+                "kind": "finite",
+                "value": 0.2854243481708045
+              },
+              {
+                "kind": "finite",
+                "value": 0.2864003190034479
+              },
+              {
+                "kind": "finite",
+                "value": 0.35177048149142576
+              },
+              {
+                "kind": "finite",
+                "value": 0.3508565739320641
+              },
+              {
+                "kind": "finite",
+                "value": 0.35179722570278554
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 600.\n. qui mlogit y x1 x2\n. qui bootstrap, reps(20) seed(3): heckman yc x1 x2, select(sel = x1 x3)\n. qui ologit y x1 i.g3 [iw=pw0] if _n <= 400\n\nPredictive margins                                       Number of obs   = 600\nModel VCE: OIM                                           Subpop. no. obs = 546\n\nExpression: Pr(y==2), predict(outcome(#2))\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          g3 |\n          1  |   .3190607    .016689    19.12   0.000     .2863509    .3517705\n          2  |   .3181405   .0166922    19.06   0.000     .2854243    .3508566\n          3  |   .3190988   .0166832    19.13   0.000     .2864003    .3517972\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "case_id": "aie314_infile_free_quoted_tokens",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(byvar_a)": {
+        "kind": "float",
+        "value": 91011.0
+      },
+      "scalar(byvar_b)": {
+        "kind": "float",
+        "value": 812.0
+      },
+      "scalar(codes_1)": {
+        "kind": "float",
+        "value": 1237.0
+      },
+      "scalar(codes_2)": {
+        "kind": "float",
+        "value": 456.0
+      },
+      "scalar(codes_3)": {
+        "kind": "float",
+        "value": 1781.0
+      },
+      "scalar(codes_4)": {
+        "kind": "float",
+        "value": 169.0
+      },
+      "scalar(given)": {
+        "kind": "float",
+        "value": 10011.0
+      },
+      "scalar(known_1)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(known_2)": {
+        "kind": "float",
+        "value": 8.0
+      },
+      "scalar(n)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(plain_1)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(plain_4)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(strings)": {
+        "kind": "string",
+        "value": "5-53.1475-6"
+      },
+      "scalar(text_1)": {
+        "kind": "string",
+        "value": "5|3.14"
+      },
+      "scalar(text_2)": {
+        "kind": "string",
+        "value": "[|.a]"
+      },
+      "scalar(unknown)": {
+        "kind": "missing",
+        "value": "."
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "(file q.raw not found)\n'5' cannot be read as a number for a[1]\n'-5' cannot be read as a number for b[1]\n'3.14' cannot be read as a number for c[1]\n'' cannot be read as a number for a[2]\n'.' cannot be read as a number for b[2]\n'.a' cannot be read as a number for c[2]\n'5' cannot be read as a number for a[3]\n'-6' cannot be read as a number for b[3]\n'x' cannot be read as a number for c[3]\n'5' cannot be read as a number for d[3]\n'5' cannot be read as a number for a[4]\n'8' cannot be read as a number for d[4]\n'2\"3\"' cannot be read as a number for b[5]\n'2' cannot be read as a number for c[5]\n(eof not at end of obs)\n(6 observations read)\n(eof not at end of obs)\n(6 observations read)\n'-5' cannot be read as a number for b[1]\n'3.14' cannot be read as a number for c[1]\n'.' cannot be read as a number for b[2]\n'.a' cannot be read as a number for c[2]\n'-6' cannot be read as a number for b[3]\n'x' cannot be read as a number for c[3]\n'5' cannot be read as a number for d[3]\n'8' cannot be read as a number for d[4]\n'2\"3\"' cannot be read as a number for b[5]\n'2' cannot be read as a number for c[5]\n(eof not at end of obs)\n(6 observations read)\n(3 observations read)\n(eof not at end of obs)\n(6 observations read)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

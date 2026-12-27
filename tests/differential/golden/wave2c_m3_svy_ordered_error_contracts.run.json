@@ -1,0 +1,133 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2c_m3_svy_ordered_error_contracts",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(rc_bogus)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_clust)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_cmd_wt)": {
+            "kind": "float",
+            "value": 101.0
+          },
+          "scalar(rc_drop_psu)": {
+            "kind": "float",
+            "value": 111.0
+          },
+          "scalar(rc_expos)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_mlog_nooff)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_neg_pw)": {
+            "kind": "float",
+            "value": 402.0
+          },
+          "scalar(rc_noconst)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_noobs)": {
+            "kind": "float",
+            "value": 2000.0
+          },
+          "scalar(rc_nosvyset)": {
+            "kind": "float",
+            "value": 119.0
+          },
+          "scalar(rc_olog_replay_vce)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_oprob_or)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_or_eform)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_p_abbrev)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_prefix_eform_or)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_prefix_oprob_or)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_prefix_or_eform)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_ps_abbrev)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_psu_conflict)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_psu_dup)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_psu_n)": {
+            "kind": "float",
+            "value": 111.0
+          },
+          "scalar(rc_psu_noparen)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_psu_two)": {
+            "kind": "float",
+            "value": 103.0
+          },
+          "scalar(rc_psu_upper)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_rob)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_vce_rob)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_yconst)": {
+            "kind": "float",
+            "value": 148.0
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 80.\n. capture svyset psu, psu(altpsu)\n. capture svy: ologit y x1\n\nSampling weights: pw\n             VCE: linearized\n      Subpop. df: off\n     Single unit: missing\n        Strata 1: <one>\n Sampling unit 1: psu\n           FPC 1: <zero>\n\nSampling weights: pw_neg\n             VCE: linearized\n      Subpop. df: off\n     Single unit: missing\n        Strata 1: <one>\n Sampling unit 1: psu\n           FPC 1: <zero>\n\nSampling weights: pw\n             VCE: linearized\n      Subpop. df: off\n     Single unit: missing\n        Strata 1: <one>\n Sampling unit 1: psu\n           FPC 1: <zero>\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

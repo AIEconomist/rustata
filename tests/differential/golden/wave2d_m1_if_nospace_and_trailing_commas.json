@@ -1,0 +1,144 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2d_m1_if_nospace_and_trailing_commas",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(iv_rparen_if_sp_n)": {
+        "kind": "float",
+        "value": 17.0
+      },
+      "scalar(n_if_bang)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(n_if_bracket)": {
+        "kind": "float",
+        "value": 8.0
+      },
+      "scalar(n_if_compound)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(n_if_cquote)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(n_if_dquote)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(n_if_minus)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(n_if_paren)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(n_if_then_in)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(n_in_then_if)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(prog_bar_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(prog_foo_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rc_if_tilde)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(rc_in_nospace)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_prog_arg_trail)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_prog_mid_comma)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_prog_trail)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_reg_dbl_trail)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_reg_lead_comma)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_reg_mid_comma)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_reg_only_commas)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_reg_trail)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_reg_vce_trail)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_sum_if_tilde)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_sum_trail)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tab_trail)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(reg_if_paren_n)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(rep_if_paren_n)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(sum_if_paren_n)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(wt_if_nospace_n)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(wt_if_space_n)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(wt_in_nospace_n)": {
+        "kind": "float",
+        "value": 8.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 20.\n. count if(z>10)\n  10\n  20\n  20\n  20\n  5\n  8\n  10\n  5\n  5\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           x |         10        16.6    3.204164         12         22\n\n      Source |       SS           df       MS      Number of obs   =        10\n-------------+----------------------------------   F(1, 8)         =    147.84\n       Model |       369.6         1       369.6   Prob > F        =    0.0000\n    Residual |          20         8         2.5   R-squared       =    0.9487\n-------------+----------------------------------   Adj R-squared   =    0.9422\n       Total |       389.6         9  43.2888889   Root MSE        =    1.5811\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |          2   .1644879    12.16   0.000      1.62069     2.37931\n       _cons |          2   2.775901     0.72   0.492     -4.40124     8.40124\n------------------------------------------------------------------------------\n(10 missing values generated)\n(5 real changes made)\n  5\n. summarize y [aw=z]if(z>10)\n\n    Variable |     Obs      Weight        Mean   Std. dev.       Min        Max\n-------------+-----------------------------------------------------------------\n           y |      10         155    36.28387   6.497592         26         44\n\n    Variable |     Obs      Weight        Mean   Std. dev.       Min        Max\n-------------+-----------------------------------------------------------------\n           y |      10         155    36.28387   6.497592         26         44\n\n    Variable |     Obs      Weight        Mean   Std. dev.       Min        Max\n-------------+-----------------------------------------------------------------\n           y |       8          36    15.72222    5.18613          5         23\n\nInstrumental-variables 2SLS regression            Number of obs   =         17\n                                                  Wald chi2(1)    =     737.84\n                                                  Prob > chi2     =     0.0000\n                                                  R-squared       =     0.9779\n                                                  Root MSE        =     1.4945\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.995134   .0734498    27.16   0.000     1.851175    2.139093\n       _cons |   2.063547   1.025374     2.01   0.044     .0538512    4.073242\n------------------------------------------------------------------------------\nEndogenous: x\nExogenous:  z\n. capture count if~missing(z)\n. capture regress y x, robust,\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -1,0 +1,144 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2d_m18_else_state",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(m18_ed_brk)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_ed_c)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_ed_fe)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_ed_fr)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_ed_fv)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_ed_o_cif)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_ed_o_cwh)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_ed_o_do)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_ed_o_elif)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_ed_o_else)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_ed_o_ifloop)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_ed_o_in)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_ed_o_line)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_ed_o_wh)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_ed_q)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_ed_qq)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_ep_brk)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_ep_c)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_ep_fe)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_ep_fr)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_ep_fv)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_ep_o_cif)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_ep_o_cwh)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_ep_o_do)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_ep_o_elif)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_ep_o_else)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_ep_o_ifloop)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_ep_o_in)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_ep_o_line)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_ep_o_wh)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_ep_q)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_ep_qq)": {
+        "kind": "float",
+        "value": 1.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": ". }\n100. else global m18_r $m18_r cif1\n101. if 0 {\n102. }\n103. quietly {\n104. else global m18_r $m18_r a\n105. }\n106. if 1 {\n107. }\n108. quietly {\n109. else global m18_r $m18_r b\n110. }\n111. end\n100. else global m18_r $m18_r cif1\n101. if 0 {\n102. }\n103. capture {\n104. if 1 {\n105. error 7\n106. }\n107. }\n108. else global m18_r $m18_r err0\n109. if 1 {\n110. }\n111. capture {\n112. if 1 {\n113. error 7\n114. }\n115. }\n116. else global m18_r $m18_r err1\n117. if 0 {\n118. }\n119. capture {\n120. while 1 {\n121. error 7\n122. }\n123. }\n124. else global m18_r $m18_r wherr0\n125. if 1 {\n126. }\n127. capture {\n128. while 1 {\n129. error 7\n130. }\n131. }\n132. else global m18_r $m18_r wherr1\n133. if 0 {\n134. }\n135. capture {\n136. if 0 {\n137. }\n138. if 1 error 7\n139. }\n140. else global m18_r $m18_r linerr0\n141. if 1 {\n142. }\n143. capture {\n144. if 0 {\n145. }\n146. if 1 error 7\n147. }\n148. else global m18_r $m18_r linerr1\n149. if 0 {\n150. }\n151. capture {\n152. else global m18_r $m18_r a\n153. }\n154. if 1 {\n155. }\n156. capture {\n157. else global m18_r $m18_r b\n158. }\n159. end\n100. else global m18_r $m18_r cif1\n101. if 0 {\n102. }\n103. frame default {\n104. else global m18_r $m18_r a\n105. }\n106. if 1 {\n107. }\n108. frame default {\n109. else global m18_r $m18_r b\n110. }\n111. end\n100. else global m18_r $m18_r cif1\n101. if 0 {\n102. }\n103. forvalues i = 1/2 {\n104. else global m18_r $m18_r a\n105. }\n106. if 1 {\n107. }\n108. forvalues i = 1/2 {\n109. else global m18_r $m18_r b\n110. }\n111. end\n100. else global m18_r $m18_r cif1\n101. if 0 {\n102. }\n103. capture foreach i in 1 {\n104. if 1 {\n105. error 7\n106. }\n107. }\n108. else global m18_r $m18_r err0\n109. if 1 {\n110. }\n111. capture foreach i in 1 {\n112. if 1 {\n113. error 7\n114. }\n115. }\n116. else global m18_r $m18_r err1\n117. if 0 {\n118. }\n119. capture foreach i in 1 {\n120. while 1 {\n121. error 7\n122. }\n123. }\n124. else global m18_r $m18_r wherr0\n125. if 1 {\n126. }\n127. capture foreach i in 1 {\n128. while 1 {\n129. error 7\n130. }\n131. }\n132. else global m18_r $m18_r wherr1\n133. if 0 {\n134. }\n135. capture foreach i in 1 {\n136. if 0 {\n137. }\n138. if 1 error 7\n139. }\n140. else global m18_r $m18_r linerr0\n141. if 1 {\n142. }\n143. capture foreach i in 1 {\n144. if 0 {\n145. }\n146. if 1 error 7\n147. }\n148. else global m18_r $m18_r linerr1\n149. if 0 {\n150. }\n151. capture foreach i in 1 {\n152. else global m18_r $m18_r a\n153. }\n154. if 1 {\n155. }\n156. capture foreach i in 1 {\n157. else global m18_r $m18_r b\n158. }\n159. end\n. }\n. }\n. if 0 {\n. }\n. }\n. if 0 {\n. }\n. }\n. if 1 {\n. }\n. }\n. if 1 {\n. }\n. }\n. if 1 local z 1\n. }\n. if 1 local z 1\n. }\n. local g 0\n. while `g' < 2 {\n  2. local ++g\n  3. }\n. }\n. local g 0\n. while `g' < 2 {\n  2. local ++g\n  3. }\n. }\n. while 1 {\n  2. continue, break\n  3. }\n. }\n. while 1 {\n  2. continue, break\n  3. }\n. }\n. capture if 1 {\n. }\n. capture if 1 {\n. }\n. else global m18_r $m18_r a\n. }\n. else global m18_r $m18_r b\n. }\n100. }\n101. quietly {\n102. noisily {\n103. while 1 {\n104. continue, break\n105. }\n106. }\n107. }\n108. else global m18_r $m18_r whb1\n109. if 0 {\n110. }\n111. quietly {\n112. noisily {\n113. capture if 1 {\n114. error 7\n115. }\n116. }\n117. }\n118. else global m18_r $m18_r cif0\n119. if 1 {\n120. }\n121. quietly {\n122. noisily {\n123. capture if 1 {\n124. error 7\n125. }\n126. }\n127. }\n128. else global m18_r $m18_r cif1\n129. if 0 {\n130. }\n131. quietly {\n132. noisily {\n133. else global m18_r $m18_r a\n134. }\n135. }\n136. if 1 {\n137. }\n138. quietly {\n139. noisily {\n140. else global m18_r $m18_r b\n141. }\n142. }\n143. end\n100. capture if 1 {\n101. error 7\n102. }\n103. continue, break\n104. }\n105. else global m18_r $m18_r cif0\n106. if 1 {\n107. }\n108. forvalues i = 1/2 {\n109. capture if 1 {\n110. error 7\n111. }\n112. continue, break\n113. }\n114. else global m18_r $m18_r cif1\n115. if 0 {\n116. }\n117. forvalues i = 1/2 {\n118. else global m18_r $m18_r a\n119. continue, break\n120. }\n121. if 1 {\n122. }\n123. forvalues i = 1/2 {\n124. else global m18_r $m18_r b\n125. continue, break\n126. }\n127. end\n",
+    "output_files": {},
+    "completed": true
+  }
+}

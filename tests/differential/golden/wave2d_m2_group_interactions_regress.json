@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2d_m2_group_interactions_regress",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(p10_df)": {
+        "kind": "float",
+        "value": 18.0
+      },
+      "scalar(p10_rss)": {
+        "kind": "float",
+        "value": 27.95267528733925
+      },
+      "scalar(p1_df)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(p1_n)": {
+        "kind": "float",
+        "value": 39.0
+      },
+      "scalar(p1_rss)": {
+        "kind": "float",
+        "value": 883.5328669590372
+      },
+      "scalar(p2_df)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(p2_n)": {
+        "kind": "float",
+        "value": 39.0
+      },
+      "scalar(p2_rss)": {
+        "kind": "float",
+        "value": 2003.7149822601004
+      },
+      "scalar(p3_df)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(p3_n)": {
+        "kind": "float",
+        "value": 38.0
+      },
+      "scalar(p3_rss)": {
+        "kind": "float",
+        "value": 97.99783491493521
+      },
+      "scalar(p4_df)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(p4_n)": {
+        "kind": "float",
+        "value": 39.0
+      },
+      "scalar(p4_rss)": {
+        "kind": "float",
+        "value": 1737.6550080297766
+      },
+      "scalar(p5_df)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(p5_n)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "scalar(p5_rss)": {
+        "kind": "float",
+        "value": 3156.267475295905
+      },
+      "scalar(p6_df)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(p6_n)": {
+        "kind": "float",
+        "value": 39.0
+      },
+      "scalar(p6_rss)": {
+        "kind": "float",
+        "value": 42.34255110804765
+      },
+      "scalar(p7_df)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(p7_rss)": {
+        "kind": "float",
+        "value": 389.4906967553772
+      },
+      "scalar(p8_df)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(p8_rss)": {
+        "kind": "float",
+        "value": 43.95000492226376
+      },
+      "scalar(p9_df)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(p9_rss)": {
+        "kind": "float",
+        "value": 134.32735701088438
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 40.\n\nTime variable: t, 1 to 40\n        Delta: 1 unit\n(1 real change made, 1 to missing)\n. _w2d_regwrap L.(c.x##c.z)\n. _w2d_regwrap i.d##c.x#c.z\n",
+    "output_files": {},
+    "completed": true
+  }
+}

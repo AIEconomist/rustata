@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "case_id": "mata_m1_round13_detached_ptr_survival_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(r13_1)": {
+        "kind": "float",
+        "value": 42.0
+      },
+      "scalar(r13_1b)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(r13_2)": {
+        "kind": "float",
+        "value": 43.0
+      },
+      "scalar(r13_2b)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(r13_3)": {
+        "kind": "float",
+        "value": 44.0
+      },
+      "scalar(r13_3b)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(r13_4)": {
+        "kind": "float",
+        "value": 45.0
+      },
+      "scalar(r13_4b)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(r13_5)": {
+        "kind": "float",
+        "value": 46.0
+      },
+      "scalar(r13_5b)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(r13_6)": {
+        "kind": "float",
+        "value": 47.0
+      },
+      "scalar(r13_6b)": {
+        "kind": "float",
+        "value": 99.0
+      },
+      "scalar(r13_7)": {
+        "kind": "float",
+        "value": 42.0
+      },
+      "scalar(r13_7b)": {
+        "kind": "missing",
+        "value": "."
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: struct R13S {\n>     real scalar x\n>     real scalar y\n> }\n\n: struct R13O {\n>     struct R13S scalar b\n> }\n\n: void r13_rep(real scalar a, struct R13S scalar s) {\n>     s = R13S()\n>     a = 42\n> }\n\n: pointer scalar r13_rep_ret(real scalar a, struct R13S scalar s) {\n>     pointer scalar p\n>     p = &a\n>     s = R13S()\n>     a = 43\n>     return(p)\n> }\n\n: void r13_rep_out(real scalar a, struct R13S scalar s, pointer scalar p) {\n>     p = &a\n>     s = R13S()\n>     a = 44\n> }\n\n: void r13_rep_o(real scalar a, struct R13O scalar o) {\n>     o = R13O()\n>     a = 45\n> }\n\n: void r13_rep_ob(struct R13S scalar a, struct R13O scalar o) {\n>     o = R13O()\n>     a.x = 46\n> }\n\n: real scalar r13_reset_ret(struct R13S scalar s, real scalar k) {\n>     s = R13S()\n>     s.x = 99\n>     return(k)\n> }\n\n: void r13_put2(real scalar a, real scalar k) {\n>     a = a + k\n> }\n\n: \n: void r13_c1() {\n>     struct R13S scalar b\n>     pointer scalar q\n>     b = R13S(); b.x = 1; q = &(b.x); r13_rep(b.x, b)\n>     st_numscalar(\"r13_1\", *q); st_numscalar(\"r13_1b\", b.x)\n> }\n\n: void r13_c2() {\n>     struct R13S scalar b\n>     pointer scalar q\n>     b = R13S(); b.x = 1; q = r13_rep_ret(b.x, b)\n>     st_numscalar(\"r13_2\", *q); st_numscalar(\"r13_2b\", b.x)\n> }\n\n: void r13_c3() {\n>     struct R13S scalar b\n>     pointer scalar q\n>     b = R13S(); b.x = 1; r13_rep_out(b.x, b, q)\n>     st_numscalar(\"r13_3\", *q); st_numscalar(\"r13_3b\", b.x)\n> }\nnote: variable q may be used before set.\n\n: void r13_c4() {\n>     struct R13O scalar o\n>     pointer scalar q\n>     o = R13O(); o.b.x = 1; q = &(o.b.x); r13_rep_o(o.b.x, o)\n>     st_numscalar(\"r13_4\", *q); st_numscalar(\"r13_4b\", o.b.x)\n> }\n\n: void r13_c5() {\n>     struct R13O scalar o\n>     pointer(struct R13S scalar) scalar q\n>     o = R13O(); o.b.x = 1; q = &(o.b); r13_rep_ob(o.b, o)\n>     st_numscalar(\"r13_5\", q->x); st_numscalar(\"r13_5b\", o.b.x)\n> }\n\n: void r13_c6() {\n>     struct R13S scalar b\n>     pointer scalar q\n>     b = R13S(); b.x = 30; q = &(b.x); r13_put2(b.x, r13_reset_ret(b, 17))\n>     st_numscalar(\"r13_6\", *q); st_numscalar(\"r13_6b\", b.x)\n> }\n\n: r13_c1()\n\n: r13_c2()\n\n: r13_c3()\n\n: r13_c4()\n\n: r13_c5()\n\n: r13_c6()\n\n: r13_gb = R13S(); r13_gb.x = 1; r13_gq = &(r13_gb.x); r13_rep(r13_gb.x, r13_gb)\n\n: st_numscalar(\"r13_7\", *r13_gq); st_numscalar(\"r13_7b\", r13_gb.x)\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

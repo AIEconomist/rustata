@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "case_id": "aie279_m7_estimation_factor_selection_and_mata_dimsel",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(m7_adv_rc)": {
+        "kind": "float",
+        "value": 3301.0
+      },
+      "scalar(m7_cnt_csr)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m7_cnt_dense)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(m7_cnt_sparse)": {
+        "kind": "float",
+        "value": 14.0
+      },
+      "scalar(m7_glm_b1)": {
+        "kind": "float",
+        "value": 0.3353374856373157
+      },
+      "scalar(m7_glm_ll)": {
+        "kind": "float",
+        "value": -476.3860096177906
+      },
+      "scalar(m7_glm_se1)": {
+        "kind": "float",
+        "value": 0.06029634300775901
+      },
+      "scalar(m7_mata_acc)": {
+        "kind": "float",
+        "value": 487.0641177810383
+      },
+      "scalar(m7_mata_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m7_mata_ysum)": {
+        "kind": "float",
+        "value": 1247.8418554408163
+      },
+      "scalar(m7_tob_b1)": {
+        "kind": "float",
+        "value": 0.3578699856668779
+      },
+      "scalar(m7_tob_b5)": {
+        "kind": "float",
+        "value": 0.05916604390974741
+      },
+      "scalar(m7_tob_ll)": {
+        "kind": "float",
+        "value": -241.792666357475
+      },
+      "scalar(m7_tob_se1)": {
+        "kind": "float",
+        "value": 0.07068884780947833
+      },
+      "scalar(m7_tob_se5)": {
+        "kind": "float",
+        "value": 0.0687878239332913
+      },
+      "scalar(m7_xb_235)": {
+        "kind": "float",
+        "value": 0.45808055207601023
+      },
+      "scalar(m7_xb_n)": {
+        "kind": "float",
+        "value": 237.0
+      },
+      "scalar(m7_xb_sum)": {
+        "kind": "float",
+        "value": 98.441822951788
+      },
+      "scalar(m7_xtnb_b1)": {
+        "kind": "float",
+        "value": 0.3270958218002988
+      },
+      "scalar(m7_xtnb_chi2c)": {
+        "kind": "float",
+        "value": 10.903261106786317
+      },
+      "scalar(m7_xtnb_ll)": {
+        "kind": "float",
+        "value": -462.9588156786567
+      },
+      "scalar(m7_xtnb_llc)": {
+        "kind": "float",
+        "value": -468.4104462320499
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 240.\n\nPanel variable: id (strongly balanced)\n Time variable: t, 1 to 8\n         Delta: 1 unit\n. forvalues k = 1/9 {\n  2.     gen double x`k' = sin(_n * 0.13 * `k' + `k') + 0.25 * cos(_n * 0.07 * (`k' + 1))\n  3. }\n. gen double y_raw = lin + 0.8 * sin(_n * 0.71) + 0.5 * cos(_n * 1.13)\n. // 3. xtnbreg, re -> PooledNb1Ml::derivs analytic comparison model (e(ll_c), e(chi2_c))\n. //    Deterministic panel heterogeneity + overdispersion so xtnbreg, re converges cleanly.\n. gen double u_re = 0.35 + 1.4 * abs(sin(id * 1.7))\n. gen int grp = mod(_n, 5) + 1\n(6 real changes made)\n(3 real changes made, 3 to missing)\n(3 missing values generated)\n. qui count if id == 5 & (x1 > 0 | missing(x1)) & x2 < 1\n. mata:\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: mata clear\n\n: real scalar m7_shrink(real matrix X) {\n>     X = X[1..3, .]\n>     return(5)\n> }\n\n: real scalar m7_mata_driver() {\n>     real matrix X, Y, S1, S2\n>     real colvector idx, c1, c2\n>     real scalar n, i, j, acc\n> \n>     n = 180\n>     X = J(n, 7, 0)\n>     for (i = 1; i <= n; i++) {\n>         for (j = 1; j <= 7; j++) {\n>             X[i, j] = sin(i * 0.19 + j * 0.31) + 0.1 * j\n>         }\n>     }\n>     Y = J(n, 7, 0)\n>     idx = (170 \\ 3 \\ 95 \\ 3 \\ 12 \\ 144 \\ 61 \\ 88)\n>     acc = 0\n>     for (i = 1; i <= 5; i++) {\n>         c1 = X[., mod(i, 7) + 1]\n>         c2 = X[10::150, 4]\n>         Y[., mod(i, 7) + 1] = c1 :* 1.5\n>         Y[10::150, 4] = c2 :+ i\n>         S1 = X[idx, .]\n>         S2 = X[idx, (7, 2, 2, 5)]\n>         Y[idx, 3] = S1[., 2]\n>         Y[idx, (1, 6)] = S2[., (1, 4)]\n>         acc = acc + sum(S1) + sum(S2) + sum(Y[idx, .])\n>     }\n>     st_numscalar(\"m7_mata_acc\", acc)\n>     st_numscalar(\"m7_mata_ysum\", sum(Y))\n>     return(1)\n> }\n\n: st_numscalar(\"m7_mata_ok\", m7_mata_driver())\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: M_adv = J(10, 2, 1)\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

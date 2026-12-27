@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2d_m2_syntax_if_commas_and_forvalues",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(fv_to_sum)": {
+        "kind": "float",
+        "value": 16.0
+      },
+      "scalar(mark_if_paren_n)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(mark_wt_if_n)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(rc_fv_upper_To)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_rparen_in_err)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rc_wild_lead_comma)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_wild_mid_comma)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_wild_only_comma)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_wild_opt_quoted_comma)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_wild_quoted_comma)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_wild_trail)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(syn_if_bang_n)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(syn_if_brack_n)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(syn_if_in_n)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(syn_if_minus_n)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(syn_if_paren_n)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(syn_if_paren_norm)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(syn_ifslash_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(syn_in_if_n)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(syn_wt_if_n)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(syn_wt_in_n)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(wild_trail_foo)": {
+        "kind": "float",
+        "value": 1.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 10.\n. _w2d_syn_if x if(x>5)\n. mark _w2d_m1 if(x>5)\n. capture _w2d_opt_wild x, foo,\n. local fv_sum = 0\n",
+    "output_files": {},
+    "completed": true
+  }
+}

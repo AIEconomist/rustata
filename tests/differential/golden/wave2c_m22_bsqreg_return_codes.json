@@ -1,0 +1,3397 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2c_m22_bsqreg_return_codes",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(bad)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(badreplay)": {
+        "kind": "float",
+        "value": 0.0
+      }
+    },
+    "matrices": {
+      "RC": {
+        "rows": 109,
+        "cols": 6,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ],
+          [
+            "",
+            "r3"
+          ],
+          [
+            "",
+            "r4"
+          ],
+          [
+            "",
+            "r5"
+          ],
+          [
+            "",
+            "r6"
+          ],
+          [
+            "",
+            "r7"
+          ],
+          [
+            "",
+            "r8"
+          ],
+          [
+            "",
+            "r9"
+          ],
+          [
+            "",
+            "r10"
+          ],
+          [
+            "",
+            "r11"
+          ],
+          [
+            "",
+            "r12"
+          ],
+          [
+            "",
+            "r13"
+          ],
+          [
+            "",
+            "r14"
+          ],
+          [
+            "",
+            "r15"
+          ],
+          [
+            "",
+            "r16"
+          ],
+          [
+            "",
+            "r17"
+          ],
+          [
+            "",
+            "r18"
+          ],
+          [
+            "",
+            "r19"
+          ],
+          [
+            "",
+            "r20"
+          ],
+          [
+            "",
+            "r21"
+          ],
+          [
+            "",
+            "r22"
+          ],
+          [
+            "",
+            "r23"
+          ],
+          [
+            "",
+            "r24"
+          ],
+          [
+            "",
+            "r25"
+          ],
+          [
+            "",
+            "r26"
+          ],
+          [
+            "",
+            "r27"
+          ],
+          [
+            "",
+            "r28"
+          ],
+          [
+            "",
+            "r29"
+          ],
+          [
+            "",
+            "r30"
+          ],
+          [
+            "",
+            "r31"
+          ],
+          [
+            "",
+            "r32"
+          ],
+          [
+            "",
+            "r33"
+          ],
+          [
+            "",
+            "r34"
+          ],
+          [
+            "",
+            "r35"
+          ],
+          [
+            "",
+            "r36"
+          ],
+          [
+            "",
+            "r37"
+          ],
+          [
+            "",
+            "r38"
+          ],
+          [
+            "",
+            "r39"
+          ],
+          [
+            "",
+            "r40"
+          ],
+          [
+            "",
+            "r41"
+          ],
+          [
+            "",
+            "r42"
+          ],
+          [
+            "",
+            "r43"
+          ],
+          [
+            "",
+            "r44"
+          ],
+          [
+            "",
+            "r45"
+          ],
+          [
+            "",
+            "r46"
+          ],
+          [
+            "",
+            "r47"
+          ],
+          [
+            "",
+            "r48"
+          ],
+          [
+            "",
+            "r49"
+          ],
+          [
+            "",
+            "r50"
+          ],
+          [
+            "",
+            "r51"
+          ],
+          [
+            "",
+            "r52"
+          ],
+          [
+            "",
+            "r53"
+          ],
+          [
+            "",
+            "r54"
+          ],
+          [
+            "",
+            "r55"
+          ],
+          [
+            "",
+            "r56"
+          ],
+          [
+            "",
+            "r57"
+          ],
+          [
+            "",
+            "r58"
+          ],
+          [
+            "",
+            "r59"
+          ],
+          [
+            "",
+            "r60"
+          ],
+          [
+            "",
+            "r61"
+          ],
+          [
+            "",
+            "r62"
+          ],
+          [
+            "",
+            "r63"
+          ],
+          [
+            "",
+            "r64"
+          ],
+          [
+            "",
+            "r65"
+          ],
+          [
+            "",
+            "r66"
+          ],
+          [
+            "",
+            "r67"
+          ],
+          [
+            "",
+            "r68"
+          ],
+          [
+            "",
+            "r69"
+          ],
+          [
+            "",
+            "r70"
+          ],
+          [
+            "",
+            "r71"
+          ],
+          [
+            "",
+            "r72"
+          ],
+          [
+            "",
+            "r73"
+          ],
+          [
+            "",
+            "r74"
+          ],
+          [
+            "",
+            "r75"
+          ],
+          [
+            "",
+            "r76"
+          ],
+          [
+            "",
+            "r77"
+          ],
+          [
+            "",
+            "r78"
+          ],
+          [
+            "",
+            "r79"
+          ],
+          [
+            "",
+            "r80"
+          ],
+          [
+            "",
+            "r81"
+          ],
+          [
+            "",
+            "r82"
+          ],
+          [
+            "",
+            "r83"
+          ],
+          [
+            "",
+            "r84"
+          ],
+          [
+            "",
+            "r85"
+          ],
+          [
+            "",
+            "r86"
+          ],
+          [
+            "",
+            "r87"
+          ],
+          [
+            "",
+            "r88"
+          ],
+          [
+            "",
+            "r89"
+          ],
+          [
+            "",
+            "r90"
+          ],
+          [
+            "",
+            "r91"
+          ],
+          [
+            "",
+            "r92"
+          ],
+          [
+            "",
+            "r93"
+          ],
+          [
+            "",
+            "r94"
+          ],
+          [
+            "",
+            "r95"
+          ],
+          [
+            "",
+            "r96"
+          ],
+          [
+            "",
+            "r97"
+          ],
+          [
+            "",
+            "r98"
+          ],
+          [
+            "",
+            "r99"
+          ],
+          [
+            "",
+            "r100"
+          ],
+          [
+            "",
+            "r101"
+          ],
+          [
+            "",
+            "r102"
+          ],
+          [
+            "",
+            "r103"
+          ],
+          [
+            "",
+            "r104"
+          ],
+          [
+            "",
+            "r105"
+          ],
+          [
+            "",
+            "r106"
+          ],
+          [
+            "",
+            "r107"
+          ],
+          [
+            "",
+            "r108"
+          ],
+          [
+            "",
+            "r109"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ],
+          [
+            "",
+            "c4"
+          ],
+          [
+            "",
+            "c5"
+          ],
+          [
+            "",
+            "c6"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 301.0
+          },
+          {
+            "kind": "finite",
+            "value": 301.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 301.0
+          },
+          {
+            "kind": "finite",
+            "value": 301.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 100.0
+          },
+          {
+            "kind": "finite",
+            "value": 100.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 100.0
+          },
+          {
+            "kind": "finite",
+            "value": 100.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 100.0
+          },
+          {
+            "kind": "finite",
+            "value": 100.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.8233316217452941
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.8233316217452941
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.8266719659800751
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.8266719659800751
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.8266719659800751
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.8266719659800751
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.8266719659800751
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 37.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.13391640868757448
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 111.0
+          },
+          {
+            "kind": "finite",
+            "value": 111.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 111.0
+          },
+          {
+            "kind": "finite",
+            "value": 111.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 109.0
+          },
+          {
+            "kind": "finite",
+            "value": 109.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 109.0
+          },
+          {
+            "kind": "finite",
+            "value": 109.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 109.0
+          },
+          {
+            "kind": "finite",
+            "value": 109.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 111.0
+          },
+          {
+            "kind": "finite",
+            "value": 111.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 101.0
+          },
+          {
+            "kind": "finite",
+            "value": 101.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 101.0
+          },
+          {
+            "kind": "finite",
+            "value": 101.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 101.0
+          },
+          {
+            "kind": "finite",
+            "value": 101.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 101.0
+          },
+          {
+            "kind": "finite",
+            "value": 101.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 101.0
+          },
+          {
+            "kind": "finite",
+            "value": 101.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 101.0
+          },
+          {
+            "kind": "finite",
+            "value": 101.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 111.0
+          },
+          {
+            "kind": "finite",
+            "value": 111.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 111.0
+          },
+          {
+            "kind": "finite",
+            "value": 111.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 111.0
+          },
+          {
+            "kind": "finite",
+            "value": 111.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 2000.0
+          },
+          {
+            "kind": "finite",
+            "value": 2000.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 2000.0
+          },
+          {
+            "kind": "finite",
+            "value": 2000.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 452.0
+          },
+          {
+            "kind": "finite",
+            "value": 452.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 2001.0
+          },
+          {
+            "kind": "finite",
+            "value": 2001.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 2001.0
+          },
+          {
+            "kind": "finite",
+            "value": 2001.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 3.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.04680301742098758
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 430.0
+          },
+          {
+            "kind": "finite",
+            "value": 430.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 430.0
+          },
+          {
+            "kind": "finite",
+            "value": 430.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.5544960626027006
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.8266719659800751
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.494629579349923
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.47020944563328093
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.8266719659800751
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.8266719659800751
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.8266719659800751
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.8266719659800751
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.8266719659800751
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.8266719659800751
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.8266719659800751
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.8266719659800751
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.8266719659800751
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.8266719659800751
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.8266719659800751
+          },
+          {
+            "kind": "finite",
+            "value": 90.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.8266719659800751
+          },
+          {
+            "kind": "finite",
+            "value": 99.99
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.8266719659800751
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.8266719659800751
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.8266719659800751
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.8266719659800751
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 7.0
+          },
+          {
+            "kind": "finite",
+            "value": 7.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.8266719659800751
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.8266719659800751
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.8266719659800751
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.8266719659800751
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.8266719659800751
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 40.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.7551555329545391
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          }
+        ]
+      },
+      "RP": {
+        "rows": 13,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ],
+          [
+            "",
+            "r3"
+          ],
+          [
+            "",
+            "r4"
+          ],
+          [
+            "",
+            "r5"
+          ],
+          [
+            "",
+            "r6"
+          ],
+          [
+            "",
+            "r7"
+          ],
+          [
+            "",
+            "r8"
+          ],
+          [
+            "",
+            "r9"
+          ],
+          [
+            "",
+            "r10"
+          ],
+          [
+            "",
+            "r11"
+          ],
+          [
+            "",
+            "r12"
+          ],
+          [
+            "",
+            "r13"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ],
+          [
+            "",
+            "c4"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 90.0
+          },
+          {
+            "kind": "finite",
+            "value": 90.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 95.0
+          },
+          {
+            "kind": "finite",
+            "value": 100.0
+          },
+          {
+            "kind": "finite",
+            "value": 100.0
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 301.0
+          },
+          {
+            "kind": "finite",
+            "value": 301.0
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 301.0
+          },
+          {
+            "kind": "finite",
+            "value": 301.0
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 40.\n(3 missing values generated)\n(40 missing values generated)\n\nTime variable: t, 1 to 40\n        Delta: 1 unit\nlast estimates not found\nlast estimates not found\nvarlist required\nvarlist required\nvarlist required\n(fitting base model)\n\nBootstrap replications (20): .........10.........20 done\n\nMedian regression, bootstrap(20) SEs                Number of obs =         40\n  Raw sum of deviations   22.535 (about 1.01)\n  Min sum of deviations 15.01315                    Pseudo R2     =     0.3338\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .8543046   .1327297     6.44   0.000     .5856074    1.123002\n       _cons |   1.070662   .1707049     6.27   0.000     .7250882    1.416236\n------------------------------------------------------------------------------\n(fitting base model)\n\nBootstrap replications (20): .........10.........20 done\n\nMedian regression, bootstrap(20) SEs                Number of obs =         40\n  Raw sum of deviations   22.535 (about 1.01)\n  Min sum of deviations   22.535                    Pseudo R2     =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |       1.12   .4764261     2.35   0.024     .1563372    2.083663\n------------------------------------------------------------------------------\n(fitting base model)\n\nBootstrap replications (3): ... done\n\nMedian regression, bootstrap(3) SEs                 Number of obs =         40\n  Raw sum of deviations   22.535 (about 1.01)\n  Min sum of deviations 15.01315                    Pseudo R2     =     0.3338\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .8543046    .105326     8.11   0.000     .6410832    1.067526\n       _cons |   1.070662   .0945152    11.33   0.000     .8793263    1.261998\n------------------------------------------------------------------------------\n(fitting base model)\n\nBootstrap replications (3): ... done\n\nMedian regression, bootstrap(3) SEs                 Number of obs =         40\n  Raw sum of deviations   22.535 (about 1.01)\n  Min sum of deviations 15.01315                    Pseudo R2     =     0.3338\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .8543046    .105326     8.11   0.000     .6410832    1.067526\n       _cons |   1.070662   .0945152    11.33   0.000     .8793263    1.261998\n------------------------------------------------------------------------------\n(fitting base model)\n\nBootstrap replications (3): ... done\n\nMedian regression, bootstrap(3) SEs                 Number of obs =         40\n  Raw sum of deviations   22.535 (about 1.01)\n  Min sum of deviations 14.29227                    Pseudo R2     =     0.3658\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .8884476   .0566695    15.68   0.000     .7736244    1.003271\n           z |   .2304308   .2359607     0.98   0.335    -.2476709    .7085326\n       _cons |   1.213073   .1111965    10.91   0.000     .9877675    1.438379\n------------------------------------------------------------------------------\nnote: con omitted because of collinearity.\n(fitting base model)\n\nBootstrap replications (3): ... done\n\nMedian regression, bootstrap(3) SEs                 Number of obs =         40\n  Raw sum of deviations   22.535 (about 1.01)\n  Min sum of deviations 15.01315                    Pseudo R2     =     0.3338\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         con |          0  (omitted)\n           x |   .8543046    .105326     8.11   0.000     .6410832    1.067526\n       _cons |   1.070662   .0945152    11.33   0.000     .8793263    1.261998\n------------------------------------------------------------------------------\nnote: x2 omitted because of collinearity.\n(fitting base model)\n\nBootstrap replications (3): ... done\n\nMedian regression, bootstrap(3) SEs                 Number of obs =         40\n  Raw sum of deviations   22.535 (about 1.01)\n  Min sum of deviations 15.01315                    Pseudo R2     =     0.3338\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .8543046    .105326     8.11   0.000     .6410832    1.067526\n          x2 |          0  (omitted)\n       _cons |   1.070662   .0945152    11.33   0.000     .8793263    1.261998\n------------------------------------------------------------------------------\n(fitting base model)\n\nBootstrap replications (3): ... done\n\nMedian regression, bootstrap(3) SEs                 Number of obs =         37\n  Raw sum of deviations    21.27 (about 1.12)\n  Min sum of deviations  14.3153                    Pseudo R2     =     0.3270\n\n------------------------------------------------------------------------------\n          ym | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .8543046   .2449635     3.49   0.001     .3570023    1.351607\n       _cons |   1.070662   .1246499     8.59   0.000     .8176095    1.323715\n------------------------------------------------------------------------------\nvariable nope not found\nvariable nope not found\nstring variables not allowed in varlist;\ns is a string variable\nstring variables not allowed in varlist;\ns is a string variable\nstring variables not allowed in varlist;\ns is a string variable\nvariable nope not found\ntime-series operators not allowed\ntime-series operators not allowed\ntime-series operators not allowed\nweights not allowed\nweights not allowed\nweights not allowed\nvariable nope not found\nvariable nope not found\nnope not found\nno observations\nno observations\nneg:  factor variables may not contain negative values\noption bogus not allowed\n(fitting base model)\ninsufficient observations\n(fitting base model)\ninsufficient observations\n(fitting base model)\n\nBootstrap replications (3): ... done\n\nMedian regression, bootstrap(3) SEs                 Number of obs =          3\n  Raw sum of deviations     1.08 (about .75)\n  Min sum of deviations .0913115                    Pseudo R2     =     0.9155\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.770492   .1086984    16.29   0.039     .3893482    3.151635\n       _cons |   1.021148   .1000025    10.21   0.062    -.2495046      2.2918\n------------------------------------------------------------------------------\nreps(1) must be greater than 1\ninvalid syntax\nobservation numbers out of range\ninvalid syntax\n(fitting base model)\nconvergence not achieved.\nconvergence not achieved\n(fitting base model)\nconvergence not achieved.\nconvergence not achieved\n(fitting base model)\n\nBootstrap replications (2): .. done\n\nMedian regression, bootstrap(2) SEs                 Number of obs =         40\n  Raw sum of deviations   22.535 (about 1.01)\n  Min sum of deviations 15.01315                    Pseudo R2     =     0.3338\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .8543046   4.00e-16  2.1e+15   0.000     .8543046    .8543046\n       _cons |   1.070662   2.22e-16  4.8e+15   0.000     1.070662    1.070662\n------------------------------------------------------------------------------\n(fitting base model)\n\nBootstrap replications (3): ... done\n\nMedian regression, bootstrap(3) SEs                 Number of obs =         40\n  Raw sum of deviations   22.535 (about 1.01)\n  Min sum of deviations 15.01315                    Pseudo R2     =     0.3338\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .8543046    .105326     8.11   0.000     .6410832    1.067526\n       _cons |   1.070662   .0945152    11.33   0.000     .8793263    1.261998\n------------------------------------------------------------------------------\n(fitting base model)\n\nBootstrap replications (10): .........10 done\n\nMedian regression, bootstrap(10) SEs                Number of obs =         40\n  Raw sum of deviations   22.535 (about 1.01)\n  Min sum of deviations 15.01315                    Pseudo R2     =     0.3338\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .8543046   .0920026     9.29   0.000     .6680551    1.040554\n       _cons |   1.070662   .1319548     8.11   0.000     .8035337    1.337791\n------------------------------------------------------------------------------\n(fitting base model)\n\nBootstrap replications (4): .... done\n\nMedian regression, bootstrap(4) SEs                 Number of obs =         40\n  Raw sum of deviations   22.535 (about 1.01)\n  Min sum of deviations 15.01315                    Pseudo R2     =     0.3338\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .8543046   .0876996     9.74   0.000     .6767661    1.031843\n       _cons |   1.070662    .108291     9.89   0.000     .8514386    1.289886\n------------------------------------------------------------------------------\nreps(1) must be greater than 1\ninvalid syntax\nreps(-5) must be greater than 1\ninvalid syntax\noption reps() not allowed\noption reps() not allowed\noption reps() not allowed\noption reps() not allowed\noption reps() not allowed\noption reps() not allowed\n(fitting base model)\n\nBootstrap replications (3): ... done\n\n.25 Quantile regression, bootstrap(3) SEs           Number of obs =         40\n  Raw sum of deviations  17.2675 (about .49)\n  Min sum of deviations  12.3325                    Pseudo R2     =     0.2858\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |          1   .0148202    67.48   0.000     .9699982    1.030002\n       _cons |        .43   .0407554    10.55   0.000     .3474949    .5125051\n------------------------------------------------------------------------------\n(fitting base model)\n\nBootstrap replications (3): ... done\n\n.25 Quantile regression, bootstrap(3) SEs           Number of obs =         40\n  Raw sum of deviations  17.2675 (about .49)\n  Min sum of deviations  12.3325                    Pseudo R2     =     0.2858\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |          1   .0148202    67.48   0.000     .9699982    1.030002\n       _cons |        .43   .0407554    10.55   0.000     .3474949    .5125051\n------------------------------------------------------------------------------\n(fitting base model)\n\nBootstrap replications (3): ... done\n\n.01 Quantile regression, bootstrap(3) SEs           Number of obs =         40\n  Raw sum of deviations   1.3203 (about -2)\n  Min sum of deviations .6729212                    Pseudo R2     =     0.4903\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .7566138   .2801732     2.70   0.010     .1894328    1.323795\n       _cons |  -.5597354   .3259395    -1.72   0.094    -1.219565    .1000945\n------------------------------------------------------------------------------\n(fitting base model)\n\nBootstrap replications (3): ... done\n\n.999 Quantile regression, bootstrap(3) SEs          Number of obs =         40\n  Raw sum of deviations   .09877 (about 3.77)\n  Min sum of deviations .0689373                    Pseudo R2     =     0.3020\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.090909   .3181462     3.43   0.001     .4468558    1.734962\n       _cons |   2.767273   .1678711    16.48   0.000     2.427435     3.10711\n------------------------------------------------------------------------------\n(fitting base model)\n\nBootstrap replications (3): ... done\n\n.0001 Quantile regression, bootstrap(3) SEs         Number of obs =         40\n  Raw sum of deviations  .013203 (about -2)\n  Min sum of deviations .0067292                    Pseudo R2     =     0.4903\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .7566138   .2801732     2.70   0.010     .1894328    1.323795\n       _cons |  -.5597354   .3259395    -1.72   0.094    -1.219565    .1000945\n------------------------------------------------------------------------------\nquantile(0) is out of range\nquantile(100) is out of range\nquantile(-1) is out of range\noption q() not allowed\noption q() not allowed\noption q() not allowed\nquantile(.) is out of range\noption q() not allowed\n(fitting base model)\n\nBootstrap replications (3): ... done\n\nMedian regression, bootstrap(3) SEs                 Number of obs =         40\n  Raw sum of deviations   22.535 (about 1.01)\n  Min sum of deviations 15.01315                    Pseudo R2     =     0.3338\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .8543046    .105326     8.11   0.000     .6410832    1.067526\n       _cons |   1.070662   .0945152    11.33   0.000     .8793263    1.261998\n------------------------------------------------------------------------------\noption wl() not allowed\noption wlsiter() not allowed\noption wlsiter() not allowed\noption wlsiter() not allowed\n(fitting base model)\nwlsiter(0) must be a positive integer\n(fitting base model)\nwlsiter(-1) must be a positive integer\n(fitting base model)\n\nBootstrap replications (3): ... done\n\nMedian regression, bootstrap(3) SEs                 Number of obs =         40\n  Raw sum of deviations   22.535 (about 1.01)\n  Min sum of deviations 15.01315                    Pseudo R2     =     0.3338\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .8543046    .105326     8.11   0.000     .6410832    1.067526\n       _cons |   1.070662   .0945152    11.33   0.000     .8793263    1.261998\n------------------------------------------------------------------------------\n(fitting base model)\n\nBootstrap replications (3): ... done\n\nMedian regression, bootstrap(3) SEs                 Number of obs =         40\n  Raw sum of deviations   22.535 (about 1.01)\n  Min sum of deviations 15.01315                    Pseudo R2     =     0.3338\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .8543046    .105326     8.11   0.000     .6410832    1.067526\n       _cons |   1.070662   .0945152    11.33   0.000     .8793263    1.261998\n------------------------------------------------------------------------------\n\nMedian regression, bootstrap(3) SEs                 Number of obs =         40\n  Raw sum of deviations   22.535 (about 1.01)\n  Min sum of deviations 15.01315                    Pseudo R2     =     0.3338\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .8543046    .105326     8.11   0.000     .6410832    1.067526\n       _cons |   1.070662   .0945152    11.33   0.000     .8793263    1.261998\n------------------------------------------------------------------------------\n\nMedian regression, bootstrap(3) SEs                 Number of obs =         40\n  Raw sum of deviations   22.535 (about 1.01)\n  Min sum of deviations 15.01315                    Pseudo R2     =     0.3338\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .8543046    .105326     8.11   0.000     .6410832    1.067526\n       _cons |   1.070662   .0945152    11.33   0.000     .8793263    1.261998\n------------------------------------------------------------------------------\noption nod not allowed\noption dots() not allowed\noption nodots not allowed\n(fitting base model)\n\nBootstrap replications (3): ... done\n\nMedian regression, bootstrap(3) SEs                 Number of obs =         40\n  Raw sum of deviations   22.535 (about 1.01)\n  Min sum of deviations 15.01315                    Pseudo R2     =     0.3338\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [90% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .8543046    .105326     8.11   0.000     .6767297     1.03188\n       _cons |   1.070662   .0945152    11.33   0.000      .911314    1.230011\n------------------------------------------------------------------------------\n(fitting base model)\n\nBootstrap replications (3): ... done\n\nMedian regression, bootstrap(3) SEs                 Number of obs =         40\n  Raw sum of deviations   22.535 (about 1.01)\n  Min sum of deviations 15.01315                    Pseudo R2     =     0.3338\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|  [99.99% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .8543046    .105326     8.11   0.000     .3966018    1.312007\n       _cons |   1.070662   .0945152    11.33   0.000     .6599389    1.481386\n------------------------------------------------------------------------------\n(fitting base model)\n\nBootstrap replications (3): ... done\n\nMedian regression, bootstrap(3) SEs                 Number of obs =         40\n  Raw sum of deviations   22.535 (about 1.01)\n  Min sum of deviations 15.01315                    Pseudo R2     =     0.3338\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .8543046    .105326     8.11   0.000     .6410832    1.067526\n       _cons |   1.070662   .0945152    11.33   0.000     .8793263    1.261998\n------------------------------------------------------------------------------\nlevel() must be between 10 and 99.99 inclusive\nlevel() must be between 10 and 99.99 inclusive\nabc found where number expected\n(fitting base model)\n\nBootstrap replications (3): ... done\n\nMedian regression, bootstrap(3) SEs                 Number of obs =         40\n  Raw sum of deviations   22.535 (about 1.01)\n  Min sum of deviations 15.01315                    Pseudo R2     =     0.3338\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [90% conf. interval]\n-------------+----------------------------------------------------------------\noption level() not allowed\n(fitting base model)\n\nBootstrap replications (3): ... done\n\nMedian regression, bootstrap(3) SEs                 Number of obs =         40\n  Raw sum of deviations   22.535 (about 1.01)\n  Min sum of deviations 15.01315                    Pseudo R2     =     0.3338\n\n------------------------------------------------------------------------------\n           y | Coefficient  Legend\n-------------+----------------------------------------------------------------\n           x |   .8543046  _b[x]\n       _cons |   1.070662  _b[_cons]\n------------------------------------------------------------------------------\n(fitting base model)\n\nBootstrap replications (3): ... done\n\nMedian regression, bootstrap(3) SEs                 Number of obs =         40\n  Raw sum of deviations   22.535 (about 1.01)\n  Min sum of deviations 15.01315                    Pseudo R2     =     0.3338\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |      0.854      0.105     8.11    0.00        0.641       1.068\n       _cons |      1.071      0.095    11.33    0.00        0.879       1.262\n------------------------------------------------------------------------------\n'abc' found where numeric format expected\nduplicate cformat() option not allowed\nonly one of options noci or nopvalues is allowed\n(fitting base model)\n\nBootstrap replications (3): ... done\n\nMedian regression, bootstrap(3) SEs                 Number of obs =         40\n  Raw sum of deviations   22.535 (about 1.01)\n  Min sum of deviations 15.01315                    Pseudo R2     =     0.3338\n\n--------------------------------------------------------------\n           y | Coefficient  Std. err.     [95% conf. interval]\n-------------+------------------------------------------------\n           x |   .8543046    .105326      .6410832    1.067526\n       _cons |   1.070662   .0945152      .8793263    1.261998\n--------------------------------------------------------------\n(fitting base model)\n\nBootstrap replications (3): ... done\n\nMedian regression, bootstrap(3) SEs                 Number of obs =         40\n  Raw sum of deviations   22.535 (about 1.01)\n  Min sum of deviations 15.01315                    Pseudo R2     =     0.3338\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .8543046    .105326     8.11   0.000     .6410832    1.067526\n       _cons |   1.070662   .0945152    11.33   0.000     .8793263    1.261998\n------------------------------------------------------------------------------\n(fitting base model)\n\nBootstrap replications (3): ... done\n\nMedian regression, bootstrap(3) SEs                 Number of obs =         40\n  Raw sum of deviations   22.535 (about 1.01)\n  Min sum of deviations 15.01315                    Pseudo R2     =     0.3338\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .8543046    .105326     8.11   0.000     .6410832    1.067526\n       _cons |   1.070662   .0945152    11.33   0.000     .8793263    1.261998\n------------------------------------------------------------------------------\n(fitting base model)\n\nBootstrap replications (3): ... done\n\nMedian regression, bootstrap(3) SEs                 Number of obs =         40\n  Raw sum of deviations   22.535 (about 1.01)\n  Min sum of deviations 15.01315                    Pseudo R2     =     0.3338\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .8543046    .105326     8.11   0.000     .6410832    1.067526\n       _cons |   1.070662   .0945152    11.33   0.000     .8793263    1.261998\n------------------------------------------------------------------------------\ninvalid option fvwrap(-1); nonnegative integer required\ninvalid fvwrapon() option;\noption abc not allowed\n(fitting base model)\n\nBootstrap replications (3): ... done\n\nMedian regression, bootstrap(3) SEs                 Number of obs =         40\n  Raw sum of deviations   22.535 (about 1.01)\n  Min sum of deviations 15.01315                    Pseudo R2     =     0.3338\n\ninvalid citype() option;\nxyz is not a recognized CI type\noption log not allowed\noption nolog not allowed\noption iterate() not allowed\noption vce() not allowed\noption seed() not allowed\noption noconstant not allowed\noption noheader not allowed\noption notable not allowed\noption eform not allowed\noption REPS() not allowed\noption bogus not allowed\n\nMedian regression, bootstrap(3) SEs                 Number of obs =         40\n  Raw sum of deviations   22.535 (about 1.01)\n  Min sum of deviations 15.01315                    Pseudo R2     =     0.3338\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .8543046   .1356278     6.30   0.000     .5797405    1.128869\n       _cons |   1.070662   .0301436    35.52   0.000      1.00964    1.131685\n------------------------------------------------------------------------------\n\nMedian regression, bootstrap(3) SEs                 Number of obs =         40\n  Raw sum of deviations   22.535 (about 1.01)\n  Min sum of deviations 15.01315                    Pseudo R2     =     0.3338\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [90% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .8543046   .1356278     6.30   0.000     .6256423    1.082967\n       _cons |   1.070662   .0301436    35.52   0.000     1.019842    1.121483\n------------------------------------------------------------------------------\n\nMedian regression, bootstrap(3) SEs                 Number of obs =         40\n  Raw sum of deviations   22.535 (about 1.01)\n  Min sum of deviations 15.01315                    Pseudo R2     =     0.3338\n\n------------------------------------------------------------------------------\n           y | Coefficient  Legend\n-------------+----------------------------------------------------------------\n           x |   .8543046  _b[x]\n       _cons |   1.070662  _b[_cons]\n------------------------------------------------------------------------------\nvarlist required\nlevel() must be between 10 and 99.99 inclusive\n\nMedian regression, bootstrap(3) SEs                 Number of obs =         40\n  Raw sum of deviations   22.535 (about 1.01)\n  Min sum of deviations 15.01315                    Pseudo R2     =     0.3338\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [90% conf. interval]\n-------------+----------------------------------------------------------------\noption level() not allowed\n\nMedian regression, bootstrap(3) SEs                 Number of obs =         40\n  Raw sum of deviations   22.535 (about 1.01)\n  Min sum of deviations 15.01315                    Pseudo R2     =     0.3338\n\ninvalid citype() option;\nxyz is not a recognized CI type\noption reps() not allowed\noption quantile() not allowed\noption nodots not allowed\noption bogus not allowed\nlast estimates not found\nlast estimates not found\n",
+    "output_files": {},
+    "completed": true
+  }
+}

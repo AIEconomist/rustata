@@ -1,0 +1,452 @@
+{
+  "schema_version": 1,
+  "case_id": "data_glue_fn_notes_ds_clonevar",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(ch_dta0)": {
+        "kind": "string",
+        "value": "2"
+      },
+      "scalar(ch_dta2)": {
+        "kind": "string",
+        "value": "second note"
+      },
+      "scalar(ch_dta3)": {
+        "kind": "string",
+        "value": "third via _dta"
+      },
+      "scalar(ch_id0b)": {
+        "kind": "string",
+        "value": "2"
+      },
+      "scalar(ch_id0c)": {
+        "kind": "string",
+        "value": "1"
+      },
+      "scalar(ch_id1b)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(ch_id1c)": {
+        "kind": "string",
+        "value": "id note B"
+      },
+      "scalar(ch_id2b)": {
+        "kind": "string",
+        "value": "id note B"
+      },
+      "scalar(ch_id2c)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(ch_xd0b)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(ch_xd1)": {
+        "kind": "string",
+        "value": "variable note"
+      },
+      "scalar(cl_meta)": {
+        "kind": "string",
+        "value": "double|%6.2f|x double"
+      },
+      "scalar(cl_rc_exists)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(cl_rc_exp)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(cl_rc_nosuch)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(cl_vl)": {
+        "kind": "string",
+        "value": "yn"
+      },
+      "scalar(ds_all)": {
+        "kind": "string",
+        "value": "id xd name lab"
+      },
+      "scalar(ds_alpha)": {
+        "kind": "string",
+        "value": "id lab name xd"
+      },
+      "scalar(ds_bd)": {
+        "kind": "string",
+        "value": "xd lab"
+      },
+      "scalar(ds_bogus)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(ds_both)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(ds_detail_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(ds_fmt)": {
+        "kind": "string",
+        "value": "xd"
+      },
+      "scalar(ds_fmtg)": {
+        "kind": "string",
+        "value": "id lab"
+      },
+      "scalar(ds_notstr)": {
+        "kind": "string",
+        "value": "id xd lab"
+      },
+      "scalar(ds_novl)": {
+        "kind": "string",
+        "value": "id name lab"
+      },
+      "scalar(ds_num)": {
+        "kind": "string",
+        "value": "id xd lab"
+      },
+      "scalar(ds_pat)": {
+        "kind": "string",
+        "value": "id xd"
+      },
+      "scalar(ds_range)": {
+        "kind": "string",
+        "value": "id xd name"
+      },
+      "scalar(ds_str)": {
+        "kind": "string",
+        "value": "name"
+      },
+      "scalar(ds_valyn)": {
+        "kind": "string",
+        "value": "lab"
+      },
+      "scalar(ds_vl)": {
+        "kind": "string",
+        "value": "xd"
+      },
+      "scalar(ds_vlpat)": {
+        "kind": "string",
+        "value": "xd"
+      },
+      "scalar(note_rc_novar)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(notes_list_rc)": {
+        "kind": "float",
+        "value": 0.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 4,
+      "variables": [
+        {
+          "name": "id",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "xd",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": "x double",
+          "display_format": "%6.2f",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.25
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.5
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.75
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "name",
+          "storage_type": {
+            "kind": "str",
+            "width": 5
+          },
+          "label": null,
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "n1"
+            },
+            {
+              "kind": "str",
+              "value": "n2"
+            },
+            {
+              "kind": "str",
+              "value": "n3"
+            },
+            {
+              "kind": "str",
+              "value": "n4"
+            }
+          ]
+        },
+        {
+          "name": "lab",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": null,
+          "display_format": "%8.0g",
+          "value_label_name": "yn",
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "xd2",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": "x double",
+          "display_format": "%6.2f",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.25
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.5
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.75
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "lab2",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": null,
+          "display_format": "%8.0g",
+          "value_label_name": "yn",
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "name2",
+          "storage_type": {
+            "kind": "str",
+            "width": 5
+          },
+          "label": null,
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "n2"
+            },
+            {
+              "kind": "str",
+              "value": "n3"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            }
+          ]
+        }
+      ],
+      "value_labels": {
+        "yn": {
+          "0": "no",
+          "1": "yes"
+        }
+      },
+      "characteristics": [
+        {
+          "target": "_dta",
+          "name": "note0",
+          "value": "3"
+        },
+        {
+          "target": "_dta",
+          "name": "note1",
+          "value": "dataset note one"
+        },
+        {
+          "target": "_dta",
+          "name": "note2",
+          "value": "second note"
+        },
+        {
+          "target": "_dta",
+          "name": "note3",
+          "value": "third via _dta"
+        },
+        {
+          "target": "id",
+          "name": "note0",
+          "value": "1"
+        },
+        {
+          "target": "id",
+          "name": "note1",
+          "value": "id note B"
+        }
+      ],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "Number of observations (_N) was 0, now 4.\nid    xd    name  lab\nid   xd   lab\nname\nid   xd   lab\nxd   lab\nxd\nid    name  lab\nlab\nxd\nid   lab\nid  xd\nid    lab   name  xd\nxd\nid    xd    name\noption bogus not allowed\nmay not combine options has() and not()\n\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\nid              float   %9.0g                 \nxd              double  %6.2f                 x double\nname            str5    %9s                   \nlab             byte    %8.0g      yn         \n\n_dta:\n  1.  dataset note one\n  2.  second note\n\nid:\n  1.  id note A\n  2.  id note B\n\nxd:\n  1.  variable note\n  (1 note dropped)\n  (1 note dropped)\nvariable nosuchvar not found\n(2 missing values generated)\n(2 missing values generated)\nvariable xd2 already defined\nvariable id*2 not found\nvariable nosuch not found\n",
+    "output_files": {},
+    "completed": true
+  }
+}

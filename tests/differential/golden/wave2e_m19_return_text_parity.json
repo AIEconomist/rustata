@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2e_m19_return_text_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(ret_0)": {
+        "kind": "string",
+        "value": "0||_b[x]|_b[nosuch]| 42.50|42.5|99.25 1|43.5|M[1,1]|M[1,1] 42.5|99.25|99.25 2"
+      },
+      "scalar(ret_1)": {
+        "kind": "string",
+        "value": "0|_b[x]| 42.5|_b[x] + 3"
+      },
+      "scalar(ret_10)": {
+        "kind": "string",
+        "value": "0|7"
+      },
+      "scalar(ret_11)": {
+        "kind": "string",
+        "value": "0|abc"
+      },
+      "scalar(ret_12)": {
+        "kind": "string",
+        "value": "0|0"
+      },
+      "scalar(ret_13)": {
+        "kind": "string",
+        "value": "111|"
+      },
+      "scalar(ret_14)": {
+        "kind": "string",
+        "value": "111|"
+      },
+      "scalar(ret_15)": {
+        "kind": "string",
+        "value": "111|"
+      },
+      "scalar(ret_16)": {
+        "kind": "string",
+        "value": "0|20"
+      },
+      "scalar(ret_17)": {
+        "kind": "string",
+        "value": "0|3"
+      },
+      "scalar(ret_2)": {
+        "kind": "string",
+        "value": "0| 42.50|199.25|99.25|99.25|a 42.5 1|42.5"
+      },
+      "scalar(ret_3)": {
+        "kind": "string",
+        "value": "0|20"
+      },
+      "scalar(ret_4)": {
+        "kind": "string",
+        "value": "0|5"
+      },
+      "scalar(ret_5)": {
+        "kind": "string",
+        "value": "0|2"
+      },
+      "scalar(ret_6)": {
+        "kind": "string",
+        "value": "0|."
+      },
+      "scalar(ret_7)": {
+        "kind": "string",
+        "value": "0|."
+      },
+      "scalar(ret_8)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(ret_9)": {
+        "kind": "string",
+        "value": "109|"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n(5 missing values generated)\n. program define m19_ri, rclass\n  1.     return add\n  2.     matrix X = return(b)\n  3.     return scalar inner = X[1, 2] + return(s)\n  4. end\n",
+    "output_files": {},
+    "completed": true
+  }
+}

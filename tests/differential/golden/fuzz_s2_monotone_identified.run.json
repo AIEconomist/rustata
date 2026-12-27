@@ -1,0 +1,1717 @@
+{
+  "schema_version": 1,
+  "case_id": "fuzz_s2_monotone_identified",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(N)": {
+            "kind": "float",
+            "value": 40.0
+          },
+          "e(N_fail)": {
+            "kind": "float",
+            "value": 24.0
+          },
+          "e(N_sub)": {
+            "kind": "float",
+            "value": 40.0
+          },
+          "e(chi2)": {
+            "kind": "float",
+            "value": 13.208618081291945
+          },
+          "e(chi2type)": {
+            "kind": "string",
+            "value": "LR"
+          },
+          "e(cmd)": {
+            "kind": "string",
+            "value": "cox"
+          },
+          "e(cmd2)": {
+            "kind": "string",
+            "value": "stcox"
+          },
+          "e(converged)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(crittype)": {
+            "kind": "string",
+            "value": "log likelihood"
+          },
+          "e(depvar)": {
+            "kind": "string",
+            "value": "_t"
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(ll)": {
+            "kind": "float",
+            "value": -62.64903515850925
+          },
+          "e(ll_0)": {
+            "kind": "float",
+            "value": -69.25334419915522
+          },
+          "e(method)": {
+            "kind": "string",
+            "value": "breslow"
+          },
+          "e(predict)": {
+            "kind": "string",
+            "value": "stcox_p"
+          },
+          "e(r2_p)": {
+            "kind": "float",
+            "value": 0.09536447830813255
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(risk)": {
+            "kind": "float",
+            "value": 351.0
+          },
+          "e(t0)": {
+            "kind": "string",
+            "value": "_t0"
+          },
+          "e(ties)": {
+            "kind": "string",
+            "value": "breslow"
+          },
+          "e(vce)": {
+            "kind": "string",
+            "value": "oim"
+          },
+          "scalar(b_x1)": {
+            "kind": "float",
+            "value": 0.9214055375798694
+          }
+        },
+        "matrices": {
+          "e(V)": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "sep"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "sep"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.1655718281532331
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 40.\n\nSurvival-time data settings\n\n         Failure event: died_sep!=0 & died_sep<.\nObserved time interval: (0, time]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         40  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         40  observations remaining, representing\n         24  failures in single-record/single-failure data\n        351  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        21\n\n        Failure _d: died_sep\n  Analysis time _t: time\n\nIteration 0:  Log likelihood = -69.253344\nIteration 1:  Log likelihood = -63.933086\nIteration 2:  Log likelihood = -63.095945\nIteration 3:  Log likelihood = -62.810993\nIteration 4:  Log likelihood = -62.708294\nIteration 5:  Log likelihood = -62.670792\nIteration 6:  Log likelihood = -62.657033\nIteration 7:  Log likelihood = -62.651977\nIteration 8:  Log likelihood = -62.650117\nIteration 9:  Log likelihood = -62.649433\nIteration 10: Log likelihood = -62.649182\nIteration 11: Log likelihood = -62.649089\nIteration 12: Log likelihood = -62.649055\nIteration 13: Log likelihood = -62.649042\nIteration 14: Log likelihood = -62.649038\nIteration 15: Log likelihood = -62.649036\nIteration 16: Log likelihood = -62.649036\nIteration 17: Log likelihood = -62.649035\nIteration 18: Log likelihood = -62.649035\nIteration 19: Log likelihood = -62.649035\nIteration 20: Log likelihood = -62.649035\nIteration 21: Log likelihood = -62.649035\nIteration 22: Log likelihood = -62.649035\nIteration 23: Log likelihood = -62.649035\nIteration 24: Log likelihood = -62.649035\nIteration 25: Log likelihood = -62.649035\nIteration 26: Log likelihood = -62.649035\nIteration 27: Log likelihood = -62.649035\nIteration 28: Log likelihood = -62.649035\nIteration 29: Log likelihood = -62.649035\nIteration 30: Log likelihood = -62.649035\nIteration 31: Log likelihood = -62.649035\nIteration 32: Log likelihood = -62.649035\nIteration 33: Log likelihood = -62.649035\nIteration 34: Log likelihood = -62.649035\nIteration 35: Log likelihood = -62.649035\nIteration 36: Log likelihood = -62.649035\nIteration 37: Log likelihood = -62.649035\nIteration 38: Log likelihood = -62.649035\nIteration 39: Log likelihood = -62.649035\nIteration 40: Log likelihood = -62.649035\nIteration 41: Log likelihood = -62.649035\nIteration 42: Log likelihood = -62.649035\nIteration 43: Log likelihood = -62.649035\nIteration 44: Log likelihood = -62.649035\nIteration 45: Log likelihood = -62.649035\nRefining estimates:\nIteration 0:  Log likelihood = -62.649035\n\nCox regression with Breslow method for ties\n\nNo. of subjects =  40                                   Number of obs =     40\nNo. of failures =  24\nTime at risk    = 351\n                                                        LR chi2(1)    =  13.21\nLog likelihood = -62.649035                             Prob > chi2   = 0.0003\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    2.51282   1.022479     2.26   0.024     1.131887    5.578529\n         sep |   2.25e-20          .        .       .            .           .\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(N)": {
+            "kind": "float",
+            "value": 40.0
+          },
+          "e(N_fail)": {
+            "kind": "float",
+            "value": 24.0
+          },
+          "e(N_sub)": {
+            "kind": "float",
+            "value": 40.0
+          },
+          "e(chi2)": {
+            "kind": "float",
+            "value": 5.813596323232839
+          },
+          "e(chi2type)": {
+            "kind": "string",
+            "value": "Wald"
+          },
+          "e(cmd)": {
+            "kind": "string",
+            "value": "cox"
+          },
+          "e(cmd2)": {
+            "kind": "string",
+            "value": "stcox"
+          },
+          "e(converged)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(crittype)": {
+            "kind": "string",
+            "value": "log pseudolikelihood"
+          },
+          "e(depvar)": {
+            "kind": "string",
+            "value": "_t"
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(ll)": {
+            "kind": "float",
+            "value": -62.64903515850925
+          },
+          "e(ll_0)": {
+            "kind": "float",
+            "value": -69.25334419915522
+          },
+          "e(method)": {
+            "kind": "string",
+            "value": "breslow"
+          },
+          "e(predict)": {
+            "kind": "string",
+            "value": "stcox_p"
+          },
+          "e(r2_p)": {
+            "kind": "float",
+            "value": 0.09536447830813255
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(risk)": {
+            "kind": "float",
+            "value": 351.0
+          },
+          "e(t0)": {
+            "kind": "string",
+            "value": "_t0"
+          },
+          "e(ties)": {
+            "kind": "string",
+            "value": "breslow"
+          },
+          "e(vce)": {
+            "kind": "string",
+            "value": "robust"
+          },
+          "e(vcetype)": {
+            "kind": "string",
+            "value": "Robust"
+          },
+          "scalar(b_x1)": {
+            "kind": "float",
+            "value": 0.9214055375798694
+          }
+        },
+        "matrices": {
+          "e(V)": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "sep"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "sep"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.1460349356026049
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "e(V_modelbased)": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "sep"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "sep"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.1655718281532331
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": null,
+        "stdout": "\nSurvival-time data settings\n\n         Failure event: died_sep!=0 & died_sep<.\nObserved time interval: (0, time]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         40  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         40  observations remaining, representing\n         24  failures in single-record/single-failure data\n        351  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        21\n\n        Failure _d: died_sep\n  Analysis time _t: time\n\nIteration 0:  Log pseudolikelihood = -69.253344\nIteration 1:  Log pseudolikelihood = -63.933086\nIteration 2:  Log pseudolikelihood = -63.095945\nIteration 3:  Log pseudolikelihood = -62.810993\nIteration 4:  Log pseudolikelihood = -62.708294\nIteration 5:  Log pseudolikelihood = -62.670792\nIteration 6:  Log pseudolikelihood = -62.657033\nIteration 7:  Log pseudolikelihood = -62.651977\nIteration 8:  Log pseudolikelihood = -62.650117\nIteration 9:  Log pseudolikelihood = -62.649433\nIteration 10: Log pseudolikelihood = -62.649182\nIteration 11: Log pseudolikelihood = -62.649089\nIteration 12: Log pseudolikelihood = -62.649055\nIteration 13: Log pseudolikelihood = -62.649042\nIteration 14: Log pseudolikelihood = -62.649038\nIteration 15: Log pseudolikelihood = -62.649036\nIteration 16: Log pseudolikelihood = -62.649036\nIteration 17: Log pseudolikelihood = -62.649035\nIteration 18: Log pseudolikelihood = -62.649035\nIteration 19: Log pseudolikelihood = -62.649035\nIteration 20: Log pseudolikelihood = -62.649035\nIteration 21: Log pseudolikelihood = -62.649035\nIteration 22: Log pseudolikelihood = -62.649035\nIteration 23: Log pseudolikelihood = -62.649035\nIteration 24: Log pseudolikelihood = -62.649035\nIteration 25: Log pseudolikelihood = -62.649035\nIteration 26: Log pseudolikelihood = -62.649035\nIteration 27: Log pseudolikelihood = -62.649035\nIteration 28: Log pseudolikelihood = -62.649035\nIteration 29: Log pseudolikelihood = -62.649035\nIteration 30: Log pseudolikelihood = -62.649035\nIteration 31: Log pseudolikelihood = -62.649035\nIteration 32: Log pseudolikelihood = -62.649035\nIteration 33: Log pseudolikelihood = -62.649035\nIteration 34: Log pseudolikelihood = -62.649035\nIteration 35: Log pseudolikelihood = -62.649035\nIteration 36: Log pseudolikelihood = -62.649035\nIteration 37: Log pseudolikelihood = -62.649035\nIteration 38: Log pseudolikelihood = -62.649035\nIteration 39: Log pseudolikelihood = -62.649035\nIteration 40: Log pseudolikelihood = -62.649035\nIteration 41: Log pseudolikelihood = -62.649035\nIteration 42: Log pseudolikelihood = -62.649035\nIteration 43: Log pseudolikelihood = -62.649035\nIteration 44: Log pseudolikelihood = -62.649035\nIteration 45: Log pseudolikelihood = -62.649035\nRefining estimates:\nIteration 0:  Log pseudolikelihood = -62.649035\n\nCox regression with Breslow method for ties\n\nNo. of subjects =  40                                   Number of obs =     40\nNo. of failures =  24\nTime at risk    = 351\n                                                        Wald chi2(1)  =   5.81\nLog pseudolikelihood = -62.649035                       Prob > chi2   = 0.0159\n\n------------------------------------------------------------------------------\n             |               Robust\n          _t | Haz. ratio   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    2.51282    .960262     2.41   0.016     1.188171    5.314274\n         sep |   2.25e-20          .        .       .            .           .\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(N)": {
+            "kind": "float",
+            "value": 40.0
+          },
+          "e(N_clust)": {
+            "kind": "float",
+            "value": 5.0
+          },
+          "e(N_fail)": {
+            "kind": "float",
+            "value": 24.0
+          },
+          "e(N_sub)": {
+            "kind": "float",
+            "value": 40.0
+          },
+          "e(chi2)": {
+            "kind": "float",
+            "value": 18.590227183861
+          },
+          "e(chi2type)": {
+            "kind": "string",
+            "value": "Wald"
+          },
+          "e(clustvar)": {
+            "kind": "string",
+            "value": "cl5"
+          },
+          "e(cmd)": {
+            "kind": "string",
+            "value": "cox"
+          },
+          "e(cmd2)": {
+            "kind": "string",
+            "value": "stcox"
+          },
+          "e(converged)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(crittype)": {
+            "kind": "string",
+            "value": "log pseudolikelihood"
+          },
+          "e(depvar)": {
+            "kind": "string",
+            "value": "_t"
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(ll)": {
+            "kind": "float",
+            "value": -62.64903515850925
+          },
+          "e(ll_0)": {
+            "kind": "float",
+            "value": -69.25334419915522
+          },
+          "e(method)": {
+            "kind": "string",
+            "value": "breslow"
+          },
+          "e(predict)": {
+            "kind": "string",
+            "value": "stcox_p"
+          },
+          "e(r2_p)": {
+            "kind": "float",
+            "value": 0.09536447830813255
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(risk)": {
+            "kind": "float",
+            "value": 351.0
+          },
+          "e(t0)": {
+            "kind": "string",
+            "value": "_t0"
+          },
+          "e(ties)": {
+            "kind": "string",
+            "value": "breslow"
+          },
+          "e(vce)": {
+            "kind": "string",
+            "value": "cluster"
+          },
+          "e(vcetype)": {
+            "kind": "string",
+            "value": "Robust"
+          },
+          "scalar(b_x1)": {
+            "kind": "float",
+            "value": 0.9214055375798694
+          }
+        },
+        "matrices": {
+          "e(V)": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "sep"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "sep"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.04566852014696693
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "e(V_modelbased)": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "sep"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "sep"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.1655718281532331
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": null,
+        "stdout": "\nSurvival-time data settings\n\n         Failure event: died_sep!=0 & died_sep<.\nObserved time interval: (0, time]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         40  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         40  observations remaining, representing\n         24  failures in single-record/single-failure data\n        351  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        21\n\n        Failure _d: died_sep\n  Analysis time _t: time\n\nIteration 0:  Log pseudolikelihood = -69.253344\nIteration 1:  Log pseudolikelihood = -63.933086\nIteration 2:  Log pseudolikelihood = -63.095945\nIteration 3:  Log pseudolikelihood = -62.810993\nIteration 4:  Log pseudolikelihood = -62.708294\nIteration 5:  Log pseudolikelihood = -62.670792\nIteration 6:  Log pseudolikelihood = -62.657033\nIteration 7:  Log pseudolikelihood = -62.651977\nIteration 8:  Log pseudolikelihood = -62.650117\nIteration 9:  Log pseudolikelihood = -62.649433\nIteration 10: Log pseudolikelihood = -62.649182\nIteration 11: Log pseudolikelihood = -62.649089\nIteration 12: Log pseudolikelihood = -62.649055\nIteration 13: Log pseudolikelihood = -62.649042\nIteration 14: Log pseudolikelihood = -62.649038\nIteration 15: Log pseudolikelihood = -62.649036\nIteration 16: Log pseudolikelihood = -62.649036\nIteration 17: Log pseudolikelihood = -62.649035\nIteration 18: Log pseudolikelihood = -62.649035\nIteration 19: Log pseudolikelihood = -62.649035\nIteration 20: Log pseudolikelihood = -62.649035\nIteration 21: Log pseudolikelihood = -62.649035\nIteration 22: Log pseudolikelihood = -62.649035\nIteration 23: Log pseudolikelihood = -62.649035\nIteration 24: Log pseudolikelihood = -62.649035\nIteration 25: Log pseudolikelihood = -62.649035\nIteration 26: Log pseudolikelihood = -62.649035\nIteration 27: Log pseudolikelihood = -62.649035\nIteration 28: Log pseudolikelihood = -62.649035\nIteration 29: Log pseudolikelihood = -62.649035\nIteration 30: Log pseudolikelihood = -62.649035\nIteration 31: Log pseudolikelihood = -62.649035\nIteration 32: Log pseudolikelihood = -62.649035\nIteration 33: Log pseudolikelihood = -62.649035\nIteration 34: Log pseudolikelihood = -62.649035\nIteration 35: Log pseudolikelihood = -62.649035\nIteration 36: Log pseudolikelihood = -62.649035\nIteration 37: Log pseudolikelihood = -62.649035\nIteration 38: Log pseudolikelihood = -62.649035\nIteration 39: Log pseudolikelihood = -62.649035\nIteration 40: Log pseudolikelihood = -62.649035\nIteration 41: Log pseudolikelihood = -62.649035\nIteration 42: Log pseudolikelihood = -62.649035\nIteration 43: Log pseudolikelihood = -62.649035\nIteration 44: Log pseudolikelihood = -62.649035\nIteration 45: Log pseudolikelihood = -62.649035\nRefining estimates:\nIteration 0:  Log pseudolikelihood = -62.649035\n\nCox regression with Breslow method for ties\n\nNo. of subjects =  40                                   Number of obs =     40\nNo. of failures =  24\nTime at risk    = 351\n                                                        Wald chi2(1)  =  18.59\nLog pseudolikelihood = -62.649035                       Prob > chi2   = 0.0000\n\n                                    (Std. err. adjusted for 5 clusters in cl5)\n------------------------------------------------------------------------------\n             |               Robust\n          _t | Haz. ratio   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    2.51282   .5369945     4.31   0.000     1.652943    3.820012\n         sep |   2.25e-20          .        .       .            .           .\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(N)": {
+            "kind": "float",
+            "value": 40.0
+          },
+          "e(N_fail)": {
+            "kind": "float",
+            "value": 24.0
+          },
+          "e(N_strata)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(N_sub)": {
+            "kind": "float",
+            "value": 40.0
+          },
+          "e(chi2)": {
+            "kind": "float",
+            "value": 13.598227972737234
+          },
+          "e(chi2type)": {
+            "kind": "string",
+            "value": "LR"
+          },
+          "e(cmd)": {
+            "kind": "string",
+            "value": "cox"
+          },
+          "e(cmd2)": {
+            "kind": "string",
+            "value": "stcox"
+          },
+          "e(converged)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(crittype)": {
+            "kind": "string",
+            "value": "log likelihood"
+          },
+          "e(depvar)": {
+            "kind": "string",
+            "value": "_t"
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(ll)": {
+            "kind": "float",
+            "value": -44.74417261780517
+          },
+          "e(ll_0)": {
+            "kind": "float",
+            "value": -51.54328660417379
+          },
+          "e(method)": {
+            "kind": "string",
+            "value": "efron"
+          },
+          "e(predict)": {
+            "kind": "string",
+            "value": "stcox_p"
+          },
+          "e(r2_p)": {
+            "kind": "float",
+            "value": 0.13191075762363302
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(risk)": {
+            "kind": "float",
+            "value": 351.0
+          },
+          "e(strata)": {
+            "kind": "string",
+            "value": "grp"
+          },
+          "e(t0)": {
+            "kind": "string",
+            "value": "_t0"
+          },
+          "e(ties)": {
+            "kind": "string",
+            "value": "efron"
+          },
+          "e(vce)": {
+            "kind": "string",
+            "value": "oim"
+          },
+          "scalar(b_x1)": {
+            "kind": "float",
+            "value": 0.9574337236093401
+          }
+        },
+        "matrices": {
+          "e(V)": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "sep"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "sep"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.17366720286303536
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": null,
+        "stdout": "\nSurvival-time data settings\n\n         Failure event: died_sep!=0 & died_sep<.\nObserved time interval: (0, time]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         40  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         40  observations remaining, representing\n         24  failures in single-record/single-failure data\n        351  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        21\n\n        Failure _d: died_sep\n  Analysis time _t: time\n\nIteration 0:  Log likelihood = -51.543287\nIteration 1:  Log likelihood = -46.027454\nIteration 2:  Log likelihood = -45.187049\nIteration 3:  Log likelihood = -44.904103\nIteration 4:  Log likelihood = -44.802616\nIteration 5:  Log likelihood = -44.765621\nIteration 6:  Log likelihood = -44.752056\nIteration 7:  Log likelihood = -44.747072\nIteration 8:  Log likelihood = -44.745239\nIteration 9:  Log likelihood = -44.744565\nIteration 10: Log likelihood = -44.744317\nIteration 11: Log likelihood = -44.744226\nIteration 12: Log likelihood = -44.744192\nIteration 13: Log likelihood =  -44.74418\nIteration 14: Log likelihood = -44.744175\nIteration 15: Log likelihood = -44.744174\nIteration 16: Log likelihood = -44.744173\nIteration 17: Log likelihood = -44.744173\nIteration 18: Log likelihood = -44.744173\nIteration 19: Log likelihood = -44.744173\nIteration 20: Log likelihood = -44.744173\nIteration 21: Log likelihood = -44.744173\nIteration 22: Log likelihood = -44.744173\nIteration 23: Log likelihood = -44.744173\nIteration 24: Log likelihood = -44.744173\nIteration 25: Log likelihood = -44.744173\nIteration 26: Log likelihood = -44.744173\nIteration 27: Log likelihood = -44.744173\nIteration 28: Log likelihood = -44.744173\nIteration 29: Log likelihood = -44.744173\nIteration 30: Log likelihood = -44.744173\nIteration 31: Log likelihood = -44.744173\nIteration 32: Log likelihood = -44.744173\nIteration 33: Log likelihood = -44.744173\nIteration 34: Log likelihood = -44.744173\nIteration 35: Log likelihood = -44.744173\nIteration 36: Log likelihood = -44.744173\nIteration 37: Log likelihood = -44.744173\nIteration 38: Log likelihood = -44.744173\nIteration 39: Log likelihood = -44.744173\nIteration 40: Log likelihood = -44.744173\nIteration 41: Log likelihood = -44.744173\nIteration 42: Log likelihood = -44.744173\nIteration 43: Log likelihood = -44.744173\nIteration 44: Log likelihood = -44.744173\nIteration 45: Log likelihood = -44.744173\nRefining estimates:\nIteration 0:  Log likelihood = -44.744173\n\nStratified Cox regression with Efron method for ties\nStrata variable: grp\n\nNo. of subjects =  40                                   Number of obs =     40\nNo. of failures =  24\nTime at risk    = 351\n                                                        LR chi2(1)    =  13.60\nLog likelihood = -44.744173                             Prob > chi2   = 0.0002\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   2.605003   1.085593     2.30   0.022     1.151022    5.895665\n         sep |   2.07e-20          .        .       .            .           .\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(N)": {
+            "kind": "float",
+            "value": 40.0
+          },
+          "e(N_fail)": {
+            "kind": "float",
+            "value": 23.0
+          },
+          "e(N_sub)": {
+            "kind": "float",
+            "value": 40.0
+          },
+          "e(chi2)": {
+            "kind": "float",
+            "value": 17.780618723303803
+          },
+          "e(chi2type)": {
+            "kind": "string",
+            "value": "LR"
+          },
+          "e(cmd)": {
+            "kind": "string",
+            "value": "cox"
+          },
+          "e(cmd2)": {
+            "kind": "string",
+            "value": "stcox"
+          },
+          "e(converged)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(crittype)": {
+            "kind": "string",
+            "value": "log likelihood"
+          },
+          "e(depvar)": {
+            "kind": "string",
+            "value": "_t"
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(ll)": {
+            "kind": "float",
+            "value": -57.271992384144994
+          },
+          "e(ll_0)": {
+            "kind": "float",
+            "value": -66.1623017457969
+          },
+          "e(method)": {
+            "kind": "string",
+            "value": "breslow"
+          },
+          "e(predict)": {
+            "kind": "string",
+            "value": "stcox_p"
+          },
+          "e(r2_p)": {
+            "kind": "float",
+            "value": 0.13437122238898946
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(risk)": {
+            "kind": "float",
+            "value": 351.0
+          },
+          "e(t0)": {
+            "kind": "string",
+            "value": "_t0"
+          },
+          "e(ties)": {
+            "kind": "string",
+            "value": "breslow"
+          },
+          "e(vce)": {
+            "kind": "string",
+            "value": "oim"
+          },
+          "scalar(b_c2)": {
+            "kind": "float",
+            "value": -0.08226272663054128
+          },
+          "scalar(b_x1)": {
+            "kind": "float",
+            "value": 0.9132809622759663
+          }
+        },
+        "matrices": {
+          "e(V)": {
+            "rows": 4,
+            "cols": 4,
+            "row_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "1b.cat"
+              ],
+              [
+                "",
+                "2.cat"
+              ],
+              [
+                "",
+                "3.cat"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "1b.cat"
+              ],
+              [
+                "",
+                "2.cat"
+              ],
+              [
+                "",
+                "3.cat"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.16838671801438507
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.016373299748742267
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.016373299748742267
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.18148476854970563
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": null,
+        "stdout": "\nSurvival-time data settings\n\n         Failure event: died_cat!=0 & died_cat<.\nObserved time interval: (0, time]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         40  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         40  observations remaining, representing\n         23  failures in single-record/single-failure data\n        351  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        21\n\n        Failure _d: died_cat\n  Analysis time _t: time\n\nIteration 0:  Log likelihood = -66.162302\nIteration 1:  Log likelihood =  -59.08824\nIteration 2:  Log likelihood = -57.888418\nIteration 3:  Log likelihood = -57.494084\nIteration 4:  Log likelihood = -57.353089\nIteration 5:  Log likelihood = -57.301745\nIteration 6:  Log likelihood = -57.282927\nIteration 7:  Log likelihood = -57.276014\nIteration 8:  Log likelihood = -57.273471\nIteration 9:  Log likelihood = -57.272536\nIteration 10: Log likelihood = -57.272193\nIteration 11: Log likelihood = -57.272066\nIteration 12: Log likelihood = -57.272019\nIteration 13: Log likelihood = -57.272002\nIteration 14: Log likelihood = -57.271996\nIteration 15: Log likelihood = -57.271994\nIteration 16: Log likelihood = -57.271993\nIteration 17: Log likelihood = -57.271993\nIteration 18: Log likelihood = -57.271992\nIteration 19: Log likelihood = -57.271992\nIteration 20: Log likelihood = -57.271992\nIteration 21: Log likelihood = -57.271992\nIteration 22: Log likelihood = -57.271992\nIteration 23: Log likelihood = -57.271992\nIteration 24: Log likelihood = -57.271992\nIteration 25: Log likelihood = -57.271992\nIteration 26: Log likelihood = -57.271992\nIteration 27: Log likelihood = -57.271992\nIteration 28: Log likelihood = -57.271992\nIteration 29: Log likelihood = -57.271992\nIteration 30: Log likelihood = -57.271992\nIteration 31: Log likelihood = -57.271992\nIteration 32: Log likelihood = -57.271992\nIteration 33: Log likelihood = -57.271992\nIteration 34: Log likelihood = -57.271992\nIteration 35: Log likelihood = -57.271992\nIteration 36: Log likelihood = -57.271992\nIteration 37: Log likelihood = -57.271992\nIteration 38: Log likelihood = -57.271992\nIteration 39: Log likelihood = -57.271992\nIteration 40: Log likelihood = -57.271992\nIteration 41: Log likelihood = -57.271992\nIteration 42: Log likelihood = -57.271992\nIteration 43: Log likelihood = -57.271992\nIteration 44: Log likelihood = -57.271992\nIteration 45: Log likelihood = -57.271992\nIteration 46: Log likelihood = -57.271992\nRefining estimates:\nIteration 0:  Log likelihood = -57.271992\n\nCox regression with Breslow method for ties\n\nNo. of subjects =  40                                   Number of obs =     40\nNo. of failures =  23\nTime at risk    = 351\n                                                        LR chi2(2)    =  17.78\nLog likelihood = -57.271992                             Prob > chi2   = 0.0001\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   2.492487   1.022791     2.23   0.026     1.115174     5.57087\n             |\n         cat |\n          2  |   .9210299   .3923682    -0.19   0.847     .3996254    2.122728\n          3  |   5.76e-21          .        .       .            .           .\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(N)": {
+            "kind": "float",
+            "value": 40.0
+          },
+          "e(N_fail)": {
+            "kind": "float",
+            "value": 23.0
+          },
+          "e(N_sub)": {
+            "kind": "float",
+            "value": 40.0
+          },
+          "e(chi2)": {
+            "kind": "float",
+            "value": 19.43551127458514
+          },
+          "e(chi2type)": {
+            "kind": "string",
+            "value": "LR"
+          },
+          "e(cmd)": {
+            "kind": "string",
+            "value": "cox"
+          },
+          "e(cmd2)": {
+            "kind": "string",
+            "value": "stcox"
+          },
+          "e(converged)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(crittype)": {
+            "kind": "string",
+            "value": "log likelihood"
+          },
+          "e(depvar)": {
+            "kind": "string",
+            "value": "_t"
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(ll)": {
+            "kind": "float",
+            "value": -55.55771106549342
+          },
+          "e(ll_0)": {
+            "kind": "float",
+            "value": -65.27546670278599
+          },
+          "e(method)": {
+            "kind": "string",
+            "value": "efron"
+          },
+          "e(predict)": {
+            "kind": "string",
+            "value": "stcox_p"
+          },
+          "e(r2_p)": {
+            "kind": "float",
+            "value": 0.14887301658890795
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(risk)": {
+            "kind": "float",
+            "value": 351.0
+          },
+          "e(t0)": {
+            "kind": "string",
+            "value": "_t0"
+          },
+          "e(ties)": {
+            "kind": "string",
+            "value": "efron"
+          },
+          "e(vce)": {
+            "kind": "string",
+            "value": "oim"
+          },
+          "scalar(b_c2)": {
+            "kind": "float",
+            "value": -0.10084142542862948
+          },
+          "scalar(b_x1)": {
+            "kind": "float",
+            "value": 1.0216067901772339
+          }
+        },
+        "matrices": {
+          "e(V)": {
+            "rows": 4,
+            "cols": 4,
+            "row_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "1b.cat"
+              ],
+              [
+                "",
+                "2.cat"
+              ],
+              [
+                "",
+                "3.cat"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "1b.cat"
+              ],
+              [
+                "",
+                "2.cat"
+              ],
+              [
+                "",
+                "3.cat"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.1772935212866875
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.017437931608558225
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.017437931608558225
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.18196065362140862
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": null,
+        "stdout": "\nSurvival-time data settings\n\n         Failure event: died_cat!=0 & died_cat<.\nObserved time interval: (0, time]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         40  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         40  observations remaining, representing\n         23  failures in single-record/single-failure data\n        351  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        21\n\n        Failure _d: died_cat\n  Analysis time _t: time\n\nIteration 0:  Log likelihood = -65.275467\nIteration 1:  Log likelihood = -57.436239\nIteration 2:  Log likelihood =  -56.19295\nIteration 3:  Log likelihood = -55.786427\nIteration 4:  Log likelihood = -55.641209\nIteration 5:  Log likelihood = -55.588343\nIteration 6:  Log likelihood = -55.568968\nIteration 7:  Log likelihood = -55.561851\nIteration 8:  Log likelihood = -55.559234\nIteration 9:  Log likelihood = -55.558271\nIteration 10: Log likelihood = -55.557917\nIteration 11: Log likelihood = -55.557787\nIteration 12: Log likelihood = -55.557739\nIteration 13: Log likelihood = -55.557721\nIteration 14: Log likelihood = -55.557715\nIteration 15: Log likelihood = -55.557712\nIteration 16: Log likelihood = -55.557712\nIteration 17: Log likelihood = -55.557711\nIteration 18: Log likelihood = -55.557711\nIteration 19: Log likelihood = -55.557711\nIteration 20: Log likelihood = -55.557711\nIteration 21: Log likelihood = -55.557711\nIteration 22: Log likelihood = -55.557711\nIteration 23: Log likelihood = -55.557711\nIteration 24: Log likelihood = -55.557711\nIteration 25: Log likelihood = -55.557711\nIteration 26: Log likelihood = -55.557711\nIteration 27: Log likelihood = -55.557711\nIteration 28: Log likelihood = -55.557711\nIteration 29: Log likelihood = -55.557711\nIteration 30: Log likelihood = -55.557711\nIteration 31: Log likelihood = -55.557711\nIteration 32: Log likelihood = -55.557711\nIteration 33: Log likelihood = -55.557711\nIteration 34: Log likelihood = -55.557711\nIteration 35: Log likelihood = -55.557711\nIteration 36: Log likelihood = -55.557711\nIteration 37: Log likelihood = -55.557711\nIteration 38: Log likelihood = -55.557711\nIteration 39: Log likelihood = -55.557711\nIteration 40: Log likelihood = -55.557711\nIteration 41: Log likelihood = -55.557711\nIteration 42: Log likelihood = -55.557711\nIteration 43: Log likelihood = -55.557711\nIteration 44: Log likelihood = -55.557711\nIteration 45: Log likelihood = -55.557711\nRefining estimates:\nIteration 0:  Log likelihood = -55.557711\nIteration 1:  Log likelihood = -55.557711\n\nCox regression with Efron method for ties\n\nNo. of subjects =  40                                   Number of obs =     40\nNo. of failures =  23\nTime at risk    = 351\n                                                        LR chi2(2)    =  19.44\nLog likelihood = -55.557711                             Prob > chi2   = 0.0001\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   2.777654   1.169566     2.43   0.015      1.21694    6.339969\n             |\n         cat |\n          2  |   .9040764   .3856505    -0.24   0.813     .3918406    2.085935\n          3  |   5.41e-21          .        .       .            .           .\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(N)": {
+            "kind": "float",
+            "value": 40.0
+          },
+          "e(N_fail)": {
+            "kind": "float",
+            "value": 23.0
+          },
+          "e(N_sub)": {
+            "kind": "float",
+            "value": 40.0
+          },
+          "e(chi2)": {
+            "kind": "float",
+            "value": 5.8946855824546915
+          },
+          "e(chi2type)": {
+            "kind": "string",
+            "value": "Wald"
+          },
+          "e(cmd)": {
+            "kind": "string",
+            "value": "cox"
+          },
+          "e(cmd2)": {
+            "kind": "string",
+            "value": "stcox"
+          },
+          "e(converged)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(crittype)": {
+            "kind": "string",
+            "value": "log pseudolikelihood"
+          },
+          "e(depvar)": {
+            "kind": "string",
+            "value": "_t"
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(ll)": {
+            "kind": "float",
+            "value": -57.271992384144994
+          },
+          "e(ll_0)": {
+            "kind": "float",
+            "value": -66.1623017457969
+          },
+          "e(method)": {
+            "kind": "string",
+            "value": "breslow"
+          },
+          "e(predict)": {
+            "kind": "string",
+            "value": "stcox_p"
+          },
+          "e(r2_p)": {
+            "kind": "float",
+            "value": 0.13437122238898946
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(risk)": {
+            "kind": "float",
+            "value": 351.0
+          },
+          "e(t0)": {
+            "kind": "string",
+            "value": "_t0"
+          },
+          "e(ties)": {
+            "kind": "string",
+            "value": "breslow"
+          },
+          "e(vce)": {
+            "kind": "string",
+            "value": "robust"
+          },
+          "e(vcetype)": {
+            "kind": "string",
+            "value": "Robust"
+          },
+          "scalar(b_c2)": {
+            "kind": "float",
+            "value": -0.08226272663054128
+          },
+          "scalar(b_x1)": {
+            "kind": "float",
+            "value": 0.9132809622759663
+          }
+        },
+        "matrices": {
+          "e(V)": {
+            "rows": 4,
+            "cols": 4,
+            "row_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "1b.cat"
+              ],
+              [
+                "",
+                "2.cat"
+              ],
+              [
+                "",
+                "3.cat"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "1b.cat"
+              ],
+              [
+                "",
+                "2.cat"
+              ],
+              [
+                "",
+                "3.cat"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.14868256291575424
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.018148193284722086
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.018148193284722086
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.13397580213784457
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "e(V_modelbased)": {
+            "rows": 4,
+            "cols": 4,
+            "row_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "1b.cat"
+              ],
+              [
+                "",
+                "2.cat"
+              ],
+              [
+                "",
+                "3.cat"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "1b.cat"
+              ],
+              [
+                "",
+                "2.cat"
+              ],
+              [
+                "",
+                "3.cat"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.16838671801438507
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.016373299748742267
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.016373299748742267
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.18148476854970563
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": null,
+        "stdout": "\nSurvival-time data settings\n\n         Failure event: died_cat!=0 & died_cat<.\nObserved time interval: (0, time]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         40  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         40  observations remaining, representing\n         23  failures in single-record/single-failure data\n        351  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        21\n\n        Failure _d: died_cat\n  Analysis time _t: time\n\nIteration 0:  Log pseudolikelihood = -66.162302\nIteration 1:  Log pseudolikelihood =  -59.08824\nIteration 2:  Log pseudolikelihood = -57.888418\nIteration 3:  Log pseudolikelihood = -57.494084\nIteration 4:  Log pseudolikelihood = -57.353089\nIteration 5:  Log pseudolikelihood = -57.301745\nIteration 6:  Log pseudolikelihood = -57.282927\nIteration 7:  Log pseudolikelihood = -57.276014\nIteration 8:  Log pseudolikelihood = -57.273471\nIteration 9:  Log pseudolikelihood = -57.272536\nIteration 10: Log pseudolikelihood = -57.272193\nIteration 11: Log pseudolikelihood = -57.272066\nIteration 12: Log pseudolikelihood = -57.272019\nIteration 13: Log pseudolikelihood = -57.272002\nIteration 14: Log pseudolikelihood = -57.271996\nIteration 15: Log pseudolikelihood = -57.271994\nIteration 16: Log pseudolikelihood = -57.271993\nIteration 17: Log pseudolikelihood = -57.271993\nIteration 18: Log pseudolikelihood = -57.271992\nIteration 19: Log pseudolikelihood = -57.271992\nIteration 20: Log pseudolikelihood = -57.271992\nIteration 21: Log pseudolikelihood = -57.271992\nIteration 22: Log pseudolikelihood = -57.271992\nIteration 23: Log pseudolikelihood = -57.271992\nIteration 24: Log pseudolikelihood = -57.271992\nIteration 25: Log pseudolikelihood = -57.271992\nIteration 26: Log pseudolikelihood = -57.271992\nIteration 27: Log pseudolikelihood = -57.271992\nIteration 28: Log pseudolikelihood = -57.271992\nIteration 29: Log pseudolikelihood = -57.271992\nIteration 30: Log pseudolikelihood = -57.271992\nIteration 31: Log pseudolikelihood = -57.271992\nIteration 32: Log pseudolikelihood = -57.271992\nIteration 33: Log pseudolikelihood = -57.271992\nIteration 34: Log pseudolikelihood = -57.271992\nIteration 35: Log pseudolikelihood = -57.271992\nIteration 36: Log pseudolikelihood = -57.271992\nIteration 37: Log pseudolikelihood = -57.271992\nIteration 38: Log pseudolikelihood = -57.271992\nIteration 39: Log pseudolikelihood = -57.271992\nIteration 40: Log pseudolikelihood = -57.271992\nIteration 41: Log pseudolikelihood = -57.271992\nIteration 42: Log pseudolikelihood = -57.271992\nIteration 43: Log pseudolikelihood = -57.271992\nIteration 44: Log pseudolikelihood = -57.271992\nIteration 45: Log pseudolikelihood = -57.271992\nIteration 46: Log pseudolikelihood = -57.271992\nRefining estimates:\nIteration 0:  Log pseudolikelihood = -57.271992\n\nCox regression with Breslow method for ties\n\nNo. of subjects =  40                                   Number of obs =     40\nNo. of failures =  23\nTime at risk    = 351\n                                                        Wald chi2(2)  =   5.89\nLog pseudolikelihood = -57.271992                       Prob > chi2   = 0.0525\n\n------------------------------------------------------------------------------\n             |               Robust\n          _t | Haz. ratio   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   2.492487   .9610874     2.37   0.018     1.170617    5.307022\n             |\n         cat |\n          2  |   .9210299   .3371219    -0.22   0.822     .4494806    1.887281\n          3  |   5.76e-21          .        .       .            .           .\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

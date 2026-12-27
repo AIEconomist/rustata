@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "case_id": "reghdfe_repeat_and_deleted_resid",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(rc_drop_d)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_drop_res)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_drop_xb)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_drop_xbd)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_negw)": {
+        "kind": "float",
+        "value": 402.0
+      },
+      "scalar(rc_p_negw)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_p_unk)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_repeat_auto)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_repeat_named_fe)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(rc_repeat_named_res)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(rc_unk)": {
+        "kind": "float",
+        "value": 111.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 36.\n. replace firm = 99 in 35\n(1 real change made)\n(1 real change made)\n\nPanel variable: firm (unbalanced)\n Time variable: year, 1 to 99, but with a gap\n         Delta: 1 unit\n. regress y x1\n\n      Source |       SS           df       MS      Number of obs   =        36\n-------------+----------------------------------   F(1, 34)        =    512.18\n       Model |  6390.22353         1  6390.22353   Prob > F        =    0.0000\n    Residual |  424.202026        34  12.4765302   R-squared       =    0.9377\n-------------+----------------------------------   Adj R-squared   =    0.9359\n       Total |  6814.42556        35  194.697873   Root MSE        =    3.5322\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   2.477311   .1094635    22.63   0.000     2.254854    2.699768\n       _cons |  -.0081699   1.464465    -0.01   0.996    -2.984321    2.967982\n------------------------------------------------------------------------------\n(1 real change made)\n. reghdfe y x1, absorb(firm, savefe) resid\n(dropped 1 singleton observations)\n(MWFE estimator converged in 1 iterations)\n\nHDFE Linear regression                            Number of obs   =         35\nAbsorbing 1 HDFE group                            F(   1,     28) =      69.30\n                                                  Prob > F        =     0.0000\n                                                  R-squared       =     0.9469\n                                                  Adj R-squared   =     0.9355\n                                                  Within R-sq.    =     0.7122\n                                                  Root MSE        =     3.5285\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   2.240312   .2691163     8.32   0.000     1.689053    2.791572\n       _cons |   2.786508   3.310476     0.84   0.407    -3.994695    9.567712\n------------------------------------------------------------------------------\n\nAbsorbed degrees of freedom:\n-----------------------------------------------------+\n Absorbed FE | Categories  - Redundant  = Num. Coefs |\n-------------+---------------------------------------|\n        firm |         6           0           6     |\n-----------------------------------------------------+\n. reghdfe y x1, absorb(fe1=firm) resid(myres)\n(dropped 1 singleton observations)\n(MWFE estimator converged in 1 iterations)\n\nHDFE Linear regression                            Number of obs   =         35\nAbsorbing 1 HDFE group                            F(   1,     28) =      69.30\n                                                  Prob > F        =     0.0000\n                                                  R-squared       =     0.9469\n                                                  Adj R-squared   =     0.9355\n                                                  Within R-sq.    =     0.7122\n                                                  Root MSE        =     3.5285\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   2.240312   .2691163     8.32   0.000     1.689053    2.791572\n       _cons |   2.786508   3.310476     0.84   0.407    -3.994695    9.567712\n------------------------------------------------------------------------------\n\nAbsorbed degrees of freedom:\n-----------------------------------------------------+\n Absorbed FE | Categories  - Redundant  = Num. Coefs |\n-------------+---------------------------------------|\n        firm |         6           0           6     |\n-----------------------------------------------------+\n. reghdfe y x1, absorb(firm) resid\n(dropped 1 singleton observations)\n(MWFE estimator converged in 1 iterations)\n\nHDFE Linear regression                            Number of obs   =         35\nAbsorbing 1 HDFE group                            F(   1,     28) =      69.30\n                                                  Prob > F        =     0.0000\n                                                  R-squared       =     0.9469\n                                                  Adj R-squared   =     0.9355\n                                                  Within R-sq.    =     0.7122\n                                                  Root MSE        =     3.5285\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   2.240312   .2691163     8.32   0.000     1.689053    2.791572\n       _cons |   2.786508   3.310476     0.84   0.407    -3.994695    9.567712\n------------------------------------------------------------------------------\n\nAbsorbed degrees of freedom:\n-----------------------------------------------------+\n Absorbed FE | Categories  - Redundant  = Num. Coefs |\n-------------+---------------------------------------|\n        firm |         6           0           6     |\n-----------------------------------------------------+\n",
+    "output_files": {},
+    "completed": true
+  }
+}

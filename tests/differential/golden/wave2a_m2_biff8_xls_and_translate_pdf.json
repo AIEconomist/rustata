@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2a_m2_biff8_xls_and_translate_pdf",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(case_a1)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(case_a2)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(exp_s1_d1)": {
+        "kind": "float",
+        "value": 24441.0
+      },
+      "scalar(exp_s1_m3)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(exp_s1_n)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(exp_s1_u)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(exp_s1_v2)": {
+        "kind": "float",
+        "value": 4.75
+      },
+      "scalar(exp_s2_n)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(exp_s2_v2)": {
+        "kind": "float",
+        "value": 4.75
+      },
+      "scalar(put_s1_b1)": {
+        "kind": "float",
+        "value": 42.5
+      },
+      "scalar(put_s1_u)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(put_s2_c1)": {
+        "kind": "float",
+        "value": 1.5
+      },
+      "scalar(put_s2_c2)": {
+        "kind": "float",
+        "value": 4.75
+      },
+      "scalar(rc_pdf_1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_pdf_2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_txt_1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_txt_2)": {
+        "kind": "float",
+        "value": 602.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 4.\n(1 real change made, 1 to missing)\n(1 real change made)\n(1 real change made)\n. export excel using \"exp_biff8.xls\", firstrow(variables) replace\nfile exp_biff8.xls saved\n(2 observations deleted)\nfile exp_biff8.xls saved\n. matrix M = (1.5, -2.25 \\ 3.0, 4.75)\nnote: file will be replaced when the first putexcel command is issued.\nfile put_biff8.xls saved\nfile put_biff8.xls saved\n. import excel \"exp_biff8.xls\", sheet(\"Sheet1\") firstrow clear\n(4 vars, 4 obs)\n(2 vars, 2 obs)\n(3 vars, 1 obs)\n(3 vars, 2 obs)\n. quietly log using \"sample.smcl\", smcl replace\nHello PDF\nfile sample.pdf saved as PDF format\nfile sample.txt saved as .txt format\n. clear\nNumber of observations (_N) was 0, now 2.\nfile case_sheet.xls saved\n(2 real changes made)\nfile case_sheet.xls saved\n(1 var, 2 obs)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -1,0 +1,196 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2b_m1_graphics_and_schemes",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(c_emptycells_drop)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(c_emptycells_keep)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(c_maxiter_450)": {
+        "kind": "float",
+        "value": 450.0
+      },
+      "scalar(c_type_dbl)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rc_curscm_empty)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_curscm_s2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_gbar_3over)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_gbar_aw)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_gbar_bare_over)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_gbar_cnt)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_gbar_dupover)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(rc_gbar_iw)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(rc_gbar_pct)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_gbar_percentages)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_gbar_sd_pw)": {
+        "kind": "float",
+        "value": 135.0
+      },
+      "scalar(rc_gbox)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_gcopy_dup)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(rc_gcopy_miss)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_gcopy_ok)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_gcopy_rep)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ghbox)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_gmatrix)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_gmatrix_bad)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_maxiter_hi)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_maxiter_lo)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_memo)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_mp_addplot)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_mp_by)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_mp_by_sub)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_mp_byopts)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_mp_recast)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_prefix_empty)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_prefix_ok)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_prefix_perm)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_tsline)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tsrline)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_bar_base)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_dropline)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_kd_horiz)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_mband)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_mspline)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_pcarrow)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_pci)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_spike_base)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_type_dbl)": {
+        "kind": "float",
+        "value": 0.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 48.\n. capture set curscm s2color\n. tsset t\n\nTime variable: t, 1 to 48\n        Delta: 1 unit\n. capture graph box y, over(g1) over(g2) nodraw name(g_box1, replace)\n. capture graph copy g_box1 g_box2\n. capture graph bar (count), over(g1) nodraw\n. regress y c.x##i.g1 i.g2\n\n      Source |       SS           df       MS      Number of obs   =        48\n-------------+----------------------------------   F(4, 43)        =    581.76\n       Model |  1295.92793         4  323.981983   Prob > F        =    0.0000\n    Residual |   23.946807        43  .556902489   R-squared       =    0.9819\n-------------+----------------------------------   Adj R-squared   =    0.9802\n       Total |  1319.87474        47  28.0824413   Root MSE        =    .74626\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.496278   .0440696    33.95   0.000     1.407403    1.585153\n        2.g1 |   .8056701   .4379599     1.84   0.073    -.0775601      1.6889\n             |\n      g1#c.x |\n          2  |  -.0063059   .0622423    -0.10   0.920    -.1318295    .1192177\n             |\n        2.g2 |  -.0954069   .2159906    -0.44   0.661    -.5309935    .3401796\n       _cons |   2.910641   .3191601     9.12   0.000     2.266993    3.554289\n------------------------------------------------------------------------------\n\nPredictive margins                                          Number of obs = 48\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       g1#g2 |\n        1 1  |   12.07535   .1869718    64.58   0.000     11.69828    12.45241\n        1 2  |   11.97994   .1866461    64.19   0.000     11.60353    12.35635\n        2 1  |   12.84239   .1866461    68.81   0.000     12.46598     13.2188\n        2 2  |   12.74698   .1869718    68.18   0.000     12.36992    13.12405\n------------------------------------------------------------------------------\n. capture twoway bar y x, base(1) nodraw\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -1,0 +1,7939 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2c_m4_ivprobit_twostep_core",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(N)": {
+            "kind": "float",
+            "value": 360.0
+          },
+          "e(N_cdf)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "e(N_cds)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "e(chi2)": {
+            "kind": "float",
+            "value": 62.78259347051801
+          },
+          "e(chi2_exog)": {
+            "kind": "float",
+            "value": 21.108808998288623
+          },
+          "e(df_exog)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(p)": {
+            "kind": "float",
+            "value": 2.3277323810269573e-14
+          },
+          "e(p_exog)": {
+            "kind": "float",
+            "value": 4.339287831160583e-6
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 3.0
+          }
+        },
+        "matrices": {
+          "e(V)": {
+            "rows": 3,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.015243521801227374
+              },
+              {
+                "kind": "finite",
+                "value": 0.0022170240294443148
+              },
+              {
+                "kind": "finite",
+                "value": -0.004452337822068065
+              },
+              {
+                "kind": "finite",
+                "value": 0.0022170240294443148
+              },
+              {
+                "kind": "finite",
+                "value": 0.015419972096605731
+              },
+              {
+                "kind": "finite",
+                "value": -0.0014523715108250537
+              },
+              {
+                "kind": "finite",
+                "value": -0.004452337822068065
+              },
+              {
+                "kind": "finite",
+                "value": -0.0014523715108250537
+              },
+              {
+                "kind": "finite",
+                "value": 0.012091510210064247
+              }
+            ]
+          },
+          "e(b)": {
+            "rows": 1,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.8702889784780082
+              },
+              {
+                "kind": "finite",
+                "value": 0.5712245085227697
+              },
+              {
+                "kind": "finite",
+                "value": -0.17912509404908322
+              }
+            ]
+          },
+          "r(table)": {
+            "rows": 9,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "z"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.8702889784780082
+              },
+              {
+                "kind": "finite",
+                "value": 0.5712245085227697
+              },
+              {
+                "kind": "finite",
+                "value": -0.17912509404908322
+              },
+              {
+                "kind": "finite",
+                "value": 0.12346465810598341
+              },
+              {
+                "kind": "finite",
+                "value": 0.12417718025710574
+              },
+              {
+                "kind": "finite",
+                "value": 0.10996140327435007
+              },
+              {
+                "kind": "finite",
+                "value": 7.048891495175426
+              },
+              {
+                "kind": "finite",
+                "value": 4.600076337214807
+              },
+              {
+                "kind": "finite",
+                "value": -1.628981521836094
+              },
+              {
+                "kind": "finite",
+                "value": 1.8034870974117292e-12
+              },
+              {
+                "kind": "finite",
+                "value": 4.223361428005197e-6
+              },
+              {
+                "kind": "finite",
+                "value": 0.10331693073173528
+              },
+              {
+                "kind": "finite",
+                "value": 0.6283026952267295
+              },
+              {
+                "kind": "finite",
+                "value": 0.3278417075171043
+              },
+              {
+                "kind": "finite",
+                "value": -0.3946454841562941
+              },
+              {
+                "kind": "finite",
+                "value": 1.112275261729287
+              },
+              {
+                "kind": "finite",
+                "value": 0.8146073095284352
+              },
+              {
+                "kind": "finite",
+                "value": 0.03639529605812766
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 360.\n(25 real changes made)\nChecking reduced-form model...\n\nTwo-step probit with endogenous regressors        Number of obs   =        360\n                                                  Wald chi2(2)    =      62.78\n                                                  Prob > chi2     =     0.0000\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          y2 |    .870289   .1234647     7.05   0.000     .6283027    1.112275\n          x1 |   .5712245   .1241772     4.60   0.000     .3278417    .8146073\n       _cons |  -.1791251   .1099614    -1.63   0.103    -.3946455    .0363953\n------------------------------------------------------------------------------\nWald test of exogeneity: chi2(1) = 21.11                  Prob > chi2 = 0.0000\nEndogenous: y2\nExogenous:  x1 z1 z2\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(N)": {
+            "kind": "float",
+            "value": 360.0
+          },
+          "e(N_cdf)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "e(N_cds)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "e(chi2)": {
+            "kind": "float",
+            "value": 67.6896576719595
+          },
+          "e(chi2_exog)": {
+            "kind": "float",
+            "value": 9.777518630176303
+          },
+          "e(df_exog)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(p)": {
+            "kind": "float",
+            "value": 2.001601397518463e-15
+          },
+          "e(p_exog)": {
+            "kind": "float",
+            "value": 0.0017665856205347358
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 3.0
+          }
+        },
+        "matrices": {
+          "e(V)": {
+            "rows": 3,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.015300976173112346
+              },
+              {
+                "kind": "finite",
+                "value": 0.0005964360731979791
+              },
+              {
+                "kind": "finite",
+                "value": -0.0043394238459181275
+              },
+              {
+                "kind": "finite",
+                "value": 0.0005964360731979791
+              },
+              {
+                "kind": "finite",
+                "value": 0.014501728377979705
+              },
+              {
+                "kind": "finite",
+                "value": -0.0008384552475852586
+              },
+              {
+                "kind": "finite",
+                "value": -0.0043394238459181275
+              },
+              {
+                "kind": "finite",
+                "value": -0.0008384552475852586
+              },
+              {
+                "kind": "finite",
+                "value": 0.010744299246879021
+              }
+            ]
+          },
+          "e(b)": {
+            "rows": 1,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.8778679602006123
+              },
+              {
+                "kind": "finite",
+                "value": 0.5350360552483603
+              },
+              {
+                "kind": "finite",
+                "value": -0.174728801304262
+              }
+            ]
+          },
+          "r(table)": {
+            "rows": 9,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "z"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.8778679602006123
+              },
+              {
+                "kind": "finite",
+                "value": 0.5350360552483603
+              },
+              {
+                "kind": "finite",
+                "value": -0.174728801304262
+              },
+              {
+                "kind": "finite",
+                "value": 0.12369711465152429
+              },
+              {
+                "kind": "finite",
+                "value": 0.12042312227300746
+              },
+              {
+                "kind": "finite",
+                "value": 0.10365471164823634
+              },
+              {
+                "kind": "finite",
+                "value": 7.096915418550505
+              },
+              {
+                "kind": "finite",
+                "value": 4.4429678050980685
+              },
+              {
+                "kind": "finite",
+                "value": -1.6856812249618078
+              },
+              {
+                "kind": "finite",
+                "value": 1.2757207798604398e-12
+              },
+              {
+                "kind": "finite",
+                "value": 8.872644642944544e-6
+              },
+              {
+                "kind": "finite",
+                "value": 0.0918572150293773
+              },
+              {
+                "kind": "finite",
+                "value": 0.6354260704921029
+              },
+              {
+                "kind": "finite",
+                "value": 0.29901107268740246
+              },
+              {
+                "kind": "finite",
+                "value": -0.3778883029626896
+              },
+              {
+                "kind": "finite",
+                "value": 1.1203098499091217
+              },
+              {
+                "kind": "finite",
+                "value": 0.7710610378093181
+              },
+              {
+                "kind": "finite",
+                "value": 0.028430700354165617
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": null,
+        "stdout": "Checking reduced-form model...\nfirst-stage regression\n\n      Source |       SS           df       MS      Number of obs   =       360\n-------------+----------------------------------   F(2, 357)       =    111.65\n       Model |  394.900548         2  197.450274   Prob > F        =    0.0000\n    Residual |  631.342934       357   1.7684676   R-squared       =    0.3848\n-------------+----------------------------------   Adj R-squared   =    0.3814\n       Total |  1026.24348       359  2.85861694   Root MSE        =    1.3298\n\n------------------------------------------------------------------------------\n          y2 | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          z1 |   .9063202   .0647176    14.00   0.000     .7790446    1.033596\n          x1 |   .3714884   .0759521     4.89   0.000     .2221187    .5208581\n       _cons |   .3870654   .0700897     5.52   0.000     .2492248     .524906\n------------------------------------------------------------------------------\n\nTwo-step probit with endogenous regressors        Number of obs   =        360\n                                                  Wald chi2(2)    =      67.69\n                                                  Prob > chi2     =     0.0000\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          y2 |    .877868   .1236971     7.10   0.000     .6354261     1.12031\n          x1 |   .5350361   .1204231     4.44   0.000     .2990111     .771061\n       _cons |  -.1747288   .1036547    -1.69   0.092    -.3778883    .0284307\n------------------------------------------------------------------------------\nWald test of exogeneity: chi2(1) = 9.78                   Prob > chi2 = 0.0018\nEndogenous: y2\nExogenous:  x1 z1\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(N)": {
+            "kind": "float",
+            "value": 360.0
+          },
+          "e(N_cdf)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "e(N_cds)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "e(chi2)": {
+            "kind": "float",
+            "value": 63.41899170291158
+          },
+          "e(chi2_exog)": {
+            "kind": "float",
+            "value": 29.92267613257473
+          },
+          "e(df_exog)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 3.0
+          },
+          "e(p)": {
+            "kind": "float",
+            "value": 1.0926563653357935e-13
+          },
+          "e(p_exog)": {
+            "kind": "float",
+            "value": 3.1796069377489374e-7
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 4.0
+          }
+        },
+        "matrices": {
+          "e(V)": {
+            "rows": 4,
+            "cols": 4,
+            "row_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "y3"
+              ],
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "y3"
+              ],
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.016213564746010566
+              },
+              {
+                "kind": "finite",
+                "value": 0.0007583056031065603
+              },
+              {
+                "kind": "finite",
+                "value": 0.0030706757197052465
+              },
+              {
+                "kind": "finite",
+                "value": -0.0045218545832634086
+              },
+              {
+                "kind": "finite",
+                "value": 0.0007583056031065603
+              },
+              {
+                "kind": "finite",
+                "value": 0.01673061616713787
+              },
+              {
+                "kind": "finite",
+                "value": 0.0006765390831024975
+              },
+              {
+                "kind": "finite",
+                "value": 0.002165948036472364
+              },
+              {
+                "kind": "finite",
+                "value": 0.0030706757197052465
+              },
+              {
+                "kind": "finite",
+                "value": 0.0006765390831024975
+              },
+              {
+                "kind": "finite",
+                "value": 0.01869568604313633
+              },
+              {
+                "kind": "finite",
+                "value": -0.00040999641978712437
+              },
+              {
+                "kind": "finite",
+                "value": -0.0045218545832634086
+              },
+              {
+                "kind": "finite",
+                "value": 0.002165948036472364
+              },
+              {
+                "kind": "finite",
+                "value": -0.00040999641978712437
+              },
+              {
+                "kind": "finite",
+                "value": 0.013517550422497023
+              }
+            ]
+          },
+          "e(b)": {
+            "rows": 1,
+            "cols": 4,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "y3"
+              ],
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.8520754564271196
+              },
+              {
+                "kind": "finite",
+                "value": -0.32768141039025483
+              },
+              {
+                "kind": "finite",
+                "value": 0.5865635941255982
+              },
+              {
+                "kind": "finite",
+                "value": -0.1770431106535438
+              }
+            ]
+          },
+          "r(table)": {
+            "rows": 9,
+            "cols": 4,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "z"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "y3"
+              ],
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.8520754564271196
+              },
+              {
+                "kind": "finite",
+                "value": -0.32768141039025483
+              },
+              {
+                "kind": "finite",
+                "value": 0.5865635941255982
+              },
+              {
+                "kind": "finite",
+                "value": -0.1770431106535438
+              },
+              {
+                "kind": "finite",
+                "value": 0.1273324968184107
+              },
+              {
+                "kind": "finite",
+                "value": 0.12934688309788478
+              },
+              {
+                "kind": "finite",
+                "value": 0.1367321690135
+              },
+              {
+                "kind": "finite",
+                "value": 0.11626500084933997
+              },
+              {
+                "kind": "finite",
+                "value": 6.691736027467264
+              },
+              {
+                "kind": "finite",
+                "value": -2.533353742604513
+              },
+              {
+                "kind": "finite",
+                "value": 4.289872663891443
+              },
+              {
+                "kind": "finite",
+                "value": -1.5227549938520375
+              },
+              {
+                "kind": "finite",
+                "value": 2.2053843090625526e-11
+              },
+              {
+                "kind": "finite",
+                "value": 0.011297687620654934
+              },
+              {
+                "kind": "finite",
+                "value": 0.000017877559155682963
+              },
+              {
+                "kind": "finite",
+                "value": 0.12782001365200543
+              },
+              {
+                "kind": "finite",
+                "value": 0.6025083486014736
+              },
+              {
+                "kind": "finite",
+                "value": -0.5811966427746216
+              },
+              {
+                "kind": "finite",
+                "value": 0.3185734673310947
+              },
+              {
+                "kind": "finite",
+                "value": -0.4049183249807689
+              },
+              {
+                "kind": "finite",
+                "value": 1.1016425642527654
+              },
+              {
+                "kind": "finite",
+                "value": -0.07416617800588804
+              },
+              {
+                "kind": "finite",
+                "value": 0.8545537209201017
+              },
+              {
+                "kind": "finite",
+                "value": 0.050832103673681295
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": null,
+        "stdout": "Checking reduced-form model...\n\nTwo-step probit with endogenous regressors        Number of obs   =        360\n                                                  Wald chi2(3)    =      63.42\n                                                  Prob > chi2     =     0.0000\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          y2 |   .8520755   .1273325     6.69   0.000     .6025083    1.101643\n          y3 |  -.3276814   .1293469    -2.53   0.011    -.5811966   -.0741662\n          x1 |   .5865636   .1367322     4.29   0.000     .3185735    .8545537\n       _cons |  -.1770431    .116265    -1.52   0.128    -.4049183    .0508321\n------------------------------------------------------------------------------\nWald test of exogeneity: chi2(2) = 29.92                  Prob > chi2 = 0.0000\nEndogenous: y2 y3\nExogenous:  x1 z1 z2 z3\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(N)": {
+            "kind": "float",
+            "value": 360.0
+          },
+          "e(N_cdf)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "e(N_cds)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "e(chi2)": {
+            "kind": "float",
+            "value": 68.05274249362401
+          },
+          "e(chi2_exog)": {
+            "kind": "float",
+            "value": 22.49488451489677
+          },
+          "e(df_exog)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 3.0
+          },
+          "e(p)": {
+            "kind": "float",
+            "value": 1.1146647835484719e-14
+          },
+          "e(p_exog)": {
+            "kind": "float",
+            "value": 0.000013040609556233089
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 4.0
+          }
+        },
+        "matrices": {
+          "e(V)": {
+            "rows": 4,
+            "cols": 4,
+            "row_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "y3"
+              ],
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "y3"
+              ],
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.014627292707260533
+              },
+              {
+                "kind": "finite",
+                "value": 0.0051435993417040535
+              },
+              {
+                "kind": "finite",
+                "value": 0.001798373596699418
+              },
+              {
+                "kind": "finite",
+                "value": -0.0029410456983010036
+              },
+              {
+                "kind": "finite",
+                "value": 0.0051435993417040535
+              },
+              {
+                "kind": "finite",
+                "value": 0.03175710583579892
+              },
+              {
+                "kind": "finite",
+                "value": 0.0012474778940387062
+              },
+              {
+                "kind": "finite",
+                "value": 0.00458507962066989
+              },
+              {
+                "kind": "finite",
+                "value": 0.001798373596699418
+              },
+              {
+                "kind": "finite",
+                "value": 0.0012474778940387062
+              },
+              {
+                "kind": "finite",
+                "value": 0.01540756964100891
+              },
+              {
+                "kind": "finite",
+                "value": -0.00015093772627613997
+              },
+              {
+                "kind": "finite",
+                "value": -0.0029410456983010036
+              },
+              {
+                "kind": "finite",
+                "value": 0.00458507962066989
+              },
+              {
+                "kind": "finite",
+                "value": -0.00015093772627613997
+              },
+              {
+                "kind": "finite",
+                "value": 0.012293615977931924
+              }
+            ]
+          },
+          "e(b)": {
+            "rows": 1,
+            "cols": 4,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "y3"
+              ],
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.7703606990042116
+              },
+              {
+                "kind": "finite",
+                "value": -0.40908890465771447
+              },
+              {
+                "kind": "finite",
+                "value": 0.5082067680535367
+              },
+              {
+                "kind": "finite",
+                "value": -0.17252558382006083
+              }
+            ]
+          },
+          "r(table)": {
+            "rows": 9,
+            "cols": 4,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "z"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "y3"
+              ],
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.7703606990042116
+              },
+              {
+                "kind": "finite",
+                "value": -0.40908890465771447
+              },
+              {
+                "kind": "finite",
+                "value": 0.5082067680535367
+              },
+              {
+                "kind": "finite",
+                "value": -0.17252558382006083
+              },
+              {
+                "kind": "finite",
+                "value": 0.12094334503088847
+              },
+              {
+                "kind": "finite",
+                "value": 0.1782052351526153
+              },
+              {
+                "kind": "finite",
+                "value": 0.12412723166577473
+              },
+              {
+                "kind": "finite",
+                "value": 0.11087657993432122
+              },
+              {
+                "kind": "finite",
+                "value": 6.36959973950997
+              },
+              {
+                "kind": "finite",
+                "value": -2.2956054254375298
+              },
+              {
+                "kind": "finite",
+                "value": 4.094240733749186
+              },
+              {
+                "kind": "finite",
+                "value": -1.5560146599241966
+              },
+              {
+                "kind": "finite",
+                "value": 1.8952214079644884e-10
+              },
+              {
+                "kind": "finite",
+                "value": 0.021698452282461235
+              },
+              {
+                "kind": "finite",
+                "value": 0.000042355406457442075
+              },
+              {
+                "kind": "finite",
+                "value": 0.11970460639608199
+              },
+              {
+                "kind": "finite",
+                "value": 0.5333160985738689
+              },
+              {
+                "kind": "finite",
+                "value": -0.7583647474133316
+              },
+              {
+                "kind": "finite",
+                "value": 0.2649218644879585
+              },
+              {
+                "kind": "finite",
+                "value": -0.3898396872203068
+              },
+              {
+                "kind": "finite",
+                "value": 1.0074052994345541
+              },
+              {
+                "kind": "finite",
+                "value": -0.05981306190209734
+              },
+              {
+                "kind": "finite",
+                "value": 0.7514916716191149
+              },
+              {
+                "kind": "finite",
+                "value": 0.04478851958018518
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": null,
+        "stdout": "Checking reduced-form model...\n\nTwo-step probit with endogenous regressors        Number of obs   =        360\n                                                  Wald chi2(3)    =      68.05\n                                                  Prob > chi2     =     0.0000\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          y2 |   .7703607   .1209433     6.37   0.000     .5333161    1.007405\n          y3 |  -.4090889   .1782052    -2.30   0.022    -.7583647   -.0598131\n          x1 |   .5082068   .1241272     4.09   0.000     .2649219    .7514917\n       _cons |  -.1725256   .1108766    -1.56   0.120    -.3898397    .0447885\n------------------------------------------------------------------------------\nWald test of exogeneity: chi2(2) = 22.49                  Prob > chi2 = 0.0000\nEndogenous: y2 y3\nExogenous:  x1 z1 z2\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(N)": {
+            "kind": "float",
+            "value": 720.0
+          },
+          "e(N_cdf)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "e(N_cds)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "e(chi2)": {
+            "kind": "float",
+            "value": 122.78156364573769
+          },
+          "e(chi2_exog)": {
+            "kind": "float",
+            "value": 46.27771993592089
+          },
+          "e(df_exog)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(p)": {
+            "kind": "float",
+            "value": 2.179326072540066e-27
+          },
+          "e(p_exog)": {
+            "kind": "float",
+            "value": 1.0262431826156438e-11
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 3.0
+          }
+        },
+        "matrices": {
+          "e(V)": {
+            "rows": 3,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.00840354383968093
+              },
+              {
+                "kind": "finite",
+                "value": 0.0017872214182062679
+              },
+              {
+                "kind": "finite",
+                "value": -0.002200408715669151
+              },
+              {
+                "kind": "finite",
+                "value": 0.0017872214182062679
+              },
+              {
+                "kind": "finite",
+                "value": 0.008521420270389048
+              },
+              {
+                "kind": "finite",
+                "value": -0.000925599771290421
+              },
+              {
+                "kind": "finite",
+                "value": -0.002200408715669151
+              },
+              {
+                "kind": "finite",
+                "value": -0.000925599771290421
+              },
+              {
+                "kind": "finite",
+                "value": 0.0065184655425124536
+              }
+            ]
+          },
+          "e(b)": {
+            "rows": 1,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.9134365764735561
+              },
+              {
+                "kind": "finite",
+                "value": 0.6316128347137413
+              },
+              {
+                "kind": "finite",
+                "value": -0.07450443596807665
+              }
+            ]
+          },
+          "r(table)": {
+            "rows": 9,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "z"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.9134365764735561
+              },
+              {
+                "kind": "finite",
+                "value": 0.6316128347137413
+              },
+              {
+                "kind": "finite",
+                "value": -0.07450443596807665
+              },
+              {
+                "kind": "finite",
+                "value": 0.09167084509090624
+              },
+              {
+                "kind": "finite",
+                "value": 0.09231153920496098
+              },
+              {
+                "kind": "finite",
+                "value": 0.08073701469903662
+              },
+              {
+                "kind": "finite",
+                "value": 9.964308451261012
+              },
+              {
+                "kind": "finite",
+                "value": 6.842187229825731
+              },
+              {
+                "kind": "finite",
+                "value": -0.9228039486697255
+              },
+              {
+                "kind": "finite",
+                "value": 2.1838837799471408e-23
+              },
+              {
+                "kind": "finite",
+                "value": 7.799305804319337e-12
+              },
+              {
+                "kind": "finite",
+                "value": 0.35610938269245207
+              },
+              {
+                "kind": "finite",
+                "value": 0.7337650216630295
+              },
+              {
+                "kind": "finite",
+                "value": 0.4506855425145606
+              },
+              {
+                "kind": "finite",
+                "value": -0.23274607699746935
+              },
+              {
+                "kind": "finite",
+                "value": 1.0931081312840827
+              },
+              {
+                "kind": "finite",
+                "value": 0.812540126912922
+              },
+              {
+                "kind": "finite",
+                "value": 0.08373720506131604
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": null,
+        "stdout": "Checking reduced-form model...\n\nTwo-step probit with endogenous regressors        Number of obs   =        720\n                                                  Wald chi2(2)    =     122.78\n                                                  Prob > chi2     =     0.0000\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          y2 |   .9134366   .0916708     9.96   0.000      .733765    1.093108\n          x1 |   .6316128   .0923115     6.84   0.000     .4506855    .8125401\n       _cons |  -.0745044    .080737    -0.92   0.356    -.2327461    .0837372\n------------------------------------------------------------------------------\nWald test of exogeneity: chi2(1) = 46.28                  Prob > chi2 = 0.0000\nEndogenous: y2\nExogenous:  x1 z1 z2\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(N)": {
+            "kind": "float",
+            "value": 720.0
+          },
+          "e(N_cdf)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "e(N_cds)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "e(chi2)": {
+            "kind": "float",
+            "value": 132.44435411002013
+          },
+          "e(chi2_exog)": {
+            "kind": "float",
+            "value": 20.22788771147572
+          },
+          "e(df_exog)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(p)": {
+            "kind": "float",
+            "value": 1.7380966615128118e-29
+          },
+          "e(p_exog)": {
+            "kind": "float",
+            "value": 6.874345225871726e-6
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 3.0
+          }
+        },
+        "matrices": {
+          "e(V)": {
+            "rows": 3,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.008452150133253584
+              },
+              {
+                "kind": "finite",
+                "value": 0.0007249049281155427
+              },
+              {
+                "kind": "finite",
+                "value": -0.002116026854625146
+              },
+              {
+                "kind": "finite",
+                "value": 0.0007249049281155427
+              },
+              {
+                "kind": "finite",
+                "value": 0.007858224354113739
+              },
+              {
+                "kind": "finite",
+                "value": -0.0005079684446566964
+              },
+              {
+                "kind": "finite",
+                "value": -0.002116026854625146
+              },
+              {
+                "kind": "finite",
+                "value": -0.0005079684446566964
+              },
+              {
+                "kind": "finite",
+                "value": 0.005625371253506728
+              }
+            ]
+          },
+          "e(b)": {
+            "rows": 1,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.9109387677048014
+              },
+              {
+                "kind": "finite",
+                "value": 0.5949905714620705
+              },
+              {
+                "kind": "finite",
+                "value": -0.07108538153772603
+              }
+            ]
+          },
+          "r(table)": {
+            "rows": 9,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "z"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.9109387677048014
+              },
+              {
+                "kind": "finite",
+                "value": 0.5949905714620705
+              },
+              {
+                "kind": "finite",
+                "value": -0.07108538153772603
+              },
+              {
+                "kind": "finite",
+                "value": 0.09193557599348352
+              },
+              {
+                "kind": "finite",
+                "value": 0.08864662629854415
+              },
+              {
+                "kind": "finite",
+                "value": 0.07500247498254127
+              },
+              {
+                "kind": "finite",
+                "value": 9.9084468429215
+              },
+              {
+                "kind": "finite",
+                "value": 6.711937005456484
+              },
+              {
+                "kind": "finite",
+                "value": -0.9477738108545479
+              },
+              {
+                "kind": "finite",
+                "value": 3.825466077189222e-23
+              },
+              {
+                "kind": "finite",
+                "value": 1.9205761267470473e-11
+              },
+              {
+                "kind": "finite",
+                "value": 0.3432446156935464
+              },
+              {
+                "kind": "finite",
+                "value": 0.7307483498596286
+              },
+              {
+                "kind": "finite",
+                "value": 0.42124637656594277
+              },
+              {
+                "kind": "finite",
+                "value": -0.21808753125487332
+              },
+              {
+                "kind": "finite",
+                "value": 1.0911291855499743
+              },
+              {
+                "kind": "finite",
+                "value": 0.7687347663581982
+              },
+              {
+                "kind": "finite",
+                "value": 0.07591676817942125
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": null,
+        "stdout": "Checking reduced-form model...\n\nTwo-step probit with endogenous regressors        Number of obs   =        720\n                                                  Wald chi2(2)    =     132.44\n                                                  Prob > chi2     =     0.0000\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          y2 |   .9109388   .0919356     9.91   0.000     .7307483    1.091129\n          x1 |   .5949906   .0886466     6.71   0.000     .4212464    .7687348\n       _cons |  -.0710854   .0750025    -0.95   0.343    -.2180875    .0759168\n------------------------------------------------------------------------------\nWald test of exogeneity: chi2(1) = 20.23                  Prob > chi2 = 0.0000\nEndogenous: y2\nExogenous:  x1 z1\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(N)": {
+            "kind": "float",
+            "value": 360.0
+          },
+          "e(N_cdf)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "e(N_cds)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "e(chi2)": {
+            "kind": "float",
+            "value": 48.514975824449344
+          },
+          "e(chi2_exog)": {
+            "kind": "float",
+            "value": 24.311739944277406
+          },
+          "e(df_exog)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(p)": {
+            "kind": "float",
+            "value": 3.277762397146273e-12
+          },
+          "e(p_exog)": {
+            "kind": "float",
+            "value": 8.193814212960856e-7
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 2.0
+          }
+        },
+        "matrices": {
+          "e(V)": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.012821692811090909
+              },
+              {
+                "kind": "finite",
+                "value": -0.003523612803585522
+              },
+              {
+                "kind": "finite",
+                "value": -0.003523612803585522
+              },
+              {
+                "kind": "finite",
+                "value": 0.011469763374368872
+              }
+            ]
+          },
+          "e(b)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.7886977347238874
+              },
+              {
+                "kind": "finite",
+                "value": -0.13034137556645664
+              }
+            ]
+          },
+          "r(table)": {
+            "rows": 9,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "z"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.7886977347238874
+              },
+              {
+                "kind": "finite",
+                "value": -0.13034137556645664
+              },
+              {
+                "kind": "finite",
+                "value": 0.113232913991873
+              },
+              {
+                "kind": "finite",
+                "value": 0.10709698116365779
+              },
+              {
+                "kind": "finite",
+                "value": 6.965269257139263
+              },
+              {
+                "kind": "finite",
+                "value": -1.2170406126320075
+              },
+              {
+                "kind": "finite",
+                "value": 3.2777623971462767e-12
+              },
+              {
+                "kind": "finite",
+                "value": 0.22358876416574672
+              },
+              {
+                "kind": "finite",
+                "value": 0.5667653014352947
+              },
+              {
+                "kind": "finite",
+                "value": -0.34024760150019046
+              },
+              {
+                "kind": "finite",
+                "value": 1.01063016801248
+              },
+              {
+                "kind": "finite",
+                "value": 0.07956485036727717
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": null,
+        "stdout": "Checking reduced-form model...\n\nTwo-step probit with endogenous regressors        Number of obs   =        360\n                                                  Wald chi2(1)    =      48.51\n                                                  Prob > chi2     =     0.0000\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          y2 |   .7886977   .1132329     6.97   0.000     .5667653     1.01063\n       _cons |  -.1303414    .107097    -1.22   0.224    -.3402476    .0795649\n------------------------------------------------------------------------------\nWald test of exogeneity: chi2(1) = 24.31                  Prob > chi2 = 0.0000\nEndogenous: y2\nExogenous:  z1 z2\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(N)": {
+            "kind": "float",
+            "value": 360.0
+          },
+          "e(N_cdf)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "e(N_cds)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "e(chi2)": {
+            "kind": "float",
+            "value": 62.78259347051801
+          },
+          "e(chi2_exog)": {
+            "kind": "float",
+            "value": 21.108808998288623
+          },
+          "e(df_exog)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(p)": {
+            "kind": "float",
+            "value": 2.3277323810269573e-14
+          },
+          "e(p_exog)": {
+            "kind": "float",
+            "value": 4.339287831160583e-6
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 3.0
+          }
+        },
+        "matrices": {
+          "e(V)": {
+            "rows": 3,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.015243521801227374
+              },
+              {
+                "kind": "finite",
+                "value": 0.0022170240294443148
+              },
+              {
+                "kind": "finite",
+                "value": -0.004452337822068065
+              },
+              {
+                "kind": "finite",
+                "value": 0.0022170240294443148
+              },
+              {
+                "kind": "finite",
+                "value": 0.015419972096605731
+              },
+              {
+                "kind": "finite",
+                "value": -0.0014523715108250537
+              },
+              {
+                "kind": "finite",
+                "value": -0.004452337822068065
+              },
+              {
+                "kind": "finite",
+                "value": -0.0014523715108250537
+              },
+              {
+                "kind": "finite",
+                "value": 0.012091510210064247
+              }
+            ]
+          },
+          "e(b)": {
+            "rows": 1,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.8702889784780082
+              },
+              {
+                "kind": "finite",
+                "value": 0.5712245085227697
+              },
+              {
+                "kind": "finite",
+                "value": -0.17912509404908322
+              }
+            ]
+          },
+          "r(table)": {
+            "rows": 9,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "z"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.8702889784780082
+              },
+              {
+                "kind": "finite",
+                "value": 0.5712245085227697
+              },
+              {
+                "kind": "finite",
+                "value": -0.17912509404908322
+              },
+              {
+                "kind": "finite",
+                "value": 0.12346465810598341
+              },
+              {
+                "kind": "finite",
+                "value": 0.12417718025710574
+              },
+              {
+                "kind": "finite",
+                "value": 0.10996140327435007
+              },
+              {
+                "kind": "finite",
+                "value": 7.048891495175426
+              },
+              {
+                "kind": "finite",
+                "value": 4.600076337214807
+              },
+              {
+                "kind": "finite",
+                "value": -1.628981521836094
+              },
+              {
+                "kind": "finite",
+                "value": 1.8034870974117292e-12
+              },
+              {
+                "kind": "finite",
+                "value": 4.223361428005197e-6
+              },
+              {
+                "kind": "finite",
+                "value": 0.10331693073173528
+              },
+              {
+                "kind": "finite",
+                "value": 0.6283026952267295
+              },
+              {
+                "kind": "finite",
+                "value": 0.3278417075171043
+              },
+              {
+                "kind": "finite",
+                "value": -0.3946454841562941
+              },
+              {
+                "kind": "finite",
+                "value": 1.112275261729287
+              },
+              {
+                "kind": "finite",
+                "value": 0.8146073095284352
+              },
+              {
+                "kind": "finite",
+                "value": 0.03639529605812766
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": null,
+        "stdout": "Checking reduced-form model...\n\nTwo-step probit with endogenous regressors        Number of obs   =        360\n                                                  Wald chi2(2)    =      62.78\n                                                  Prob > chi2     =     0.0000\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          y2 |    .870289   .1234647     7.05   0.000     .6283027    1.112275\n          x1 |   .5712245   .1241772     4.60   0.000     .3278417    .8146073\n       _cons |  -.1791251   .1099614    -1.63   0.103    -.3946455    .0363953\n------------------------------------------------------------------------------\nWald test of exogeneity: chi2(1) = 21.11                  Prob > chi2 = 0.0000\nEndogenous: y2\nExogenous:  x1 z1 z2\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(N)": {
+            "kind": "float",
+            "value": 360.0
+          },
+          "e(N_cdf)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "e(N_cds)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "e(chi2)": {
+            "kind": "float",
+            "value": 64.73280781576184
+          },
+          "e(chi2_exog)": {
+            "kind": "float",
+            "value": 21.850526525700484
+          },
+          "e(df_exog)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 4.0
+          },
+          "e(p)": {
+            "kind": "float",
+            "value": 2.9292658361802845e-13
+          },
+          "e(p_exog)": {
+            "kind": "float",
+            "value": 2.9473571367491196e-6
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 5.0
+          }
+        },
+        "matrices": {
+          "e(V)": {
+            "rows": 6,
+            "cols": 6,
+            "row_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "1.g"
+              ],
+              [
+                "",
+                "2b.g"
+              ],
+              [
+                "",
+                "3.g"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "1.g"
+              ],
+              [
+                "",
+                "2b.g"
+              ],
+              [
+                "",
+                "3.g"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.01637828735801474
+              },
+              {
+                "kind": "finite",
+                "value": 0.0023120281977883537
+              },
+              {
+                "kind": "finite",
+                "value": -0.0017906523486327793
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": -0.003628699987353911
+              },
+              {
+                "kind": "finite",
+                "value": -0.0027024693126138756
+              },
+              {
+                "kind": "finite",
+                "value": 0.0023120281977883537
+              },
+              {
+                "kind": "finite",
+                "value": 0.016263722498253558
+              },
+              {
+                "kind": "finite",
+                "value": -0.00010070794162593376
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": -0.0009767747392768168
+              },
+              {
+                "kind": "finite",
+                "value": -0.001045150770960812
+              },
+              {
+                "kind": "finite",
+                "value": -0.0017906523486327793
+              },
+              {
+                "kind": "finite",
+                "value": -0.00010070794162593376
+              },
+              {
+                "kind": "finite",
+                "value": 0.07079063773707103
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.038768150947612705
+              },
+              {
+                "kind": "finite",
+                "value": -0.0379037468680728
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": -0.003628699987353911
+              },
+              {
+                "kind": "finite",
+                "value": -0.0009767747392768168
+              },
+              {
+                "kind": "finite",
+                "value": 0.038768150947612705
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0720571939968148
+              },
+              {
+                "kind": "finite",
+                "value": -0.038103547332792
+              },
+              {
+                "kind": "finite",
+                "value": -0.0027024693126138756
+              },
+              {
+                "kind": "finite",
+                "value": -0.001045150770960812
+              },
+              {
+                "kind": "finite",
+                "value": -0.0379037468680728
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": -0.038103547332792
+              },
+              {
+                "kind": "finite",
+                "value": 0.038888170491454016
+              }
+            ]
+          },
+          "e(b)": {
+            "rows": 1,
+            "cols": 6,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "1.g"
+              ],
+              [
+                "",
+                "2b.g"
+              ],
+              [
+                "",
+                "3.g"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.8893561627570987
+              },
+              {
+                "kind": "finite",
+                "value": 0.570541361194612
+              },
+              {
+                "kind": "finite",
+                "value": -0.26448438877136504
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": -0.7290056961507916
+              },
+              {
+                "kind": "finite",
+                "value": 0.16981435720020827
+              }
+            ]
+          },
+          "r(table)": {
+            "rows": 9,
+            "cols": 6,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "z"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "1.g"
+              ],
+              [
+                "",
+                "2b.g"
+              ],
+              [
+                "",
+                "3.g"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.8893561627570987
+              },
+              {
+                "kind": "finite",
+                "value": 0.570541361194612
+              },
+              {
+                "kind": "finite",
+                "value": -0.26448438877136504
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": -0.7290056961507916
+              },
+              {
+                "kind": "finite",
+                "value": 0.16981435720020827
+              },
+              {
+                "kind": "finite",
+                "value": 0.12797768304675133
+              },
+              {
+                "kind": "finite",
+                "value": 0.12752930054796646
+              },
+              {
+                "kind": "finite",
+                "value": 0.2660651005620073
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "finite",
+                "value": 0.26843471086432696
+              },
+              {
+                "kind": "finite",
+                "value": 0.19720083795829574
+              },
+              {
+                "kind": "finite",
+                "value": 6.949306641472868
+              },
+              {
+                "kind": "finite",
+                "value": 4.4738060880371515
+              },
+              {
+                "kind": "finite",
+                "value": -0.994058928482904
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "finite",
+                "value": -2.7157653859423854
+              },
+              {
+                "kind": "finite",
+                "value": 0.8611239128513277
+              },
+              {
+                "kind": "finite",
+                "value": 3.670858708871442e-12
+              },
+              {
+                "kind": "finite",
+                "value": 7.683943094782835e-6
+              },
+              {
+                "kind": "finite",
+                "value": 0.3201941792501653
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "finite",
+                "value": 0.006612275751616691
+              },
+              {
+                "kind": "finite",
+                "value": 0.38916980017115416
+              },
+              {
+                "kind": "finite",
+                "value": 0.6788516066288038
+              },
+              {
+                "kind": "finite",
+                "value": 0.3607743286457049
+              },
+              {
+                "kind": "finite",
+                "value": -0.7021225344359909
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "finite",
+                "value": -1.1705415039156497
+              },
+              {
+                "kind": "finite",
+                "value": -0.1545521563533641
+              },
+              {
+                "kind": "finite",
+                "value": 1.0998607188853937
+              },
+              {
+                "kind": "finite",
+                "value": 0.780308393743519
+              },
+              {
+                "kind": "finite",
+                "value": 0.1731537568932609
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "finite",
+                "value": -0.2874698883859335
+              },
+              {
+                "kind": "finite",
+                "value": 0.49418087075378064
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "finite",
+                "value": 1.6448536269514726
+              },
+              {
+                "kind": "finite",
+                "value": 1.6448536269514726
+              },
+              {
+                "kind": "finite",
+                "value": 1.6448536269514726
+              },
+              {
+                "kind": "finite",
+                "value": 1.6448536269514726
+              },
+              {
+                "kind": "finite",
+                "value": 1.6448536269514726
+              },
+              {
+                "kind": "finite",
+                "value": 1.6448536269514726
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": null,
+        "stdout": "Checking reduced-form model...\n\nTwo-step probit with endogenous regressors        Number of obs   =        360\n                                                  Wald chi2(4)    =      64.73\n                                                  Prob > chi2     =     0.0000\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          y2 |   .8893562   .1279777     6.95   0.000     .6385245    1.140188\n          x1 |   .5705414   .1275293     4.47   0.000     .3205885    .8204942\n             |\n           g |\n          1  |  -.2644844   .2660651    -0.99   0.320    -.7859624    .2569936\n          3  |  -.7290057   .2684347    -2.72   0.007    -1.255128   -.2028833\n             |\n       _cons |   .1698144   .1972008     0.86   0.389    -.2166922    .5563209\n------------------------------------------------------------------------------\nWald test of exogeneity: chi2(1) = 21.85                  Prob > chi2 = 0.0000\nEndogenous: y2\nExogenous:  x1 1.g 3.g z1 z2\n\nTwo-step probit with endogenous regressors        Number of obs   =        360\n                                                  Wald chi2(4)    =      64.73\n                                                  Prob > chi2     =     0.0000\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [90% conf. interval]\n-------------+----------------------------------------------------------------\n          y2 |   .8893562   .1279777     6.95   0.000     .6788516    1.099861\n          x1 |   .5705414   .1275293     4.47   0.000     .3607743    .7803084\n             |\n           g |\n          1  |  -.2644844   .2660651    -0.99   0.320    -.7021225    .1731538\n          3  |  -.7290057   .2684347    -2.72   0.007    -1.170542   -.2874699\n             |\n       _cons |   .1698144   .1972008     0.86   0.389    -.1545522    .4941809\n------------------------------------------------------------------------------\nWald test of exogeneity: chi2(1) = 21.85                  Prob > chi2 = 0.0000\nEndogenous: y2\nExogenous:  x1 1.g 3.g z1 z2\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(N)": {
+            "kind": "float",
+            "value": 360.0
+          },
+          "e(N_cdf)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "e(N_cds)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "e(chi2)": {
+            "kind": "float",
+            "value": 61.507142411789644
+          },
+          "e(chi2_exog)": {
+            "kind": "float",
+            "value": 10.04674941604973
+          },
+          "e(df_exog)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(p)": {
+            "kind": "float",
+            "value": 4.40447071217247e-14
+          },
+          "e(p_exog)": {
+            "kind": "float",
+            "value": 0.0015261700035430793
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 3.0
+          }
+        },
+        "matrices": {
+          "e(V)": {
+            "rows": 3,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.016201551833375138
+              },
+              {
+                "kind": "finite",
+                "value": 0.0004599960217904922
+              },
+              {
+                "kind": "finite",
+                "value": -0.004511389470550109
+              },
+              {
+                "kind": "finite",
+                "value": 0.0004599960217904922
+              },
+              {
+                "kind": "finite",
+                "value": 0.015340865768988644
+              },
+              {
+                "kind": "finite",
+                "value": -0.0007668846227223804
+              },
+              {
+                "kind": "finite",
+                "value": -0.004511389470550109
+              },
+              {
+                "kind": "finite",
+                "value": -0.0007668846227223804
+              },
+              {
+                "kind": "finite",
+                "value": 0.011340180646728227
+              }
+            ]
+          },
+          "e(b)": {
+            "rows": 1,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.8564687028311145
+              },
+              {
+                "kind": "finite",
+                "value": 0.5231059393747933
+              },
+              {
+                "kind": "finite",
+                "value": -0.1678432583944861
+              }
+            ]
+          },
+          "r(table)": {
+            "rows": 9,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "z"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.8564687028311145
+              },
+              {
+                "kind": "finite",
+                "value": 0.5231059393747933
+              },
+              {
+                "kind": "finite",
+                "value": -0.1678432583944861
+              },
+              {
+                "kind": "finite",
+                "value": 0.12728531664483198
+              },
+              {
+                "kind": "finite",
+                "value": 0.12385824869175506
+              },
+              {
+                "kind": "finite",
+                "value": 0.10649028428325387
+              },
+              {
+                "kind": "finite",
+                "value": 6.728731368292423
+              },
+              {
+                "kind": "finite",
+                "value": 4.223424316911202
+              },
+              {
+                "kind": "finite",
+                "value": -1.5761368234123523
+              },
+              {
+                "kind": "finite",
+                "value": 1.7114868945540602e-11
+              },
+              {
+                "kind": "finite",
+                "value": 0.000024061819562075816
+              },
+              {
+                "kind": "finite",
+                "value": 0.11499427433197251
+              },
+              {
+                "kind": "finite",
+                "value": 0.6069940664464673
+              },
+              {
+                "kind": "finite",
+                "value": 0.28034823275074816
+              },
+              {
+                "kind": "finite",
+                "value": -0.37656038029309546
+              },
+              {
+                "kind": "finite",
+                "value": 1.1059433392157618
+              },
+              {
+                "kind": "finite",
+                "value": 0.7658636459988385
+              },
+              {
+                "kind": "finite",
+                "value": 0.040873863504123226
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": null,
+        "stdout": "Checking reduced-form model...\n\nTwo-step probit with endogenous regressors        Number of obs   =        360\n                                                  Wald chi2(2)    =      61.51\n                                                  Prob > chi2     =     0.0000\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          y2 |   .8564687   .1272853     6.73   0.000     .6069941    1.105943\n          x1 |   .5231059   .1238582     4.22   0.000     .2803482    .7658636\n       _cons |  -.1678433   .1064903    -1.58   0.115    -.3765604    .0408739\n------------------------------------------------------------------------------\nWald test of exogeneity: chi2(1) = 10.05                  Prob > chi2 = 0.0015\nEndogenous: y2\nExogenous:  x1 z1 2.g 3.g\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(N)": {
+            "kind": "float",
+            "value": 360.0
+          },
+          "e(N_cdf)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "e(N_cds)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "e(chi2)": {
+            "kind": "float",
+            "value": 62.78259347051801
+          },
+          "e(chi2_exog)": {
+            "kind": "float",
+            "value": 21.108808998288623
+          },
+          "e(df_exog)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(p)": {
+            "kind": "float",
+            "value": 2.3277323810269573e-14
+          },
+          "e(p_exog)": {
+            "kind": "float",
+            "value": 4.339287831160583e-6
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 3.0
+          }
+        },
+        "matrices": {
+          "e(V)": {
+            "rows": 3,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.015243521801227374
+              },
+              {
+                "kind": "finite",
+                "value": 0.0022170240294443148
+              },
+              {
+                "kind": "finite",
+                "value": -0.004452337822068065
+              },
+              {
+                "kind": "finite",
+                "value": 0.0022170240294443148
+              },
+              {
+                "kind": "finite",
+                "value": 0.015419972096605731
+              },
+              {
+                "kind": "finite",
+                "value": -0.0014523715108250537
+              },
+              {
+                "kind": "finite",
+                "value": -0.004452337822068065
+              },
+              {
+                "kind": "finite",
+                "value": -0.0014523715108250537
+              },
+              {
+                "kind": "finite",
+                "value": 0.012091510210064247
+              }
+            ]
+          },
+          "e(b)": {
+            "rows": 1,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.8702889784780082
+              },
+              {
+                "kind": "finite",
+                "value": 0.5712245085227697
+              },
+              {
+                "kind": "finite",
+                "value": -0.17912509404908322
+              }
+            ]
+          },
+          "r(table)": {
+            "rows": 9,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "z"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.8702889784780082
+              },
+              {
+                "kind": "finite",
+                "value": 0.5712245085227697
+              },
+              {
+                "kind": "finite",
+                "value": -0.17912509404908322
+              },
+              {
+                "kind": "finite",
+                "value": 0.12346465810598341
+              },
+              {
+                "kind": "finite",
+                "value": 0.12417718025710574
+              },
+              {
+                "kind": "finite",
+                "value": 0.10996140327435007
+              },
+              {
+                "kind": "finite",
+                "value": 7.048891495175426
+              },
+              {
+                "kind": "finite",
+                "value": 4.600076337214807
+              },
+              {
+                "kind": "finite",
+                "value": -1.628981521836094
+              },
+              {
+                "kind": "finite",
+                "value": 1.8034870974117292e-12
+              },
+              {
+                "kind": "finite",
+                "value": 4.223361428005197e-6
+              },
+              {
+                "kind": "finite",
+                "value": 0.10331693073173528
+              },
+              {
+                "kind": "finite",
+                "value": 0.6283026952267295
+              },
+              {
+                "kind": "finite",
+                "value": 0.3278417075171043
+              },
+              {
+                "kind": "finite",
+                "value": -0.3946454841562941
+              },
+              {
+                "kind": "finite",
+                "value": 1.112275261729287
+              },
+              {
+                "kind": "finite",
+                "value": 0.8146073095284352
+              },
+              {
+                "kind": "finite",
+                "value": 0.03639529605812766
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 1.9599639845400538
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": null,
+        "stdout": "Checking reduced-form model...\n\nTwo-step probit with endogenous regressors        Number of obs   =        360\n                                                  Wald chi2(2)    =      62.78\n                                                  Prob > chi2     =     0.0000\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          y2 |    .870289   .1234647     7.05   0.000     .6283027    1.112275\n          x1 |   .5712245   .1241772     4.60   0.000     .3278417    .8146073\n       _cons |  -.1791251   .1099614    -1.63   0.103    -.3946455    .0363953\n------------------------------------------------------------------------------\nWald test of exogeneity: chi2(1) = 21.11                  Prob > chi2 = 0.0000\nEndogenous: y2\nExogenous:  x1 z1 z2\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

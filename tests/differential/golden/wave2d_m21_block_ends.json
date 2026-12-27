@@ -1,0 +1,560 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2d_m21_block_ends",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(m20_ok_bare)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_capfour)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_capthrice)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_condelse)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_condtext)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_contjunk)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_elseifline)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_elsejunk)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_elseprefix)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_end)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_endcap)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_endcont)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_endelse)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_endexit)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_endin)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_endloop)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_endnone)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_endskip)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_eofcap)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_errnext)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_loopcap)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_loopelse)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_loopif0)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_macrobreak)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_macrocommand)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_macroexp)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_macroheader)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_macroloop)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_macronames)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_macroops)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_macropass)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_macropassbad)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_macroreads)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_macrostale)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_macroversion)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_newscope)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_oldcount)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_oldelse)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_oldfailed)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_oldglued)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_oldif)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_oldifcap)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_oldloop)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_oldodd)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_oldopen)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_oldparen)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_oldprogram)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_oldscope)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_oldskipped)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_oldtext)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_oldtwice)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_oneline)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_openjunk)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_scopeuser)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_skipcap)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_skipcount)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_skipin)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_skiploop)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_skiprest)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_skipwhile)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_skipwhile0)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_stray)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_version)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_versionbad)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_versionloop)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_versionprog)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_whiletext)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_ok_whiletextdo)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m20_rc_bare)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m20_rc_capfour)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m20_rc_capthrice)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m20_rc_condelse)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m20_rc_condtext)": {
+        "kind": "float",
+        "value": 199.0
+      },
+      "scalar(m20_rc_contjunk)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m20_rc_elseifline)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m20_rc_elsejunk)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m20_rc_elseprefix)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m20_rc_end)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m20_rc_endcap)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m20_rc_endcont)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m20_rc_endelse)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m20_rc_endexit)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m20_rc_endin)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m20_rc_endloop)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m20_rc_endnone)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m20_rc_endskip)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m20_rc_eofcap)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m20_rc_errnext)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m20_rc_loopcap)": {
+        "kind": "float",
+        "value": 199.0
+      },
+      "scalar(m20_rc_loopelse)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m20_rc_loopif0)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m20_rc_macrobreak)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m20_rc_macrocommand)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m20_rc_macroexp)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m20_rc_macroheader)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m20_rc_macroloop)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m20_rc_macronames)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m20_rc_macroops)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m20_rc_macropass)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m20_rc_macropassbad)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(m20_rc_macroreads)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m20_rc_macrostale)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m20_rc_macroversion)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m20_rc_newscope)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m20_rc_oldcount)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m20_rc_oldelse)": {
+        "kind": "float",
+        "value": 199.0
+      },
+      "scalar(m20_rc_oldfailed)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m20_rc_oldglued)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m20_rc_oldif)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m20_rc_oldifcap)": {
+        "kind": "float",
+        "value": 199.0
+      },
+      "scalar(m20_rc_oldloop)": {
+        "kind": "float",
+        "value": 612.0
+      },
+      "scalar(m20_rc_oldodd)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m20_rc_oldopen)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m20_rc_oldparen)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(m20_rc_oldprogram)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m20_rc_oldscope)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m20_rc_oldskipped)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m20_rc_oldtext)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m20_rc_oldtwice)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m20_rc_oneline)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m20_rc_openjunk)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m20_rc_scopeuser)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m20_rc_skipcap)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m20_rc_skipcount)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m20_rc_skipin)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m20_rc_skiploop)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m20_rc_skiprest)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m20_rc_skipwhile)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m20_rc_skipwhile0)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m20_rc_stray)": {
+        "kind": "float",
+        "value": 199.0
+      },
+      "scalar(m20_rc_version)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m20_rc_versionbad)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m20_rc_versionloop)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m20_rc_versionprog)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m20_rc_whiletext)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m20_rc_whiletextdo)": {
+        "kind": "float",
+        "value": 198.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "program error:  code follows on the same line as close brace\nprogram error:  code follows on the same line as close brace\nprogram error:  code follows on the same line as close brace\nprogram error:  code follows on the same line as close brace\nprogram error:  code follows on the same line as close brace\nprogram error:  code follows on the same line as close brace\nprogram error:  code follows on the same line as close brace\nprogram error:  code follows on the same line as close brace\nprogram error:  code follows on the same line as close brace\nprogram error:  code follows on the same line as close brace\nprogram error:  code follows on the same line as close brace\n} is not a valid command name\n} is not a valid command name\nunexpected end of file\nforeach command may not result from a macro expansion interactively or in do files\ninvalid syntax\nprogram error:  code follows on the same line as close brace\ninvalid 'capture' \n} is not a valid command name\nforeach command may not result from a macro expansion interactively or in do files\nforeach command may not result from a macro expansion interactively or in do files\n} is not a valid command name\nprogram error:  code follows on the same line as close brace\nprogram error:  matching close brace not found\nprogram error:  code follows on the same line as close brace\nprogram error:  code follows on the same line as close brace\ninvalid 'quietly' \nprogram error:  code follows on the same line as close brace\n{ required\nthis is version 19.5 of StataNow; it cannot run version 99.0 programs\n     If you have an annual license or maintenance, you may be able to obtain the latest version for free.  Contact us at https://www.stata.com/company/contact/ to ask about your options.  If you have a perpetual license and wish to upgrade, you can do\n     so at https://www.stata.com/order/.\nprogram error:  code follows on the same line as close brace\nprogram error:  code follows on the same line as open brace\n} is not a valid command name\nprogram error:  code follows on the same line as close brace\nif may not be immediately followed by else\n",
+    "output_files": {},
+    "completed": true
+  }
+}

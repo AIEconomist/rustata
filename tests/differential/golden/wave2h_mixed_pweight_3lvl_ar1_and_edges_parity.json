@@ -1,0 +1,1545 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2h_mixed_pweight_3lvl_ar1_and_edges_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(N_3lvl_mid_if)": {
+        "kind": "float",
+        "value": 59.0
+      },
+      "scalar(N_m1)": {
+        "kind": "float",
+        "value": 119.0
+      },
+      "scalar(N_m2)": {
+        "kind": "float",
+        "value": 115.0
+      },
+      "scalar(N_z1)": {
+        "kind": "float",
+        "value": 120.0
+      },
+      "scalar(N_zg)": {
+        "kind": "float",
+        "value": 120.0
+      },
+      "scalar(Ncl_3lvl)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(Ncl_zg_gk)": {
+        "kind": "float",
+        "value": 14.0
+      },
+      "scalar(ll_3lvl)": {
+        "kind": "float",
+        "value": -2655.912088726475
+      },
+      "scalar(ll_3lvl_mid_if)": {
+        "kind": "float",
+        "value": -86.26588515145718
+      },
+      "scalar(ll_3rep)": {
+        "kind": "float",
+        "value": -424.492248165343
+      },
+      "scalar(ll_3rs)": {
+        "kind": "float",
+        "value": -1058.848636749178
+      },
+      "scalar(ll_3w2)": {
+        "kind": "float",
+        "value": -555.0361028468835
+      },
+      "scalar(ll_4rep)": {
+        "kind": "float",
+        "value": -1289.435617689543
+      },
+      "scalar(ll_ar1)": {
+        "kind": "float",
+        "value": -638.6074504593895
+      },
+      "scalar(ll_expr)": {
+        "kind": "float",
+        "value": -1328.788938429711
+      },
+      "scalar(ll_fix_oim)": {
+        "kind": "float",
+        "value": -413.0803162069615
+      },
+      "scalar(ll_fix_rob)": {
+        "kind": "float",
+        "value": -208.6371155439051
+      },
+      "scalar(ll_fv)": {
+        "kind": "float",
+        "value": -172.6033111482602
+      },
+      "scalar(ll_m1)": {
+        "kind": "float",
+        "value": -345.394346558962
+      },
+      "scalar(ll_m2)": {
+        "kind": "float",
+        "value": -653.9228582594785
+      },
+      "scalar(ll_z1)": {
+        "kind": "float",
+        "value": -182.2591063586594
+      },
+      "scalar(ll_zg)": {
+        "kind": "float",
+        "value": -334.8798323504188
+      },
+      "scalar(ll_zg_gk)": {
+        "kind": "float",
+        "value": -355.8799411341692
+      },
+      "scalar(meta_3lvl)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(meta_3rep)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(meta_3w2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(meta_4rep)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(meta_fix_oim)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(meta_fix_rob)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_1_1)": {
+        "kind": "float",
+        "value": 0.8117466745217684
+      },
+      "scalar(r3_2_1)": {
+        "kind": "float",
+        "value": 0.4747733175754547
+      },
+      "scalar(rc_dup_if)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_dup_in)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_dup_lvl)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_dup_pw_clause)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_emonly_fw)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_emonly_pw)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_empty_pw)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_empty_then_pw)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_fw_pw2)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_melogit_post_if)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(rc_pw1_all)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(rc_pw1_ar1)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(rc_pw1_neg)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(rc_pw2_all)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(rc_pw2_neg)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_pw2_nonconst)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(rc_pw2_zero)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_pw_dup_same)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_pws_3lvl)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_pws_bad)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_pws_dup)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_pws_ef)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_pws_fix)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_pws_nopw)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_pws_siz)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_pws_upper)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_reml_fix)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(rc_reml_pw1)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(rc_reml_pw2)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(rc_vce_unadj)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_zg_eff)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(rc_zg_size)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(rk_fv)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(s3_1_1)": {
+        "kind": "float",
+        "value": 0.17938486391445993
+      },
+      "scalar(s3_2_1)": {
+        "kind": "float",
+        "value": 0.25210800766944885
+      },
+      "scalar(s3_2_6)": {
+        "kind": "float",
+        "value": 0.22034336626529694
+      }
+    },
+    "matrices": {
+      "B_3lvl": {
+        "rows": 1,
+        "cols": 6,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y",
+            "x1"
+          ],
+          [
+            "y",
+            "x2"
+          ],
+          [
+            "y",
+            "_cons"
+          ],
+          [
+            "lns1_1_1",
+            "_cons"
+          ],
+          [
+            "lns2_1_1",
+            "_cons"
+          ],
+          [
+            "lnsig_e",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.5075206830151215
+          },
+          {
+            "kind": "finite",
+            "value": -0.7992989456883027
+          },
+          {
+            "kind": "finite",
+            "value": 1.8556296241968084
+          },
+          {
+            "kind": "finite",
+            "value": -0.19105329917571442
+          },
+          {
+            "kind": "finite",
+            "value": -1.2003155156249825
+          },
+          {
+            "kind": "finite",
+            "value": -0.25434053065923967
+          }
+        ]
+      },
+      "B_3rep": {
+        "rows": 1,
+        "cols": 7,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y_rep",
+            "x1"
+          ],
+          [
+            "y_rep",
+            "x2"
+          ],
+          [
+            "y_rep",
+            "_cons"
+          ],
+          [
+            "lns1_1_1",
+            "_cons"
+          ],
+          [
+            "lns2_1_1",
+            "_cons"
+          ],
+          [
+            "lns2_2_1",
+            "_cons"
+          ],
+          [
+            "lnsig_e",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.258659226653021
+          },
+          {
+            "kind": "finite",
+            "value": -0.8335222036637204
+          },
+          {
+            "kind": "finite",
+            "value": 1.9585424277134678
+          },
+          {
+            "kind": "finite",
+            "value": -0.15104012390261112
+          },
+          {
+            "kind": "finite",
+            "value": -0.30663543864508414
+          },
+          {
+            "kind": "finite",
+            "value": -0.2091460108187746
+          },
+          {
+            "kind": "finite",
+            "value": -0.7212061626592724
+          }
+        ]
+      },
+      "B_3rs": {
+        "rows": 1,
+        "cols": 8,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y_rs",
+            "x1"
+          ],
+          [
+            "y_rs",
+            "x2"
+          ],
+          [
+            "y_rs",
+            "_cons"
+          ],
+          [
+            "lns1_1_1",
+            "_cons"
+          ],
+          [
+            "lns1_1_2",
+            "_cons"
+          ],
+          [
+            "lns2_1_1",
+            "_cons"
+          ],
+          [
+            "lns2_1_2",
+            "_cons"
+          ],
+          [
+            "lnsig_e",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.3459751354443716
+          },
+          {
+            "kind": "finite",
+            "value": -0.762676742571423
+          },
+          {
+            "kind": "finite",
+            "value": 1.8282537788066915
+          },
+          {
+            "kind": "finite",
+            "value": -0.6852610343901007
+          },
+          {
+            "kind": "finite",
+            "value": -0.16214758966549048
+          },
+          {
+            "kind": "finite",
+            "value": -0.563841861088396
+          },
+          {
+            "kind": "finite",
+            "value": -0.9232439043699677
+          },
+          {
+            "kind": "finite",
+            "value": -1.1573891985765081
+          }
+        ]
+      },
+      "B_3w2": {
+        "rows": 1,
+        "cols": 6,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y",
+            "x1"
+          ],
+          [
+            "y",
+            "x2"
+          ],
+          [
+            "y",
+            "_cons"
+          ],
+          [
+            "lns1_1_1",
+            "_cons"
+          ],
+          [
+            "lns2_1_1",
+            "_cons"
+          ],
+          [
+            "lnsig_e",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.5013821404620646
+          },
+          {
+            "kind": "finite",
+            "value": -0.7885407273259604
+          },
+          {
+            "kind": "finite",
+            "value": 1.976600643112435
+          },
+          {
+            "kind": "finite",
+            "value": -0.14224452032184826
+          },
+          {
+            "kind": "finite",
+            "value": -1.0043640744453943
+          },
+          {
+            "kind": "finite",
+            "value": -0.2040527185090716
+          }
+        ]
+      },
+      "B_4rep": {
+        "rows": 1,
+        "cols": 8,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y_rep",
+            "x1"
+          ],
+          [
+            "y_rep",
+            "x2"
+          ],
+          [
+            "y_rep",
+            "_cons"
+          ],
+          [
+            "lns1_1_1",
+            "_cons"
+          ],
+          [
+            "lns1_1_2",
+            "_cons"
+          ],
+          [
+            "lns1_2_1",
+            "_cons"
+          ],
+          [
+            "lns2_1_1",
+            "_cons"
+          ],
+          [
+            "lnsig_e",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.4379588789196298
+          },
+          {
+            "kind": "finite",
+            "value": -0.8338004233981761
+          },
+          {
+            "kind": "finite",
+            "value": 1.783915508905494
+          },
+          {
+            "kind": "finite",
+            "value": -1.283331014724055
+          },
+          {
+            "kind": "finite",
+            "value": -0.10582925246757921
+          },
+          {
+            "kind": "finite",
+            "value": -0.544176065244693
+          },
+          {
+            "kind": "finite",
+            "value": -1.044398333155652
+          },
+          {
+            "kind": "finite",
+            "value": -0.35543668331613687
+          }
+        ]
+      },
+      "B_ar1": {
+        "rows": 1,
+        "cols": 5,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y",
+            "x1"
+          ],
+          [
+            "y",
+            "_cons"
+          ],
+          [
+            "lns1_1_1",
+            "_cons"
+          ],
+          [
+            "lnsig_e",
+            "_cons"
+          ],
+          [
+            "r_atr1",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.6189840251308898
+          },
+          {
+            "kind": "finite",
+            "value": 1.8304880868540225
+          },
+          {
+            "kind": "finite",
+            "value": -0.14241621108344482
+          },
+          {
+            "kind": "finite",
+            "value": 0.10561994095601564
+          },
+          {
+            "kind": "finite",
+            "value": 0.5017018679331721
+          }
+        ]
+      },
+      "B_fix_oim": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y",
+            "x1"
+          ],
+          [
+            "y",
+            "_cons"
+          ],
+          [
+            "lnsig_e",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.6796935225829857
+          },
+          {
+            "kind": "finite",
+            "value": 1.9623675844001485
+          },
+          {
+            "kind": "finite",
+            "value": 0.3022294509910003
+          }
+        ]
+      },
+      "B_fix_rob": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y",
+            "x1"
+          ],
+          [
+            "y",
+            "_cons"
+          ],
+          [
+            "lnsig_e",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.6680340094880226
+          },
+          {
+            "kind": "finite",
+            "value": 1.9768667922058651
+          },
+          {
+            "kind": "finite",
+            "value": 0.3197040963278695
+          }
+        ]
+      },
+      "B_fv": {
+        "rows": 1,
+        "cols": 7,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y",
+            "x1"
+          ],
+          [
+            "y",
+            "0b.f"
+          ],
+          [
+            "y",
+            "1.f"
+          ],
+          [
+            "y",
+            "2.f"
+          ],
+          [
+            "y",
+            "_cons"
+          ],
+          [
+            "lns1_1_1",
+            "_cons"
+          ],
+          [
+            "lnsig_e",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.6331395647337896
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.8517600470549954
+          },
+          {
+            "kind": "finite",
+            "value": -0.1404450485465479
+          },
+          {
+            "kind": "finite",
+            "value": 2.3381195516530644
+          },
+          {
+            "kind": "finite",
+            "value": -0.11305721921707804
+          },
+          {
+            "kind": "finite",
+            "value": -0.11795696116143319
+          }
+        ]
+      },
+      "V_3lvl": {
+        "rows": 6,
+        "cols": 6,
+        "row_stripes": [
+          [
+            "y",
+            "x1"
+          ],
+          [
+            "y",
+            "x2"
+          ],
+          [
+            "y",
+            "_cons"
+          ],
+          [
+            "lns1_1_1",
+            "_cons"
+          ],
+          [
+            "lns2_1_1",
+            "_cons"
+          ],
+          [
+            "lnsig_e",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y",
+            "x1"
+          ],
+          [
+            "y",
+            "x2"
+          ],
+          [
+            "y",
+            "_cons"
+          ],
+          [
+            "lns1_1_1",
+            "_cons"
+          ],
+          [
+            "lns2_1_1",
+            "_cons"
+          ],
+          [
+            "lnsig_e",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0018903915501374728
+          },
+          {
+            "kind": "finite",
+            "value": 0.0006342710258012612
+          },
+          {
+            "kind": "finite",
+            "value": 0.008251143382283324
+          },
+          {
+            "kind": "finite",
+            "value": -0.009437271161338207
+          },
+          {
+            "kind": "finite",
+            "value": 0.002526314774944204
+          },
+          {
+            "kind": "finite",
+            "value": 0.0002888508059581933
+          },
+          {
+            "kind": "finite",
+            "value": 0.0006342710258012612
+          },
+          {
+            "kind": "finite",
+            "value": 0.00043867923939380516
+          },
+          {
+            "kind": "finite",
+            "value": -0.0018870034749886725
+          },
+          {
+            "kind": "finite",
+            "value": 0.00023881268968002512
+          },
+          {
+            "kind": "finite",
+            "value": 0.0009608716561492517
+          },
+          {
+            "kind": "finite",
+            "value": 0.00020639969506045408
+          },
+          {
+            "kind": "finite",
+            "value": 0.008251143382283324
+          },
+          {
+            "kind": "finite",
+            "value": -0.0018870034749886725
+          },
+          {
+            "kind": "finite",
+            "value": 0.18897694241272653
+          },
+          {
+            "kind": "finite",
+            "value": -0.1227703845372088
+          },
+          {
+            "kind": "finite",
+            "value": 0.06492679243990081
+          },
+          {
+            "kind": "finite",
+            "value": -0.002741291343785178
+          },
+          {
+            "kind": "finite",
+            "value": -0.009437271161338207
+          },
+          {
+            "kind": "finite",
+            "value": 0.00023881268968002512
+          },
+          {
+            "kind": "finite",
+            "value": -0.1227703845372088
+          },
+          {
+            "kind": "finite",
+            "value": 0.10074380865856963
+          },
+          {
+            "kind": "finite",
+            "value": -0.021208403708751312
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005358478656572878
+          },
+          {
+            "kind": "finite",
+            "value": 0.002526314774944204
+          },
+          {
+            "kind": "finite",
+            "value": 0.0009608716561492517
+          },
+          {
+            "kind": "finite",
+            "value": 0.06492679243990081
+          },
+          {
+            "kind": "finite",
+            "value": -0.021208403708751312
+          },
+          {
+            "kind": "finite",
+            "value": 0.11392575655653131
+          },
+          {
+            "kind": "finite",
+            "value": -0.0025504628305980004
+          },
+          {
+            "kind": "finite",
+            "value": 0.0002888508059581933
+          },
+          {
+            "kind": "finite",
+            "value": 0.00020639969506045408
+          },
+          {
+            "kind": "finite",
+            "value": -0.002741291343785178
+          },
+          {
+            "kind": "finite",
+            "value": 0.0005358478656572878
+          },
+          {
+            "kind": "finite",
+            "value": -0.0025504628305980004
+          },
+          {
+            "kind": "finite",
+            "value": 0.00017994318321739997
+          }
+        ]
+      },
+      "V_3rep": {
+        "rows": 7,
+        "cols": 7,
+        "row_stripes": [
+          [
+            "y_rep",
+            "x1"
+          ],
+          [
+            "y_rep",
+            "x2"
+          ],
+          [
+            "y_rep",
+            "_cons"
+          ],
+          [
+            "lns1_1_1",
+            "_cons"
+          ],
+          [
+            "lns2_1_1",
+            "_cons"
+          ],
+          [
+            "lns2_2_1",
+            "_cons"
+          ],
+          [
+            "lnsig_e",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y_rep",
+            "x1"
+          ],
+          [
+            "y_rep",
+            "x2"
+          ],
+          [
+            "y_rep",
+            "_cons"
+          ],
+          [
+            "lns1_1_1",
+            "_cons"
+          ],
+          [
+            "lns2_1_1",
+            "_cons"
+          ],
+          [
+            "lns2_2_1",
+            "_cons"
+          ],
+          [
+            "lnsig_e",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.025810373664312214
+          },
+          {
+            "kind": "finite",
+            "value": -0.031258496403644795
+          },
+          {
+            "kind": "finite",
+            "value": -0.004152168327096634
+          },
+          {
+            "kind": "finite",
+            "value": 0.020571541795427396
+          },
+          {
+            "kind": "finite",
+            "value": -0.043039088733398075
+          },
+          {
+            "kind": "finite",
+            "value": -0.0023235410360674057
+          },
+          {
+            "kind": "finite",
+            "value": -0.006456536498974159
+          },
+          {
+            "kind": "finite",
+            "value": -0.031258496403644795
+          },
+          {
+            "kind": "finite",
+            "value": 0.07583272680591134
+          },
+          {
+            "kind": "finite",
+            "value": 0.032970545985968255
+          },
+          {
+            "kind": "finite",
+            "value": -0.03600161025008083
+          },
+          {
+            "kind": "finite",
+            "value": -0.0009680131694895914
+          },
+          {
+            "kind": "finite",
+            "value": 0.008904107737055068
+          },
+          {
+            "kind": "finite",
+            "value": 0.023383868108102678
+          },
+          {
+            "kind": "finite",
+            "value": -0.004152168327096634
+          },
+          {
+            "kind": "finite",
+            "value": 0.032970545985968255
+          },
+          {
+            "kind": "finite",
+            "value": 0.18582043121161695
+          },
+          {
+            "kind": "finite",
+            "value": -0.13872397538676834
+          },
+          {
+            "kind": "finite",
+            "value": 0.013958470460591232
+          },
+          {
+            "kind": "finite",
+            "value": 0.0177596677618851
+          },
+          {
+            "kind": "finite",
+            "value": 0.02323329581811797
+          },
+          {
+            "kind": "finite",
+            "value": 0.020571541795427396
+          },
+          {
+            "kind": "finite",
+            "value": -0.03600161025008083
+          },
+          {
+            "kind": "finite",
+            "value": -0.13872397538676834
+          },
+          {
+            "kind": "finite",
+            "value": 0.1224867712641815
+          },
+          {
+            "kind": "finite",
+            "value": -0.06467992698770127
+          },
+          {
+            "kind": "finite",
+            "value": -0.005660616182928524
+          },
+          {
+            "kind": "finite",
+            "value": -0.014382087546577018
+          },
+          {
+            "kind": "finite",
+            "value": -0.043039088733398075
+          },
+          {
+            "kind": "finite",
+            "value": -0.0009680131694895914
+          },
+          {
+            "kind": "finite",
+            "value": 0.013958470460591232
+          },
+          {
+            "kind": "finite",
+            "value": -0.06467992698770127
+          },
+          {
+            "kind": "finite",
+            "value": 0.18237506339514217
+          },
+          {
+            "kind": "finite",
+            "value": -0.019247203075799066
+          },
+          {
+            "kind": "finite",
+            "value": -0.0162712805542011
+          },
+          {
+            "kind": "finite",
+            "value": -0.0023235410360674057
+          },
+          {
+            "kind": "finite",
+            "value": 0.008904107737055068
+          },
+          {
+            "kind": "finite",
+            "value": 0.0177596677618851
+          },
+          {
+            "kind": "finite",
+            "value": -0.005660616182928524
+          },
+          {
+            "kind": "finite",
+            "value": -0.019247203075799066
+          },
+          {
+            "kind": "finite",
+            "value": 0.01634400536202708
+          },
+          {
+            "kind": "finite",
+            "value": 0.010352835887890759
+          },
+          {
+            "kind": "finite",
+            "value": -0.006456536498974159
+          },
+          {
+            "kind": "finite",
+            "value": 0.023383868108102678
+          },
+          {
+            "kind": "finite",
+            "value": 0.02323329581811797
+          },
+          {
+            "kind": "finite",
+            "value": -0.014382087546577018
+          },
+          {
+            "kind": "finite",
+            "value": -0.0162712805542011
+          },
+          {
+            "kind": "finite",
+            "value": 0.010352835887890759
+          },
+          {
+            "kind": "finite",
+            "value": 0.011620998516630827
+          }
+        ]
+      },
+      "V_fix_oim": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "y",
+            "x1"
+          ],
+          [
+            "y",
+            "_cons"
+          ],
+          [
+            "lnsig_e",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y",
+            "x1"
+          ],
+          [
+            "y",
+            "_cons"
+          ],
+          [
+            "lnsig_e",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.012451172712908158
+          },
+          {
+            "kind": "finite",
+            "value": -0.00033288574183226445
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.00033288574183226445
+          },
+          {
+            "kind": "finite",
+            "value": 0.007634989755857965
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0020833333333333333
+          }
+        ]
+      },
+      "V_fix_rob": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "y",
+            "x1"
+          ],
+          [
+            "y",
+            "_cons"
+          ],
+          [
+            "lnsig_e",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y",
+            "x1"
+          ],
+          [
+            "y",
+            "_cons"
+          ],
+          [
+            "lnsig_e",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.026792963462460715
+          },
+          {
+            "kind": "finite",
+            "value": 0.0033386840837801484
+          },
+          {
+            "kind": "finite",
+            "value": -0.002515387378902879
+          },
+          {
+            "kind": "finite",
+            "value": 0.0033386840837801484
+          },
+          {
+            "kind": "finite",
+            "value": 0.01574677463257421
+          },
+          {
+            "kind": "finite",
+            "value": -0.0021299158385151688
+          },
+          {
+            "kind": "finite",
+            "value": -0.002515387378902879
+          },
+          {
+            "kind": "finite",
+            "value": -0.0021299158385151688
+          },
+          {
+            "kind": "finite",
+            "value": 0.004306748298552121
+          }
+        ]
+      },
+      "V_zg_gk": {
+        "rows": 4,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "y",
+            "x1"
+          ],
+          [
+            "y",
+            "_cons"
+          ],
+          [
+            "lns1_1_1",
+            "_cons"
+          ],
+          [
+            "lnsig_e",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y",
+            "x1"
+          ],
+          [
+            "y",
+            "_cons"
+          ],
+          [
+            "lns1_1_1",
+            "_cons"
+          ],
+          [
+            "lnsig_e",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.040705293625566796
+          },
+          {
+            "kind": "finite",
+            "value": 0.0293729664601495
+          },
+          {
+            "kind": "finite",
+            "value": -0.0324649472387948
+          },
+          {
+            "kind": "finite",
+            "value": -0.000970062114258804
+          },
+          {
+            "kind": "finite",
+            "value": 0.0293729664601495
+          },
+          {
+            "kind": "finite",
+            "value": 0.07484389452104384
+          },
+          {
+            "kind": "finite",
+            "value": -0.029693856044446958
+          },
+          {
+            "kind": "finite",
+            "value": -0.0025006170694487117
+          },
+          {
+            "kind": "finite",
+            "value": -0.0324649472387948
+          },
+          {
+            "kind": "finite",
+            "value": -0.029693856044446958
+          },
+          {
+            "kind": "finite",
+            "value": 0.04935567461618933
+          },
+          {
+            "kind": "finite",
+            "value": 0.0026531054197479046
+          },
+          {
+            "kind": "finite",
+            "value": -0.000970062114258804
+          },
+          {
+            "kind": "finite",
+            "value": -0.0025006170694487117
+          },
+          {
+            "kind": "finite",
+            "value": 0.0026531054197479046
+          },
+          {
+            "kind": "finite",
+            "value": 0.0010823933318098145
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 120.\n(0 real changes made)\n(3 real changes made)\n(1 missing value generated)\n(5 missing values generated)\n. mixed y x1 x2 [pw=w1] || g3:, pweight(w3) || g2:, pweight(w2)\n\nObtaining starting values by EM ...\n\nPerforming gradient-based optimization: \nIteration 0:  Log pseudolikelihood =   -2664.27  \nIteration 1:  Log pseudolikelihood = -2655.9443  \nIteration 2:  Log pseudolikelihood = -2655.9121  \nIteration 3:  Log pseudolikelihood = -2655.9121  \n\nComputing standard errors ...\n\nMixed-effects regression                               Number of obs =     120\n\n        Grouping information\n        -------------------------------------------------------------\n                        |     No. of       Observations per group\n         Group variable |     groups    Minimum    Average    Maximum\n        ----------------+--------------------------------------------\n                     g3 |          5         24       24.0         24\n                     g2 |         15          5        8.0         11\n        -------------------------------------------------------------\n\n                                                       Wald chi2(2)  = 8743.41\nLog pseudolikelihood = -2655.9121                      Prob > chi2   =  0.0000\n\n                                     (Std. err. adjusted for 5 clusters in g3)\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.507521   .0434786    34.67   0.000     1.422304    1.592737\n          x2 |  -.7992989   .0209447   -38.16   0.000    -.8403497   -.7582481\n       _cons |    1.85563   .4347148     4.27   0.000     1.003604    2.707655\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n                             |               Robust           \n  Random-effects parameters  |   Estimate   std. err.     [95% conf. interval]\n-----------------------------+------------------------------------------------\ng3: Identity                 |\n                  var(_cons) |   .6824223   .4332039      .1966562    2.368093\n-----------------------------+------------------------------------------------\ng2: Identity                 |\n                  var(_cons) |   .0906607   .0612012       .024144    .3404313\n-----------------------------+------------------------------------------------\n               var(Residual) |   .6012881   .0161317      .5704874    .6337517\n------------------------------------------------------------------------------\n. mixed y_rs x1 x2 [pw=w1] || g3: x1, pweight(w3) || g2: x2, pweight(w2)\n\nObtaining starting values by EM ...\n\nPerforming gradient-based optimization: \nIteration 0:  Log pseudolikelihood = -1064.2721  \nIteration 1:  Log pseudolikelihood = -1058.8719  \nIteration 2:  Log pseudolikelihood = -1058.8487  \nIteration 3:  Log pseudolikelihood = -1058.8486  \n\nComputing standard errors ...\n\nMixed-effects regression                                Number of obs =    120\n\n        Grouping information\n        -------------------------------------------------------------\n                        |     No. of       Observations per group\n         Group variable |     groups    Minimum    Average    Maximum\n        ----------------+--------------------------------------------\n                     g3 |          5         24       24.0         24\n                     g2 |         15          5        8.0         11\n        -------------------------------------------------------------\n\n                                                        Wald chi2(2)  = 688.23\nLog pseudolikelihood = -1058.8486                       Prob > chi2   = 0.0000\n\n                                     (Std. err. adjusted for 5 clusters in g3)\n------------------------------------------------------------------------------\n             |               Robust\n        y_rs | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.345975   .2680118     5.02   0.000     .8206816    1.871269\n          x2 |  -.7626767   .0290821   -26.22   0.000    -.8196766   -.7056769\n       _cons |   1.828254   .4532382     4.03   0.000     .9399232    2.716584\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n                             |               Robust           \n  Random-effects parameters  |   Estimate   std. err.     [95% conf. interval]\n-----------------------------+------------------------------------------------\ng3: Independent              |\n                     var(x1) |   .2539743   .1597839      .0740065    .8715851\n                  var(_cons) |   .7230368   .4666796      .2040599    2.561906\n-----------------------------+------------------------------------------------\ng2: Independent              |\n                     var(x2) |   .3237824   .0282385      .2729079    .3841407\n                  var(_cons) |   .1577904   .0539184      .0807639     .308279\n-----------------------------+------------------------------------------------\n               var(Residual) |   .0987881   .0038336       .091553    .1065949\n------------------------------------------------------------------------------\n. mixed y x1 x2 || g3: || g2:, pweight(w2)\n\nObtaining starting values by EM ...\n\nPerforming gradient-based optimization: \nIteration 0:  Log pseudolikelihood =  -555.8124  \nIteration 1:  Log pseudolikelihood = -555.10685  \nIteration 2:  Log pseudolikelihood = -555.03625  \nIteration 3:  Log pseudolikelihood =  -555.0361  \nIteration 4:  Log pseudolikelihood =  -555.0361  \n\nComputing standard errors ...\n\nMixed-effects regression                               Number of obs =     120\n\n        Grouping information\n        -------------------------------------------------------------\n                        |     No. of       Observations per group\n         Group variable |     groups    Minimum    Average    Maximum\n        ----------------+--------------------------------------------\n                     g3 |          5         24       24.0         24\n                     g2 |         15          5        8.0         11\n        -------------------------------------------------------------\n\n                                                       Wald chi2(2)  = 7793.20\nLog pseudolikelihood =  -555.0361                      Prob > chi2   =  0.0000\n\n                                     (Std. err. adjusted for 5 clusters in g3)\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.501382   .0535376    28.04   0.000      1.39645    1.606314\n          x2 |  -.7885407   .0366494   -21.52   0.000    -.8603722   -.7167092\n       _cons |   1.976601   .4399694     4.49   0.000     1.114276    2.838925\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n                             |               Robust           \n  Random-effects parameters  |   Estimate   std. err.     [95% conf. interval]\n-----------------------------+------------------------------------------------\ng3: Identity                 |\n                  var(_cons) |   .7523986   .5499557      .1795865    3.152263\n-----------------------------+------------------------------------------------\ng2: Identity                 |\n                  var(_cons) |   .1341592   .0953029      .0333389    .5398708\n-----------------------------+------------------------------------------------\n               var(Residual) |   .6649088   .0231782      .6209975     .711925\n------------------------------------------------------------------------------\n. mixed y x1 || g2:, pweight(w2) residuals(ar 1, t(t))\n\nObtaining starting values by EM ...\n\nPerforming gradient-based optimization: \nIteration 0:  Log pseudolikelihood = -664.39483  \nIteration 1:  Log pseudolikelihood =  -640.2384  \nIteration 2:  Log pseudolikelihood =  -639.2126  \nIteration 3:  Log pseudolikelihood = -638.60886  \nIteration 4:  Log pseudolikelihood = -638.60745  \nIteration 5:  Log pseudolikelihood = -638.60745  \n\nComputing standard errors ...\n\nMixed-effects regression                             Number of obs    =    120\nGroup variable: g2                                   Number of groups =     15\n                                                     Obs per group:\n                                                                  min =      5\n                                                                  avg =    8.0\n                                                                  max =     11\n                                                     Wald chi2(1)     =  55.99\nLog pseudolikelihood = -638.60745                    Prob > chi2      = 0.0000\n\n                                    (Std. err. adjusted for 15 clusters in g2)\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.618984   .2163593     7.48   0.000     1.194928    2.043041\n       _cons |   1.830488   .2916238     6.28   0.000     1.258916     2.40206\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n                             |               Robust           \n  Random-effects parameters  |   Estimate   std. err.     [95% conf. interval]\n-----------------------------+------------------------------------------------\ng2: Identity                 |\n                  var(_cons) |   .7521403   .3578066      .2960514    1.910868\n-----------------------------+------------------------------------------------\nResidual: AR(1)              |\n                         rho |   .4634545   .0842886       .283339    .6119888\n                      var(e) |   1.235209   .1809651      .9269033    1.646062\n------------------------------------------------------------------------------\n. mixed y x1 [pw=w1_z1] || g2:, pwscale(size)\n\nObtaining starting values by EM ...\n\nPerforming gradient-based optimization: \nIteration 0:  Log pseudolikelihood = -182.25911  \nIteration 1:  Log pseudolikelihood = -182.25911  \n\nComputing standard errors ...\n\nMixed-effects regression                             Number of obs    =    120\nGroup variable: g2                                   Number of groups =     15\n                                                     Obs per group:\n                                                                  min =      5\n                                                                  avg =    8.0\n                                                                  max =     11\n                                                     Wald chi2(1)     =  73.34\nLog pseudolikelihood = -182.25911                    Prob > chi2      = 0.0000\n\n                                    (Std. err. adjusted for 15 clusters in g2)\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.646538     .19227     8.56   0.000     1.269696     2.02338\n       _cons |   2.008236    .248046     8.10   0.000     1.522075    2.494397\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n                             |               Robust           \n  Random-effects parameters  |   Estimate   std. err.     [95% conf. interval]\n-----------------------------+------------------------------------------------\ng2: Identity                 |\n                  var(_cons) |   .7885361   .3337343      .3440053    1.807499\n-----------------------------+------------------------------------------------\n               var(Residual) |   .9476845   .0661734      .8264707    1.086676\n------------------------------------------------------------------------------\n\nWarning: Sampling weights were specified only at the first level in a multilevel model. If these weights are indicative of overall and not conditional inclusion probabilities, then results may be biased.\n\nObtaining starting values by EM ...\n\nPerforming gradient-based optimization: \nIteration 0:  Log pseudolikelihood = -334.87983  \nIteration 1:  Log pseudolikelihood = -334.87983  \n\nComputing standard errors ...\n\nMixed-effects regression                             Number of obs    =    120\nGroup variable: g2                                   Number of groups =     15\n                                                     Obs per group:\n                                                                  min =      5\n                                                                  avg =    8.0\n                                                                  max =     11\n                                                     Wald chi2(1)     =  63.35\nLog pseudolikelihood = -334.87983                    Prob > chi2      = 0.0000\n\n                                    (Std. err. adjusted for 15 clusters in g2)\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.639809   .2060253     7.96   0.000     1.236007    2.043611\n       _cons |    1.90888   .2504723     7.62   0.000     1.417963    2.399797\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n                             |               Robust           \n  Random-effects parameters  |   Estimate   std. err.     [95% conf. interval]\n-----------------------------+------------------------------------------------\ng2: Identity                 |\n                  var(_cons) |   .7602443   .3169808      .3357748    1.721307\n-----------------------------+------------------------------------------------\n               var(Residual) |   .9058779   .0603398      .7950086    1.032209\n------------------------------------------------------------------------------\n\nWarning: Sampling weights were specified only at the first level in a multilevel model. If these weights are indicative of overall and not conditional inclusion probabilities, then results may be biased.\n\nObtaining starting values by EM ...\n\nPerforming gradient-based optimization: \nIteration 0:  Log pseudolikelihood = -355.95667  \nIteration 1:  Log pseudolikelihood = -355.88134  \nIteration 2:  Log pseudolikelihood = -355.87994  \nIteration 3:  Log pseudolikelihood = -355.87994  \n\nComputing standard errors ...\n\nMixed-effects regression                             Number of obs    =    120\nGroup variable: g2                                   Number of groups =     15\n                                                     Obs per group:\n                                                                  min =      5\n                                                                  avg =    8.0\n                                                                  max =     11\n                                                     Wald chi2(1)     =  66.20\nLog pseudolikelihood = -355.87994                    Prob > chi2      = 0.0000\n\n                                    (Std. err. adjusted for 14 clusters in g2)\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.641575   .2017555     8.14   0.000     1.246142    2.037009\n       _cons |   1.903061   .2735761     6.96   0.000     1.366861     2.43926\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n                             |               Robust           \n  Random-effects parameters  |   Estimate   std. err.     [95% conf. interval]\n-----------------------------+------------------------------------------------\ng2: Identity                 |\n                  var(_cons) |   .8564726   .3805503      .3585133    2.046076\n-----------------------------+------------------------------------------------\n               var(Residual) |   .9926016   .0653127      .8725019    1.129233\n------------------------------------------------------------------------------\n\nWarning: Sampling weights were specified only at the first level in a multilevel model. If these weights are indicative of overall and not conditional inclusion probabilities, then results may be biased.\n. mixed y_rep x1 x2 || g3: || g2: x1, nocons || g2: x2, nocons pweight(w2)\n\nObtaining starting values by EM ...\n\nPerforming gradient-based optimization: \nIteration 0:  Log pseudolikelihood = -425.24203  \nIteration 1:  Log pseudolikelihood = -424.56773  \nIteration 2:  Log pseudolikelihood = -424.49242  \nIteration 3:  Log pseudolikelihood = -424.49225  \nIteration 4:  Log pseudolikelihood = -424.49225  \n\nComputing standard errors ...\n\nMixed-effects regression                                Number of obs =    120\n\n        Grouping information\n        -------------------------------------------------------------\n                        |     No. of       Observations per group\n         Group variable |     groups    Minimum    Average    Maximum\n        ----------------+--------------------------------------------\n                     g3 |          5         24       24.0         24\n                     g2 |         15          5        8.0         11\n        -------------------------------------------------------------\n\n                                                        Wald chi2(2)  =  73.95\nLog pseudolikelihood = -424.49225                       Prob > chi2   = 0.0000\n\n                                     (Std. err. adjusted for 5 clusters in g3)\n------------------------------------------------------------------------------\n             |               Robust\n       y_rep | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.258659   .1606561     7.83   0.000     .9437791    1.573539\n          x2 |  -.8335222   .2753774    -3.03   0.002    -1.373252   -.2937924\n       _cons |   1.958542   .4310689     4.54   0.000     1.113663    2.803422\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n                             |               Robust           \n  Random-effects parameters  |   Estimate   std. err.     [95% conf. interval]\n-----------------------------+------------------------------------------------\ng3: Identity                 |\n                  var(_cons) |   .7392787   .5174672      .1874992    2.914856\n-----------------------------+------------------------------------------------\ng2: Identity                 |\n                     var(x1) |   .5415765   .4625648      .1015411    2.888536\n-----------------------------+------------------------------------------------\ng2: Identity                 |\n                     var(x2) |     .65817   .1682857      .3987463    1.086374\n-----------------------------+------------------------------------------------\n               var(Residual) |   .2363569   .0509589      .1548988    .3606522\n------------------------------------------------------------------------------\n\nObtaining starting values by EM ...\n\nPerforming gradient-based optimization: \nIteration 0:  Log pseudolikelihood = -1294.5292  \nIteration 1:  Log pseudolikelihood = -1292.1556  \nIteration 2:  Log pseudolikelihood = -1289.4374  \nIteration 3:  Log pseudolikelihood = -1289.4356  \nIteration 4:  Log pseudolikelihood = -1289.4356  \n\nComputing standard errors ...\n\nMixed-effects regression                                Number of obs =    120\n\n        Grouping information\n        -------------------------------------------------------------\n                        |     No. of       Observations per group\n         Group variable |     groups    Minimum    Average    Maximum\n        ----------------+--------------------------------------------\n                     g3 |          5         24       24.0         24\n                     g2 |         15          5        8.0         11\n        -------------------------------------------------------------\n\n                                                        Wald chi2(2)  = 115.07\nLog pseudolikelihood = -1289.4356                       Prob > chi2   = 0.0000\n\n                                     (Std. err. adjusted for 5 clusters in g3)\n------------------------------------------------------------------------------\n             |               Robust\n       y_rep | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.437959    .147451     9.75   0.000      1.14896    1.726958\n          x2 |  -.8338004   .3137403    -2.66   0.008     -1.44872   -.2188807\n       _cons |   1.783916   .4820559     3.70   0.000     .8391034    2.728728\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n                             |               Robust           \n  Random-effects parameters  |   Estimate   std. err.     [95% conf. interval]\n-----------------------------+------------------------------------------------\ng3: Independent              |\n                     var(x1) |   .0767914    .059758      .0167078    .3529435\n                  var(_cons) |    .809241   .5288926      .2247819    2.913362\n-----------------------------+------------------------------------------------\ng3: Identity                 |\n                     var(x2) |    .336771   .0545893      .2451084    .4627124\n-----------------------------+------------------------------------------------\ng2: Identity                 |\n                  var(_cons) |   .1238361   .0708675      .0403395    .3801574\n-----------------------------+------------------------------------------------\n               var(Residual) |    .491215   .1363138      .2851414    .8462193\n------------------------------------------------------------------------------\n\nObtaining starting values by EM ...\n\nPerforming gradient-based optimization: \nIteration 0:  Log pseudolikelihood =  -3122.511  \nIteration 1:  Log pseudolikelihood = -3120.6615  \nIteration 2:  Log pseudolikelihood = -3117.6598  \nIteration 3:  Log pseudolikelihood = -3117.6488  \nIteration 4:  Log pseudolikelihood = -3117.6488  \n\nComputing standard errors ...\n\nMixed-effects regression                               Number of obs =     120\n\n        Grouping information\n        -------------------------------------------------------------\n                        |     No. of       Observations per group\n         Group variable |     groups    Minimum    Average    Maximum\n        ----------------+--------------------------------------------\n                     g3 |          5         24       24.0         24\n                     g2 |         15          5        8.0         11\n        -------------------------------------------------------------\n\n                                                       Wald chi2(1)  = 3301.69\nLog pseudolikelihood = -3117.6488                      Prob > chi2   =  0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.635322     .02846    57.46   0.000     1.579542    1.691103\n       _cons |   1.846177   .2423456     7.62   0.000     1.371188    2.321165\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n  Random-effects parameters  |   Estimate   Std. err.     [95% conf. interval]\n-----------------------------+------------------------------------------------\ng3: Identity                 |\n                  var(_cons) |   .6580208   .2815198      .2844931    1.521975\n-----------------------------+------------------------------------------------\ng2: Identity                 |\n                  var(_cons) |   .1242399   .0233021      .0860225    .1794364\n-----------------------------+------------------------------------------------\n               var(Residual) |   .9233242   .0288419      .8684908    .9816196\n------------------------------------------------------------------------------\n\nObtaining starting values by EM ...\n\nPerforming gradient-based optimization: \nIteration 0:  Log pseudolikelihood = -345.39435  \nIteration 1:  Log pseudolikelihood = -345.39435  \n\nComputing standard errors ...\n\nMixed-effects regression                             Number of obs    =    119\nGroup variable: g2                                   Number of groups =     15\n                                                     Obs per group:\n                                                                  min =      4\n                                                                  avg =    7.9\n                                                                  max =     11\n                                                     Wald chi2(1)     =  66.38\nLog pseudolikelihood = -345.39435                    Prob > chi2      = 0.0000\n\n                                    (Std. err. adjusted for 15 clusters in g2)\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.655686   .2032163     8.15   0.000     1.257389    2.053982\n       _cons |   2.008259   .2476232     8.11   0.000     1.522926    2.493591\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n                             |               Robust           \n  Random-effects parameters  |   Estimate   std. err.     [95% conf. interval]\n-----------------------------+------------------------------------------------\ng2: Identity                 |\n                  var(_cons) |   .8505585   .3333899      .3945139    1.833775\n-----------------------------+------------------------------------------------\n               var(Residual) |   .8886954   .0619049      .7752821      1.0187\n------------------------------------------------------------------------------\n\nWarning: Sampling weights were specified only at the first level in a multilevel model. If these weights are indicative of overall and not conditional inclusion probabilities, then results may be biased.\n\nObtaining starting values by EM ...\n\nPerforming gradient-based optimization: \nIteration 0:  Log pseudolikelihood = -653.96112  \nIteration 1:  Log pseudolikelihood = -653.92297  \nIteration 2:  Log pseudolikelihood = -653.92286  \nIteration 3:  Log pseudolikelihood = -653.92286  \n\nComputing standard errors ...\n\nMixed-effects regression                             Number of obs    =    115\nGroup variable: g2                                   Number of groups =     14\n                                                     Obs per group:\n                                                                  min =      8\n                                                                  avg =    8.2\n                                                                  max =     11\n                                                     Wald chi2(1)     =  53.01\nLog pseudolikelihood = -653.92286                    Prob > chi2      = 0.0000\n\n                                    (Std. err. adjusted for 14 clusters in g2)\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.610391   .2211848     7.28   0.000     1.176876    2.043905\n       _cons |   1.776952   .2999023     5.93   0.000     1.189155     2.36475\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n                             |               Robust           \n  Random-effects parameters  |   Estimate   std. err.     [95% conf. interval]\n-----------------------------+------------------------------------------------\ng2: Identity                 |\n                  var(_cons) |   .9345687   .4102167      .3953552      2.2092\n-----------------------------+------------------------------------------------\n               var(Residual) |   1.000826   .0682308       .875646    1.143902\n------------------------------------------------------------------------------\n\nObtaining starting values by EM ...\n\nPerforming gradient-based optimization: \nIteration 0:  Log pseudolikelihood = -1328.7897  \nIteration 1:  Log pseudolikelihood = -1328.7889  \nIteration 2:  Log pseudolikelihood = -1328.7889  \n\nComputing standard errors ...\n\nMixed-effects regression                             Number of obs    =    120\nGroup variable: g2                                   Number of groups =     15\n                                                     Obs per group:\n                                                                  min =      5\n                                                                  avg =    8.0\n                                                                  max =     11\n                                                     Wald chi2(1)     =  55.27\nLog pseudolikelihood = -1328.7889                    Prob > chi2      = 0.0000\n\n                                    (Std. err. adjusted for 15 clusters in g2)\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.621711   .2181367     7.43   0.000     1.194171    2.049251\n       _cons |   1.819663    .292259     6.23   0.000     1.246846    2.392481\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n                             |               Robust           \n  Random-effects parameters  |   Estimate   std. err.     [95% conf. interval]\n-----------------------------+------------------------------------------------\ng2: Identity                 |\n                  var(_cons) |   .9781067     .41787      .4233827    2.259641\n-----------------------------+------------------------------------------------\n               var(Residual) |   .9916616   .0686324      .8658691    1.135729\n------------------------------------------------------------------------------\n\nObtaining starting values by EM ...\n\nPerforming gradient-based optimization: \nIteration 0:  Log pseudolikelihood = -172.60331  \nIteration 1:  Log pseudolikelihood = -172.60331  \n\nComputing standard errors ...\n\nMixed-effects regression                             Number of obs    =    120\nGroup variable: g2                                   Number of groups =     15\n                                                     Obs per group:\n                                                                  min =      5\n                                                                  avg =    8.0\n                                                                  max =     11\n                                                     Wald chi2(3)     = 149.88\nLog pseudolikelihood = -172.60331                    Prob > chi2      = 0.0000\n\n                                    (Std. err. adjusted for 15 clusters in g2)\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    1.63314   .2066197     7.90   0.000     1.228172    2.038107\n             |\n           f |\n          1  |    -.85176   .1068631    -7.97   0.000    -1.061208   -.6423121\n          2  |   -.140445   .1932466    -0.73   0.467    -.5192014    .2383114\n             |\n       _cons |    2.33812    .299765     7.80   0.000     1.750591    2.925648\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n                             |               Robust           \n  Random-effects parameters  |   Estimate   std. err.     [95% conf. interval]\n-----------------------------+------------------------------------------------\ng2: Identity                 |\n                  var(_cons) |   .7976268   .3286843      .3556629    1.788797\n-----------------------------+------------------------------------------------\n               var(Residual) |   .7898487   .0743801       .656729    .9499518\n------------------------------------------------------------------------------\n\nWarning: Sampling weights were specified only at the first level in a multilevel model. If these weights are indicative of overall and not conditional inclusion probabilities, then results may be biased.\n. mixed y x1 [pw=w_int], vce(oim)\n\nMixed-effects regression                                Number of obs =    120\n                                                        Wald chi2(1)  = 226.59\nLog pseudolikelihood = -413.08032                       Prob > chi2   = 0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.679694   .1115848    15.05   0.000     1.460991    1.898396\n       _cons |   1.962368   .0873784    22.46   0.000     1.791109    2.133626\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n  Random-effects parameters  |   Estimate   Std. err.     [95% conf. interval]\n-----------------------------+------------------------------------------------\n               var(Residual) |   1.830262   .1670793      1.530416    2.188854\n------------------------------------------------------------------------------\n\nMixed-effects regression                                Number of obs =    120\n                                                        Wald chi2(1)  = 103.85\nLog pseudolikelihood = -208.63712                       Prob > chi2   = 0.0000\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.668034   .1636856    10.19   0.000     1.347216    1.988852\n       _cons |   1.976867   .1254862    15.75   0.000     1.730918    2.222815\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n                             |               Robust           \n  Random-effects parameters  |   Estimate   std. err.     [95% conf. interval]\n-----------------------------+------------------------------------------------\n               var(Residual) |   1.895359    .248769      1.465446    2.451394\n------------------------------------------------------------------------------\n. capture mixed y x1 [pw=w1] || g2:, reml\n\nPerforming EM optimization ...\n\nPerforming gradient-based optimization: \nIteration 0:  Log likelihood = -86.272702  \nIteration 1:  Log likelihood = -86.265886  \nIteration 2:  Log likelihood = -86.265885  \n\nComputing standard errors ...\n\nMixed-effects ML regression                             Number of obs =     59\n\n        Grouping information\n        -------------------------------------------------------------\n                        |     No. of       Observations per group\n         Group variable |     groups    Minimum    Average    Maximum\n        ----------------+--------------------------------------------\n                     g3 |          5         11       11.8         13\n                     g2 |         15          1        3.9          7\n        -------------------------------------------------------------\n\n                                                        Wald chi2(1)  =  71.62\nLog likelihood = -86.265885                             Prob > chi2   = 0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.601048     .18918     8.46   0.000     1.230262    1.971834\n       _cons |   1.443777   .4353096     3.32   0.001     .5905856    2.296968\n------------------------------------------------------------------------------\n\n------------------------------------------------------------------------------\n  Random-effects parameters  |   Estimate   Std. err.     [95% conf. interval]\n-----------------------------+------------------------------------------------\ng3: Identity                 |\n                  var(_cons) |    .815961   .6088605      .1890222    3.522297\n-----------------------------+------------------------------------------------\ng2: Identity                 |\n                  var(_cons) |   .1697372   .2011861       .016629    1.732563\n-----------------------------+------------------------------------------------\n               var(Residual) |    .793893   .1699779      .5218118    1.207842\n------------------------------------------------------------------------------\nLR test vs. linear model: chi2(2) = 29.13                 Prob > chi2 = 0.0000\n\nNote: LR test is conservative and provided only for reference.\n",
+    "output_files": {},
+    "completed": true
+  }
+}

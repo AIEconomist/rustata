@@ -1,0 +1,148 @@
+{
+  "schema_version": 1,
+  "case_id": "aie279_m18_ml_paths",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(m18_lf_b1)": {
+        "kind": "float",
+        "value": 0.4778868309370808
+      },
+      "scalar(m18_lf_b2)": {
+        "kind": "float",
+        "value": -0.26867414876037804
+      },
+      "scalar(m18_lf_b3)": {
+        "kind": "float",
+        "value": 1.9379128195162103
+      },
+      "scalar(m18_lf_b4)": {
+        "kind": "float",
+        "value": 0.43755374097169125
+      },
+      "scalar(m18_lf_converged)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_lf_ll)": {
+        "kind": "float",
+        "value": -556.9477203765409
+      },
+      "scalar(m18_lf_rank)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(m18_lf_s1)": {
+        "kind": "float",
+        "value": 0.0911357536169468
+      },
+      "scalar(m18_lf_s2)": {
+        "kind": "float",
+        "value": 0.030177400227451082
+      },
+      "scalar(m18_lf_s3)": {
+        "kind": "float",
+        "value": 0.0895560937902251
+      },
+      "scalar(m18_lf_s4)": {
+        "kind": "float",
+        "value": 0.04082482375071551
+      },
+      "scalar(m18_mix_b1)": {
+        "kind": "float",
+        "value": 0.2475111557918003
+      },
+      "scalar(m18_mix_b2)": {
+        "kind": "float",
+        "value": -0.24423683575802968
+      },
+      "scalar(m18_mix_b3)": {
+        "kind": "float",
+        "value": 0.11164204393497841
+      },
+      "scalar(m18_mix_b4)": {
+        "kind": "float",
+        "value": 0.0453847217190146
+      },
+      "scalar(m18_mix_converged)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_mix_ll)": {
+        "kind": "float",
+        "value": -193.93616838289125
+      },
+      "scalar(m18_mix_rank)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(m18_mix_s1)": {
+        "kind": "float",
+        "value": 0.12500214499544382
+      },
+      "scalar(m18_mix_s2)": {
+        "kind": "float",
+        "value": 0.06364383660841044
+      },
+      "scalar(m18_mix_s3)": {
+        "kind": "float",
+        "value": 0.04212406227046931
+      },
+      "scalar(m18_mix_s4)": {
+        "kind": "float",
+        "value": 0.12134265790000302
+      },
+      "scalar(m18_sig_b1)": {
+        "kind": "float",
+        "value": 0.4778867452280226
+      },
+      "scalar(m18_sig_b2)": {
+        "kind": "float",
+        "value": -0.2686741124040803
+      },
+      "scalar(m18_sig_b3)": {
+        "kind": "float",
+        "value": 1.9379125761095979
+      },
+      "scalar(m18_sig_b4)": {
+        "kind": "float",
+        "value": 1.5489136191292046
+      },
+      "scalar(m18_sig_converged)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_sig_ll)": {
+        "kind": "float",
+        "value": -556.9477203765331
+      },
+      "scalar(m18_sig_rank)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(m18_sig_s1)": {
+        "kind": "float",
+        "value": 0.09113575856160501
+      },
+      "scalar(m18_sig_s2)": {
+        "kind": "float",
+        "value": 0.030177401819929013
+      },
+      "scalar(m18_sig_s3)": {
+        "kind": "float",
+        "value": 0.08955609845323552
+      },
+      "scalar(m18_sig_s4)": {
+        "kind": "float",
+        "value": 0.06323412447697933
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": ".     args todo b lnf\n  2.     tempvar xb\n  3.     tempname s\n  4.     mleval `xb' = `b', eq(1)\n  5.     mleval `s' = `b', eq(2) scalar\n  6.     mlsum `lnf' = -0.5 * ln(2 * _pi) - ln(`s') - 0.5 * (($ML_y1 - `xb') / `s')^2\n  7.     scalar m18_n = m18_n + 1\n  8. end\n",
+    "output_files": {},
+    "completed": true
+  }
+}

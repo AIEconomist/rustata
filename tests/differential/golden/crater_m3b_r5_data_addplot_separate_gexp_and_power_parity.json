@@ -1,0 +1,227 @@
+{
+  "schema_version": 1,
+  "case_id": "crater_m3b_r5_data_addplot_separate_gexp_and_power_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(ap_all_valid_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pw_op_hi_lo_pa)": {
+        "kind": "float",
+        "value": 0.3766565540574205
+      },
+      "scalar(pw_op_n_eq_N)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(pw_tm_nf_n1)": {
+        "kind": "float",
+        "value": 0.5
+      },
+      "scalar(pw_tm_nf_n2)": {
+        "kind": "float",
+        "value": 4.5
+      },
+      "scalar(pw_tm_nf_p)": {
+        "kind": "float",
+        "value": 0.05990598409141428
+      },
+      "scalar(pw_tm_nf_un3_p)": {
+        "kind": "float",
+        "value": 0.05196196812774418
+      },
+      "scalar(rc_ap_r5_badopt)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_ap_r5_few)": {
+        "kind": "float",
+        "value": 102.0
+      },
+      "scalar(rc_ap_r5_if)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_ap_r5_tw)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_ge_eps_ok)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ge_pdf_ok)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ge_pdf_prev)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_ge_pdf_w)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_ge_png_cmyk)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_ge_png_prev)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_ge_svg_cmyk)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_ge_svg_logo)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_ge_svg_orient)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_pw_notab)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_pw_noti)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_pw_om_eff_lt)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(rc_pw_om_eff_ok)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_pw_om_n_eq)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(rc_pw_op_eff_eq)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(rc_pw_op_hi_infeas)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(rc_pw_op_lo_infeas)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(rc_pw_op_n_infeas)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(rc_pw_op_n_lt)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(rc_pw_par)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_pw_tab)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_pw_tm_eff_lt)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(rc_pw_tm_eff_ok)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_pw_tm_n_eq)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(rc_pw_tm_n_lt)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(rc_pw_tm_nf_n2)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(rc_pw_tm_nf_un)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(rc_pw_tp_eff_eq)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(rc_pw_tp_n_eq)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(rc_sep_long_miss)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(sep_preserved_ok)": {
+        "kind": "float",
+        "value": 1.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": ". set obs 48\nNumber of observations (_N) was 0, now 48.\n(file r5_sent_svg.svg not found)\n(file r5_sent_png.png not found)\n(file r5_sent_pdf.pdf not found)\n. quietly stset tm, failure(fl)\n>     \"histogram z, bin(7)\" ///\n>     \"histogram z, width(.12) start(0)\" ///\n>     \"histogram z, frequency\" ///\n>     \"histogram z, percent\" ///\n>     \"histogram z, fraction\" ///\n>     \"histogram z, density gap(8)\" ///\n>     \"histogram grp, discrete\" ///\n>     \"histogram z, horizontal\" ///\n>     \"kdensity z, epanechnikov\" ///\n>     \"kdensity z, biweight bw(.18)\" ///\n>     \"kdensity z, horizontal\" ///\n>     \"kdensity z [fw=fw]\" ///\n>     \"bar z tm, horizontal\" ///\n>     \"bar z tm, base(.15)\" ///\n>     \"scatter z tm, recast(dropline)\" ///\n>     \"scatter z tm, yaxis(3)\" ///\n>     \"line z tm, sort recast(spike)\" ///\n>     \"rcap lo hi tm, recast(rspike)\" ///\n>     \"rcapsym lo hi tm, horizontal\" ///\n>     \"lfit z tm [aw=fw]\" ///\n>     \"lfit z tm [fw=fw]\" ///\n>     \"qfit z tm [fw=fw]\" ///\n>     \"lfitci z tm [fw=fw]\" ///\n>     \"lfitci z tm, fitplot(connected)\" ///\n>     \"dot z tm, ndots(16)\" ///\n>     \"pcarrow lo tm hi tm2, barbsize(2) msize(3)\" ///\n>     \"fpfit z tm, estcmd(regress)\" ///\n>     \"function y = 1 - x/24, range(0 19) droplines(4 12)\" {\n  2.     capture sts graph, addplot(`spec') nodraw\n  3.     if _rc != 0 {\n  4.         local ap_ok = 0\n  5.     }\n  6. }\n. clear\nNumber of observations (_N) was 0, now 3.\n(1 missing value generated)\n. capture power twomeans 0 0.4, power(0.02)\n\nPerforming iteration ...\n\nEstimated sample size for a one-sample proportion test\nScore z test\nH0: p = p0  versus  Ha: p != p0\n\nStudy parameters:\n\n        alpha =    0.0500\n        power =    0.0500\n        delta =    0.1000\n           p0 =    0.5000\n           pa =    0.6000\n\nEstimated sample size:\n\n            N =         2\n\nEstimated power for a two-sample means test\nt test assuming sd1 = sd2 = sd\nH0: m2 = m1  versus  Ha: m2 != m1\n\nStudy parameters:\n\n        alpha =    0.0500\n            N =    5.0000\n           N1 =    0.5000\n           N2 =    4.5000\n        N2/N1 =    9.0000\n        delta =    0.6000\n           m1 =    0.0000\n           m2 =    0.6000\n           sd =    1.0000\n\nEstimated power:\n\n        power =    0.0599\n\nEstimated power for a two-sample means test\nSatterthwaite's t test assuming unequal variances\nH0: m2 = m1  versus  Ha: m2 != m1\n\nStudy parameters:\n\n        alpha =    0.0500\n            N =    3.0000\n  N per group =    1.5000\n        delta =    0.6000\n           m1 =    0.0000\n           m2 =    0.6000\n          sd1 =    1.0000\n          sd2 =    2.0000\n\nEstimated power:\n\n        power =    0.0520\n\nPerforming iteration ...\n\nEstimated target proportion for a one-sample proportion test\nScore z test\nH0: p = p0  versus  Ha: p != p0; pa < p0\n\nStudy parameters:\n\n        alpha =    0.0500\n        power =    0.9500\n            N =        10\n           p0 =    0.8500\n\nEstimated effect size and target proportion:\n\n        delta =   -0.4733\n           pa =    0.3767\n",
+    "output_files": {
+      "r5_sent_pdf.pdf": [
+        82,
+        53,
+        95,
+        80,
+        68,
+        70,
+        95,
+        75,
+        69,
+        69,
+        80,
+        10
+      ],
+      "r5_sent_png.png": [
+        82,
+        53,
+        95,
+        80,
+        78,
+        71,
+        95,
+        75,
+        69,
+        69,
+        80,
+        10
+      ],
+      "r5_sent_svg.svg": [
+        82,
+        53,
+        95,
+        83,
+        86,
+        71,
+        95,
+        75,
+        69,
+        69,
+        80,
+        10
+      ]
+    },
+    "completed": true
+  }
+}

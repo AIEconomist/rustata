@@ -1,0 +1,286 @@
+{
+  "schema_version": 1,
+  "case_id": "ppmlhdfe_2way_cluster_2way",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "e(N)": {
+        "kind": "float",
+        "value": 96.0
+      },
+      "e(N_clust)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "e(N_clust1)": {
+        "kind": "float",
+        "value": 8.0
+      },
+      "e(N_clust2)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "e(N_full)": {
+        "kind": "float",
+        "value": 96.0
+      },
+      "e(chi2)": {
+        "kind": "float",
+        "value": 90.7467233128126
+      },
+      "e(converged)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "e(deviance)": {
+        "kind": "float",
+        "value": 63.35448885882936
+      },
+      "e(df_a)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "e(df_m)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "e(ll)": {
+        "kind": "float",
+        "value": -182.81949186878813
+      },
+      "e(ll_0)": {
+        "kind": "float",
+        "value": -256.7031685205529
+      },
+      "e(num_separated)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "e(num_singletons)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "e(r2_p)": {
+        "kind": "float",
+        "value": 0.28781754848440555
+      },
+      "e(rank)": {
+        "kind": "float",
+        "value": 2.0
+      }
+    },
+    "matrices": {
+      "e(V)": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0054065091614579905
+          },
+          {
+            "kind": "finite",
+            "value": 0.0008519359162767991
+          },
+          {
+            "kind": "finite",
+            "value": -0.001514822360137744
+          },
+          {
+            "kind": "finite",
+            "value": 0.0008519359162767991
+          },
+          {
+            "kind": "finite",
+            "value": 0.007318693501905477
+          },
+          {
+            "kind": "finite",
+            "value": 0.0013566771739861334
+          },
+          {
+            "kind": "finite",
+            "value": -0.001514822360137744
+          },
+          {
+            "kind": "finite",
+            "value": 0.0013566771739861334
+          },
+          {
+            "kind": "finite",
+            "value": 0.0007786993233267357
+          }
+        ]
+      },
+      "e(b)": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.574493554200436
+          },
+          {
+            "kind": "finite",
+            "value": -0.37141214711246406
+          },
+          {
+            "kind": "finite",
+            "value": 1.4161212308133746
+          }
+        ]
+      }
+    },
+    "sample": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 96.\nIteration 1:   deviance = 6.5425e+01  eps = .         iters = 3    tol = 1.0e-04  min(eta) =  -1.26  P   \nIteration 2:   deviance = 6.3359e+01  eps = 3.26e-02  iters = 3    tol = 1.0e-04  min(eta) =  -1.42      \nIteration 3:   deviance = 6.3354e+01  eps = 7.11e-05  iters = 3    tol = 1.0e-04  min(eta) =  -1.44      \nIteration 4:   deviance = 6.3354e+01  eps = 6.05e-10  iters = 3    tol = 1.0e-05  min(eta) =  -1.44      \nIteration 5:   deviance = 6.3354e+01  eps = 1.92e-16  iters = 2    tol = 1.0e-06  min(eta) =  -1.44   S  \nIteration 6:   deviance = 6.3354e+01  eps = 1.92e-16  iters = 1    tol = 1.0e-09  min(eta) =  -1.44   S O\n------------------------------------------------------------------------------------------------------------\n(legend: p: exact partial-out   s: exact solver   h: step-halving   o: epsilon below tolerance)\nConverged in 6 iterations and 15 HDFE sub-iterations (tol = 1.0e-08)\nWarning: VCV matrix was non-positive semi-definite; adjustment from Cameron, Gelbach & Miller applied.\n\nHDFE PPML regression                              No. of obs      =         96\nAbsorbing 2 HDFE groups                           Residual df     =          5\nStatistics robust to heteroskedasticity           Wald chi2(2)    =      90.75\nDeviance             =  63.35448886               Prob > chi2     =     0.0000\nLog pseudolikelihood = -182.8194919               Pseudo R2       =     0.2878\n\nNumber of clusters (firm)   =          8\nNumber of clusters (year)   =          6\n                              (Std. err. adjusted for 6 clusters in firm year)\n------------------------------------------------------------------------------\n             |               Robust\n      y_pois | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .5744936    .073529     7.81   0.000     .4303794    .7186077\n          x2 |  -.3714121   .0855494    -4.34   0.000    -.5390858   -.2037385\n       _cons |   1.416121   .0279052    50.75   0.000     1.361428    1.470814\n------------------------------------------------------------------------------\n\nAbsorbed degrees of freedom:\n-----------------------------------------------------+\n Absorbed FE | Categories  - Redundant  = Num. Coefs |\n-------------+---------------------------------------|\n        firm |         8           8           0    *|\n        year |         6           6           0    *|\n-----------------------------------------------------+\n* = FE nested within cluster; treated as redundant for DoF computation\n\n. local __rustata_obs_rc = 0\n\n. qui noi di \"__RSE_ef02ff3c__\"\n",
+    "output_files": {},
+    "completed": true
+  }
+}

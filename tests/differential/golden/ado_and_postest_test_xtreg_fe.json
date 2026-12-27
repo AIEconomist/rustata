@@ -1,0 +1,168 @@
+{
+  "schema_version": 1,
+  "case_id": "ado_and_postest_test_xtreg_fe",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(l1df)": {
+        "kind": "float",
+        "value": 48.0
+      },
+      "scalar(l1est)": {
+        "kind": "float",
+        "value": 0.12834864156835812
+      },
+      "scalar(l1lb)": {
+        "kind": "float",
+        "value": -0.09374896047523251
+      },
+      "scalar(l1p)": {
+        "kind": "float",
+        "value": 0.2510083170356465
+      },
+      "scalar(l1se)": {
+        "kind": "float",
+        "value": 0.11046143572392096
+      },
+      "scalar(l1t)": {
+        "kind": "float",
+        "value": 1.1619316798411268
+      },
+      "scalar(l1ub)": {
+        "kind": "float",
+        "value": 0.35044624361194876
+      },
+      "scalar(l2est)": {
+        "kind": "float",
+        "value": 1.7036580118502613
+      },
+      "scalar(l2lb)": {
+        "kind": "float",
+        "value": 1.4115677454423625
+      },
+      "scalar(l2lev)": {
+        "kind": "float",
+        "value": 90.0
+      },
+      "scalar(l2se)": {
+        "kind": "float",
+        "value": 0.17415099727445446
+      },
+      "scalar(l2ub)": {
+        "kind": "float",
+        "value": 1.9957482782581601
+      },
+      "scalar(l3est)": {
+        "kind": "float",
+        "value": 1.0929891273773882
+      },
+      "scalar(l3se)": {
+        "kind": "float",
+        "value": 0.10882337709419668
+      },
+      "scalar(l4est)": {
+        "kind": "float",
+        "value": 0.11066888447287315
+      },
+      "scalar(l4se)": {
+        "kind": "float",
+        "value": 0.07887890114917381
+      },
+      "scalar(t1F)": {
+        "kind": "float",
+        "value": 59.93629316861536
+      },
+      "scalar(t1df)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(t1dfr)": {
+        "kind": "float",
+        "value": 48.0
+      },
+      "scalar(t1p)": {
+        "kind": "float",
+        "value": 5.418239950766099e-10
+      },
+      "scalar(t2F)": {
+        "kind": "float",
+        "value": 50.766100209565245
+      },
+      "scalar(t2df)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(t2p)": {
+        "kind": "float",
+        "value": 1.4327034849460136e-12
+      },
+      "scalar(t3F)": {
+        "kind": "float",
+        "value": 100.87586813138358
+      },
+      "scalar(t3p)": {
+        "kind": "float",
+        "value": 2.1955303538704129e-13
+      },
+      "scalar(t4F)": {
+        "kind": "float",
+        "value": 50.766100209565316
+      },
+      "scalar(t4df)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(t4p)": {
+        "kind": "float",
+        "value": 1.4327034849459829e-12
+      },
+      "scalar(t5F)": {
+        "kind": "float",
+        "value": 11.320095265983664
+      },
+      "scalar(t5p)": {
+        "kind": "float",
+        "value": 0.00151489379534758
+      },
+      "scalar(t6F)": {
+        "kind": "float",
+        "value": 50.766100209565245
+      },
+      "scalar(t6df)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(t6p)": {
+        "kind": "float",
+        "value": 1.4327034849460136e-12
+      },
+      "scalar(t7F)": {
+        "kind": "float",
+        "value": 34.1079843114038
+      },
+      "scalar(t7p)": {
+        "kind": "float",
+        "value": 4.3941026925281833e-7
+      },
+      "scalar(t8F)": {
+        "kind": "float",
+        "value": 59.93629316861536
+      },
+      "scalar(t8df)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(t8drop)": {
+        "kind": "float",
+        "value": 1.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n\nPanel variable: firm (strongly balanced)\n Time variable: year, 1 to 6\n         Delta: 1 unit\n\nFixed-effects (within) regression               Number of obs     =         60\nGroup variable: firm                            Number of groups  =         10\n\nR-squared:                                      Obs per group:\n     Within  = 0.6790                                         min =          6\n     Between = 0.4993                                         avg =        6.0\n     Overall = 0.3135                                         max =          6\n\n                                                F(2, 48)          =      50.77\ncorr(u_i, Xb) = 0.1358                          Prob > F          =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .6106689   .0788789     7.74   0.000     .4520722    .7692655\n          x2 |  -.4823202   .0761594    -6.33   0.000    -.6354489   -.3291916\n       _cons |   3.511959   .0533771    65.80   0.000     3.404638    3.619281\n-------------+----------------------------------------------------------------\n     sigma_u |   .9002304\n     sigma_e |  .37499941\n         rho |  .85213591   (fraction of variance due to u_i)\n------------------------------------------------------------------------------\nF test that all u_i=0: F(9, 48) = 33.53                      Prob > F = 0.0000\n\n ( 1)  x1 = 0\n\n       F(  1,    48) =   59.94\n            Prob > F =    0.0000\n\n ( 1)  x1 = 0\n ( 2)  x2 = 0\n\n       F(  2,    48) =   50.77\n            Prob > F =    0.0000\n\n ( 1)  x1 - x2 = 0\n\n       F(  1,    48) =  100.88\n            Prob > F =    0.0000\n\n ( 1)  x1 = 0\n ( 2)  - 2*x1 + x2 = 0\n\n       F(  2,    48) =   50.77\n            Prob > F =    0.0000\n\n ( 1)  x1 + x2 = .5\n\n       F(  1,    48) =   11.32\n            Prob > F =    0.0015\n\n ( 1)  x1 = 0\n\n       F(  1,    48) =   59.94\n            Prob > F =    0.0000\n\n ( 1)  x1 = 0\n ( 2)  x2 = 0\n\n       F(  2,    48) =   50.77\n            Prob > F =    0.0000\n\n ( 1)  2*x1 = .3\n\n       F(  1,    48) =   34.11\n            Prob > F =    0.0000\n\n ( 1)  x1 = 0\n ( 2)  2*x1 = 0\n       Constraint 1 dropped\n\n       F(  1,    48) =   59.94\n            Prob > F =    0.0000\n\n ( 1)  x1 + x2 = 0\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         (1) |   .1283486   .1104614     1.16   0.251     -.093749    .3504462\n------------------------------------------------------------------------------\n\n ( 1)  2*x1 - x2 = 0\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [90% conf. interval]\n-------------+----------------------------------------------------------------\n         (1) |   1.703658    .174151     9.78   0.000     1.411568    1.995748\n------------------------------------------------------------------------------\n\n ( 1)  x1 - x2 = 0\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         (1) |   1.092989   .1088234    10.04   0.000     .8741851    1.311793\n------------------------------------------------------------------------------\n\n ( 1)  x1 = .5\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         (1) |   .1106689   .0788789     1.40   0.167    -.0479278    .2692655\n------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

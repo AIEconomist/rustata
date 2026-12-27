@@ -1,0 +1,116 @@
+{
+  "fixture_version": 1,
+  "protocol_version": "1.0",
+  "name": "dataset_meta",
+  "description": "dataset.meta reports shape, revisions, variable metadata (storage type, format, label, value label), value-label names, and each column's summary (missing counts, min/max/mean/sd, header histogram or top string values) cached on dataset_revision: the first call builds, a structural change rebuilds, a repeat call rescans nothing, and summaries:false skips them.",
+  "setup": {
+    "eval": [
+      "set obs 3",
+      "generate byte grp = _n",
+      "generate double income = _n * 1000.5",
+      "generate str4 name = \"n\" + string(_n)",
+      "label variable income \"Household income\"",
+      "label define grplbl 1 \"low\" 2 \"mid\" 3 \"high\"",
+      "label values grp grplbl",
+      "label data \"Meta fixture\""
+    ]
+  },
+  "steps": [
+    {
+      "name": "meta",
+      "request": { "jsonrpc": "2.0", "id": 1, "method": "dataset.meta" },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 1,
+        "result": {
+          "n_obs": 3,
+          "n_vars": 3,
+          "dataset_revision": "$number",
+          "structural_revision": "$number",
+          "label": "Meta fixture",
+          "changed": true,
+          "sort_keys": [],
+          "panel": null,
+          "variables": [
+            { "index": 0, "name": "grp", "storage_type": "byte", "is_numeric": true, "format": "%8.0g", "label": null, "value_label": "grplbl",
+              "summary": { "non_missing_count": 3, "missing_count": 0, "extended_missing_count": 0, "missing_tags": [], "min": 1, "max": 3, "mean": 2, "sd": 1, "histogram": { "min": 1, "max": 3, "bin_width": 0.1, "counts": [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1] }, "top_values": [] } },
+            { "index": 1, "name": "income", "storage_type": "double", "is_numeric": true, "format": "%10.0g", "label": "Household income", "value_label": null,
+              "summary": { "non_missing_count": 3, "missing_count": 0, "extended_missing_count": 0, "missing_tags": [], "min": 1000.5, "max": 3001.5, "mean": 2001, "sd": 1000.5, "histogram": { "min": 1000.5, "max": 3001.5, "bin_width": 100.05, "counts": [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1] }, "top_values": [] } },
+            { "index": 2, "name": "name", "storage_type": "str4", "is_numeric": false, "format": "%9s", "label": null, "value_label": null,
+              "summary": { "non_missing_count": 3, "missing_count": 0, "extended_missing_count": 0, "missing_tags": [], "min": null, "max": null, "mean": null, "sd": null, "histogram": null, "top_values": [{ "value": "n1", "count": 1 }, { "value": "n2", "count": 1 }, { "value": "n3", "count": 1 }] } }
+          ],
+          "value_label_names": ["grplbl"],
+          "has_esample": false,
+          "estimation_generation": "$number",
+          "cached": false,
+          "histogram_build_count": 1
+        }
+      }
+    },
+    {
+      "name": "sorted_meta_reports_sort_keys",
+      "request": { "jsonrpc": "2.0", "id": 2, "method": "session.eval", "params": { "code": "sort name" } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 2,
+        "result": {
+          "rc": 0, "ok": true, "cancelled": false, "output": "", "output_truncated": false, "error": null,
+          "dataset_revision": "$number", "structural_revision": "$number", "n_obs": 3, "n_vars": 3,
+          "estimation_changed": false, "estimation_card": null, "plots_added": [], "duration_ms": "$number"
+        }
+      }
+    },
+    {
+      "name": "meta_after_sort",
+      "request": { "jsonrpc": "2.0", "id": 3, "method": "dataset.meta" },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 3,
+        "result": {
+          "n_obs": 3,
+          "n_vars": 3,
+          "dataset_revision": "$number",
+          "structural_revision": "$number",
+          "label": "Meta fixture",
+          "changed": true,
+          "sort_keys": ["name"],
+          "panel": null,
+          "variables": "$array",
+          "value_label_names": ["grplbl"],
+          "has_esample": false,
+          "estimation_generation": "$number",
+          "cached": false,
+          "histogram_build_count": 2
+        }
+      }
+    },
+    {
+      "name": "meta_repeat_is_cached",
+      "request": { "jsonrpc": "2.0", "id": 4, "method": "dataset.meta" },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 4,
+        "result": {
+          "n_obs": 3, "n_vars": 3, "dataset_revision": "$number", "structural_revision": "$number",
+          "label": "Meta fixture", "changed": true, "sort_keys": ["name"], "panel": null, "variables": "$array",
+          "value_label_names": ["grplbl"], "has_esample": false, "estimation_generation": "$number",
+          "cached": true, "histogram_build_count": 2
+        }
+      }
+    },
+    {
+      "name": "meta_without_summaries",
+      "request": { "jsonrpc": "2.0", "id": 5, "method": "dataset.meta", "params": { "summaries": false } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 5,
+        "result": {
+          "n_obs": 3, "n_vars": 3, "dataset_revision": "$number", "structural_revision": "$number",
+          "label": "Meta fixture", "changed": true, "sort_keys": ["name"], "panel": null,
+          "variables": [
+            { "index": 0, "name": "grp", "storage_type": "byte", "is_numeric": true, "format": "%8.0g", "label": null, "value_label": "grplbl", "summary": null },
+            { "index": 1, "name": "income", "storage_type": "double", "is_numeric": true, "format": "%10.0g", "label": "Household income", "value_label": null, "summary": null },
+            { "index": 2, "name": "name", "storage_type": "str4", "is_numeric": false, "format": "%9s", "label": null, "value_label": null, "summary": null }
+          ],
+          "value_label_names": ["grplbl"], "has_esample": false, "estimation_generation": "$number",
+          "cached": true, "histogram_build_count": 2
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "case_id": "crater_m1_delimit_comments_and_braces",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(rc_upper_delim)": {
+        "kind": "float",
+        "value": 199.0
+      },
+      "scalar(s_brace_len)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(s_branch)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(s_e)": {
+        "kind": "float",
+        "value": 35.0
+      },
+      "scalar(s_g_hit)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(s_if_qui)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(s_matsize)": {
+        "kind": "float",
+        "value": 800.0
+      },
+      "scalar(s_star_cont)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(s_wc_hit)": {
+        "kind": "float",
+        "value": 1.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 1,
+      "variables": [],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "Number of observations (_N) was 0, now 1.\n. set mat 800\nset matsize ignored.\n    Matrix sizes are no longer limited by c(matsize) in modern Statas.  Matrix sizes are now limited by edition of Stata.  See limits for more details.\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n    Memory settings\n      set maxvar           5000       2048-32767; max. vars allowed\n      set niceness         5          0-10\n      set min_memory       0          0-1600g\n      set max_memory       .          32m-1600g or .\n      set segmentsize      32m        1m-32g\n      set adosize          1000       kilobytes\n. #delim ; // trailing comment\ndelimiter now ;\n. local a = 10;\n>   spanning two lines;\n. * note \"a;b\" more;\n. * don't break;\n. local b = 20;\n\n.  #delimit cr\ndelimiter now cr\n. local c = `a' + `b'\ndelimiter now ;\n. local d = 5;\ndelimiter now cr\n. local e = `c' + `d'\n. global g_flag = 1\n.     local g_hit = 9\n. }\n. * comment continuing ///\n> if 1 {\n. local star_cont = 2\n. \n. * Trailing prefix on if / else blocks\n. local branch = 0\n.     local branch = 1\n. }\n. local brace_str \"\"\n. local words \"one two three\"\n.     local wc_hit = 1\n. }\n",
+    "output_files": {},
+    "completed": true
+  }
+}

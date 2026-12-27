@@ -1,0 +1,388 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2c_m10_ivregress_noendog_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(i10_F_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(i10_dfr)": {
+        "kind": "float",
+        "value": 199.0
+      },
+      "scalar(i10_se0)": {
+        "kind": "float",
+        "value": 0.09550516197538358
+      },
+      "scalar(i11_b1)": {
+        "kind": "float",
+        "value": 0.7535004186512739
+      },
+      "scalar(i11_se1)": {
+        "kind": "float",
+        "value": 0.06981219602052982
+      },
+      "scalar(i12_b1)": {
+        "kind": "float",
+        "value": 0.8421568535212627
+      },
+      "scalar(i12_se1)": {
+        "kind": "float",
+        "value": 0.07918065370590213
+      },
+      "scalar(i13_N)": {
+        "kind": "float",
+        "value": 401.0
+      },
+      "scalar(i13_b1)": {
+        "kind": "float",
+        "value": 0.82525356614757
+      },
+      "scalar(i13_se1)": {
+        "kind": "float",
+        "value": 0.049128362909042794
+      },
+      "scalar(i14_chi2)": {
+        "kind": "float",
+        "value": 132.0251872031786
+      },
+      "scalar(i14_se1)": {
+        "kind": "float",
+        "value": 0.07466595264744162
+      },
+      "scalar(i15_b1)": {
+        "kind": "float",
+        "value": 0.8448529775447767
+      },
+      "scalar(i15_chi2)": {
+        "kind": "float",
+        "value": 160.95642189798826
+      },
+      "scalar(i15_kappa)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(i15_se1)": {
+        "kind": "float",
+        "value": 0.06760488973545442
+      },
+      "scalar(i16_b1)": {
+        "kind": "float",
+        "value": 0.7839362107198082
+      },
+      "scalar(i16_no_F)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(i16_se1)": {
+        "kind": "float",
+        "value": 0.12377328656755511
+      },
+      "scalar(i17_F_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(i17_b0)": {
+        "kind": "float",
+        "value": 1.4900405368175664
+      },
+      "scalar(i18_J)": {
+        "kind": "float",
+        "value": 1.2882384552138395e-29
+      },
+      "scalar(i18_b1)": {
+        "kind": "float",
+        "value": 0.8448529775447767
+      },
+      "scalar(i18_chi2)": {
+        "kind": "float",
+        "value": 147.89497622843896
+      },
+      "scalar(i18_s11)": {
+        "kind": "float",
+        "value": 279.6600954801165
+      },
+      "scalar(i18_se1)": {
+        "kind": "float",
+        "value": 0.07289988719766564
+      },
+      "scalar(i18_w11)": {
+        "kind": "float",
+        "value": 0.8071723816960993
+      },
+      "scalar(i19_chi2)": {
+        "kind": "float",
+        "value": 160.95642189798824
+      },
+      "scalar(i19_se1)": {
+        "kind": "float",
+        "value": 0.06760488973545443
+      },
+      "scalar(i1_N)": {
+        "kind": "float",
+        "value": 200.0
+      },
+      "scalar(i1_b1)": {
+        "kind": "float",
+        "value": 0.8448529775447765
+      },
+      "scalar(i1_chi2)": {
+        "kind": "float",
+        "value": 160.95642189798835
+      },
+      "scalar(i1_exogr_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(i1_insts_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(i1_kend)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(i1_m_b)": {
+        "kind": "float",
+        "value": 0.8448529775447766
+      },
+      "scalar(i1_m_se)": {
+        "kind": "float",
+        "value": 0.06760488973545438
+      },
+      "scalar(i1_no_idtype)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(i1_no_instd)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(i1_pres1)": {
+        "kind": "float",
+        "value": 1.5529623040211724
+      },
+      "scalar(i1_pstdf1)": {
+        "kind": "float",
+        "value": 1.005693199708945
+      },
+      "scalar(i1_pstdp1)": {
+        "kind": "float",
+        "value": 0.0754152288135994
+      },
+      "scalar(i1_pxb1)": {
+        "kind": "float",
+        "value": 1.707087087005536
+      },
+      "scalar(i1_r2)": {
+        "kind": "float",
+        "value": 0.4459164933308127
+      },
+      "scalar(i1_r2a)": {
+        "kind": "float",
+        "value": 0.4402912800651356
+      },
+      "scalar(i1_rmse)": {
+        "kind": "float",
+        "value": 1.0028615832724914
+      },
+      "scalar(i1_se1)": {
+        "kind": "float",
+        "value": 0.06760488973545438
+      },
+      "scalar(i1_test)": {
+        "kind": "float",
+        "value": 126.73058046372326
+      },
+      "scalar(i20_F)": {
+        "kind": "float",
+        "value": 95.94644529605254
+      },
+      "scalar(i20_dfr)": {
+        "kind": "float",
+        "value": 19.0
+      },
+      "scalar(i20_se1)": {
+        "kind": "float",
+        "value": 0.07970225786264144
+      },
+      "scalar(i21_chi2)": {
+        "kind": "float",
+        "value": 132.02518720317835
+      },
+      "scalar(i21_se1)": {
+        "kind": "float",
+        "value": 0.07466595264744173
+      },
+      "scalar(i22_F_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(i22_b0)": {
+        "kind": "float",
+        "value": 1.490040536817566
+      },
+      "scalar(i22_se0)": {
+        "kind": "float",
+        "value": 0.09550516197538357
+      },
+      "scalar(i23_F)": {
+        "kind": "float",
+        "value": 79.27103778475926
+      },
+      "scalar(i23_b1)": {
+        "kind": "float",
+        "value": 0.8448529775447771
+      },
+      "scalar(i23_dfr)": {
+        "kind": "float",
+        "value": 197.0
+      },
+      "scalar(i23_no_instd)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(i23_se1)": {
+        "kind": "float",
+        "value": 0.06811770282172308
+      },
+      "scalar(i2_F)": {
+        "kind": "float",
+        "value": 79.27103778475924
+      },
+      "scalar(i2_dfr)": {
+        "kind": "float",
+        "value": 197.0
+      },
+      "scalar(i2_se1)": {
+        "kind": "float",
+        "value": 0.06811770282172304
+      },
+      "scalar(i3_chi2)": {
+        "kind": "float",
+        "value": 147.89497622843922
+      },
+      "scalar(i3_se1)": {
+        "kind": "float",
+        "value": 0.07289988719766557
+      },
+      "scalar(i3_vmb11)": {
+        "kind": "float",
+        "value": 0.00454437568491316
+      },
+      "scalar(i4_F)": {
+        "kind": "float",
+        "value": 95.94644529605246
+      },
+      "scalar(i4_dfr)": {
+        "kind": "float",
+        "value": 19.0
+      },
+      "scalar(i4_ncl)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(i4_se1)": {
+        "kind": "float",
+        "value": 0.07970225786264136
+      },
+      "scalar(i5_b1)": {
+        "kind": "float",
+        "value": 0.7839362107198092
+      },
+      "scalar(i5_chi2)": {
+        "kind": "float",
+        "value": 41.3997503695372
+      },
+      "scalar(i5_no_r2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(i5_se1)": {
+        "kind": "float",
+        "value": 0.123152865184115
+      },
+      "scalar(i6_N)": {
+        "kind": "float",
+        "value": 196.0
+      },
+      "scalar(i6_b2g)": {
+        "kind": "float",
+        "value": 0.3428542863040264
+      },
+      "scalar(i6_bx1)": {
+        "kind": "float",
+        "value": 0.8377607173367607
+      },
+      "scalar(i6_dfm)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(i7_b1)": {
+        "kind": "float",
+        "value": 0.7535004186512739
+      },
+      "scalar(i7_dfm)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(i7_rank)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(i8_b0)": {
+        "kind": "float",
+        "value": 1.4900405368175693
+      },
+      "scalar(i8_chi2_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(i8_dfm)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(i9_b0)": {
+        "kind": "float",
+        "value": 1.4900405368175662
+      },
+      "scalar(i9_chi2_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(i9_dfm)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(i9_no_exogr)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(i9_no_insts)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(i9_r2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(i9_r2a)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(i9_se0)": {
+        "kind": "float",
+        "value": 0.09526609986834002
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 200.\n\nTime variable: t, 1 to 200\n        Delta: 1 unit\n. ivregress 2sls y x1 x2\n\nInstrumental-variables 2SLS regression            Number of obs   =        200\n                                                  Wald chi2(2)    =     160.96\n                                                  Prob > chi2     =     0.0000\n                                                  R-squared       =     0.4459\n                                                  Root MSE        =     1.0029\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    .844853   .0676049    12.50   0.000     .7123498    .9773561\n          x2 |  -.3546578   .0669086    -5.30   0.000    -.4857962   -.2235193\n       _cons |   1.530639   .0709933    21.56   0.000     1.391494    1.669783\n------------------------------------------------------------------------------\n(no endogenous regressors)\n\n ( 1)  x1 - x2 = 0\n\n           chi2(  1) =  126.73\n         Prob > chi2 =    0.0000\n\nAverage marginal effects                                   Number of obs = 200\nModel VCE: Unadjusted\n\nExpression: Linear prediction, predict()\ndy/dx wrt:  x1\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    .844853   .0676049    12.50   0.000     .7123498    .9773561\n------------------------------------------------------------------------------\n\n\nInstrumental-variables 2SLS regression\n\n      Source |       SS       df       MS         Number of obs   =        200\n-------------+------------------------------      F(  2,   197)   =      79.27\n       Model |   161.87892     2  80.9394602      Prob > F        =     0.0000\n    Residual |  201.146271   197  1.02104706      R-squared       =     0.4459\n-------------+------------------------------      Adj R-squared   =     0.4403\n       Total |  363.025191   199  1.82424719      Root MSE        =     1.0105\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    .844853   .0681177    12.40   0.000     .7105195    .9791865\n          x2 |  -.3546578   .0674161    -5.26   0.000    -.4876077   -.2217078\n       _cons |   1.530639   .0715318    21.40   0.000     1.389572    1.671705\n------------------------------------------------------------------------------\n(no endogenous regressors)\n\nInstrumental-variables 2SLS regression            Number of obs   =        200\n                                                  Wald chi2(2)    =     147.89\n                                                  Prob > chi2     =     0.0000\n                                                  R-squared       =     0.4459\n                                                  Root MSE        =     1.0029\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    .844853   .0728999    11.59   0.000     .7019718    .9877341\n          x2 |  -.3546578   .0595062    -5.96   0.000    -.4712877   -.2380278\n       _cons |   1.530639   .0714722    21.42   0.000     1.390556    1.670721\n------------------------------------------------------------------------------\n(no endogenous regressors)\n\nInstrumental-variables 2SLS regression            Number of obs   =        200\n                                                  F(  2,    19)   =      95.95\n                                                  Prob > F        =     0.0000\n                                                  R-squared       =     0.4459\n                                                  Adj R-squared   =     0.4403\n                                                  Root MSE        =     1.0105\n\n                                    (Std. err. adjusted for 20 clusters in cl)\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    .844853   .0797023    10.60   0.000     .6780342    1.011672\n          x2 |  -.3546578   .0524957    -6.76   0.000    -.4645325    -.244783\n       _cons |   1.530639   .0859138    17.82   0.000     1.350819    1.710458\n------------------------------------------------------------------------------\n(no endogenous regressors)\n\nInstrumental-variables 2SLS regression            Number of obs   =        200\n                                                  Wald chi2(2)    =      41.40\n                                                  Prob > chi2     =     0.0000\n                                                  Root MSE        =     1.8285\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .7839362   .1231529     6.37   0.000      .542561    1.025311\n          x2 |   -.307671   .1219263    -2.52   0.012    -.5466422   -.0686999\n------------------------------------------------------------------------------\n(no endogenous regressors)\n. ivregress 2sls y i.g c.(x1 x2) if (x1 > -2)\n\nInstrumental-variables 2SLS regression            Number of obs   =        196\n                                                  Wald chi2(4)    =     153.77\n                                                  Prob > chi2     =     0.0000\n                                                  R-squared       =     0.4396\n                                                  Root MSE        =     .99206\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           g |\n          2  |   .3428543   .1734629     1.98   0.048     .0028733    .6828353\n          3  |  -.0547674   .1751882    -0.31   0.755    -.3981299    .2885951\n             |\n          x1 |   .8377607   .0712125    11.76   0.000     .6981869    .9773346\n          x2 |   -.340194    .066647    -5.10   0.000    -.4708197   -.2095682\n       _cons |   1.430106   .1240202    11.53   0.000     1.187031    1.673181\n------------------------------------------------------------------------------\n(no endogenous regressors)\nnote: x1dup omitted because of collinearity.\n\nInstrumental-variables 2SLS regression            Number of obs   =        200\n                                                  Wald chi2(1)    =     116.49\n                                                  Prob > chi2     =     0.0000\n                                                  R-squared       =     0.3681\n                                                  Root MSE        =      1.071\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .7535004   .0698122    10.79   0.000      .616671    .8903298\n       x1dup |          0  (omitted)\n       _cons |   1.518382    .075776    20.04   0.000     1.369863      1.6669\n------------------------------------------------------------------------------\n(no endogenous regressors)\nnote: c0 omitted because of collinearity.\n\nInstrumental-variables 2SLS regression            Number of obs   =        200\n                                                  Wald chi2(0)    =          .\n                                                  Prob > chi2     =          .\n                                                  R-squared       =     0.0000\n                                                  Root MSE        =     1.3473\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          c0 |          0  (omitted)\n       _cons |   1.490041   .0952661    15.64   0.000     1.303322    1.676759\n------------------------------------------------------------------------------\n(no endogenous regressors)\n\nInstrumental-variables 2SLS regression            Number of obs   =        200\n                                                  Wald chi2(0)    =          .\n                                                  Prob > chi2     =          .\n                                                  R-squared       =     0.0000\n                                                  Root MSE        =     1.3473\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   1.490041   .0952661    15.64   0.000     1.303322    1.676759\n------------------------------------------------------------------------------\n(no endogenous regressors)\n\n\nInstrumental-variables 2SLS regression\n\n      Source |       SS       df       MS         Number of obs   =        200\n-------------+------------------------------      F(  0,   199)   =          .\n       Model |           0     0           .      Prob > F        =          .\n    Residual |  363.025191   199  1.82424719      R-squared       =     0.0000\n-------------+------------------------------      Adj R-squared   =     0.0000\n       Total |  363.025191   199  1.82424719      Root MSE        =     1.3506\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   1.490041   .0955052    15.60   0.000     1.301709    1.678373\n------------------------------------------------------------------------------\n(no endogenous regressors)\n\nInstrumental-variables 2SLS regression            Number of obs   =        200\n                                                  Wald chi2(1)    =     116.49\n                                                  Prob > chi2     =     0.0000\n                                                  R-squared       =     0.3681\n                                                  Root MSE        =      1.071\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .7535004   .0698122    10.79   0.000      .616671    .8903298\n       _cons |   1.518382    .075776    20.04   0.000     1.369863      1.6669\n------------------------------------------------------------------------------\n(no endogenous regressors)\n. ivregress 2sls y x1 x2 [pw=pw]\n(sum of wgt is   1.9000e+02)\n\nInstrumental-variables 2SLS regression            Number of obs   =        200\n                                                  Wald chi2(2)    =     128.78\n                                                  Prob > chi2     =     0.0000\n                                                  R-squared       =     0.4528\n                                                  Root MSE        =     1.0027\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .8421569   .0791807    10.64   0.000     .6869656    .9973481\n          x2 |   -.388142   .0640006    -6.06   0.000    -.5135808   -.2627031\n       _cons |   1.507514   .0756094    19.94   0.000     1.359322    1.655706\n------------------------------------------------------------------------------\n(no endogenous regressors)\n\nFirst-stage regressions\n-----------------------\n\n\nInstrumental-variables 2SLS regression            Number of obs   =        401\n                                                  Wald chi2(2)    =     288.75\n                                                  Prob > chi2     =     0.0000\n                                                  R-squared       =     0.4186\n                                                  Root MSE        =     1.0243\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .8252536   .0491284    16.80   0.000     .7289637    .9215434\n          x2 |  -.3586656   .0489263    -7.33   0.000    -.4545594   -.2627718\n       _cons |   1.524673   .0512563    29.75   0.000     1.424213    1.625134\n------------------------------------------------------------------------------\n(no endogenous regressors)\n\nInstrumental-variables 2SLS regression            Number of obs   =        200\n                                                  Wald chi2(2)    =     132.03\n                                                  Prob > chi2     =     0.0000\n                                                  R-squared       =     0.4459\n                                                  Root MSE        =     1.0029\n\n------------------------------------------------------------------------------\n             |                 HAC\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    .844853    .074666    11.32   0.000     .6985104    .9911956\n          x2 |  -.3546578   .0585681    -6.06   0.000    -.4694492   -.2398663\n       _cons |   1.530639   .0689892    22.19   0.000     1.395422    1.665855\n------------------------------------------------------------------------------\n(no endogenous regressors)\nHAC VCE:    Bartlett kernel with 2 lags\n. ivregress liml y x1 x2\n\nInstrumental-variables LIML regression            Number of obs   =        200\n                                                  Wald chi2(2)    =     160.96\n                                                  Prob > chi2     =     0.0000\n                                                  R-squared       =     0.4459\n                                                  Root MSE        =     1.0029\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    .844853   .0676049    12.50   0.000     .7123498    .9773561\n          x2 |  -.3546578   .0669086    -5.30   0.000    -.4857962   -.2235193\n       _cons |   1.530639   .0709933    21.56   0.000     1.391494    1.669783\n------------------------------------------------------------------------------\n(no endogenous regressors)\n\n\nInstrumental-variables LIML regression\n\n      Source |       SS       df       MS         Number of obs   =        200\n-------------+------------------------------      F(  2,   198)   =          .\n       Model |  138.411368     2   69.205684      Prob > F        =          .\n    Residual |  668.657984   198  3.37706052      Root MSE        =     1.8377\n-------------+------------------------------\n       Total |  807.069352   200  4.03534676\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .7839362   .1237733     6.33   0.000     .5398531    1.028019\n          x2 |   -.307671   .1225406    -2.51   0.013    -.5493232   -.0660189\n------------------------------------------------------------------------------\n(no endogenous regressors)\n\n\nInstrumental-variables LIML regression\n\n      Source |       SS       df       MS         Number of obs   =        200\n-------------+------------------------------      F(  0,   199)   =          .\n       Model |           0     0           .      Prob > F        =          .\n    Residual |  363.025191   199  1.82424719      R-squared       =     0.0000\n-------------+------------------------------      Adj R-squared   =     0.0000\n       Total |  363.025191   199  1.82424719      Root MSE        =     1.3506\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   1.490041   .0955052    15.60   0.000     1.301709    1.678373\n------------------------------------------------------------------------------\n(no endogenous regressors)\n. ivregress gmm y x1 x2\n\nInstrumental-variables GMM regression             Number of obs   =        200\n                                                  Wald chi2(2)    =     147.89\n                                                  Prob > chi2     =     0.0000\n                                                  R-squared       =     0.4459\nGMM weight matrix: Robust                         Root MSE        =     1.0029\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    .844853   .0728999    11.59   0.000     .7019718    .9877341\n          x2 |  -.3546578   .0595062    -5.96   0.000    -.4712877   -.2380278\n       _cons |   1.530639   .0714722    21.42   0.000     1.390556    1.670721\n------------------------------------------------------------------------------\n(no endogenous regressors)\n\nInstrumental-variables GMM regression             Number of obs   =        200\n                                                  Wald chi2(2)    =     160.96\n                                                  Prob > chi2     =     0.0000\n                                                  R-squared       =     0.4459\nGMM weight matrix: Unadjusted                     Root MSE        =     1.0029\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    .844853   .0676049    12.50   0.000     .7123498    .9773561\n          x2 |  -.3546578   .0669086    -5.30   0.000    -.4857962   -.2235193\n       _cons |   1.530639   .0709933    21.56   0.000     1.391494    1.669783\n------------------------------------------------------------------------------\n(no endogenous regressors)\n\nInstrumental-variables GMM regression             Number of obs   =        200\n                                                  F(  2,    19)   =      95.95\n                                                  Prob > F        =     0.0000\n                                                  R-squared       =     0.4459\n                                                  Adj R-squared   =     0.4403\nGMM weight matrix: Cluster (cl)                   Root MSE        =     1.0105\n\n                                    (Std. err. adjusted for 20 clusters in cl)\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    .844853   .0797023    10.60   0.000     .6780342    1.011672\n          x2 |  -.3546578   .0524957    -6.76   0.000    -.4645325    -.244783\n       _cons |   1.530639   .0859138    17.82   0.000     1.350819    1.710458\n------------------------------------------------------------------------------\n(no endogenous regressors)\n\nInstrumental-variables GMM regression             Number of obs   =        200\n                                                  Wald chi2(2)    =     132.03\n                                                  Prob > chi2     =     0.0000\n                                                  R-squared       =     0.4459\nGMM weight matrix: HAC Bartlett 2                 Root MSE        =     1.0029\n\n------------------------------------------------------------------------------\n             |                 HAC\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    .844853    .074666    11.32   0.000     .6985104    .9911956\n          x2 |  -.3546578   .0585681    -6.06   0.000    -.4694492   -.2398663\n       _cons |   1.530639   .0689892    22.19   0.000     1.395422    1.665855\n------------------------------------------------------------------------------\n(no endogenous regressors)\nHAC VCE:    Bartlett kernel with 2 lags\n\nInstrumental-variables GMM regression             Number of obs   =        200\n                                                  F(  0,   199)   =          .\n                                                  Prob > F        =          .\n                                                  R-squared       =     0.0000\n                                                  Adj R-squared   =     0.0000\nGMM weight matrix: Robust                         Root MSE        =     1.3506\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   1.490041   .0955052    15.60   0.000     1.301709    1.678373\n------------------------------------------------------------------------------\n(no endogenous regressors)\n. ivreg y x1 x2\n\nInstrumental variables 2SLS regression\n\n      Source |       SS           df       MS      Number of obs   =       200\n-------------+----------------------------------   F(2, 197)       =     79.27\n       Model |   161.87892         2  80.9394602   Prob > F        =    0.0000\n    Residual |  201.146271       197  1.02104706   R-squared       =    0.4459\n-------------+----------------------------------   Adj R-squared   =    0.4403\n       Total |  363.025191       199  1.82424719   Root MSE        =    1.0105\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    .844853   .0681177    12.40   0.000     .7105195    .9791865\n          x2 |  -.3546578   .0674161    -5.26   0.000    -.4876077   -.2217078\n       _cons |   1.530639   .0715318    21.40   0.000     1.389572    1.671705\n------------------------------------------------------------------------------\n(no endogenous regressors)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

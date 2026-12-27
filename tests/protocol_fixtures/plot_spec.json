@@ -1,0 +1,141 @@
+{
+  "fixture_version": 1,
+  "protocol_version": "1.0",
+  "name": "plot_spec",
+  "description": "PlotSpec wire shape: every layer type (with its theme-neutral palette_slot) and the kernel-resolved axes (domain, ticks, labels) round-trip exactly through the kernel type, a recorded plot publishes a plot_added event carrying the full spec, and plots.list / plots.get serve it.",
+  "round_trip": [
+    {
+      "id": "plot-1",
+      "kind": "twoway",
+      "name": "fig1",
+      "command": "twoway (scatter y x) (lfit y x), by(group)",
+      "title": "Outcome by dose",
+      "subtitle": "Pilot sample",
+      "note": "Source: fixture",
+      "x_title": "Dose",
+      "y_title": "Outcome",
+      "x_lines": [2.5],
+      "y_lines": [],
+      "x_ticks": [{ "value": 1, "label": "low" }, { "value": 3, "label": "high" }],
+      "y_ticks": [],
+      "x_range": [0, 4],
+      "y_range": null,
+      "x_log": false,
+      "y_log": true,
+      "x_axis": { "domain": [0, 4], "ticks": [{ "value": 0, "label": "0" }, { "value": 2, "label": "2" }, { "value": 4, "label": "4" }] },
+      "y_axis": null,
+      "legend": { "show": true, "labels": ["observed", "fit"], "position": "bottom", "rows": 1, "cols": null },
+      "by_groups": ["group"],
+      "panels": [
+        { "id": "g1", "label": "group = 1", "by_values": ["1"] },
+        { "id": "g2", "label": "group = 2", "by_values": ["2"] }
+      ],
+      "orientation": "vertical",
+      "layers": [
+        { "type": "scatter", "label": "observed", "points": [[1, 2.5], [2, 3.75]], "panel": "g1", "style": { "color": "#1f77b4", "marker": "circle", "line_pattern": null, "line_width": null, "fill_opacity": null }, "palette_slot": 0 },
+        { "type": "line", "label": null, "points": [[1, 2], [2, 3]], "panel": "g2", "style": { "color": null, "marker": null, "line_pattern": "dash", "line_width": 1.5, "fill_opacity": null }, "palette_slot": 1 },
+        { "type": "connected", "label": null, "points": [[0, 0], [1, 1]], "panel": null, "style": { "color": null, "marker": null, "line_pattern": null, "line_width": null, "fill_opacity": null }, "palette_slot": null },
+        { "type": "bar", "label": "counts", "bars": [[1, 4], [2, 6]], "bar_width": 0.8, "panel": null, "style": { "color": null, "marker": null, "line_pattern": null, "line_width": null, "fill_opacity": 0.5 }, "palette_slot": 2 },
+        { "type": "rcap", "label": "95% CI", "intervals": [[1, 0.5, 1.5], [2, 1.25, 2.75]], "panel": null, "style": { "color": null, "marker": null, "line_pattern": null, "line_width": null, "fill_opacity": null }, "palette_slot": 7 },
+        { "type": "area", "label": null, "points": [[0, 1], [1, 2]], "baseline": 0, "panel": null, "style": { "color": null, "marker": null, "line_pattern": null, "line_width": null, "fill_opacity": 0.25 }, "palette_slot": 3 },
+        { "type": "lfit", "label": "fit", "points": [[0, 1], [4, 9]], "slope": 2, "intercept": 1, "panel": null, "style": { "color": null, "marker": null, "line_pattern": null, "line_width": null, "fill_opacity": null }, "palette_slot": 0 },
+        { "type": "histogram", "label": null, "bins": [{ "start": 0, "end": 1, "count": 3, "density": 0.75, "fraction": 0.75 }, { "start": 1, "end": 2, "count": 1, "density": 0.25, "fraction": 0.25 }], "scale": "density", "panel": null, "style": { "color": null, "marker": null, "line_pattern": null, "line_width": null, "fill_opacity": null }, "palette_slot": 0 },
+        { "type": "binscatter", "label": null, "bins": [[1, 2], [2, 4]], "fit_line": [[1, 2], [2, 4]], "n_quantiles": 20, "controls": ["z"], "absorb": ["firm"], "panel": null, "style": { "color": null, "marker": null, "line_pattern": null, "line_width": null, "fill_opacity": null }, "palette_slot": 4 },
+        { "type": "coefplot", "model": ".", "horizontal": true, "level": 95, "entries": [{ "equation": null, "term": "x", "estimate": 1.25, "se": 0.5, "ci_low": 0.27, "ci_high": 2.23 }], "label": null, "panel": null, "style": { "color": null, "marker": null, "line_pattern": null, "line_width": null, "fill_opacity": null }, "palette_slot": 5 }
+      ],
+      "svg": null,
+      "metadata": { "scheme": "s2color", "n": 2 }
+    }
+  ],
+  "setup": {
+    "plots": [
+      {
+        "id": "plot-1",
+        "kind": "histogram",
+        "name": null,
+        "command": "histogram x, bin(2)",
+        "title": null,
+        "subtitle": null,
+        "note": null,
+        "x_title": "x",
+        "y_title": "Density",
+        "x_lines": [],
+        "y_lines": [],
+        "x_ticks": [],
+        "y_ticks": [],
+        "x_range": null,
+        "y_range": null,
+        "x_log": false,
+        "y_log": false,
+        "x_axis": { "domain": [0, 2], "ticks": [{ "value": 0, "label": "0" }, { "value": 1, "label": "1" }, { "value": 2, "label": "2" }] },
+        "y_axis": { "domain": [0, 0.75], "ticks": [{ "value": 0, "label": "0" }, { "value": 0.25, "label": ".25" }, { "value": 0.5, "label": ".5" }, { "value": 0.75, "label": ".75" }] },
+        "legend": { "show": false, "labels": [], "position": "bottom", "rows": null, "cols": null },
+        "by_groups": [],
+        "panels": [],
+        "orientation": "vertical",
+        "layers": [
+          { "type": "histogram", "label": null, "bins": [{ "start": 0, "end": 1, "count": 3, "density": 0.75, "fraction": 0.75 }, { "start": 1, "end": 2, "count": 1, "density": 0.25, "fraction": 0.25 }], "scale": "density", "panel": null, "style": { "color": null, "marker": null, "line_pattern": null, "line_width": null, "fill_opacity": null }, "palette_slot": 0 }
+        ],
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\"/>",
+        "metadata": {}
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "plot_added_event",
+      "request": { "jsonrpc": "2.0", "id": 1, "method": "events.poll", "params": { "after": 0 } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 1,
+        "result": {
+          "events": [
+            { "seq": 1, "request_id": null, "kind": "plot_added", "data": { "plot": {
+              "id": "plot-1", "kind": "histogram", "name": null, "command": "histogram x, bin(2)", "title": null, "subtitle": null, "note": null,
+              "x_title": "x", "y_title": "Density", "x_lines": [], "y_lines": [], "x_ticks": [], "y_ticks": [], "x_range": null, "y_range": null,
+              "x_log": false, "y_log": false,
+              "x_axis": { "domain": [0, 2], "ticks": [{ "value": 0, "label": "0" }, { "value": 1, "label": "1" }, { "value": 2, "label": "2" }] },
+              "y_axis": { "domain": [0, 0.75], "ticks": [{ "value": 0, "label": "0" }, { "value": 0.25, "label": ".25" }, { "value": 0.5, "label": ".5" }, { "value": 0.75, "label": ".75" }] },
+              "legend": { "show": false, "labels": [], "position": "bottom", "rows": null, "cols": null },
+              "by_groups": [], "panels": [], "orientation": "vertical",
+              "layers": [
+                { "type": "histogram", "label": null, "bins": [{ "start": 0, "end": 1, "count": 3, "density": 0.75, "fraction": 0.75 }, { "start": 1, "end": 2, "count": 1, "density": 0.25, "fraction": 0.25 }], "scale": "density", "panel": null, "style": { "color": null, "marker": null, "line_pattern": null, "line_width": null, "fill_opacity": null }, "palette_slot": 0 }
+              ],
+              "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\"/>", "metadata": {}
+            } } }
+          ],
+          "next_after": 1, "oldest_seq": 1, "dropped": false
+        }
+      }
+    },
+    {
+      "name": "plots_list",
+      "request": { "jsonrpc": "2.0", "id": 2, "method": "plots.list" },
+      "response": { "jsonrpc": "2.0", "protocol_version": "1.0", "id": 2, "result": { "plots": ["$object"] } }
+    },
+    {
+      "name": "plots_get_latest",
+      "request": { "jsonrpc": "2.0", "id": 3, "method": "plots.get" },
+      "response": { "jsonrpc": "2.0", "protocol_version": "1.0", "id": 3, "result": { "plot": "$object" } }
+    },
+    {
+      "name": "plots_get_unknown",
+      "request": { "jsonrpc": "2.0", "id": 4, "method": "plots.get", "params": { "id": "plot-99" } },
+      "response": { "jsonrpc": "2.0", "protocol_version": "1.0", "id": 4, "error": { "code": -32602, "message": "plot plot-99 not found" } }
+    },
+    {
+      "name": "inspect_lists_plot",
+      "request": { "jsonrpc": "2.0", "id": 5, "method": "session.inspect" },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 5,
+        "result": {
+          "session_id": "$string", "working_directory": ".", "dataset": "$object", "r": "$object", "e": "$object",
+          "has_esample": false, "estimation_generation": "$number", "stored_estimates": [], "globals": "$object",
+          "local_names": [],
+          "scalars": "$object", "matrices": "$object",
+          "plots": [{ "id": "plot-1", "kind": "histogram", "title": null }],
+          "histogram_build_count": 0
+        }
+      }
+    }
+  ]
+}

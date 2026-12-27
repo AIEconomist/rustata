@@ -1,0 +1,436 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2e_m19_prefix_script_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(ptx_0)": {
+        "kind": "string",
+        "value": "0|111"
+      },
+      "scalar(ptx_1)": {
+        "kind": "string",
+        "value": "0|111"
+      },
+      "scalar(ptx_10)": {
+        "kind": "string",
+        "value": "0|0 anything=[y x] anything0=[y x] cmdname=[regress] command=[regress y x [aweight= x]] wexp=[= x] wgt=[[aweight= x]] wtype=[aweight]"
+      },
+      "scalar(ptx_100)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(ptx_101)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(ptx_102)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(ptx_103)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(ptx_104)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(ptx_11)": {
+        "kind": "string",
+        "value": "0|198 anything=[y x] anything0=[y x] cmdname=[regress] wexp=[= x] wgt=[[fweight= x]] wtype=[fweight]"
+      },
+      "scalar(ptx_12)": {
+        "kind": "string",
+        "value": "0|198 anything=[y x] anything0=[y x] cmdname=[regress] wexp=[= w] wgt=[[aweight= w]] wtype=[aweight]"
+      },
+      "scalar(ptx_13)": {
+        "kind": "string",
+        "value": "0|198 after=[ regress y x] before=[m [aw=x] [aw=x] ]"
+      },
+      "scalar(ptx_14)": {
+        "kind": "string",
+        "value": "0|198"
+      },
+      "scalar(ptx_15)": {
+        "kind": "string",
+        "value": "0|0 anything=[y x] anything0=[y x] cmdname=[regress] command=[regress y x [aweight= x], robust [ aw = x ]] options=[robust [ aw = x ]] wexp=[= x] wgt=[[aweight= x]] wtype=[aweight]"
+      },
+      "scalar(ptx_16)": {
+        "kind": "string",
+        "value": "0|198"
+      },
+      "scalar(ptx_17)": {
+        "kind": "string",
+        "value": "0|198 anything=[y x] anything0=[y x] cmdname=[regress] if=[if x>1]"
+      },
+      "scalar(ptx_18)": {
+        "kind": "string",
+        "value": "0|198"
+      },
+      "scalar(ptx_19)": {
+        "kind": "string",
+        "value": "0|0 anything=[y x] anything0=[y x] cmdname=[regress] command=[regress y x]"
+      },
+      "scalar(ptx_2)": {
+        "kind": "string",
+        "value": "0|111"
+      },
+      "scalar(ptx_20)": {
+        "kind": "string",
+        "value": "0|111 after=[ régress y x] before=[m ]"
+      },
+      "scalar(ptx_21)": {
+        "kind": "string",
+        "value": "0|111 after=[ régress y x] before=[14]"
+      },
+      "scalar(ptx_22)": {
+        "kind": "string",
+        "value": "0|111 after=[ région y x] before=[m ]"
+      },
+      "scalar(ptx_23)": {
+        "kind": "string",
+        "value": "0|111 after=[ €uro y x] before=[m ]"
+      },
+      "scalar(ptx_24)": {
+        "kind": "string",
+        "value": "0|111 after=[ 名前 y x, or] before=[m ]"
+      },
+      "scalar(ptx_25)": {
+        "kind": "string",
+        "value": "0|111 after=[ a€b y x] before=[m ]"
+      },
+      "scalar(ptx_26)": {
+        "kind": "string",
+        "value": "0|132"
+      },
+      "scalar(ptx_27)": {
+        "kind": "string",
+        "value": "0|132"
+      },
+      "scalar(ptx_28)": {
+        "kind": "string",
+        "value": "0|132"
+      },
+      "scalar(ptx_29)": {
+        "kind": "string",
+        "value": "0|132"
+      },
+      "scalar(ptx_3)": {
+        "kind": "string",
+        "value": "0|0 ecoleq=[_ _] ecolna=[x _cons] eexplist=[(_b)] enames=[_b_x _b_cons] exp1=[_b[x]] exp2=[_b[_cons]] explist=[(_b[x]) (_b[_cons])] k_eexp=[2] k_eq=[1] k_exp=[0] k_extra=[0]"
+      },
+      "scalar(ptx_30)": {
+        "kind": "string",
+        "value": "0|132"
+      },
+      "scalar(ptx_31)": {
+        "kind": "string",
+        "value": "0|198 exp1=[1]"
+      },
+      "scalar(ptx_32)": {
+        "kind": "string",
+        "value": "0|198 exp1=[1]"
+      },
+      "scalar(ptx_33)": {
+        "kind": "string",
+        "value": "0|198"
+      },
+      "scalar(ptx_34)": {
+        "kind": "string",
+        "value": "0|198"
+      },
+      "scalar(ptx_35)": {
+        "kind": "string",
+        "value": "0|198 exp1=[région]"
+      },
+      "scalar(ptx_36)": {
+        "kind": "string",
+        "value": "0|198"
+      },
+      "scalar(ptx_37)": {
+        "kind": "string",
+        "value": "0|198"
+      },
+      "scalar(ptx_38)": {
+        "kind": "string",
+        "value": "0|198"
+      },
+      "scalar(ptx_39)": {
+        "kind": "string",
+        "value": "0|198"
+      },
+      "scalar(ptx_4)": {
+        "kind": "string",
+        "value": "0|198"
+      },
+      "scalar(ptx_40)": {
+        "kind": "string",
+        "value": "0|0 111 "
+      },
+      "scalar(ptx_41)": {
+        "kind": "string",
+        "value": "0|0 0 60"
+      },
+      "scalar(ptx_42)": {
+        "kind": "string",
+        "value": "0|0 111 "
+      },
+      "scalar(ptx_43)": {
+        "kind": "string",
+        "value": "0|0 0 60"
+      },
+      "scalar(ptx_44)": {
+        "kind": "string",
+        "value": "0|0 111 "
+      },
+      "scalar(ptx_45)": {
+        "kind": "string",
+        "value": "0|0 0 60"
+      },
+      "scalar(ptx_46)": {
+        "kind": "string",
+        "value": "0|0 111 "
+      },
+      "scalar(ptx_47)": {
+        "kind": "string",
+        "value": "0|0 0 60"
+      },
+      "scalar(ptx_48)": {
+        "kind": "string",
+        "value": "0|0 111 "
+      },
+      "scalar(ptx_49)": {
+        "kind": "string",
+        "value": "0|0 0 60"
+      },
+      "scalar(ptx_5)": {
+        "kind": "string",
+        "value": "0|111"
+      },
+      "scalar(ptx_50)": {
+        "kind": "string",
+        "value": "0|0 111 "
+      },
+      "scalar(ptx_51)": {
+        "kind": "string",
+        "value": "0|0 0 60"
+      },
+      "scalar(ptx_52)": {
+        "kind": "string",
+        "value": "0|198 111 "
+      },
+      "scalar(ptx_53)": {
+        "kind": "string",
+        "value": "0|0 0 60"
+      },
+      "scalar(ptx_54)": {
+        "kind": "string",
+        "value": "0|198 111 "
+      },
+      "scalar(ptx_55)": {
+        "kind": "string",
+        "value": "0|0 0 60"
+      },
+      "scalar(ptx_56)": {
+        "kind": "string",
+        "value": "0|0 111 "
+      },
+      "scalar(ptx_57)": {
+        "kind": "string",
+        "value": "0|0 0 60"
+      },
+      "scalar(ptx_58)": {
+        "kind": "string",
+        "value": "0|198 111 "
+      },
+      "scalar(ptx_59)": {
+        "kind": "string",
+        "value": "0|0 0 60"
+      },
+      "scalar(ptx_6)": {
+        "kind": "string",
+        "value": "0|0 ecoleq=[_ _] ecolna=[x _cons] eexplist=[(_b)] enames=[_b_x _b_cons] exp1=[_b[x]] exp2=[_b[_cons]] explist=[(_b[x]) (_b[_cons])] k_eexp=[2] k_eq=[1] k_exp=[0] k_extra=[0]"
+      },
+      "scalar(ptx_60)": {
+        "kind": "string",
+        "value": "0|198 111 "
+      },
+      "scalar(ptx_61)": {
+        "kind": "string",
+        "value": "0|0 0 60"
+      },
+      "scalar(ptx_62)": {
+        "kind": "string",
+        "value": "0|198 111 "
+      },
+      "scalar(ptx_63)": {
+        "kind": "string",
+        "value": "0|0 0 60"
+      },
+      "scalar(ptx_64)": {
+        "kind": "string",
+        "value": "0|111 111 "
+      },
+      "scalar(ptx_65)": {
+        "kind": "string",
+        "value": "0|0 0 60"
+      },
+      "scalar(ptx_66)": {
+        "kind": "string",
+        "value": "0|0 111 "
+      },
+      "scalar(ptx_67)": {
+        "kind": "string",
+        "value": "0|0 0 60"
+      },
+      "scalar(ptx_68)": {
+        "kind": "string",
+        "value": "0|111"
+      },
+      "scalar(ptx_69)": {
+        "kind": "string",
+        "value": "0|0 Z 2 2    5.0000"
+      },
+      "scalar(ptx_7)": {
+        "kind": "string",
+        "value": "0|111"
+      },
+      "scalar(ptx_70)": {
+        "kind": "string",
+        "value": "0|0 Z 2 2    5.0000"
+      },
+      "scalar(ptx_71)": {
+        "kind": "string",
+        "value": "0|111"
+      },
+      "scalar(ptx_72)": {
+        "kind": "string",
+        "value": "0|111"
+      },
+      "scalar(ptx_73)": {
+        "kind": "string",
+        "value": "0|198"
+      },
+      "scalar(ptx_74)": {
+        "kind": "string",
+        "value": "0|111"
+      },
+      "scalar(ptx_75)": {
+        "kind": "string",
+        "value": "0|198"
+      },
+      "scalar(ptx_76)": {
+        "kind": "string",
+        "value": "0|0 Z 1 1    4.0000"
+      },
+      "scalar(ptx_77)": {
+        "kind": "string",
+        "value": "0|0 Z 2 2   17.0000"
+      },
+      "scalar(ptx_78)": {
+        "kind": "string",
+        "value": "0|111"
+      },
+      "scalar(ptx_79)": {
+        "kind": "string",
+        "value": "0|198"
+      },
+      "scalar(ptx_8)": {
+        "kind": "string",
+        "value": "0|0 anything=[y x] anything0=[y x] cmdname=[regress] command=[regress y x [aweight= x]] wexp=[= x] wgt=[[aweight= x]] wtype=[aweight]"
+      },
+      "scalar(ptx_80)": {
+        "kind": "string",
+        "value": "0|198"
+      },
+      "scalar(ptx_81)": {
+        "kind": "string",
+        "value": "0|198"
+      },
+      "scalar(ptx_82)": {
+        "kind": "string",
+        "value": "0|111"
+      },
+      "scalar(ptx_83)": {
+        "kind": "string",
+        "value": "0|198"
+      },
+      "scalar(ptx_84)": {
+        "kind": "string",
+        "value": "0|198"
+      },
+      "scalar(ptx_85)": {
+        "kind": "string",
+        "value": "0|198"
+      },
+      "scalar(ptx_86)": {
+        "kind": "string",
+        "value": "0|198"
+      },
+      "scalar(ptx_87)": {
+        "kind": "string",
+        "value": "0|198"
+      },
+      "scalar(ptx_88)": {
+        "kind": "string",
+        "value": "0|111"
+      },
+      "scalar(ptx_89)": {
+        "kind": "string",
+        "value": "0|198"
+      },
+      "scalar(ptx_9)": {
+        "kind": "string",
+        "value": "0|0 anything=[y x] anything0=[y x] cmdname=[regress] command=[regress y x [aweight= x]] wexp=[= x] wgt=[[aweight= x]] wtype=[aweight]"
+      },
+      "scalar(ptx_90)": {
+        "kind": "string",
+        "value": "0|198"
+      },
+      "scalar(ptx_91)": {
+        "kind": "string",
+        "value": "0|198"
+      },
+      "scalar(ptx_92)": {
+        "kind": "string",
+        "value": "0|111"
+      },
+      "scalar(ptx_93)": {
+        "kind": "string",
+        "value": "0|198"
+      },
+      "scalar(ptx_94)": {
+        "kind": "string",
+        "value": "0|198"
+      },
+      "scalar(ptx_95)": {
+        "kind": "string",
+        "value": "0|198"
+      },
+      "scalar(ptx_96)": {
+        "kind": "string",
+        "value": "0|198"
+      },
+      "scalar(ptx_97)": {
+        "kind": "string",
+        "value": "0|198"
+      },
+      "scalar(ptx_98)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(ptx_99)": {
+        "kind": "string",
+        "value": "198|"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n(5 missing values generated)\n. program define m19_ri, rclass\n  1.     return add\n  2.     matrix X = return(b)\n  3.     return scalar inner = X[1, 2] + return(s)\n  4. end\n.     local c = subinstr(`\"`macval(0)'\"', \"@\", char(96), .)\n  3.     capture `macval(c)'\n  4.     local rc = _rc\n  5.     local t `rc'\n  6.     local names : s(macros)\n  7.     foreach name in `: list sort names' {\n  8.         if \"`name'\" != \"version\" | `rc' {\n  9.             local t `\"`t' `name'=[`s(`name')']\"'\n 10.         }\n 11.     }\n 12.     c_local out `\"`t'\"'\n 13. end\n",
+    "output_files": {},
+    "completed": true
+  }
+}

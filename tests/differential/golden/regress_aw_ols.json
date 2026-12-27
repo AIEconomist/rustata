@@ -1,0 +1,186 @@
+{
+  "schema_version": 1,
+  "case_id": "regress_aw_ols",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "e(F)": {
+        "kind": "float",
+        "value": 128.63168165506383
+      },
+      "e(N)": {
+        "kind": "float",
+        "value": 19.0
+      },
+      "e(df_m)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "e(df_r)": {
+        "kind": "float",
+        "value": 16.0
+      },
+      "e(mss)": {
+        "kind": "float",
+        "value": 1855.820479303232
+      },
+      "e(r2)": {
+        "kind": "float",
+        "value": 0.9414484261403109
+      },
+      "e(r2_a)": {
+        "kind": "float",
+        "value": 0.9341294794078497
+      },
+      "e(rank)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "e(rmse)": {
+        "kind": "float",
+        "value": 2.6858330270506388
+      },
+      "e(rss)": {
+        "kind": "float",
+        "value": 115.41918478713596
+      }
+    },
+    "matrices": {
+      "e(V)": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.012249843385467364
+          },
+          {
+            "kind": "finite",
+            "value": 0.0019631159271582327
+          },
+          {
+            "kind": "finite",
+            "value": -0.14268468107807308
+          },
+          {
+            "kind": "finite",
+            "value": 0.0019631159271582327
+          },
+          {
+            "kind": "finite",
+            "value": 0.10889825831474828
+          },
+          {
+            "kind": "finite",
+            "value": -0.08801632863015958
+          },
+          {
+            "kind": "finite",
+            "value": -0.14268468107807308
+          },
+          {
+            "kind": "finite",
+            "value": -0.08801632863015958
+          },
+          {
+            "kind": "finite",
+            "value": 2.0807322427109796
+          }
+        ]
+      },
+      "e(b)": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.7527997330466647
+          },
+          {
+            "kind": "finite",
+            "value": -0.5566026068835475
+          },
+          {
+            "kind": "finite",
+            "value": 4.100930165142792
+          }
+        ]
+      }
+    },
+    "sample": [
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 20.\n(1 real change made)\n(1 real change made)\n(sum of wgt is 29)\n\n      Source |       SS           df       MS      Number of obs   =        19\n-------------+----------------------------------   F(2, 16)        =    128.63\n       Model |  1855.82048         2   927.91024   Prob > F        =    0.0000\n    Residual |  115.419185        16  7.21369905   R-squared       =    0.9414\n-------------+----------------------------------   Adj R-squared   =    0.9341\n       Total |  1971.23966        18  109.513315   Root MSE        =    2.6858\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |     1.7528    .110679    15.84   0.000     1.518171    1.987429\n          x2 |  -.5566026   .3299974    -1.69   0.111    -1.256166    .1429605\n       _cons |    4.10093   1.442474     2.84   0.012     1.043021    7.158839\n------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

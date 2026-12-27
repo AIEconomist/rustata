@@ -1,0 +1,384 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2e_m14_cat_ms_parse_parts_and_p3_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(cat_22_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cat_24_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cat_42_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cat_all_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cat_dir_empty_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cat_eol_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cat_fp_view_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cat_misc_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cat_neg_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cat_raw_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cat_s2_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cat_vbase_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(msp_1bL_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(msp_1b_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(msp_1bn_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(msp_1bno_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(msp_1obn_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(msp_3a_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(msp_3o_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(msp_ar12_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(msp_at_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(msp_bc_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(msp_bco_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(msp_canon_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(msp_col2_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(msp_err_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(msp_ford_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(msp_func_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(msp_i1b_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(msp_ocons_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(msp_of_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(msp_order_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(msp_p21_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(msp_pipe_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(msp_qint_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(msp_qvar_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(msp_r2o_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(msp_r3_p21_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(msp_r3_p22_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(msp_sphash_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(msp_xaty_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(omit2_k)": {
+        "kind": "float",
+        "value": 8.0
+      },
+      "scalar(omit3_k)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(omit_k)": {
+        "kind": "float",
+        "value": 8.0
+      },
+      "scalar(omit_vec_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rc_cat_a0)": {
+        "kind": "float",
+        "value": 3001.0
+      },
+      "scalar(rc_cat_a4)": {
+        "kind": "float",
+        "value": 3001.0
+      },
+      "scalar(rc_cat_dir)": {
+        "kind": "float",
+        "value": 691.0
+      },
+      "scalar(rc_cat_dir_11)": {
+        "kind": "float",
+        "value": 691.0
+      },
+      "scalar(rc_cat_empty)": {
+        "kind": "float",
+        "value": 3602.0
+      },
+      "scalar(rc_cat_enotdir)": {
+        "kind": "float",
+        "value": 601.0
+      },
+      "scalar(rc_cat_enotdir_inv)": {
+        "kind": "float",
+        "value": 601.0
+      },
+      "scalar(rc_cat_miss_bad1)": {
+        "kind": "float",
+        "value": 3253.0
+      },
+      "scalar(rc_cat_miss_inv)": {
+        "kind": "float",
+        "value": 601.0
+      },
+      "scalar(rc_cat_nametoolong)": {
+        "kind": "float",
+        "value": 601.0
+      },
+      "scalar(rc_cat_nametoolong_inv)": {
+        "kind": "float",
+        "value": 601.0
+      },
+      "scalar(rc_cat_nul)": {
+        "kind": "float",
+        "value": 3602.0
+      },
+      "scalar(rc_cat_num0)": {
+        "kind": "float",
+        "value": 3254.0
+      },
+      "scalar(rc_cat_rv0)": {
+        "kind": "float",
+        "value": 3254.0
+      },
+      "scalar(rc_cat_rv1_2)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_cat_str1)": {
+        "kind": "float",
+        "value": 3253.0
+      },
+      "scalar(rc_cat_str2)": {
+        "kind": "float",
+        "value": 3253.0
+      },
+      "scalar(rc_cat_sv1)": {
+        "kind": "float",
+        "value": 3103.0
+      },
+      "scalar(rc_cat_sv1_bad1)": {
+        "kind": "float",
+        "value": 3253.0
+      },
+      "scalar(rc_cat_sv2)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_cat_vdir)": {
+        "kind": "float",
+        "value": 691.0
+      },
+      "scalar(rc_cat_vec0)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_cat_vec1)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_cat_vec2)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_msp_1D0g)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_msp_1Dg)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_msp_1bo)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_msp_at_cx)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_msp_c15)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_msp_c1g)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_msp_d15)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_msp_dot2)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_msp_dup)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_msp_hh)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_msp_o1b)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_msp_r2b)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_msp_zx)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(s_p22_cont)": {
+        "kind": "float",
+        "value": 914.0
+      },
+      "scalar(s_p22_gap)": {
+        "kind": "float",
+        "value": 905.0
+      },
+      "scalar(s_p22_mid)": {
+        "kind": "float",
+        "value": 904.0
+      },
+      "scalar(s_p31_chained)": {
+        "kind": "float",
+        "value": 734.0
+      },
+      "scalar(s_p31_gap)": {
+        "kind": "float",
+        "value": 733.0
+      },
+      "scalar(s_p31_nested)": {
+        "kind": "float",
+        "value": 732.0
+      },
+      "scalar(s_p31_single)": {
+        "kind": "float",
+        "value": 731.0
+      },
+      "scalar(s_r3_cc)": {
+        "kind": "float",
+        "value": 15.0
+      },
+      "scalar(s_r3_rc)": {
+        "kind": "float",
+        "value": 42.0
+      },
+      "scalar(s_r3_sw)": {
+        "kind": "float",
+        "value": 5.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 2.\n. //    Write binary fixture files via Mata fwrite so \\r, \\n\\r, \\0, and Latin-1 bytes match 1:1.\n. mata:\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: fh = fopen(\"w2e_m14_main.txt\", \"w\")\n\n: fwrite(fh, \"L1\" + char(10) + \"L2\" + char(10) + \"L3\" + char(10) + \"L4\" + char(10) + char(10))\n\n: fclose(fh)\n\n: \n: fh = fopen(\"w2e_m14_empty.txt\", \"w\")\n\n: fclose(fh)\n\n: \n: fh = fopen(\"w2e_m14_1lf.txt\", \"w\")\n\n: fwrite(fh, char(10))\n\n: fclose(fh)\n\n: \n: fh = fopen(\"w2e_m14_1crlf.txt\", \"w\")\n\n: fwrite(fh, char(13) + char(10))\n\n: fclose(fh)\n\n: \n: fh = fopen(\"w2e_m14_1cr.txt\", \"w\")\n\n: fwrite(fh, char(13))\n\n: fclose(fh)\n\n: \n: fh = fopen(\"w2e_m14_cr.txt\", \"w\")\n\n: fwrite(fh, \"x\" + char(13) + \"y\" + char(13) + \"z\" + char(13))\n\n: fclose(fh)\n\n: \n: fh = fopen(\"w2e_m14_nr.txt\", \"w\")\n\n: fwrite(fh, \"a\" + char(10) + char(13) + \"b\" + char(13) + char(10) + \"c\" + char(10))\n\n: fclose(fh)\n\n: \n: fh = fopen(\"w2e_m14_rrn.txt\", \"w\")\n\n: fwrite(fh, \"a\" + char(13) + char(13) + char(10) + \"b\")\n\n: fclose(fh)\n\n: \n: fh = fopen(\"w2e_m14_nul.txt\", \"w\")\n\n: fwrite(fh, \"a\" + char(0) + \"b\" + char(10) + \"c\" + char(10))\n\n: fclose(fh)\n\n: \n: fh = fopen(\"w2e_m14_latin1.txt\", \"w\")\n\n: fwrite(fh, \"caf\" + char(233) + char(10) + \"na\" + char(239) + \"ve\" + char(10))\n\n: fclose(fh)\n\n: \n: // Range slicing & empty-line / line-ending checks\n: c_all = cat(\"w2e_m14_main.txt\")\n\n: st_numscalar(\"cat_all_ok\", rows(c_all) == 5 & cols(c_all) == 1 & c_all == (\"L1\" \\ \"L2\" \\ \"L3\" \\ \"L4\" \\ \"\"))\n\n: \n: c_s2 = cat(\"w2e_m14_main.txt\", 2)\n\n: st_numscalar(\"cat_s2_ok\", rows(c_s2) == 4 & c_s2 == (\"L2\" \\ \"L3\" \\ \"L4\" \\ \"\"))\n\n: \n: c_24 = cat(\"w2e_m14_main.txt\", 2, 4)\n\n: st_numscalar(\"cat_24_ok\", rows(c_24) == 3 & c_24 == (\"L2\" \\ \"L3\" \\ \"L4\"))\n\n: \n: c_22 = cat(\"w2e_m14_main.txt\", 2, 2)\n\n: st_numscalar(\"cat_22_ok\", rows(c_22) == 1 & c_22 == \"L2\")\n\n: \n: c_42 = cat(\"w2e_m14_main.txt\", 4, 2)\n\n: st_numscalar(\"cat_42_ok\", rows(c_42) == 0 & cols(c_42) == 1)\n\n: \n: c_02 = cat(\"w2e_m14_main.txt\", 0, 2)\n\n: c_n2 = cat(\"w2e_m14_main.txt\", -5, 2)\n\n: c_nn = cat(\"w2e_m14_main.txt\", -5, -1)\n\n: st_numscalar(\"cat_neg_ok\", c_02 == (\"L1\" \\ \"L2\") & c_n2 == (\"L1\" \\ \"L2\") & rows(c_nn) == 0 & cols(c_nn) == 1)\n\n: \n: c_frac = cat(\"w2e_m14_main.txt\", 2.9, 3.1)\n\n: c_miss1 = cat(\"w2e_m14_main.txt\", ., 3)\n\n: c_miss2 = cat(\"w2e_m14_main.txt\", 2, .a)\n\n: c_big = cat(\"w2e_m14_main.txt\", 10, 20)\n\n: st_numscalar(\"cat_misc_ok\", c_frac == (\"L2\" \\ \"L3\") & c_miss1 == (\"L1\" \\ \"L2\" \\ \"L3\") & c_miss2 == (\"L2\" \\ \"L3\" \\ \"L4\" \\ \"\") & rows(c_big) == 0 & cols(c_big) == 1)\n\n: \n: c_emp = cat(\"w2e_m14_empty.txt\")\n\n: c_1lf = cat(\"w2e_m14_1lf.txt\")\n\n: c_1crlf = cat(\"w2e_m14_1crlf.txt\")\n\n: c_1cr = cat(\"w2e_m14_1cr.txt\")\n\n: c_cr = cat(\"w2e_m14_cr.txt\")\n\n: c_nr = cat(\"w2e_m14_nr.txt\")\n\n: c_rrn = cat(\"w2e_m14_rrn.txt\")\n\n: st_numscalar(\"cat_eol_ok\", rows(c_emp) == 0 & cols(c_emp) == 1 & c_1lf == \"\" & c_1crlf == \"\" & c_1cr == \"\" & c_cr == (\"x\" \\ \"y\" \\ \"z\") & c_nr == (\"a\" \\ \"\" \\ \"b\" \\ \"c\") & c_rrn == (\"a\" \\ \"\" \\ \"b\"))\n\n: \n: c_nul = cat(\"w2e_m14_nul.txt\")\n\n: c_l1 = cat(\"w2e_m14_latin1.txt\")\n\n: st_numscalar(\"cat_raw_ok\", rows(c_nul) == 2 & strlen(c_nul[1]) == 3 & ascii(substr(c_nul[1], 2, 1)) == 0 & c_nul[2] == \"c\" & rows(c_l1) == 2 & strlen(c_l1[1]) == 4 & ascii(substr(c_l1[1], 4, 1)) == 233 & strlen(c_l1[2]) == 5)\n\n: \n: // Function pointer & 1x1 real view on args 1 and 2\n: pcat = &cat()\n\n: c_fp = (*pcat)(\"w2e_m14_main.txt\", 2, 3)\n\n: rv = .\n\n: st_view(rv, 2, \"v\")\n\n: c_v1 = cat(\"w2e_m14_main.txt\", rv)\n\n: c_v2 = cat(\"w2e_m14_main.txt\", 1, rv)\n\n: st_numscalar(\"cat_fp_view_ok\", c_fp == (\"L2\" \\ \"L3\") & c_v1 == (\"L2\" \\ \"L3\" \\ \"L4\" \\ \"\") & c_v2 == (\"L1\" \\ \"L2\"))\n\n: \n: // Virtual BASE/style file & directory range parity via cat()\n: bs = pathjoin(pathsubsysdir(\"BASE\"), \"style\")\n\n: cw = cat(pathjoin(bs, \"color-white.style\"), 1, 1)\n\n: st_numscalar(\"cat_vbase_ok\", rows(cw) == 1 & cols(cw) == 1 & strlen(cw[1]) > 0)\n\n: c_dir_inv = cat(\"w2e_m14_dir\", 4, 2)\n\n: c_dir_10 = cat(\"w2e_m14_dir\", 1, 0)\n\n: c_vdir_inv = cat(bs, 4, 2)\n\n: st_numscalar(\"cat_dir_empty_ok\", rows(c_dir_inv) == 0 & cols(c_dir_inv) == 1 & rows(c_dir_10) == 0 & cols(c_dir_10) == 1 & rows(c_vdir_inv) == 0 & cols(c_vdir_inv) == 1)\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. capture mata: x = cat()\n. _ms_parse_parts 0b.priorhighexp#co.q1p_na55\n. // leading zeros, functions with spaces, .x, quoted tokens & leading /\n. _ms_parse_parts 1obn.g\n. // function fallback, non-ident # literals, validation order, and quoted eq / compound quotes\n. _ms_parse_parts o./cut1\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: st_matrix(\"M_omit3\", J(1, 7, 1))\n\n: st_matrixcolstripe(\"M_omit3\", ((\"\", \"o./cut1\") \\ (\"\", \"co./cut1#1b.g\") \\ (\"\", \"b.1.g\") \\ (\"\", \"u2o.g\") \\ (\"\", \"rr2vs1o.g\") \\ (\"\", \"bn.x\") \\ (\"\", \"1b./cut1\")))\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: O = st_matrix(\"O_omit\")\n\n: O2 = st_matrix(\"O_omit2\")\n\n: O3 = st_matrix(\"O_omit3\")\n\n: st_numscalar(\"omit_vec_ok\", O == (0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 0, 1, 1) & O2 == (1, 1, 1, 1, 1, 1, 1, 1) & O3 == (1, 1, 1, 1, 1, 0, 0))\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. quietly adopath ++ \"w2e_m14_dir\"\n",
+    "output_files": {},
+    "completed": true
+  }
+}

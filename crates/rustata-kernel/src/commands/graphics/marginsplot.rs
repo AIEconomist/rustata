@@ -1,0 +1,895 @@
+//! `marginsplot`: the margins of the last `margins` (its `r()` results, or `e()` after
+//! `margins, post`) with their confidence intervals.
+//!
+//! Every column of `r(b)` is one plotted margin; its stripe (`2._at#1.h`, equation = the
+//! `dydx()` variable) names its dimensions: the `at()` point (whose values are read from
+//! `r(at)`), the levels of the marginlist factors, and the derivative variable. Black-box
+//! Stata 19.5: the x dimension is the first `at()` variable whose value varies across the
+//! `at()` points, else the first marginlist factor; every other varying dimension becomes the
+//! plot dimension (one connected series with its intervals per level). The intervals are the
+//! `ll` / `ul` rows of `r(table)`. Without margins results `marginsplot` is `r(301)`.
+
+use super::*;
+
+/// One dimension value of a margin.
+/// `(x, margin, (ci_lb, ci_ub))` of one plotted margin.
+type PlotPoint = (f64, f64, Option<(f64, f64)>);
+
+#[derive(Debug, Clone, PartialEq)]
+struct DimValue {
+    value: f64,
+    label: String,
+}
+
+/// One margin (a column of `r(b)`).
+#[derive(Debug, Clone)]
+struct Margin {
+    estimate: f64,
+    low: Option<f64>,
+    high: Option<f64>,
+    se: Option<f64>,
+    /// Dimension name -> value (`at` variables, factor variables, `_deriv`).
+    dims: BTreeMap<String, DimValue>,
+}
+
+fn scalar_f64(s: &StataScalar) -> Option<f64> {
+    match s {
+        StataScalar::Float(v) if v.is_finite() => Some(*v),
+        _ => None,
+    }
+}
+
+fn cell(m: &StataMatrix, r: usize, c: usize) -> Option<f64> {
+    match m.values.get(r * m.cols + c)? {
+        MatrixCell::Finite(v) if v.is_finite() => Some(*v),
+        _ => None,
+    }
+}
+
+/// `(level, var)` of a factor-level stripe element `3bn.h` / `1.h` / `0b.h`.
+fn factor_part(part: &str) -> Option<(f64, String)> {
+    let (lvl, var) = part.split_once('.')?;
+    let digits = lvl.trim_end_matches(|c: char| c.is_ascii_alphabetic());
+    let level: f64 = digits.parse().ok()?;
+    let suffix = &lvl[digits.len()..];
+    if !matches!(suffix, "" | "b" | "bn" | "o" | "ob" | "bo") || var.is_empty() {
+        return None;
+    }
+    Some((level, var.to_string()))
+}
+
+/// The value label of `level` of `var`, else `var=level`.
+fn level_label(session: &StataSession, var: &str, level: f64) -> String {
+    let (raw, label) = atom_text(session, var, &KeyAtom::Num(StataNum::Finite(level)));
+    label.unwrap_or_else(|| format!("{var}={raw}"))
+}
+
+/// The `at()` variables' value at each row of `r(at)`: `var -> [value per at point]`, keeping
+/// only variables set by `at()` values (`r(atstats#)` word `values`) in column order.
+fn at_values(
+    session: &StataSession,
+    at: &StataMatrix,
+    atstats: &[Vec<String>],
+) -> Vec<(String, Vec<Option<f64>>)> {
+    let mut out: Vec<(String, Vec<Option<f64>>)> = Vec::new();
+    for c in 0..at.cols {
+        let name = &at.col_stripes[c].1;
+        let is_values = |r: usize| {
+            atstats
+                .get(r)
+                .and_then(|w| w.get(c))
+                .is_none_or(|w| w == "values")
+        };
+        if !(0..at.rows).any(is_values) {
+            continue;
+        }
+        match factor_part(name) {
+            Some((level, var)) => {
+                // Indicator columns: the at point's level is the one set to 1.
+                let idx = match out.iter().position(|(v, _)| *v == var) {
+                    Some(i) => i,
+                    None => {
+                        out.push((var.clone(), vec![None; at.rows]));
+                        out.len() - 1
+                    }
+                };
+                for r in 0..at.rows {
+                    if cell(at, r, c) == Some(1.0) {
+                        out[idx].1[r] = Some(level);
+                    }
+                }
+            }
+            None => {
+                if session.dataset().variable(name).is_none() && name != "_cons" {
+                    // Not a covariate (`c1` placeholder of an empty r(at)).
+                    if !name.starts_with('c') || name[1..].parse::<usize>().is_err() {
+                        out.push((name.clone(), (0..at.rows).map(|r| cell(at, r, c)).collect()));
+                    }
+                    continue;
+                }
+                out.push((name.clone(), (0..at.rows).map(|r| cell(at, r, c)).collect()));
+            }
+        }
+    }
+    out
+}
+
+/// `(contrast_lhs, var)` of a contrast/pairwise stripe element such as `r2vs1.g`, `2vs1.g`,
+/// `ar3vs2.g`, `2vs1._at`, or non-`vs` contrast operators (`g1.g`, `h1.g`, `p1.g`, `q1.g`)
+/// produced by `margins, contrast` / `margins, pwcompare`.
+fn contrast_part(part: &str, is_contrast_cmd: bool) -> Option<(&str, &str)> {
+    let (lhs, var) = part.split_once('.')?;
+    if lhs.is_empty() || var.is_empty() {
+        return None;
+    }
+    if lhs.contains("vs") || (is_contrast_cmd && !matches!(lhs, "c" | "co" | "o")) {
+        Some((lhs, var))
+    } else {
+        None
+    }
+}
+
+/// True if `store` holds results from `margins` (including `margins, contrast` / `margins r.`
+/// where `cmd = "contrast", cmd2 = "margins"`, and `margins, pwcompare` where `cmd = "pwcompare",
+/// cmd2 = "margins"`).
+fn is_margins_store(store: &ReturnStore) -> bool {
+    (store.get_macro("cmd") == Some("margins") || store.get_macro("cmd2") == Some("margins"))
+        && store.get_matrix("b").is_some()
+}
+
+/// Read the margins results (`r()` after `margins`, `e()` after `margins, post`).
+fn margins_results(session: &StataSession) -> Result<&ReturnStore, SessionError> {
+    if is_margins_store(session.r_returns()) {
+        return Ok(session.r_returns());
+    }
+    if is_margins_store(session.e_returns()) {
+        return Ok(session.e_returns());
+    }
+    Err(SessionError::runtime(
+        301,
+        "previous command was not margins",
+    ))
+}
+
+/// Parse every column of `b` into a [`Margin`].
+fn read_margins(
+    session: &StataSession,
+    store: &ReturnStore,
+) -> Result<(Vec<Margin>, Vec<String>), SessionError> {
+    let b = store
+        .get_matrix("b")
+        .ok_or_else(|| SessionError::runtime(301, "previous command was not margins"))?;
+    let table = store.get_matrix("table");
+    let row_of = |name: &str| table.and_then(|t| t.row_stripes.iter().position(|(_, n)| n == name));
+    let (ll, ul, se_row) = (row_of("ll"), row_of("ul"), row_of("se"));
+    let at = store.get_matrix("at");
+    let atstats: Vec<Vec<String>> = (1..=at.map_or(0, |m| m.rows))
+        .map(|k| {
+            store
+                .get_macro(&format!("atstats{k}"))
+                .unwrap_or("")
+                .split_whitespace()
+                .map(str::to_string)
+                .collect()
+        })
+        .collect();
+    let at_vars = at
+        .map(|m| at_values(session, m, &atstats))
+        .unwrap_or_default();
+    let mut out = Vec::new();
+    // `dydx()` variables in order of appearance: one dimension value per variable.
+    let mut derivs: Vec<String> = Vec::new();
+    // Contrast/pairwise labels per variable in order of appearance (`r2vs1.g` -> 1, `r3vs1.g` -> 2).
+    let mut contrast_levels: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    let is_contrast_cmd = matches!(store.get_macro("cmd"), Some("contrast" | "pwcompare"));
+    for c in 0..b.cols {
+        let Some(estimate) = cell(b, 0, c) else {
+            continue;
+        };
+        let (eq, name) = &b.col_stripes[c];
+        let mut dims = BTreeMap::new();
+        for part in name.split('#') {
+            if part == "_cons" {
+                continue;
+            }
+            if let Some((k, var)) = factor_part(part) {
+                if var == "_at" {
+                    // When `r(at)` has per-over rows (e.g. `1bn._at#0bn.g`, `1bn._at#1.g`,
+                    // `2._at#0bn.g`, `2._at#1.g`), match the row whose `_at` level equals `k`
+                    // rather than indexing directly by `k - 1`.
+                    let row = at
+                        .and_then(|m| {
+                            m.row_stripes.iter().position(|(_, rn)| {
+                                rn.split('#').any(|p| {
+                                    factor_part(p)
+                                        .is_some_and(|(lv, v)| v == "_at" && (lv - k).abs() < 1e-9)
+                                })
+                            })
+                        })
+                        .unwrap_or_else(|| (k as usize).saturating_sub(1));
+                    for (v, values) in &at_vars {
+                        if let Some(Some(x)) = values.get(row) {
+                            let label = if session
+                                .dataset()
+                                .variable(v)
+                                .and_then(|var| var.value_label_name.clone())
+                                .is_some()
+                            {
+                                level_label(session, v, *x)
+                            } else {
+                                format!("{v}={}", fmt_plain(*x))
+                            };
+                            dims.insert(v.clone(), DimValue { value: *x, label });
+                        }
+                    }
+                    dims.insert(
+                        "_at".into(),
+                        DimValue {
+                            value: k,
+                            label: format!("{}._at", fmt_plain(k)),
+                        },
+                    );
+                } else {
+                    dims.insert(
+                        var.clone(),
+                        DimValue {
+                            value: k,
+                            label: level_label(session, &var, k),
+                        },
+                    );
+                }
+            } else if let Some((lhs, var)) = contrast_part(part, is_contrast_cmd) {
+                let seen = contrast_levels.entry(var.to_string()).or_default();
+                let idx = match seen.iter().position(|s| s == lhs) {
+                    Some(i) => (i + 1) as f64,
+                    None => {
+                        seen.push(lhs.to_string());
+                        seen.len() as f64
+                    }
+                };
+                dims.insert(
+                    var.to_string(),
+                    DimValue {
+                        value: idx,
+                        label: format!("{lhs}.{var}"),
+                    },
+                );
+            } else if eq.is_empty() {
+                dims.insert(
+                    "_deriv".into(),
+                    DimValue {
+                        value: deriv_index(&mut derivs, part),
+                        label: part.to_string(),
+                    },
+                );
+            }
+        }
+        if !eq.is_empty() && eq != "_" {
+            dims.insert(
+                "_deriv".into(),
+                DimValue {
+                    value: deriv_index(&mut derivs, eq),
+                    label: eq.clone(),
+                },
+            );
+        }
+        let pick = |row: Option<usize>| row.and_then(|r| table.and_then(|t| cell(t, r, c)));
+        out.push(Margin {
+            estimate,
+            low: pick(ll),
+            high: pick(ul),
+            se: pick(se_row),
+            dims,
+        });
+    }
+    if out.is_empty() {
+        return Err(SessionError::runtime(
+            301,
+            "previous command was not margins",
+        ));
+    }
+    Ok((out, at_vars.into_iter().map(|(v, _)| v).collect()))
+}
+
+/// Dimension names with more than one distinct value: the `at()` variables (in `r(at)` column
+/// order, or `"_at"` when `_at` varies via contrast/pwcompare without unpacked `at()` values),
+/// then the marginlist factors, then the derivative variable.
+fn varying_dims(margins: &[Margin], at_names: &[String]) -> Vec<String> {
+    let mut names: Vec<String> = Vec::new();
+    for m in margins {
+        for k in m.dims.keys() {
+            if !names.contains(k) {
+                names.push(k.clone());
+            }
+        }
+    }
+    let varies = |k: &String| {
+        let vals: Vec<f64> = margins
+            .iter()
+            .filter_map(|m| m.dims.get(k).map(|d| d.value))
+            .collect();
+        vals.windows(2).any(|w| w[0] != w[1])
+    };
+    let mut out: Vec<String> = at_names
+        .iter()
+        .filter(|k| names.contains(k))
+        .filter(|k| varies(k))
+        .cloned()
+        .collect();
+    if out.is_empty() && names.iter().any(|k| k == "_at") && varies(&"_at".to_string()) {
+        out.push("_at".into());
+    }
+    for k in &names {
+        if k != "_at" && k != "_deriv" && !at_names.contains(k) && varies(k) {
+            out.push(k.clone());
+        }
+    }
+    if names.iter().any(|k| k == "_deriv") && varies(&"_deriv".to_string()) {
+        out.push("_deriv".into());
+    }
+    out
+}
+
+/// Every dimension name present in `margins` (including `"_at"` and single-level dimensions such
+/// as a binary factor `1.h` under `margins r.g#i.h`), used to resolve explicit `xdimension()`,
+/// `plotdimension()`, `bydimension()`, and `by()` requests.
+fn all_present_dims(margins: &[Margin], at_names: &[String]) -> Vec<String> {
+    let mut names: Vec<String> = Vec::new();
+    for m in margins {
+        for k in m.dims.keys() {
+            if !names.contains(k) {
+                names.push(k.clone());
+            }
+        }
+    }
+    let mut out: Vec<String> = at_names
+        .iter()
+        .filter(|k| names.contains(k))
+        .cloned()
+        .collect();
+    for k in &names {
+        if !out.contains(k) {
+            out.push(k.clone());
+        }
+    }
+    out
+}
+
+/// The first variable of a `xdimension()`-style argument (also unwrapping `at(var)`).
+fn dim_arg(arg: Option<&str>) -> String {
+    let (main, _) = split_options(arg.unwrap_or(""));
+    let trimmed = main.trim();
+    if let Some(rest) = trimmed
+        .strip_prefix("at(")
+        .or_else(|| trimmed.strip_prefix("AT("))
+        && let Some(close) = rest.find(')')
+    {
+        return rest[..close]
+            .split_whitespace()
+            .next()
+            .unwrap_or("")
+            .to_string();
+    }
+    trimmed.split_whitespace().next().unwrap_or("").to_string()
+}
+
+/// `marginsplot [, recast() recastci() noci horizontal xdimension() plotdimension()
+/// bydimension() level(#) plotopts() ciopts() title() xtitle() ytitle() xline() yline()
+/// legend() saving() name()]`.
+#[allow(clippy::too_many_lines)]
+pub fn exec_marginsplot(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    let command = format!("marginsplot {}", rest.trim());
+    let (main, opts_raw) = split_options(rest);
+    if !main.trim().is_empty() {
+        return Err(SessionError::runtime(
+            198,
+            format!("{} invalid", main.trim()),
+        ));
+    }
+    let store = margins_results(session)?.clone();
+    let (margins, at_names) = read_margins(session, &store)?;
+    let mut gopts = GraphOptions::default();
+    let mut view: Option<TwKind> = None;
+    let mut ci_plot = CiPlot::Rcap;
+    let mut noci = false;
+    let mut horizontal = false;
+    let mut xdim: Option<String> = None;
+    let mut plotdim: Option<String> = None;
+    let mut bydim: Option<String> = None;
+    let mut level: Option<f64> = None;
+    for opt in parse_options(opts_raw)? {
+        let n = opt.name.as_str();
+        let arg = opt.arg.as_deref();
+        if n == "recast" {
+            // Black-box Stata 19.5: only the full lowercase names of these plot types, once.
+            let plot_type = match arg.map(|a| strip_enclosing_quotes(a.trim()).trim()) {
+                Some("" | "connected") => TwKind::Connected,
+                Some("scatter") => TwKind::Scatter,
+                Some("line") => TwKind::Line,
+                Some("area") => TwKind::Area,
+                Some("bar") => TwKind::Bar,
+                Some("spike") => TwKind::Spike,
+                Some("dropline") => TwKind::Dropline,
+                Some("dot") => TwKind::Dot,
+                _ => return Err(SessionError::runtime(198, "option recast() invalid")),
+            };
+            if view.replace(plot_type).is_some() {
+                return Err(SessionError::runtime(198, "option recast() invalid"));
+            }
+        } else if n == "recastci" {
+            ci_plot = match arg.map(|a| strip_enclosing_quotes(a.trim()).trim()) {
+                Some("" | "rcap" | "rspike" | "rbar" | "rscatter" | "rconnected") => CiPlot::Rcap,
+                Some("rarea") => CiPlot::Rarea,
+                Some("rline") => CiPlot::Rline,
+                _ => return Err(SessionError::runtime(198, "option recastci() invalid")),
+            };
+        } else if n.len() > 2 && "recastci".starts_with(n) {
+            return Err(SessionError::option_not_allowed(n));
+        } else if n == "noci" {
+            noci = true;
+        } else if opt_is(n, "horizontal", 3) {
+            horizontal = true;
+        } else if opt_is(n, "vertical", 4) {
+            horizontal = false;
+        } else if opt_is(n, "xdimension", 4) {
+            let d = dim_arg(arg);
+            if !d.is_empty() {
+                xdim = Some(d);
+            }
+        } else if opt_is(n, "plotdimension", 4) {
+            let d = dim_arg(arg);
+            if !d.is_empty() {
+                plotdim = Some(d);
+            }
+        } else if opt_is(n, "bydimension", 5) {
+            let d = dim_arg(arg);
+            if !d.is_empty() {
+                bydim = Some(d);
+            }
+        } else if crate::estimation::result::is_level_option(n) {
+            level = Some(crate::estimation::result::parse_level_option(arg)?);
+        } else if opt_is(n, "addplot", 3) {
+            let raw_ap = arg.unwrap_or("").trim();
+            if !raw_ap.is_empty() {
+                // Validate addplot twoway overlay syntax against dataset variables.
+                let (segments, _) = split_twoway(raw_ap)?;
+                for seg in segments {
+                    let s = seg.trim();
+                    if !s.is_empty() {
+                        validate_twoway_addplot_segment(session, s)?;
+                    }
+                }
+                gopts.ignored.push(opt.name.clone());
+            }
+        } else if n == "by" {
+            // Black-box Stata 19.5: `marginsplot, by(dimvar)` facets by that dimension
+            // (suboptions like `by(dimvar, cols(1))` are r(198); use `byopts()` for layout).
+            let raw = arg.unwrap_or("");
+            if raw.contains(',') {
+                return Err(SessionError::runtime(
+                    198,
+                    "suboptions not allowed in by(); use byopts()",
+                ));
+            }
+            let d = dim_arg(arg);
+            if !d.is_empty() {
+                bydim = Some(d);
+            }
+        } else if opt_is(n, "byopts", 4) {
+            gopts.ignored.push(opt.name.clone());
+        } else if gopts.take(&opt, false)? {
+        } else {
+            // plotopts(), ciopts(), plot#opts(), ci#opts(), allxlabels, nolabels, ... style.
+            gopts.ignored.push(opt.name.clone());
+        }
+    }
+
+    // Dimensions: resolve explicit `bydimension()`/`by()`, `plotdimension()`, and `xdimension()`
+    // before defaulting unspecified dimensions to remaining varying dimensions (black-box Stata
+    // 19.5: `margins a#b; marginsplot, by(a)` facets by `a` and puts `b` on the x-axis; a single
+    // dimension `margins a; marginsplot, by(a)` facets by `a` with no x-axis dimension; `_at`
+    // and single-level dimensions such as `1.h` in `margins r.g#i.h` are valid explicit dims).
+    let mut dims = varying_dims(&margins, &at_names);
+    let all_dims = all_present_dims(&margins, &at_names);
+    let has_at = all_dims.iter().any(|d| d == "_at");
+    let resolve = |name: &str, dims: &[String]| -> Result<String, SessionError> {
+        if name == "_deriv" || all_dims.iter().any(|d| d == name) {
+            return Ok(name.to_string());
+        }
+        // Contrasted `_at` (`margins, at(x=(1 2 3)) contrast(atcontrast(r))`) allows referencing
+        // either `_at` or the underlying `at()` variable name (`xdimension(x)`).
+        if has_at && at_names.iter().any(|a| a == name) {
+            return Ok("_at".to_string());
+        }
+        // Prefix abbreviation: prefer varying dimensions, then any present dimension, then `at()`.
+        if let Some(d) = dims.iter().find(|d| d.starts_with(name)) {
+            return Ok(d.clone());
+        }
+        if let Some(d) = all_dims.iter().find(|d| d.starts_with(name)) {
+            return Ok(d.clone());
+        }
+        if has_at && at_names.iter().any(|a| a.starts_with(name)) {
+            return Ok("_at".to_string());
+        }
+        Err(SessionError::runtime(
+            198,
+            format!("{name} is not a margins dimension"),
+        ))
+    };
+    let drop_dim = |dims: &mut Vec<String>, chosen: &str| {
+        if chosen == "_at" {
+            dims.retain(|d| d != "_at" && !at_names.iter().any(|a| a == d));
+        } else if at_names.iter().any(|a| a == chosen) {
+            dims.retain(|d| d != chosen && d != "_at");
+        } else {
+            dims.retain(|d| d != chosen);
+        }
+    };
+    let explicit_x = match &xdim {
+        Some(n) => {
+            let r = resolve(n, &dims)?;
+            drop_dim(&mut dims, &r);
+            Some(r)
+        }
+        None => None,
+    };
+    let by_name = match &bydim {
+        Some(n) => {
+            let r = resolve(n, &dims)?;
+            drop_dim(&mut dims, &r);
+            Some(r)
+        }
+        None => None,
+    };
+    let explicit_plot = match &plotdim {
+        Some(n) => {
+            let r = resolve(n, &dims)?;
+            drop_dim(&mut dims, &r);
+            Some(r)
+        }
+        None => None,
+    };
+    let x_name = match explicit_x {
+        Some(r) => Some(r),
+        None => {
+            let first = dims.first().cloned();
+            if let Some(ref f) = first {
+                dims.retain(|d| d != f);
+            }
+            first
+        }
+    };
+    let plot_names: Vec<String> = match explicit_plot {
+        Some(r) => vec![r],
+        None => dims.clone(),
+    };
+
+    // Recomputed intervals at another level().
+    let store_level = store
+        .get_scalar("level")
+        .and_then(scalar_f64)
+        .unwrap_or(crate::estimation::result::DEFAULT_CONFIDENCE_LEVEL);
+    let level_used = level.unwrap_or(store_level);
+    let crit = if (level_used - store_level).abs() > 1e-12 {
+        match store.get_scalar("df_r").and_then(scalar_f64) {
+            Some(df) => Some(smooth::t_critical(level_used, df)),
+            None => Some(smooth::z_critical(level_used)),
+        }
+    } else {
+        None
+    };
+    let interval = |m: &Margin| -> Option<(f64, f64)> {
+        match crit {
+            Some(k) => m.se.map(|s| (m.estimate - k * s, m.estimate + k * s)),
+            None => Some((m.low?, m.high?)),
+        }
+    };
+
+    // Group margins: panel -> series -> points.
+    let key_of = |m: &Margin, names: &[String]| -> (Vec<f64>, String) {
+        let vals: Vec<f64> = names
+            .iter()
+            .map(|n| m.dims.get(n).map_or(f64::NAN, |d| d.value))
+            .collect();
+        let label = names
+            .iter()
+            .filter_map(|n| m.dims.get(n).map(|d| d.label.clone()))
+            .collect::<Vec<_>>()
+            .join(", ");
+        (vals, label)
+    };
+    let mut panels: Vec<(Vec<f64>, String)> = Vec::new();
+    let mut series: Vec<(Vec<f64>, String)> = Vec::new();
+    for m in &margins {
+        let p = key_of(m, by_name.as_slice());
+        if !panels.iter().any(|q| same_key(&q.0, &p.0)) {
+            panels.push(p);
+        }
+        let s = key_of(m, &plot_names);
+        if !series.iter().any(|q| same_key(&q.0, &s.0)) {
+            series.push(s);
+        }
+    }
+    let x_of = |m: &Margin, idx: usize| -> f64 {
+        match &x_name {
+            Some(n) => m.dims.get(n).map_or(idx as f64 + 1.0, |d| d.value),
+            None => 1.0,
+        }
+    };
+
+    let mut spec = PlotSpec::new("", PlotKind::Twoway);
+    spec.command = Some(command);
+    let n_series = series.len();
+    let draw_ci = !noci && margins.iter().any(|m| interval(m).is_some());
+    let mut defaults: Vec<String> = Vec::new();
+    let mut line_layers: Vec<usize> = Vec::new();
+    let mut points_meta: Vec<serde_json::Value> = Vec::new();
+    for (pi, (pkey, plabel)) in panels.iter().enumerate() {
+        let panel_id = by_name.as_ref().map(|_| format!("by-{}", pi + 1));
+        if let (Some(id), Some(by)) = (&panel_id, &by_name) {
+            spec.panels.push(PlotPanel {
+                id: id.clone(),
+                label: plabel.clone(),
+                by_values: vec![format!("{by}")],
+            });
+        }
+        let in_panel = |m: &Margin| same_key(&key_of(m, by_name.as_slice()).0, pkey);
+        let mut ci_layers = Vec::new();
+        let mut lines = Vec::new();
+        for (si, (skey, slabel)) in series.iter().enumerate() {
+            let mut pts: Vec<PlotPoint> = margins
+                .iter()
+                .enumerate()
+                .filter(|(_, m)| in_panel(m) && same_key(&key_of(m, &plot_names).0, skey))
+                .map(|(i, m)| (x_of(m, i), m.estimate, interval(m)))
+                .collect();
+            pts.sort_by(|a, b| a.0.total_cmp(&b.0));
+            for p in &pts {
+                points_meta.push(json!({
+                    "panel": panel_id, "series": si, "x": p.0, "margin": p.1,
+                    "ci_lb": p.2.map(|c| c.0), "ci_ub": p.2.map(|c| c.1),
+                }));
+            }
+            let slot = (si % SERIES_PALETTE.len()) as u8;
+            let label = if slabel.is_empty() {
+                "Margin".to_string()
+            } else {
+                slabel.clone()
+            };
+            if draw_ci {
+                let intervals: Vec<(f64, f64, f64)> = pts
+                    .iter()
+                    .filter_map(|&(x, _, ci)| ci.map(|(lo, hi)| (x, lo.min(hi), lo.max(hi))))
+                    .collect();
+                let mut style = LayerStyle::default();
+                if horizontal {
+                    style.marker = Some("horizontal".into());
+                }
+                let layer = if horizontal {
+                    PlotLayer::Rcap {
+                        label: Some(format!("{label} CI")),
+                        intervals,
+                        panel: panel_id.clone(),
+                        style,
+                        palette_slot: Some(slot),
+                    }
+                } else {
+                    ci_layer(
+                        ci_plot,
+                        intervals,
+                        Some(format!("{label} CI")),
+                        panel_id.clone(),
+                        style,
+                        Some(slot),
+                    )
+                };
+                ci_layers.push(layer);
+            }
+            let points: Vec<(f64, f64)> = pts
+                .iter()
+                .map(|&(x, y, _)| if horizontal { (y, x) } else { (x, y) })
+                .collect();
+            let view = view.unwrap_or(TwKind::Connected);
+            let shown = if horizontal && view == TwKind::Bar {
+                TwKind::Scatter
+            } else {
+                view
+            };
+            let dummy = PlotCmd {
+                kind: shown,
+                vars: Vec::new(),
+                if_expr: None,
+                in_range: None,
+                weight: None,
+                qualifier: String::new(),
+                sort_by: None,
+                bar_width: (shown == TwKind::Bar).then_some(0.8 / n_series.max(1) as f64),
+                base: 0.0,
+                fit: FitOptions::default(),
+                function: None,
+                scatteri_points: Vec::new(),
+                view: None,
+                smooth: SmoothOptions::default(),
+                yaxis: vec![1],
+                // marginsplot draws its own sideways layers.
+                horizontal: false,
+                vertical: false,
+                nodropbase: false,
+                cmissing: None,
+                fill_color: None,
+                line_color: None,
+                line_width: None,
+                line_pattern: None,
+                fill_opacity: None,
+            };
+            lines.push(yx_layer(
+                shown,
+                &dummy,
+                points,
+                Some(label),
+                panel_id.clone(),
+                LayerStyle::default(),
+                Some(slot),
+            ));
+        }
+        if pi == 0 {
+            defaults.extend(ci_layers.iter().map(layer_label));
+            let base = defaults.len();
+            defaults.extend(lines.iter().map(layer_label));
+            line_layers = (base..base + lines.len()).collect();
+        }
+        spec.layers.extend(ci_layers);
+        spec.layers.extend(lines);
+    }
+
+    // Titles.
+    let title_word = store.get_macro("title").unwrap_or("Margins").to_string();
+    let derivs: Vec<String> = margins
+        .iter()
+        .filter_map(|m| m.dims.get("_deriv").map(|d| d.label.clone()))
+        .fold(Vec::new(), |mut acc, d| {
+            if !acc.contains(&d) {
+                acc.push(d);
+            }
+            acc
+        });
+    let of = if derivs.is_empty() {
+        store
+            .get_macro("margins")
+            .filter(|s| !s.trim().is_empty())
+            .map(|s| format!(" of {}", s.trim()))
+            .unwrap_or_default()
+    } else {
+        format!(" of {}", derivs.join(", "))
+    };
+    let default_title = if draw_ci {
+        format!("{title_word}{of} with {}% CIs", fmt_level(level_used))
+    } else {
+        format!("{title_word}{of}")
+    };
+    let predict = store
+        .get_macro("predict_label")
+        .map(|s| s.split(',').next().unwrap_or("").trim().to_string())
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| "Linear prediction".to_string());
+    let value_title = if derivs.is_empty() {
+        predict
+    } else {
+        format!("Effects on {predict}")
+    };
+    let dim_title = x_name.as_ref().map(|n| {
+        if n == "_deriv" {
+            String::new()
+        } else {
+            var_label(session, n)
+        }
+    });
+    let (default_x, default_y) = if horizontal {
+        (Some(value_title), dim_title)
+    } else {
+        (dim_title, Some(value_title))
+    };
+    let mut legend_opts = std::mem::take(&mut gopts.legend);
+    if legend_opts.order.is_none() {
+        legend_opts.order = Some(line_layers.iter().map(|i| i + 1).collect());
+        if line_layers.len() < 2 {
+            legend_opts.off = legend_opts.off || !legend_opts.on;
+        }
+    }
+    let (legend, legend_order) = resolve_legend(&legend_opts, &defaults);
+    gopts.legend = legend_opts;
+    apply_graph_options(&mut spec, &gopts, default_x, default_y);
+    if gopts.title.is_none() {
+        spec.title = Some(default_title);
+    }
+    spec.legend = legend;
+    spec.metadata
+        .insert("legend_order".into(), json!(legend_order));
+    spec.metadata
+        .insert("series_count".into(), json!(defaults.len()));
+
+    // Factor and derivative x dimensions get one labelled tick per value.
+    if let Some(n) = &x_name {
+        let is_factor = n == "_deriv"
+            || margins
+                .iter()
+                .all(|m| m.dims.get(n).is_none_or(|d| !d.label.contains('=')))
+            || session
+                .dataset()
+                .variable(n)
+                .is_some_and(|v| v.value_label_name.is_some());
+        let mut ticks: Vec<AxisTick> = Vec::new();
+        for (i, m) in margins.iter().enumerate() {
+            if let Some(d) = m.dims.get(n) {
+                let v = x_of(m, i);
+                if !ticks.iter().any(|t| t.value == v) {
+                    let label = if n == "_deriv" {
+                        d.label.clone()
+                    } else {
+                        d.label
+                            .split_once('=')
+                            .map_or(d.label.clone(), |(_, v)| v.to_string())
+                    };
+                    ticks.push(AxisTick { value: v, label });
+                }
+            }
+        }
+        ticks.sort_by(|a, b| a.value.total_cmp(&b.value));
+        if is_factor && ticks.len() <= 25 {
+            if horizontal {
+                spec.y_ticks = ticks;
+            } else {
+                spec.x_ticks = ticks;
+            }
+        }
+    }
+    if horizontal {
+        spec.metadata.insert(KERNEL_DRAWN.into(), json!(true));
+    }
+    spec.metadata.insert(
+        "marginsplot".into(),
+        json!({
+            "xdimension": x_name,
+            "plotdimension": plot_names,
+            "bydimension": by_name,
+            "level": level_used,
+            "series": series.iter().map(|s| s.1.clone()).collect::<Vec<_>>(),
+            "points": points_meta,
+        }),
+    );
+    record_plot(session, spec, gopts.target())
+}
+
+/// The position of `name` among the derivative variables seen so far (appended when new).
+fn deriv_index(derivs: &mut Vec<String>, name: &str) -> f64 {
+    let i = derivs.iter().position(|d| d == name).unwrap_or_else(|| {
+        derivs.push(name.to_string());
+        derivs.len() - 1
+    });
+    i as f64
+}
+
+/// Two dimension keys are equal (missing dimensions compare equal).
+fn same_key(a: &[f64], b: &[f64]) -> bool {
+    a.len() == b.len()
+        && a.iter()
+            .zip(b)
+            .all(|(x, y)| x == y || (x.is_nan() && y.is_nan()))
+}
+
+fn layer_label(layer: &PlotLayer) -> String {
+    match layer {
+        PlotLayer::Scatter { label, .. }
+        | PlotLayer::Line { label, .. }
+        | PlotLayer::Connected { label, .. }
+        | PlotLayer::Bar { label, .. }
+        | PlotLayer::Rcap { label, .. }
+        | PlotLayer::Rarea { label, .. }
+        | PlotLayer::Rline { label, .. }
+        | PlotLayer::Area { label, .. }
+        | PlotLayer::Lfit { label, .. }
+        | PlotLayer::Histogram { label, .. }
+        | PlotLayer::Binscatter { label, .. }
+        | PlotLayer::Coefplot { label, .. } => label.clone().unwrap_or_default(),
+    }
+}

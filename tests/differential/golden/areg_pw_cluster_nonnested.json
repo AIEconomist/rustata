@@ -1,0 +1,194 @@
+{
+  "schema_version": 1,
+  "case_id": "areg_pw_cluster_nonnested",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "e(F)": {
+        "kind": "float",
+        "value": 325.11578143367933
+      },
+      "e(N)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "e(N_clust)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "e(df_a)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "e(df_m)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "e(df_r)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "e(mss)": {
+        "kind": "float",
+        "value": 2242.4487636767226
+      },
+      "e(r2)": {
+        "kind": "float",
+        "value": 0.9937765425977576
+      },
+      "e(r2_a)": {
+        "kind": "float",
+        "value": 0.9909041776428765
+      },
+      "e(rank)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "e(rmse)": {
+        "kind": "float",
+        "value": 1.0393482239922545
+      },
+      "e(rss)": {
+        "kind": "float",
+        "value": 14.043181499306096
+      }
+    },
+    "matrices": {
+      "e(V)": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.00446943196472979
+          },
+          {
+            "kind": "finite",
+            "value": -0.0016304356079605464
+          },
+          {
+            "kind": "finite",
+            "value": -0.039656057728307555
+          },
+          {
+            "kind": "finite",
+            "value": -0.0016304356079605464
+          },
+          {
+            "kind": "finite",
+            "value": 0.002034209437754841
+          },
+          {
+            "kind": "finite",
+            "value": 0.013544438997395802
+          },
+          {
+            "kind": "finite",
+            "value": -0.039656057728307555
+          },
+          {
+            "kind": "finite",
+            "value": 0.013544438997395802
+          },
+          {
+            "kind": "finite",
+            "value": 0.35416318565388005
+          }
+        ]
+      },
+      "e(b)": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.7046944992466302
+          },
+          {
+            "kind": "finite",
+            "value": -0.6295319036254797
+          },
+          {
+            "kind": "finite",
+            "value": 4.504250057486899
+          }
+        ]
+      }
+    },
+    "sample": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 20.\n. gen byte g = cond(_n == 20, 99, mod(_n - 1, 4) + 1)\n(sum of wgt is 30.5)\nnote: term g has 99 levels in a dataset of size 20\n\nLinear regression, absorbing indicators             Number of obs     =     20\nAbsorbed variable: g                                No. of categories =      5\n                                                    F(2, 4)           = 325.12\n                                                    Prob > F          = 0.0000\n                                                    R-squared         = 0.9938\n                                                    Adj R-squared     = 0.9909\n                                                    Root MSE          = 1.0393\n\n                                      (Std. err. adjusted for 5 clusters in h)\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.704694   .0668538    25.50   0.000     1.519079     1.89031\n          x2 |  -.6295319   .0451022   -13.96   0.000    -.7547557   -.5043081\n       _cons |    4.50425   .5951161     7.57   0.002     2.851943    6.156557\n------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

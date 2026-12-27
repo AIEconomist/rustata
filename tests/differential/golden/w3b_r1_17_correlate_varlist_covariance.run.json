@@ -1,0 +1,704 @@
+{
+  "schema_version": 1,
+  "case_id": "w3b_r1_17_correlate_varlist_covariance",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(N_bare)": {
+            "kind": "float",
+            "value": 10.0
+          },
+          "scalar(N_cov2)": {
+            "kind": "float",
+            "value": 10.0
+          },
+          "scalar(N_one)": {
+            "kind": "float",
+            "value": 10.0
+          },
+          "scalar(cov_cov2)": {
+            "kind": "float",
+            "value": -0.888888888888889
+          },
+          "scalar(cov_xy)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(n_rs_const1)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "scalar(n_rs_cov1)": {
+            "kind": "float",
+            "value": 4.0
+          },
+          "scalar(n_rs_one)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "scalar(rc_bare)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_const1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_cov1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_cov2)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_one)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_str)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rho_bare)": {
+            "kind": "float",
+            "value": -0.1436379142813083
+          },
+          "scalar(rho_cov2)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(rho_xy)": {
+            "kind": "float",
+            "value": -0.1436379142813083
+          },
+          "scalar(v1_cov2)": {
+            "kind": "float",
+            "value": 9.166666666666668
+          },
+          "scalar(v2_cov2)": {
+            "kind": "float",
+            "value": 4.177777777777777
+          },
+          "scalar(var1_cov1)": {
+            "kind": "float",
+            "value": 9.166666666666668
+          },
+          "scalar(var1_xy)": {
+            "kind": "missing",
+            "value": "."
+          }
+        },
+        "matrices": {
+          "C_bare": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "x"
+              ],
+              [
+                "",
+                "y"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x"
+              ],
+              [
+                "",
+                "y"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 1.0
+              },
+              {
+                "kind": "finite",
+                "value": -0.1436379142813083
+              },
+              {
+                "kind": "finite",
+                "value": -0.1436379142813083
+              },
+              {
+                "kind": "finite",
+                "value": 1.0
+              }
+            ]
+          },
+          "C_const1": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "k"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "k"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "missing",
+                "value": "."
+              }
+            ]
+          },
+          "C_cov1": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "x"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 9.166666666666668
+              }
+            ]
+          },
+          "C_cov2": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "x"
+              ],
+              [
+                "",
+                "y"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x"
+              ],
+              [
+                "",
+                "y"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 9.166666666666668
+              },
+              {
+                "kind": "finite",
+                "value": -0.888888888888889
+              },
+              {
+                "kind": "finite",
+                "value": -0.888888888888889
+              },
+              {
+                "kind": "finite",
+                "value": 4.177777777777777
+              }
+            ]
+          },
+          "C_one": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "x"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 1.0
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 10.\n(s ignored because string variable)\n(obs=10)\n\n             |        x        y\n-------------+------------------\n           x |   1.0000\n           y |  -0.1436   1.0000\n\n(obs=10)\n\n             |        x\n-------------+---------\n           x |   1.0000\n\n(obs=10)\n\n             |        x\n-------------+---------\n           x |  9.16667\n\n(obs=10)\n\n             |        x        y\n-------------+------------------\n           x |  9.16667\n           y | -.888889  4.17778\n\n(s ignored because string variable)\n(obs=10)\n\n             |        x        y\n-------------+------------------\n           x |   1.0000\n           y |  -0.1436   1.0000\n\n(obs=10)\n\n             |        k\n-------------+---------\n           k |        .\n\n(obs=10)\n\n             |        x        y\n-------------+------------------\n           x |   1.0000\n           y |  -0.1436   1.0000\n\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(N3)": {
+            "kind": "float",
+            "value": 9.0
+          },
+          "scalar(N_bare)": {
+            "kind": "float",
+            "value": 10.0
+          },
+          "scalar(N_cov2)": {
+            "kind": "float",
+            "value": 10.0
+          },
+          "scalar(N_empty)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(N_one)": {
+            "kind": "float",
+            "value": 10.0
+          },
+          "scalar(cov12)": {
+            "kind": "float",
+            "value": 0.36111111111111116
+          },
+          "scalar(cov_cov2)": {
+            "kind": "float",
+            "value": -0.888888888888889
+          },
+          "scalar(cov_xy)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(n_rs1)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "scalar(n_rs2)": {
+            "kind": "float",
+            "value": 4.0
+          },
+          "scalar(n_rs3)": {
+            "kind": "float",
+            "value": 4.0
+          },
+          "scalar(n_rs_const1)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "scalar(n_rs_cov1)": {
+            "kind": "float",
+            "value": 4.0
+          },
+          "scalar(n_rs_empty)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(n_rs_k)": {
+            "kind": "float",
+            "value": 4.0
+          },
+          "scalar(n_rs_one)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "scalar(rc_bare)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_const1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_cov1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_cov2)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_cov3)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_covabbr)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_empty)": {
+            "kind": "float",
+            "value": 2000.0
+          },
+          "scalar(rc_one)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_onlystr)": {
+            "kind": "float",
+            "value": 102.0
+          },
+          "scalar(rc_str)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rho3)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(rho_bare)": {
+            "kind": "float",
+            "value": -0.1436379142813083
+          },
+          "scalar(rho_cov2)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(rho_xy)": {
+            "kind": "float",
+            "value": -0.1436379142813083
+          },
+          "scalar(rxk)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(v1_cov2)": {
+            "kind": "float",
+            "value": 9.166666666666668
+          },
+          "scalar(v1k)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(v2_cov2)": {
+            "kind": "float",
+            "value": 4.177777777777777
+          },
+          "scalar(var1_cov1)": {
+            "kind": "float",
+            "value": 9.166666666666668
+          },
+          "scalar(var1_xy)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(var3)": {
+            "kind": "missing",
+            "value": "."
+          }
+        },
+        "matrices": {
+          "C3": {
+            "rows": 3,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "x"
+              ],
+              [
+                "",
+                "y"
+              ],
+              [
+                "",
+                "z"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x"
+              ],
+              [
+                "",
+                "y"
+              ],
+              [
+                "",
+                "z"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 8.611111111111112
+              },
+              {
+                "kind": "finite",
+                "value": 0.36111111111111116
+              },
+              {
+                "kind": "finite",
+                "value": -0.23611111111111116
+              },
+              {
+                "kind": "finite",
+                "value": 0.36111111111111116
+              },
+              {
+                "kind": "finite",
+                "value": 3.611111111111111
+              },
+              {
+                "kind": "finite",
+                "value": -0.6111111111111112
+              },
+              {
+                "kind": "finite",
+                "value": -0.23611111111111116
+              },
+              {
+                "kind": "finite",
+                "value": -0.6111111111111112
+              },
+              {
+                "kind": "finite",
+                "value": 0.8611111111111112
+              }
+            ]
+          },
+          "CK": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "k"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "k"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "CXK": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "x"
+              ],
+              [
+                "",
+                "k"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x"
+              ],
+              [
+                "",
+                "k"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 1.0
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              },
+              {
+                "kind": "missing",
+                "value": "."
+              }
+            ]
+          },
+          "C_bare": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "x"
+              ],
+              [
+                "",
+                "y"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x"
+              ],
+              [
+                "",
+                "y"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 1.0
+              },
+              {
+                "kind": "finite",
+                "value": -0.1436379142813083
+              },
+              {
+                "kind": "finite",
+                "value": -0.1436379142813083
+              },
+              {
+                "kind": "finite",
+                "value": 1.0
+              }
+            ]
+          },
+          "C_const1": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "k"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "k"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "missing",
+                "value": "."
+              }
+            ]
+          },
+          "C_cov1": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "x"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 9.166666666666668
+              }
+            ]
+          },
+          "C_cov2": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "x"
+              ],
+              [
+                "",
+                "y"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x"
+              ],
+              [
+                "",
+                "y"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 9.166666666666668
+              },
+              {
+                "kind": "finite",
+                "value": -0.888888888888889
+              },
+              {
+                "kind": "finite",
+                "value": -0.888888888888889
+              },
+              {
+                "kind": "finite",
+                "value": 4.177777777777777
+              }
+            ]
+          },
+          "C_one": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "x"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 1.0
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "(1 real change made, 1 to missing)\n(s ignored because string variable)\ntoo few variables specified\n(obs=9)\n\n             |        x        y        z\n-------------+---------------------------\n           x |  8.61111\n           y |  .361111  3.61111\n           z | -.236111 -.611111  .861111\n\n(obs=10)\n\n             |        x        y\n-------------+------------------\n           x |  9.16667\n           y | -.888889  4.17778\n\n(obs=10)\n\n             |        x\n-------------+---------\n           x |   1.0000\n\nno observations\n(obs=10)\n\n             |        k\n-------------+---------\n           k |        0\n\n(obs=10)\n\n             |        x        k\n-------------+------------------\n           x |   1.0000\n           k |        .        .\n\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

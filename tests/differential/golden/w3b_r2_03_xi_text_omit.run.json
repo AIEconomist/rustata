@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "case_id": "w3b_r2_03_xi_text_omit",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(d_exp)": {
+            "kind": "string",
+            "value": "_Igroup_1"
+          },
+          "scalar(d_plus)": {
+            "kind": "string",
+            "value": "_Igroup_1"
+          },
+          "scalar(d_str)": {
+            "kind": "string",
+            "value": "_Isg_1"
+          },
+          "scalar(droplist)": {
+            "kind": "string",
+            "value": ""
+          },
+          "scalar(invalidrc)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_abc)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_dot)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_exp)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_hex)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_noomit)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_plus)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_sum)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_two)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(second)": {
+            "kind": "float",
+            "value": 111.0
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 10.\ni.sg              _Isg_1-2            (_Isg_2 for sg==b c omitted)\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "case_id": "wrangle_collapse_default_mean",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 1,
+      "variables": [
+        {
+          "name": "xb",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": "(mean) xb",
+          "display_format": "%4.1f",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "xd",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": "(mean) xd",
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.3333333333333335
+              }
+            }
+          ]
+        },
+        {
+          "name": "xi",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": "(p 50) xi",
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 400.0
+              }
+            }
+          ]
+        }
+      ],
+      "value_labels": {
+        "lg": {
+          "1": "G1"
+        },
+        "lx": {
+          "1": "one"
+        }
+      },
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "(collapse me)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

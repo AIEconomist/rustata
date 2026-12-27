@@ -1,0 +1,165 @@
+{
+  "schema_version": 1,
+  "case_id": "fuzz_s5_p1_1_lowess_bwidth",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(cx_l1)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(cx_m1)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(d0_1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(d10_1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(d10_5)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(d15_10)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(ddot_5)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(dneg_5)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(n1_m1)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(n2_l1)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(n2_m1)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(n3_l1)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(n3_l2)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(n3_m1)": {
+            "kind": "float",
+            "value": 2.7244129544236895
+          },
+          "scalar(n3_m2)": {
+            "kind": "float",
+            "value": 3.5278922804770447
+          },
+          "scalar(n3_nw2)": {
+            "kind": "float",
+            "value": 2.825221753026779
+          },
+          "scalar(rc_0)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_08)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_10)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_15)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_99)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_dot)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_neg)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(t_a1)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(t_a10)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(t_a3)": {
+            "kind": "float",
+            "value": 1.8918918918914316
+          },
+          "scalar(t_a5)": {
+            "kind": "float",
+            "value": 4.729729729728579
+          },
+          "scalar(t_l1)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(t_l3)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "scalar(t_l5)": {
+            "kind": "float",
+            "value": 5.0
+          },
+          "scalar(t_m1)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "scalar(v08_1)": {
+            "kind": "float",
+            "value": 3.7287784559778654
+          },
+          "scalar(v08_5)": {
+            "kind": "float",
+            "value": 24.579956357050698
+          },
+          "scalar(v99_1)": {
+            "kind": "float",
+            "value": 3.638682588052564
+          },
+          "scalar(v99_5)": {
+            "kind": "float",
+            "value": 26.29454184707809
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 10.\n. clear\nNumber of observations (_N) was 0, now 3.\nNumber of observations (_N) was 0, now 2.\nNumber of observations (_N) was 0, now 1.\n. clear\nNumber of observations (_N) was 0, now 6.\nNumber of observations (_N) was 0, now 10.\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

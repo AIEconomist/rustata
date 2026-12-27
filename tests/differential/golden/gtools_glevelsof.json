@@ -1,0 +1,512 @@
+{
+  "schema_version": 1,
+  "case_id": "gtools_glevelsof",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(a_J)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(a_N)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(a_colsep)": {
+        "kind": "string",
+        "value": " | "
+      },
+      "scalar(a_levels)": {
+        "kind": "string",
+        "value": "1 2 3"
+      },
+      "scalar(a_maxJ)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(a_minJ)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(a_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(a_sep)": {
+        "kind": "string",
+        "value": " "
+      },
+      "scalar(b_J)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(b_N)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(b_colsep)": {
+        "kind": "string",
+        "value": " | "
+      },
+      "scalar(b_levels)": {
+        "kind": "string",
+        "value": "0.25 .5 .75 1 1.5 1.75 2 2.5 2.75 3"
+      },
+      "scalar(b_maxJ)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(b_minJ)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(b_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(b_sep)": {
+        "kind": "string",
+        "value": " "
+      },
+      "scalar(c_J)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(c_N)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(c_colsep)": {
+        "kind": "string",
+        "value": " | "
+      },
+      "scalar(c_levels)": {
+        "kind": "string",
+        "value": "0.25 .5 .75 1 1.5 1.75 2 2.5 2.75 3 . .a"
+      },
+      "scalar(c_maxJ)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(c_minJ)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(c_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(c_sep)": {
+        "kind": "string",
+        "value": " "
+      },
+      "scalar(d_J)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(d_N)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(d_colsep)": {
+        "kind": "string",
+        "value": " | "
+      },
+      "scalar(d_levels)": {
+        "kind": "string",
+        "value": "-5.5 -4.5 -3.5 -2.5 -1.5 -.5 .5 1.5 2.5 3.5 4.5 5.5"
+      },
+      "scalar(d_maxJ)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(d_minJ)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(d_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(d_sep)": {
+        "kind": "string",
+        "value": " "
+      },
+      "scalar(e_J)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(e_N)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(e_colsep)": {
+        "kind": "string",
+        "value": " | "
+      },
+      "scalar(e_levels)": {
+        "kind": "string",
+        "value": "-5.5,-4.5,-3.5,-2.5,-1.5,-.5,0.5,1.5,2.5,3.5,4.5,5.5"
+      },
+      "scalar(e_maxJ)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(e_minJ)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(e_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(e_sep)": {
+        "kind": "string",
+        "value": ","
+      },
+      "scalar(f_J)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(f_N)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(f_colsep)": {
+        "kind": "string",
+        "value": " | "
+      },
+      "scalar(f_levels)": {
+        "kind": "string",
+        "value": "0.1000000014901161 .2000000029802322 .300000011920929 .4000000059604645 .5 .6000000238418579 .699999988079071 .800000011920929 .8999999761581421 1 1.100000023841858 1.200000047683716"
+      },
+      "scalar(f_maxJ)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(f_minJ)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(f_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(f_sep)": {
+        "kind": "string",
+        "value": " "
+      },
+      "scalar(g_J)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(g_N)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(g_colsep)": {
+        "kind": "string",
+        "value": " | "
+      },
+      "scalar(g_levels)": {
+        "kind": "string",
+        "value": "-.001 6.000000000000001e-05 7.000000000000001e-05 8.000000000000001e-05 9.000000000000001e-05 .0001 .00011 .00012 .125 123456789.25 2500000000000000 1e+20"
+      },
+      "scalar(g_maxJ)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(g_minJ)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(g_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(g_sep)": {
+        "kind": "string",
+        "value": " "
+      },
+      "scalar(h_J)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(h_N)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(h_colsep)": {
+        "kind": "string",
+        "value": " | "
+      },
+      "scalar(h_levels)": {
+        "kind": "string",
+        "value": "`\"a\"' `\"bb\"'"
+      },
+      "scalar(h_maxJ)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(h_minJ)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(h_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(h_sep)": {
+        "kind": "string",
+        "value": " "
+      },
+      "scalar(i_J)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(i_N)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(i_colsep)": {
+        "kind": "string",
+        "value": " | "
+      },
+      "scalar(i_levels)": {
+        "kind": "string",
+        "value": "a;bb"
+      },
+      "scalar(i_maxJ)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(i_minJ)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(i_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(i_sep)": {
+        "kind": "string",
+        "value": ";"
+      },
+      "scalar(j_J)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(j_N)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(j_colsep)": {
+        "kind": "string",
+        "value": " | "
+      },
+      "scalar(j_levels)": {
+        "kind": "string",
+        "value": "`\"1 | `\"a\"'\"' `\"1 | `\"bb\"'\"' `\"2 | `\"a\"'\"' `\"2 | `\"bb\"'\"' `\"3 | `\"a\"'\"' `\"3 | `\"bb\"'\"'"
+      },
+      "scalar(j_maxJ)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(j_minJ)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(j_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(j_sep)": {
+        "kind": "string",
+        "value": " "
+      },
+      "scalar(k_J)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(k_N)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(k_colsep)": {
+        "kind": "string",
+        "value": "-"
+      },
+      "scalar(k_levels)": {
+        "kind": "string",
+        "value": "`\"1-a\"' `\"1-bb\"' `\"2-a\"' `\"2-bb\"' `\"3-a\"' `\"3-bb\"'"
+      },
+      "scalar(k_maxJ)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(k_minJ)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(k_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(k_sep)": {
+        "kind": "string",
+        "value": " "
+      },
+      "scalar(l_J)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(l_N)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(l_colsep)": {
+        "kind": "string",
+        "value": " | "
+      },
+      "scalar(l_levels)": {
+        "kind": "string",
+        "value": "1 2 3"
+      },
+      "scalar(l_maxJ)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(l_minJ)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(l_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(l_sep)": {
+        "kind": "string",
+        "value": " "
+      },
+      "scalar(lv_txt)": {
+        "kind": "string",
+        "value": "0.5 1.5 2.5 3.5 4.5 5.5 6.5 7.5 8.5 9.5 10.5"
+      },
+      "scalar(m_J)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(m_N)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(m_colsep)": {
+        "kind": "string",
+        "value": " | "
+      },
+      "scalar(m_levels)": {
+        "kind": "string",
+        "value": "1|2|3"
+      },
+      "scalar(m_maxJ)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m_minJ)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m_sep)": {
+        "kind": "string",
+        "value": "|"
+      },
+      "scalar(n_J)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(n_N)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(n_colsep)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(n_levels)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(n_maxJ)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(n_minJ)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(n_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(n_sep)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(o_J)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(o_N)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(o_colsep)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(o_levels)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(o_maxJ)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(o_minJ)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(o_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(o_sep)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(r_format)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r_matrow)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r_nosuch)": {
+        "kind": "float",
+        "value": 111.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 12.\n(1 real change made, 1 to missing)\n(1 real change made, 1 to missing)\n(1 real change made, 1 to missing)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n1 2 3\n0.25 .5 .75 1 1.5 1.75 2 2.5 2.75 3\n0.25 .5 .75 1 1.5 1.75 2 2.5 2.75 3 . .a\n-5.5 -4.5 -3.5 -2.5 -1.5 -.5 .5 1.5 2.5 3.5 4.5 5.5\n-5.5,-4.5,-3.5,-2.5,-1.5,-.5,0.5,1.5,2.5,3.5,4.5,5.5\n0.1000000014901161 .2000000029802322 .300000011920929 .4000000059604645 .5 .6000000238418579 .699999988079071 .800000011920929 .8999999761581421 1 1.100000023841858 1.200000047683716\n-.001 6.000000000000001e-05 7.000000000000001e-05 8.000000000000001e-05 9.000000000000001e-05 .0001 .00011 .00012 .125 123456789.25 2500000000000000 1e+20\n`\"a\"' `\"bb\"'\na;bb\n`\"1 | `\"a\"'\"' `\"1 | `\"bb\"'\"' `\"2 | `\"a\"'\"' `\"2 | `\"bb\"'\"' `\"3 | `\"a\"'\"' `\"3 | `\"bb\"'\"'\n`\"1-a\"' `\"1-bb\"' `\"2-a\"' `\"2-bb\"' `\"3-a\"' `\"3-bb\"'\n1 2 3\n1|2|3\n(note: glevelsof will not store the levels of varlist)\n(no observations)\n0.5 1.5 2.5 3.5 4.5 5.5 6.5 7.5 8.5 9.5 10.5\n",
+    "output_files": {},
+    "completed": true
+  }
+}

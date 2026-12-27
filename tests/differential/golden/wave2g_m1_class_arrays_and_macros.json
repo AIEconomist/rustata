@@ -1,0 +1,260 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2g_m1_class_arrays_and_macros",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(a_elems_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(a_global_n)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(a_hole_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(a_idxof_hit)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(a_idxof_miss)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(a_n0_after_dropall)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(a_n0_after_pop_empty)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(a_n4)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(a_n6)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(a_n6_after_dropel)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(a_n6_after_pop)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(a_n7)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(a_oob_empty)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(a_sparse_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(a_tail_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(arr_introspect_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(b_n)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(b_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(c_n)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(c_n0)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(c_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cls_arr_empty)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(dr1_after2)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(dr1_after3)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(dr2_after2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(dr2_after3)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(ix_read_expr_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ix_write_expr_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(lit_eval_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(lit_sp_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(lit_twoq_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(n0)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(prog_arr_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(push_lit_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r_cleared_arr_copy)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r_cleared_bare_arr)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r_kept_empty)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r_kept_lit)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r_kept_push)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r_kept_reinit)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rc_arr_dropel_bad)": {
+        "kind": "float",
+        "value": 4020.0
+      },
+      "scalar(rc_idx0)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_idxneg)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_ix_huge)": {
+        "kind": "float",
+        "value": 4026.0
+      },
+      "scalar(rc_leaked_arr)": {
+        "kind": "float",
+        "value": 4018.0
+      },
+      "scalar(rc_lit_bare2)": {
+        "kind": "float",
+        "value": 4026.0
+      },
+      "scalar(rc_lit_twonum)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_lit_undef)": {
+        "kind": "float",
+        "value": 4026.0
+      },
+      "scalar(rc_lower_push)": {
+        "kind": "float",
+        "value": 4023.0
+      },
+      "scalar(rc_push_2q)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_push_qplus)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_rv_dot)": {
+        "kind": "float",
+        "value": 199.0
+      },
+      "scalar(rc_rv_multitok)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_rv_oob_ref)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_rv_twonum)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_rv_undef)": {
+        "kind": "float",
+        "value": 4026.0
+      },
+      "scalar(rc_uninit_idx)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rv_vals_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sub_after_n)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(sub_elem3_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sub_joined_ok)": {
+        "kind": "float",
+        "value": 1.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 10.\n. tempname a b c\n. quietly summarize x\n. .`a'[6] = \"sparse\"\n. .`a'.Arrpush \"alpha\"\n. capture program drop sub_arr_work\n. capture .`a'.arrpush \"lower\"\n. tempname rv lit1 lit2 lit3 lit4 lit5 lit6 lit7 pr ix dr1 dr2\n",
+    "output_files": {},
+    "completed": true
+  }
+}

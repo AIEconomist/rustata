@@ -1,0 +1,195 @@
+{
+  "schema_version": 1,
+  "case_id": "mata_v2_regex_tokens",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(re_m1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(re_m2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(re_m3)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(re_m4)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(re_r1)": {
+        "kind": "string",
+        "value": "X bbb aaa"
+      },
+      "scalar(re_r2)": {
+        "kind": "string",
+        "value": "a[x]c"
+      },
+      "scalar(re_r3)": {
+        "kind": "string",
+        "value": "a-b.c"
+      },
+      "scalar(re_s1)": {
+        "kind": "string",
+        "value": "123"
+      },
+      "scalar(re_s2)": {
+        "kind": "string",
+        "value": "world"
+      },
+      "scalar(re_s3)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(tk_1)": {
+        "kind": "string",
+        "value": "alpha"
+      },
+      "scalar(tk_2)": {
+        "kind": "string",
+        "value": "beta"
+      },
+      "scalar(tk_3)": {
+        "kind": "string",
+        "value": "gamma"
+      },
+      "scalar(tk_comma)": {
+        "kind": "string",
+        "value": "a|b | c"
+      },
+      "scalar(tk_end)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(tk_nonum)": {
+        "kind": "string",
+        "value": "x|+|1.5e-3|-|2|.|5|a|.|b|2e5|1a|.|3"
+      },
+      "scalar(tk_np)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(tk_nq)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(tk_num)": {
+        "kind": "string",
+        "value": "x|+|1.5e-3|-|2|.|5|a|.|b|2e5|1a|.|3"
+      },
+      "scalar(tk_off)": {
+        "kind": "float",
+        "value": 8.0
+      },
+      "scalar(tk_p)": {
+        "kind": "string",
+        "value": "a|==|b|,|c|=|\"x y\"|d"
+      },
+      "scalar(tk_peek)": {
+        "kind": "string",
+        "value": "beta"
+      },
+      "scalar(tk_q)": {
+        "kind": "string",
+        "value": "a|`\"b \"c\" d\"'|e"
+      },
+      "scalar(tk_rc_unset)": {
+        "kind": "float",
+        "value": 3010.0
+      },
+      "scalar(tk_reset)": {
+        "kind": "string",
+        "value": "one"
+      },
+      "scalar(tk_rest)": {
+        "kind": "string",
+        "value": " beta   gamma "
+      },
+      "scalar(tk_w)": {
+        "kind": "string",
+        "value": " "
+      },
+      "scalar(ure_bad)": {
+        "kind": "float",
+        "value": -1.0
+      },
+      "scalar(ure_empty)": {
+        "kind": "string",
+        "value": "--"
+      },
+      "scalar(ure_m1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ure_noc)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(ure_ra)": {
+        "kind": "string",
+        "value": "a#b#c#"
+      },
+      "scalar(ure_rf)": {
+        "kind": "string",
+        "value": "a<1>b22c333"
+      },
+      "scalar(ure_s1)": {
+        "kind": "string",
+        "value": "ö"
+      },
+      "scalar(ure_swap)": {
+        "kind": "string",
+        "value": "Smith, John"
+      }
+    },
+    "matrices": {
+      "re_vec": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: st_numscalar(\"re_m1\", regexm(\"abc123def\", \"[0-9]+\"))\n\n: st_strscalar(\"re_s1\", regexs(0))\n\n: st_numscalar(\"re_m2\", regexm(\"hello world\", \"(h[a-z]+) (w[a-z]+)\"))\n\n: st_strscalar(\"re_s2\", regexs(2))\n\n: st_strscalar(\"re_r1\", regexr(\"aaa bbb aaa\", \"a+\", \"X\"))\n\n: st_strscalar(\"re_r2\", regexr(\"abc\", \"(b)\", \"[x]\"))\n\n: st_numscalar(\"re_m3\", regexm(\"abc\", \"x\"))\n\n: st_strscalar(\"re_s3\", regexs(0))\n\n: st_numscalar(\"re_m4\", regexm(\"x\", \"(\"))\n\n: st_strscalar(\"re_r3\", regexr(\"a.b.c\", \"\\.\", \"-\"))\n\n: st_matrix(\"re_vec\", regexm((\"ab\", \"cd\", \"eb\"), \"b$\"))\n\n: st_numscalar(\"ure_m1\", ustrregexm(\"Héllo Wörld\", \"W(ö)r\"))\n\n: st_strscalar(\"ure_s1\", ustrregexs(1))\n\n: st_strscalar(\"ure_ra\", ustrregexra(\"a1b22c333\", \"[0-9]+\", \"#\"))\n\n: st_strscalar(\"ure_rf\", ustrregexrf(\"a1b22c333\", \"([0-9]+)\", \"<$1>\"))\n\n: st_strscalar(\"ure_swap\", ustrregexra(\"John Smith\", \"(\\w+) (\\w+)\", \"$2, $1\"))\n\n: st_numscalar(\"ure_noc\", ustrregexm(\"ABC\", \"abc\", 1) * 10 + ustrregexm(\"ABC\", \"abc\"))\n\n: st_strscalar(\"ure_empty\", ustrregexra(\"aaa\", \"a*\", \"-\"))\n\n: st_numscalar(\"ure_bad\", ustrregexm(\"x\", \"(\"))\n\n: t = tokeninit()\n\n: tokenset(t, \"  alpha beta   gamma \")\n\n: st_strscalar(\"tk_1\", tokenget(t))\n\n: st_numscalar(\"tk_off\", tokenoffset(t))\n\n: st_strscalar(\"tk_peek\", tokenpeek(t))\n\n: st_strscalar(\"tk_rest\", tokenrest(t))\n\n: st_strscalar(\"tk_2\", tokenget(t))\n\n: st_strscalar(\"tk_3\", tokenget(t))\n\n: st_numscalar(\"tk_end\", strlen(tokenget(t)))\n\n: t = tokeninit(\" \", (\",\", \"=\", \"==\"))\n\n: tokenset(t, `\"a==b,c = \"x y\" d\"')\n\n: st_strscalar(\"tk_p\", invtokens(tokengetall(t), \"|\"))\n\n: t = tokeninit(\" \", (\"+\", \"-\", \".\"), \"\", 1)\n\n: tokenset(t, \"x+1.5e-3 -2 .5 a.b 2e5 1a.3\")\n\n: st_strscalar(\"tk_num\", invtokens(tokengetall(t), \"|\"))\n\n: t = tokeninit(\" \", (\"+\", \"-\", \".\"))\n\n: tokenset(t, \"x+1.5e-3 -2 .5 a.b 2e5 1a.3\")\n\n: st_strscalar(\"tk_nonum\", invtokens(tokengetall(t), \"|\"))\n\n: t = tokeninit()\n\n: tokenset(t, `\"a `\"b \"c\" d\"' e\"')\n\n: st_strscalar(\"tk_q\", invtokens(tokengetall(t), \"|\"))\n\n: st_strscalar(\"tk_w\", tokenwchars(t))\n\n: st_numscalar(\"tk_nq\", cols(tokenqchars(t)))\n\n: st_numscalar(\"tk_np\", cols(tokenpchars(t)))\n\n: t = tokeninit(\",\")\n\n: tokenset(t, \"a,,b , c\")\n\n: st_strscalar(\"tk_comma\", invtokens(tokengetall(t), \"|\"))\n\n: t = tokeninit()\n\n: tokenset(t, \"one two three\")\n\n: x = tokenget(t)\n\n: tokenoffset(t, 1)\n\n: st_strscalar(\"tk_reset\", tokenget(t))\n\n: u = tokeninit()\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -1,0 +1,985 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2e_m10_scoped_classes_and_qr_polishes_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(a_after_discard)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(a_after_drop)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(a_after_mc)": {
+        "kind": "float",
+        "value": 102.0
+      },
+      "scalar(a_b1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(a_b2)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(ab_dest_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(b_after_a_drop)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(b_after_discard)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(b_after_mc)": {
+        "kind": "float",
+        "value": 204.0
+      },
+      "scalar(b_b1)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(ca_b1)": {
+        "kind": "float",
+        "value": 102.0
+      },
+      "scalar(cb_b1)": {
+        "kind": "float",
+        "value": 204.0
+      },
+      "scalar(cls_eq)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(glob_sh_b1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(glob_sh_b2)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(glob_sh_id)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(glob_sha_id)": {
+        "kind": "float",
+        "value": 122.0
+      },
+      "scalar(gp2_ab1)": {
+        "kind": "float",
+        "value": 8.0
+      },
+      "scalar(gp2_ab2)": {
+        "kind": "float",
+        "value": 16.0
+      },
+      "scalar(gp2_ado)": {
+        "kind": "float",
+        "value": 1089.0
+      },
+      "scalar(gp2_top0)": {
+        "kind": "float",
+        "value": 121.0
+      },
+      "scalar(gp2_top1)": {
+        "kind": "float",
+        "value": 121.0
+      },
+      "scalar(gp2_top_b)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(m3_a_sl_tg1)": {
+        "kind": "float",
+        "value": 201.0
+      },
+      "scalar(m3_a_tg0)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(m3_a_vmid)": {
+        "kind": "float",
+        "value": 42051.0
+      },
+      "scalar(m3_a_vwho)": {
+        "kind": "float",
+        "value": 32.0
+      },
+      "scalar(m3_b_aq1)": {
+        "kind": "float",
+        "value": 71.0
+      },
+      "scalar(m3_b_vmid)": {
+        "kind": "float",
+        "value": 41051.0
+      },
+      "scalar(m3_rc_b_vwho)": {
+        "kind": "float",
+        "value": 3499.0
+      },
+      "scalar(m3_rc_c_aq1)": {
+        "kind": "float",
+        "value": 3499.0
+      },
+      "scalar(m3_rc_nobody)": {
+        "kind": "float",
+        "value": 3499.0
+      },
+      "scalar(m3_rc_top_aq1)": {
+        "kind": "float",
+        "value": 3499.0
+      },
+      "scalar(m3_rc_top_vwho)": {
+        "kind": "float",
+        "value": 3499.0
+      },
+      "scalar(m3_seed_a1)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(m3_seed_a2)": {
+        "kind": "float",
+        "value": 200.0
+      },
+      "scalar(m3_seed_g)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m3_top_ag1)": {
+        "kind": "float",
+        "value": 201.0
+      },
+      "scalar(m3_top_sl_ag1)": {
+        "kind": "float",
+        "value": 202.0
+      },
+      "scalar(m3_top_vmid)": {
+        "kind": "float",
+        "value": 41051.0
+      },
+      "scalar(pa_egc)": {
+        "kind": "float",
+        "value": 703.0
+      },
+      "scalar(pa_egs)": {
+        "kind": "float",
+        "value": 53.0
+      },
+      "scalar(pa_egt)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pa_egv)": {
+        "kind": "float",
+        "value": 703.0
+      },
+      "scalar(pa_ge)": {
+        "kind": "float",
+        "value": 999.0
+      },
+      "scalar(pa_gfn)": {
+        "kind": "float",
+        "value": 703.0
+      },
+      "scalar(pa_gfn2)": {
+        "kind": "float",
+        "value": 703.0
+      },
+      "scalar(pa_ptr1)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(pa_ptr2)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(pa_rb_t)": {
+        "kind": "float",
+        "value": 177.0
+      },
+      "scalar(pa_rb_x)": {
+        "kind": "float",
+        "value": 77.0
+      },
+      "scalar(pa_sl_cls_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pa_sl_v)": {
+        "kind": "float",
+        "value": 133.0
+      },
+      "scalar(pa_vc)": {
+        "kind": "float",
+        "value": 1015.0
+      },
+      "scalar(pa_vs)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(pa_vt)": {
+        "kind": "float",
+        "value": 1015.0
+      },
+      "scalar(pa_vt2)": {
+        "kind": "float",
+        "value": 1015.0
+      },
+      "scalar(paa_v1)": {
+        "kind": "float",
+        "value": 43.0
+      },
+      "scalar(paa_v2)": {
+        "kind": "float",
+        "value": 43.0
+      },
+      "scalar(pb_deep_call)": {
+        "kind": "float",
+        "value": 2275.0
+      },
+      "scalar(pb_deep_dest_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pb_deep_mid)": {
+        "kind": "float",
+        "value": 53.0
+      },
+      "scalar(pb_deep_rx)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(pb_deep_sc)": {
+        "kind": "float",
+        "value": 2275.0
+      },
+      "scalar(pb_deep_sub)": {
+        "kind": "float",
+        "value": 273.0
+      },
+      "scalar(pb_egc)": {
+        "kind": "float",
+        "value": 803.0
+      },
+      "scalar(pb_egs)": {
+        "kind": "float",
+        "value": 53.0
+      },
+      "scalar(pb_egt)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(pb_egv)": {
+        "kind": "float",
+        "value": 803.0
+      },
+      "scalar(pb_gfn)": {
+        "kind": "float",
+        "value": 803.0
+      },
+      "scalar(pb_ptr1)": {
+        "kind": "float",
+        "value": 220.0
+      },
+      "scalar(pb_ra_t)": {
+        "kind": "float",
+        "value": 277.0
+      },
+      "scalar(pb_ra_x)": {
+        "kind": "float",
+        "value": 77.0
+      },
+      "scalar(pb_vc)": {
+        "kind": "float",
+        "value": 2029.0
+      },
+      "scalar(pb_vs)": {
+        "kind": "float",
+        "value": 220.0
+      },
+      "scalar(pb_vt)": {
+        "kind": "float",
+        "value": 2029.0
+      },
+      "scalar(pbb_aa)": {
+        "kind": "float",
+        "value": 99.0
+      },
+      "scalar(qr_cx_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(qr_re_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(qr_rn11)": {
+        "kind": "float",
+        "value": -1.0
+      },
+      "scalar(qr_rnh11)": {
+        "kind": "float",
+        "value": -1.0
+      },
+      "scalar(qr_rnp11)": {
+        "kind": "float",
+        "value": -1.0
+      },
+      "scalar(r1_a_fld)": {
+        "kind": "float",
+        "value": 9999.0
+      },
+      "scalar(r1_a_gfn)": {
+        "kind": "float",
+        "value": 9999.0
+      },
+      "scalar(r1_a_gnew)": {
+        "kind": "float",
+        "value": 9999.0
+      },
+      "scalar(r1_a_mem)": {
+        "kind": "float",
+        "value": 9999.0
+      },
+      "scalar(r1_a_own)": {
+        "kind": "float",
+        "value": 9999.0
+      },
+      "scalar(r1_top0)": {
+        "kind": "float",
+        "value": 7000.0
+      },
+      "scalar(r1_top1)": {
+        "kind": "float",
+        "value": 7000.0
+      },
+      "scalar(r1_top_new)": {
+        "kind": "float",
+        "value": 7000.0
+      },
+      "scalar(r2a_dir)": {
+        "kind": "float",
+        "value": 9000.0
+      },
+      "scalar(r2a_usr)": {
+        "kind": "float",
+        "value": 9002.0
+      },
+      "scalar(r2a_via)": {
+        "kind": "float",
+        "value": 9001.0
+      },
+      "scalar(r2b_dir)": {
+        "kind": "float",
+        "value": 9000.0
+      },
+      "scalar(r2b_top0)": {
+        "kind": "float",
+        "value": 1002.0
+      },
+      "scalar(r2b_top1)": {
+        "kind": "float",
+        "value": 1002.0
+      },
+      "scalar(r2b_usr)": {
+        "kind": "float",
+        "value": 9002.0
+      },
+      "scalar(r2b_via)": {
+        "kind": "float",
+        "value": 9001.0
+      },
+      "scalar(r3_ab1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_ab3)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(r3_aown)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(r3_atag)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(r3_bb2)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(r3_bown)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_breadn)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(r3_bslice)": {
+        "kind": "float",
+        "value": 2204.0
+      },
+      "scalar(r3_btag)": {
+        "kind": "float",
+        "value": 200.0
+      },
+      "scalar(rc_glob_ado_fn)": {
+        "kind": "float",
+        "value": 3499.0
+      },
+      "scalar(rc_glob_ca)": {
+        "kind": "float",
+        "value": 3000.0
+      },
+      "scalar(st_eq)": {
+        "kind": "float",
+        "value": 1.0
+      }
+    },
+    "matrices": {
+      "M10_HQRD2_TAU": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.2672612419124243
+          },
+          {
+            "kind": "finite",
+            "value": 1.4472135954999579
+          }
+        ]
+      },
+      "M10_HQRD_R": {
+        "rows": 4,
+        "cols": 6,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ],
+          [
+            "",
+            "r3"
+          ],
+          [
+            "",
+            "r4"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ],
+          [
+            "",
+            "c4"
+          ],
+          [
+            "",
+            "c5"
+          ],
+          [
+            "",
+            "c6"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -5.477225575051661
+          },
+          {
+            "kind": "finite",
+            "value": -5.477225575051661
+          },
+          {
+            "kind": "finite",
+            "value": -5.477225575051661
+          },
+          {
+            "kind": "finite",
+            "value": -2.1908902300206643
+          },
+          {
+            "kind": "finite",
+            "value": -5.477225575051661
+          },
+          {
+            "kind": "finite",
+            "value": -2.1908902300206647
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -4.83790957209248
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -4.83790957209248
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.1172127627899735
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.1172127627899735
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 4.558606381394987
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 4.558606381394987
+          }
+        ]
+      },
+      "M10_HQRD_TAU": {
+        "rows": 1,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ],
+          [
+            "",
+            "c4"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.1825741858350554
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      },
+      "M10_QR_P": {
+        "rows": 1,
+        "cols": 6,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ],
+          [
+            "",
+            "c4"
+          ],
+          [
+            "",
+            "c5"
+          ],
+          [
+            "",
+            "c6"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 2.0
+          },
+          {
+            "kind": "finite",
+            "value": 3.0
+          },
+          {
+            "kind": "finite",
+            "value": 4.0
+          },
+          {
+            "kind": "finite",
+            "value": 6.0
+          },
+          {
+            "kind": "finite",
+            "value": 5.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          }
+        ]
+      },
+      "M10_QR_Q": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      },
+      "M10_QR_R": {
+        "rows": 6,
+        "cols": 6,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ],
+          [
+            "",
+            "r3"
+          ],
+          [
+            "",
+            "r4"
+          ],
+          [
+            "",
+            "r5"
+          ],
+          [
+            "",
+            "r6"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ],
+          [
+            "",
+            "c4"
+          ],
+          [
+            "",
+            "c5"
+          ],
+          [
+            "",
+            "c6"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -14.2828568570857
+          },
+          {
+            "kind": "finite",
+            "value": 0.2800560168056023
+          },
+          {
+            "kind": "finite",
+            "value": -3.0806161848616203
+          },
+          {
+            "kind": "finite",
+            "value": 1.4002800840280107
+          },
+          {
+            "kind": "finite",
+            "value": 12.602520756252087
+          },
+          {
+            "kind": "finite",
+            "value": 10.502100630210075
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -10.43654965146293
+          },
+          {
+            "kind": "finite",
+            "value": -5.735875082973234
+          },
+          {
+            "kind": "finite",
+            "value": 8.086212367218085
+          },
+          {
+            "kind": "finite",
+            "value": 2.350337284244846
+          },
+          {
+            "kind": "finite",
+            "value": -4.700674568489694
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -5.882987417468731
+          },
+          {
+            "kind": "finite",
+            "value": 2.9414937087343667
+          },
+          {
+            "kind": "finite",
+            "value": -2.9414937087343653
+          },
+          {
+            "kind": "finite",
+            "value": 5.882987417468731
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -1.680072297996111e-15
+          },
+          {
+            "kind": "finite",
+            "value": 9.610893931768144e-16
+          },
+          {
+            "kind": "finite",
+            "value": -1.2325421225473651e-15
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0994074825780336e-15
+          },
+          {
+            "kind": "finite",
+            "value": -8.060493762542194e-16
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 2.2176756850408394e-17
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "  [1]              \"w2e_m10_ado\"\n  [2]  (BASE)      \"/usr/local/stata19/ado/base/\"\n  [3]  (SITE)      \"/usr/local/ado/\"\n  [4]              \".\"\n  [5]  (PERSONAL)  \"~/ado/personal/\"\n  [6]  (PLUS)      \"~/ado/plus/\"\n  [7]  (OLDPLACE)  \"~/ado/\"\n. w2e_m10_ca\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: mata clear\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: class GlobRoot {\n>     static real scalar gcnt\n>     real scalar gx\n>     void new()\n>     void destroy()\n>     virtual real scalar gval()\n>     real scalar call_gval()\n>     real scalar gbump()\n> }\n\n: void GlobRoot::new() gx = 3\n\n: void GlobRoot::destroy() st_global(\"DLOG\", st_global(\"DLOG\") + \"G_R;\")\n\n: real scalar GlobRoot::gval() return(50 + gx)\n\n: real scalar GlobRoot::call_gval() return(gval())\n\n: real scalar GlobRoot::gbump() {\n>     if (gcnt == .) gcnt = 0\n>     gcnt = gcnt + 1\n>     return(gcnt)\n> }\n\n: real scalar glob_call(class GlobRoot scalar g) return(g.gval())\n\n: \n: class SharedName {\n>     static real scalar s\n>     real scalar x\n>     void new()\n>     real scalar id()\n>     real scalar bump()\n> }\n\n: void SharedName::new() x = 11\n\n: real scalar SharedName::id() return(100 + x)\n\n: real scalar SharedName::bump() {\n>     if (s == .) s = 0\n>     s = s + 1\n>     return(s)\n> }\n\n: \n: class GlobExtTarget {\n>     real scalar a\n>     real scalar ado_fn()\n> }\n\n: real scalar call_glob_ext_typed() {\n>     class GlobExtTarget scalar g\n>     return(g.ado_fn())\n> }\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. w2e_m10_pa bump\n. w2e_m10_pa extglob\n. global DLOG \"\"\n. w2e_m10_pa mkext\n. w2e_m10_pa glob_ext\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: G_SH = SharedName()\n\n: st_numscalar(\"glob_sh_id\", G_SH.id())\n\n: st_numscalar(\"glob_sh_b1\", G_SH.bump())\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. program drop w2e_m10_pa\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: G_SH2 = SharedName()\n\n: st_numscalar(\"glob_sh_b2\", G_SH2.bump())\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. //    R1: shadowed member of global class (direct, field, via global fn, and top-level recovery)\n. //    R2a/R2b: .ado-private method body on global class via global method & global fn\n. //    R3: shared instance across two .ados (virtual dispatch, static scope, p->n, cross-.ado slice)\n. //    Shadowed parent of global subclass (GC2 extends GP2) & rank-deficient unpivoted hqrd()\n. mata:\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: class R1Helper {\n>     real scalar h\n>     void new()\n> }\n\n: void R1Helper::new() h = 7000\n\n: class R1Holder {\n>     class R1Helper scalar helper\n>     real scalar get()\n> }\n\n: real scalar R1Holder::get() return(helper.h)\n\n: real scalar r1_g_get() {\n>     class R1Holder scalar o\n>     return(o.get())\n> }\n\n: real scalar r1_g_new() {\n>     class R1Helper scalar x\n>     return(x.h)\n> }\n\n: \n: class R2GT {\n>     real scalar a\n>     real scalar body()\n>     real scalar via()\n> }\n\n: real scalar R2GT::via() return(body() + 1)\n\n: real scalar r2_g_user(class R2GT scalar g) return(g.body() + 2)\n\n: \n: class GP2 {\n>     static real scalar cnt\n>     real scalar p\n>     void new()\n>     real scalar who()\n>     real scalar bump()\n> }\n\n: void GP2::new() p = 11\n\n: real scalar GP2::who() return(110 + p)\n\n: real scalar GP2::bump() {\n>     if (cnt == .) cnt = 0\n>     cnt = cnt + 4\n>     return(cnt)\n> }\n\n: class GC2 extends GP2 {\n>     real scalar c\n> }\n\n: real scalar top_gc2() {\n>     class GC2 scalar o\n>     return(o.who())\n> }\n\n: real scalar top_gc2_bump() {\n>     class GC2 scalar o\n>     return(o.bump())\n> }\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: real scalar R2GT::body() return(1000)\n\n: st_numscalar(\"r2b_top0\", r2_g_user(R2GT()))\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. //     creation-time static slots, cross-scope slicing, ancestor visibility/compatibility,\n. //     and declared-without-body virtual override.\n. mata:\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: class M3G0 {\n>     static real scalar cnt\n>     real scalar x\n>     virtual real scalar vwho()\n>     virtual real scalar vmid()\n>     virtual real scalar vbase()\n>     real scalar bump()\n> }\n\n: real scalar M3G0::vwho() return(11)\n\n: real scalar M3G0::vmid() return(41)\n\n: real scalar M3G0::vbase() return(71)\n\n: real scalar M3G0::bump() {\n>     if (cnt == .) cnt = 0\n>     cnt = cnt + 1\n>     return(cnt)\n> }\n\n: class M3G1 extends M3G0 {\n>     virtual real scalar vmid()\n> }\n\n: real scalar M3G1::vmid() return(51 + 1000 * super.vmid())\n\n: class M3NoBody extends M3G0 {\n>     virtual real scalar vbase()\n> }\n\n: real scalar m3_top_seed() {\n>     class M3G0 scalar o\n>     return(o.bump())\n> }\n\n: void m3_top_mk() {\n>     pointer scalar g\n>     g = crexternal(\"M3_TG0\")\n>     *g = &(M3G0())\n>     g = crexternal(\"M3_TG1\")\n>     *g = &(M3G1())\n> }\n\n: real scalar m3_top_call(string scalar ext, string scalar op) {\n>     pointer(class M3G0 scalar) scalar p\n>     p = *findexternal(ext)\n>     if (op == \"vmid\") return(p->vmid())\n>     if (op == \"vwho\") return(p->vwho())\n>     if (op == \"vbase\") return(p->vbase())\n>     return(p->bump())\n> }\n\n: real scalar m3_top_slice_ag1() {\n>     pointer(class M3G1 scalar) scalar p\n>     class M3G0 scalar b\n>     p = *findexternal(\"M3_AG1\")\n>     b = *p\n>     return(b.bump())\n> }\n\n: real scalar m3_top_nobody() {\n>     pointer(class M3G0 scalar) scalar p\n>     class M3NoBody scalar nb\n>     p = &nb\n>     return(p->vbase())\n> }\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. mata:\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: A0 = (0, 1 \\ 1, 0)\n\n: An = -A0\n\n: qrd(An, Qn=., Rn=.)\n\n: hqrd(An, Hn=., tn=., Rnh=.)\n\n: pnp = .\n\n: hqrdp(An, Hnp=., tnp=., Rnp=., pnp)\n\n: Ac = C(An, (0, 1 \\ -1, 0))\n\n: qrd(Ac, Qc=., Rc=.)\n\n: hqrd(Ac, Hc=., tc=., Rch=.)\n\n: pcp = .\n\n: hqrdp(Ac, Hcp=., tcp=., Rcp=., pcp)\n\n: Qc1 = hqrdq1(Hc, tc)\n\n: Qcm = hqrdmultq(Hc, tc, C(I(2), J(2, 2, 0)), 1)\n\n: st_numscalar(\"qr_rn11\", Rn[1,1])\n\n: st_numscalar(\"qr_rnh11\", Rnh[1,1])\n\n: st_numscalar(\"qr_rnp11\", Rnp[1,1])\n\n: st_numscalar(\"qr_re_ok\", max(abs(Qn*Rn - An)) < 1e-12 & max(abs(Qn'*Qn - I(2))) < 1e-12)\n\n: st_numscalar(\"qr_cx_ok\", max(abs(Qc*Rc - Ac)) < 1e-12 & max(abs(Qc1*Rch - Ac)) < 1e-12 & max(abs(Qcm*Ac - Rch)) < 1e-12 & max(abs(hqrdq(Hcp, tcp)*Rcp - Ac[., pcp])) < 1e-12)\n\n: \n: // Rank-deficient collinear tie-break preservation under column-major hqrdp & unpivoted hqrd\n: rseed(20261219)\n\n: Acol = (floor(runiform(8, 3) * 5) :- 2) * (floor(runiform(3, 6) * 5) :- 2)\n\n: pcol = .\n\n: hqrdp(Acol, Hcol=., tcol=., Rcol=., pcol)\n\n: st_matrix(\"M10_QR_P\", pcol)\n\n: st_matrix(\"M10_QR_R\", Rcol)\n\n: st_matrix(\"M10_QR_Q\", Qn)\n\n: \n: Adup = (1, 1, 1, -4, 1, -4 \\ -3, -3, -3, -4, -3, -4 \\ 4, 4, 4, -1, 4, -1 \\ 2, 2, 2, 4, 2, 4)\n\n: hqrd(Adup, Hdup=., tdup=., Rdup=.)\n\n: st_matrix(\"M10_HQRD_TAU\", tdup)\n\n: st_matrix(\"M10_HQRD_R\", Rdup)\n\n: Atwo = (1, 1 \\ 2, 2 \\ 3, 3)\n\n: hqrd(Atwo, Htwo=., ttwo=., Rtwo=.)\n\n: st_matrix(\"M10_HQRD2_TAU\", ttwo)\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

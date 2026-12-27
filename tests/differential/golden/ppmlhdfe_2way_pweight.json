@@ -1,0 +1,226 @@
+{
+  "schema_version": 1,
+  "case_id": "ppmlhdfe_2way_pweight",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "e(N)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "e(N_full)": {
+        "kind": "float",
+        "value": 48.0
+      },
+      "e(chi2)": {
+        "kind": "float",
+        "value": 163.53055500804166
+      },
+      "e(converged)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "e(deviance)": {
+        "kind": "float",
+        "value": 6.074505999812581
+      },
+      "e(df_a)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "e(df_m)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "e(ll)": {
+        "kind": "float",
+        "value": -64.29706653020078
+      },
+      "e(ll_0)": {
+        "kind": "float",
+        "value": -86.93392990441906
+      },
+      "e(num_separated)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "e(num_singletons)": {
+        "kind": "float",
+        "value": 8.0
+      },
+      "e(r2_p)": {
+        "kind": "float",
+        "value": 0.2603915801242018
+      },
+      "e(rank)": {
+        "kind": "float",
+        "value": 2.0
+      }
+    },
+    "matrices": {
+      "e(V)": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.003967283847096552
+          },
+          {
+            "kind": "finite",
+            "value": -0.0015107842148775405
+          },
+          {
+            "kind": "finite",
+            "value": -0.0017754370984260648
+          },
+          {
+            "kind": "finite",
+            "value": -0.0015107842148775405
+          },
+          {
+            "kind": "finite",
+            "value": 0.00278177796677909
+          },
+          {
+            "kind": "finite",
+            "value": 0.0010813908133030447
+          },
+          {
+            "kind": "finite",
+            "value": -0.0017754370984260648
+          },
+          {
+            "kind": "finite",
+            "value": 0.0010813908133030447
+          },
+          {
+            "kind": "finite",
+            "value": 0.0013648396598404627
+          }
+        ]
+      },
+      "e(b)": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.7643715628224136
+          },
+          {
+            "kind": "finite",
+            "value": -0.4804933347739228
+          },
+          {
+            "kind": "finite",
+            "value": 0.5137567308647749
+          }
+        ]
+      }
+    },
+    "sample": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false
+    ],
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 48.\n. replace y_pois = 0 if firm == 6\n(8 real changes made)\n(dropped 8 observations that are either singletons or separated by a fixed effect)\nIteration 1:   deviance = 6.6476e+00  eps = .         iters = 4    tol = 1.0e-04  min(eta) =  -1.32  P   \nIteration 2:   deviance = 6.0769e+00  eps = 9.39e-02  iters = 4    tol = 1.0e-04  min(eta) =  -1.59      \nIteration 3:   deviance = 6.0745e+00  eps = 3.90e-04  iters = 3    tol = 1.0e-04  min(eta) =  -1.61      \nIteration 4:   deviance = 6.0745e+00  eps = 1.06e-08  iters = 3    tol = 1.0e-04  min(eta) =  -1.61      \nIteration 5:   deviance = 6.0745e+00  eps = 3.75e-16  iters = 2    tol = 1.0e-05  min(eta) =  -1.61   S  \nIteration 6:   deviance = 6.0745e+00  eps = 3.75e-16  iters = 2    tol = 1.0e-09  min(eta) =  -1.61   S O\n------------------------------------------------------------------------------------------------------------\n(legend: p: exact partial-out   s: exact solver   h: step-halving   o: epsilon below tolerance)\nConverged in 6 iterations and 18 HDFE sub-iterations (tol = 1.0e-08)\n\nHDFE PPML regression                              No. of obs      =         40\nAbsorbing 2 HDFE groups                           Residual df     =         26\n                                                  Wald chi2(2)    =     163.53\nDeviance             =     6.074506               Prob > chi2     =     0.0000\nLog pseudolikelihood = -64.29706653               Pseudo R2       =     0.2604\n------------------------------------------------------------------------------\n             |               Robust\n      y_pois | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .7643716   .0629864    12.14   0.000     .6409205    .8878226\n          x2 |  -.4804933   .0527426    -9.11   0.000    -.5838669   -.3771198\n       _cons |   .5137567   .0369437    13.91   0.000     .4413483    .5861651\n------------------------------------------------------------------------------\n\nAbsorbed degrees of freedom:\n-----------------------------------------------------+\n Absorbed FE | Categories  - Redundant  = Num. Coefs |\n-------------+---------------------------------------|\n        firm |         5           0           5     |\n        year |         8           1           7     |\n-----------------------------------------------------+\n\n. local __rustata_obs_rc = 0\n\n. qui noi di \"__RSE_cf4eb0f5__\"\n",
+    "output_files": {},
+    "completed": true
+  }
+}

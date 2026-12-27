@@ -1,0 +1,653 @@
+{
+  "schema_version": 1,
+  "case_id": "mata_aie199_string_conformability_and_unicode_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(pos_emp1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pos_emp2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r2_fmt_4uds)": {
+        "kind": "string",
+        "value": "[  中]"
+      },
+      "scalar(r2_fmt_4us)": {
+        "kind": "string",
+        "value": "[   中]"
+      },
+      "scalar(r2_fmt_t5uds)": {
+        "kind": "string",
+        "value": "[  中 ]"
+      },
+      "scalar(r2_inv_fuds_l)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_inv_fus_l)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_inv_udsub_b)": {
+        "kind": "float",
+        "value": 255.0
+      },
+      "scalar(r2_inv_usi0)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(r2_inv_usie)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(r2_inv_usub_b)": {
+        "kind": "float",
+        "value": 255.0
+      },
+      "scalar(r2_inv_usub_l)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_si_big)": {
+        "kind": "string",
+        "value": "a a"
+      },
+      "scalar(r2_sm_q1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_sm_q2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r2_sm_q3)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_sw_big)": {
+        "kind": "string",
+        "value": "a a"
+      },
+      "scalar(r2_sw_mw1)": {
+        "kind": "string",
+        "value": "NY new york"
+      },
+      "scalar(r2_sw_mw2)": {
+        "kind": "string",
+        "value": "X X"
+      },
+      "scalar(r2_sw_mw3)": {
+        "kind": "string",
+        "value": "a  b X"
+      },
+      "scalar(r2_udlen)": {
+        "kind": "float",
+        "value": 8.0
+      },
+      "scalar(r2_udsub1)": {
+        "kind": "string",
+        "value": "中"
+      },
+      "scalar(r2_udsub2)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(r2_udsub3)": {
+        "kind": "string",
+        "value": "本語"
+      },
+      "scalar(r2_udsub4)": {
+        "kind": "string",
+        "value": "日"
+      },
+      "scalar(r2_udsub5)": {
+        "kind": "string",
+        "value": "本"
+      },
+      "scalar(r2_usi_big)": {
+        "kind": "string",
+        "value": "b b"
+      },
+      "scalar(rc_sp_us_plus)": {
+        "kind": "float",
+        "value": 3302.0
+      },
+      "scalar(rc_sp_us_prec)": {
+        "kind": "float",
+        "value": 3302.0
+      },
+      "scalar(rc_sub_conf)": {
+        "kind": "float",
+        "value": 3200.0
+      },
+      "scalar(rc_sub_emp)": {
+        "kind": "float",
+        "value": 3200.0
+      },
+      "scalar(rc_upos_nvec)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_upos_vec)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_usi_1m)": {
+        "kind": "float",
+        "value": 3200.0
+      },
+      "scalar(rc_usi_3arg)": {
+        "kind": "float",
+        "value": 3000.0
+      },
+      "scalar(rc_usub_1m)": {
+        "kind": "float",
+        "value": 3200.0
+      },
+      "scalar(rc_usub_2arg)": {
+        "kind": "float",
+        "value": 3000.0
+      },
+      "scalar(rc_usub_outer)": {
+        "kind": "float",
+        "value": 3200.0
+      },
+      "scalar(rpos_emp1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rpos_emp2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(si_3arg)": {
+        "kind": "string",
+        "value": "bbb"
+      },
+      "scalar(si_neg)": {
+        "kind": "string",
+        "value": "aaa"
+      },
+      "scalar(si_outer)": {
+        "kind": "string",
+        "value": "Xaa|aaa;bbb|Ybb"
+      },
+      "scalar(si_vec)": {
+        "kind": "string",
+        "value": "xaa|yyb"
+      },
+      "scalar(si_zero)": {
+        "kind": "string",
+        "value": "aaa"
+      },
+      "scalar(sp_010us)": {
+        "kind": "string",
+        "value": "        hi"
+      },
+      "scalar(sp_10uds)": {
+        "kind": "string",
+        "value": "     hello"
+      },
+      "scalar(sp_10us)": {
+        "kind": "string",
+        "value": "       αβγ"
+      },
+      "scalar(sp_2us)": {
+        "kind": "string",
+        "value": "αβγδ"
+      },
+      "scalar(sp_c10uds)": {
+        "kind": "string",
+        "value": "   hello  "
+      },
+      "scalar(sp_c10us)": {
+        "kind": "string",
+        "value": "    αβγ   "
+      },
+      "scalar(sp_l10uds)": {
+        "kind": "string",
+        "value": "hello     "
+      },
+      "scalar(sp_l10us)": {
+        "kind": "string",
+        "value": "αβγ       "
+      },
+      "scalar(sp_us)": {
+        "kind": "string",
+        "value": "αβγ"
+      },
+      "scalar(sub_2arg)": {
+        "kind": "string",
+        "value": "bcd|yz"
+      },
+      "scalar(sub_e1_c)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(sub_e1_r)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(sub_e2_c)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(sub_e2_r)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(sub_outer)": {
+        "kind": "string",
+        "value": "a|bc;d|ef"
+      },
+      "scalar(sub_sc_mat)": {
+        "kind": "string",
+        "value": "ab|bc;cd|de"
+      },
+      "scalar(sub_vec)": {
+        "kind": "string",
+        "value": "ab|xyz"
+      },
+      "scalar(sw_0)": {
+        "kind": "string",
+        "value": "a b a b"
+      },
+      "scalar(sw_1)": {
+        "kind": "string",
+        "value": "X b a b"
+      },
+      "scalar(sw_3arg)": {
+        "kind": "string",
+        "value": "X b X b"
+      },
+      "scalar(sw_dot)": {
+        "kind": "string",
+        "value": "X b X b"
+      },
+      "scalar(sw_empty)": {
+        "kind": "string",
+        "value": "a  b"
+      },
+      "scalar(sw_neg)": {
+        "kind": "string",
+        "value": "a b a b"
+      },
+      "scalar(sw_outer)": {
+        "kind": "string",
+        "value": "X b|a b;c d|Y d"
+      },
+      "scalar(udsub_vec)": {
+        "kind": "string",
+        "value": "αβ|xyz"
+      },
+      "scalar(upos_0)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(upos_dot)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(upos_emp)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(upos_mc2)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(upos_mc3)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(upos_neg)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(urpos_0)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(urpos_3)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(urpos_dot)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(urpos_emp)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(urpos_mc2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(urpos_mc3)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(usi_vec)": {
+        "kind": "string",
+        "value": "xαα|yyy"
+      },
+      "scalar(usub_e_c)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(usub_e_r)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(usub_sc)": {
+        "kind": "string",
+        "value": "βγ|xy"
+      },
+      "scalar(usub_vec)": {
+        "kind": "string",
+        "value": "αβ|xyz"
+      }
+    },
+    "matrices": {
+      "idx_outer": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 2.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 2.0
+          }
+        ]
+      },
+      "mat_outer": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          }
+        ]
+      },
+      "pos_sc_mat": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 4.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 5.0
+          }
+        ]
+      },
+      "pos_vec": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 2.0
+          },
+          {
+            "kind": "finite",
+            "value": 3.0
+          }
+        ]
+      },
+      "rpos_outer": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 3.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 3.0
+          }
+        ]
+      },
+      "upos_v": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 2.0
+          },
+          {
+            "kind": "finite",
+            "value": 2.0
+          }
+        ]
+      },
+      "upos_v3": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 2.0
+          },
+          {
+            "kind": "finite",
+            "value": 3.0
+          }
+        ]
+      },
+      "urpos_v": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 3.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: // substr() full matrix / outer-product / 2-arg / empty broadcasting\n: st_strscalar(\"sub_vec\", invtokens(substr((\"abcd\", \"wxyz\"), (1, 2), (2, 3)), \"|\"))\n\n: m = substr(\"abcdef\", (1, 2 \\ 3, 4), 2)\n\n: st_strscalar(\"sub_sc_mat\", m[1,1] + \"|\" + m[1,2] + \";\" + m[2,1] + \"|\" + m[2,2])\n\n: m = substr((\"abc\" \\ \"def\"), (1, 2), (1, 2))\n\n: st_strscalar(\"sub_outer\", m[1,1] + \"|\" + m[1,2] + \";\" + m[2,1] + \"|\" + m[2,2])\n\n: st_strscalar(\"sub_2arg\", invtokens(substr((\"abcd\", \"wxyz\"), (2, -2)), \"|\"))\n\n: e1 = substr(J(0, 2, \"\"), J(0, 1, 1), J(0, 1, 1))\n\n: st_numscalar(\"sub_e1_r\", rows(e1))\n\n: st_numscalar(\"sub_e1_c\", cols(e1))\n\n: e2 = substr(J(2, 0, \"\"), J(1, 0, 1), J(1, 0, 1))\n\n: st_numscalar(\"sub_e2_r\", rows(e2))\n\n: st_numscalar(\"sub_e2_c\", cols(e2))\n\n: \n: // usubstr() / udsubstr()\n: st_strscalar(\"usub_vec\", invtokens(usubstr((\"αβγδ\", \"wxyz\"), (1, 2), (2, 3)), \"|\"))\n\n: st_strscalar(\"usub_sc\", invtokens(usubstr((\"αβγδ\", \"wxyz\"), 2, 2), \"|\"))\n\n: st_strscalar(\"udsub_vec\", invtokens(udsubstr((\"αβγδ\", \"wxyz\"), (1, 2), (2, 3)), \"|\"))\n\n: ue = usubstr(J(0, 2, \"\"), 1, 2)\n\n: st_numscalar(\"usub_e_r\", rows(ue))\n\n: st_numscalar(\"usub_e_c\", cols(ue))\n\n: \n: // strpos / strrpos / indexnot / strmatch matrix broadcasting\n: st_matrix(\"pos_vec\", strpos((\"abc\", \"def\"), (\"b\", \"f\")))\n\n: st_matrix(\"pos_sc_mat\", strpos(\"abcdef\", (\"a\", \"d\" \\ \"z\", \"ef\")))\n\n: st_numscalar(\"pos_emp1\", strpos(\"abc\", \"\"))\n\n: st_numscalar(\"pos_emp2\", strpos(\"\", \"\"))\n\n: st_matrix(\"rpos_outer\", strrpos((\"aba\" \\ \"cdc\"), (\"a\", \"c\")))\n\n: st_numscalar(\"rpos_emp1\", strrpos(\"abc\", \"\"))\n\n: st_numscalar(\"rpos_emp2\", strrpos(\"\", \"\"))\n\n: st_matrix(\"idx_outer\", indexnot((\"ab\" \\ \"cd\"), (\"a\", \"c\")))\n\n: st_matrix(\"mat_outer\", strmatch((\"foo\" \\ \"bar\"), (\"f*\", \"b*\")))\n\n: \n: // ustrpos / ustrrpos Unicode char indexing + optional 3rd start arg\n: st_matrix(\"upos_v\", ustrpos((\"αβγ\", \"δβζ\"), \"β\"))\n\n: st_matrix(\"upos_v3\", ustrpos((\"αβγβ\", \"βγβ\"), \"β\", 2))\n\n: st_numscalar(\"upos_0\", ustrpos(\"αβγβ\", \"β\", 0))\n\n: st_numscalar(\"upos_neg\", ustrpos(\"αβγβ\", \"β\", -1))\n\n: st_numscalar(\"upos_dot\", ustrpos(\"αβγβ\", \"β\", .))\n\n: st_numscalar(\"upos_emp\", ustrpos(\"αβγβ\", \"\"))\n\n: st_numscalar(\"upos_mc2\", ustrpos(\"αβγδ\", \"βγ\", 2))\n\n: st_numscalar(\"upos_mc3\", ustrpos(\"αβγδ\", \"βγ\", 3))\n\n: st_matrix(\"urpos_v\", ustrrpos((\"αβαβ\", \"αβγ\"), \"α\"))\n\n: st_numscalar(\"urpos_3\", ustrrpos(\"αβγβ\", \"β\", 3))\n\n: st_numscalar(\"urpos_0\", ustrrpos(\"αβγβ\", \"β\", 0))\n\n: st_numscalar(\"urpos_dot\", ustrrpos(\"αβγβ\", \"β\", .))\n\n: st_numscalar(\"urpos_emp\", ustrrpos(\"αβγβ\", \"\"))\n\n: st_numscalar(\"urpos_mc2\", ustrrpos(\"αβγδ\", \"βγ\", 2))\n\n: st_numscalar(\"urpos_mc3\", ustrrpos(\"αβγδ\", \"βγ\", 3))\n\n: \n: // subinstr / usubinstr / subinword\n: st_strscalar(\"si_3arg\", subinstr(\"aaa\", \"a\", \"b\"))\n\n: st_strscalar(\"si_vec\", invtokens(subinstr((\"aaa\", \"bbb\"), (\"a\", \"b\"), (\"x\", \"y\"), (1, 2)), \"|\"))\n\n: m = subinstr((\"aaa\" \\ \"bbb\"), (\"a\", \"b\"), (\"X\", \"Y\"), 1)\n\n: st_strscalar(\"si_outer\", m[1,1] + \"|\" + m[1,2] + \";\" + m[2,1] + \"|\" + m[2,2])\n\n: st_strscalar(\"si_zero\", subinstr(\"aaa\", \"a\", \"b\", 0))\n\n: st_strscalar(\"si_neg\", subinstr(\"aaa\", \"a\", \"b\", -1))\n\n: st_strscalar(\"usi_vec\", invtokens(usubinstr((\"ααα\", \"βββ\"), (\"α\", \"β\"), (\"x\", \"y\"), (1, .)), \"|\"))\n\n: st_strscalar(\"sw_3arg\", subinword(\"a b a b\", \"a\", \"X\"))\n\n: st_strscalar(\"sw_1\", subinword(\"a b a b\", \"a\", \"X\", 1))\n\n: st_strscalar(\"sw_0\", subinword(\"a b a b\", \"a\", \"X\", 0))\n\n: st_strscalar(\"sw_neg\", subinword(\"a b a b\", \"a\", \"X\", -1))\n\n: st_strscalar(\"sw_dot\", subinword(\"a b a b\", \"a\", \"X\", .))\n\n: st_strscalar(\"sw_empty\", subinword(\"a  b\", \"\", \"X\", .))\n\n: m = subinword((\"a b\" \\ \"c d\"), (\"a\", \"c\"), (\"X\", \"Y\"), 1)\n\n: st_strscalar(\"sw_outer\", m[1,1] + \"|\" + m[1,2] + \";\" + m[2,1] + \"|\" + m[2,2])\n\n: \n: // sprintf() %us and %uds\n: st_strscalar(\"sp_us\", sprintf(\"%us\", \"αβγ\"))\n\n: st_strscalar(\"sp_10us\", sprintf(\"%10us\", \"αβγ\"))\n\n: st_strscalar(\"sp_l10us\", sprintf(\"%-10us\", \"αβγ\"))\n\n: st_strscalar(\"sp_c10us\", sprintf(\"%~10us\", \"αβγ\"))\n\n: st_strscalar(\"sp_010us\", sprintf(\"%010us\", \"hi\"))\n\n: st_strscalar(\"sp_2us\", sprintf(\"%2us\", \"αβγδ\"))\n\n: st_strscalar(\"sp_10uds\", sprintf(\"%10uds\", \"hello\"))\n\n: st_strscalar(\"sp_l10uds\", sprintf(\"%-10uds\", \"hello\"))\n\n: st_strscalar(\"sp_c10uds\", sprintf(\"%~10uds\", \"hello\"))\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. // usubinstr normalization, multi-word subinword, 32-bit vs Unicode counts, Unicode strmatch `?`\n. mata:\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: st_numscalar(\"r2_udlen\", udstrlen(\"ab日本cd\"))\n\n: st_strscalar(\"r2_udsub1\", udsubstr(\"中文A\", 1, 2))\n\n: st_strscalar(\"r2_udsub2\", udsubstr(\"中文A\", 1, 1))\n\n: st_strscalar(\"r2_udsub3\", udsubstr(\"日本語abc\", 2, 4))\n\n: st_strscalar(\"r2_udsub4\", udsubstr(\"a日本語\", 2, 3))\n\n: st_strscalar(\"r2_udsub5\", udsubstr(\"日本語\", -2, 2))\n\n: st_strscalar(\"r2_fmt_4uds\", \"[\" + sprintf(\"%4uds\", \"中\") + \"]\")\n\n: st_strscalar(\"r2_fmt_4us\", \"[\" + sprintf(\"%4us\", \"中\") + \"]\")\n\n: st_strscalar(\"r2_fmt_t5uds\", \"[\" + sprintf(\"%~5uds\", \"中\") + \"]\")\n\n: st_numscalar(\"r2_inv_usub_l\", strlen(usubstr(char(255), 1, 1)))\n\n: st_numscalar(\"r2_inv_usub_b\", ascii(usubstr(char(255), 1, 1)))\n\n: st_numscalar(\"r2_inv_udsub_b\", ascii(udsubstr(char(255), 1, 1)))\n\n: st_numscalar(\"r2_inv_fus_l\", strlen(sprintf(\"%us\", char(255))))\n\n: st_numscalar(\"r2_inv_fuds_l\", strlen(sprintf(\"%uds\", char(255))))\n\n: st_numscalar(\"r2_inv_usi0\", strlen(usubinstr(char(255), \"a\", \"b\", 0)))\n\n: st_numscalar(\"r2_inv_usie\", strlen(usubinstr(char(255), \"\", \"b\", .)))\n\n: st_strscalar(\"r2_sw_mw1\", subinword(\"new york new york\", \"new york\", \"NY\", 1))\n\n: st_strscalar(\"r2_sw_mw2\", subinword(\"a b a b\", \"a b\", \"X\", .))\n\n: st_strscalar(\"r2_sw_mw3\", subinword(\"a  b a b\", \"a b\", \"X\", .))\n\n: st_strscalar(\"r2_si_big\", subinstr(\"a a\", \"a\", \"b\", 2147483648))\n\n: st_strscalar(\"r2_sw_big\", subinword(\"a a\", \"a\", \"b\", 2147483648))\n\n: st_strscalar(\"r2_usi_big\", usubinstr(\"a a\", \"a\", \"b\", 2147483648))\n\n: st_numscalar(\"r2_sm_q1\", strmatch(\"α\", \"?\"))\n\n: st_numscalar(\"r2_sm_q2\", strmatch(\"α\", \"??\"))\n\n: st_numscalar(\"r2_sm_q3\", strmatch(\"αβ\", \"?β\"))\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

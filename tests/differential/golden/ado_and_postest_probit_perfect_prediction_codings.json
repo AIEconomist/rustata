@@ -1,0 +1,403 @@
+{
+  "schema_version": 1,
+  "case_id": "ado_and_postest_probit_perfect_prediction_codings",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(c1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(c2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(c3)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(c4)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(k1)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(k2)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(k3)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(k4)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(ll1)": {
+        "kind": "float",
+        "value": -30.428857627090647
+      },
+      "scalar(ll2)": {
+        "kind": "float",
+        "value": -30.428857627090647
+      },
+      "scalar(ll3)": {
+        "kind": "float",
+        "value": -30.428858168844283
+      },
+      "scalar(ll4)": {
+        "kind": "float",
+        "value": -30.428858168844283
+      },
+      "scalar(n1)": {
+        "kind": "float",
+        "value": 62.0
+      },
+      "scalar(n2)": {
+        "kind": "float",
+        "value": 62.0
+      },
+      "scalar(n3)": {
+        "kind": "float",
+        "value": 80.0
+      },
+      "scalar(n4)": {
+        "kind": "float",
+        "value": 80.0
+      },
+      "scalar(rc3)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc4)": {
+        "kind": "float",
+        "value": 0.0
+      }
+    },
+    "matrices": {
+      "V3": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "y",
+            "x1"
+          ],
+          [
+            "y",
+            "s0"
+          ],
+          [
+            "y",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y",
+            "x1"
+          ],
+          [
+            "y",
+            "s0"
+          ],
+          [
+            "y",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.07943754307380262
+          },
+          {
+            "kind": "finite",
+            "value": 0.01137218044474821
+          },
+          {
+            "kind": "finite",
+            "value": -0.013403850866958588
+          },
+          {
+            "kind": "finite",
+            "value": 0.01137218044474821
+          },
+          {
+            "kind": "finite",
+            "value": 99573.59680895538
+          },
+          {
+            "kind": "finite",
+            "value": -99573.56364513018
+          },
+          {
+            "kind": "finite",
+            "value": -0.013403850866958588
+          },
+          {
+            "kind": "finite",
+            "value": -99573.56364513018
+          },
+          {
+            "kind": "finite",
+            "value": 99573.563987943
+          }
+        ]
+      },
+      "b1": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y",
+            "x1"
+          ],
+          [
+            "y",
+            "o.s0"
+          ],
+          [
+            "y",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.07284186037521694
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.8662987064245532
+          }
+        ]
+      },
+      "b2": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y",
+            "x1"
+          ],
+          [
+            "y",
+            "o.s1"
+          ],
+          [
+            "y",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.07284186037521694
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.8662987064245532
+          }
+        ]
+      },
+      "b3": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y",
+            "x1"
+          ],
+          [
+            "y",
+            "s0"
+          ],
+          [
+            "y",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.07286588939737094
+          },
+          {
+            "kind": "finite",
+            "value": -4.652289910763359
+          },
+          {
+            "kind": "finite",
+            "value": 5.518468786947499
+          }
+        ]
+      },
+      "b4": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "y",
+            "x1"
+          ],
+          [
+            "y",
+            "s1"
+          ],
+          [
+            "y",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.07286588939737092
+          },
+          {
+            "kind": "finite",
+            "value": 4.652289910747554
+          },
+          {
+            "kind": "finite",
+            "value": 0.8661788761841194
+          }
+        ]
+      },
+      "r1": {
+        "rows": 1,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "s0"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ],
+          [
+            "",
+            "c4"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 18.0
+          }
+        ]
+      },
+      "r2": {
+        "rows": 1,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "s1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ],
+          [
+            "",
+            "c4"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 18.0
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 80.\n(22 real changes made)\n(2 real changes made)\n\nnote: s0 != 1 predicts success perfectly;\n      s0 omitted and 18 obs not used.\n\nIteration 0:  Log likelihood = -30.462302  \nIteration 1:  Log likelihood = -30.428861  \nIteration 2:  Log likelihood = -30.428858  \nIteration 3:  Log likelihood = -30.428858  \n\nProbit regression                                       Number of obs =     62\n                                                        LR chi2(1)    =   0.07\n                                                        Prob > chi2   = 0.7959\nLog likelihood = -30.428858                             Pseudo R2     = 0.0011\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |  -.0728419   .2818534    -0.26   0.796    -.6252645    .4795807\n          s0 |          0  (omitted)\n       _cons |   .8662987    .183053     4.73   0.000     .5075215    1.225076\n------------------------------------------------------------------------------\n\nnote: s1 != 0 predicts success perfectly;\n      s1 omitted and 18 obs not used.\n\nIteration 0:  Log likelihood = -30.462302  \nIteration 1:  Log likelihood = -30.428861  \nIteration 2:  Log likelihood = -30.428858  \nIteration 3:  Log likelihood = -30.428858  \n\nProbit regression                                       Number of obs =     62\n                                                        LR chi2(1)    =   0.07\n                                                        Prob > chi2   = 0.7959\nLog likelihood = -30.428858                             Pseudo R2     = 0.0011\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |  -.0728419   .2818534    -0.26   0.796    -.6252645    .4795807\n          s1 |          0  (omitted)\n       _cons |   .8662987    .183053     4.73   0.000     .5075215    1.225076\n------------------------------------------------------------------------------\n\nIteration 0:  Log likelihood = -33.816727  \nIteration 1:  Log likelihood = -30.853587  \nIteration 2:  Log likelihood =  -30.49674  \nIteration 3:  Log likelihood = -30.441531  \nIteration 4:  Log likelihood = -30.431279  \nIteration 5:  Log likelihood = -30.429239  \nIteration 6:  Log likelihood = -30.428918  \nIteration 7:  Log likelihood =  -30.42887  \nIteration 8:  Log likelihood =  -30.42886  \nIteration 9:  Log likelihood = -30.428858  \n\nProbit regression                                       Number of obs =     80\n                                                        LR chi2(2)    =   6.78\n                                                        Prob > chi2   = 0.0338\nLog likelihood = -30.428858                             Pseudo R2     = 0.1002\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |  -.0728659   .2818467    -0.26   0.796    -.6252752    .4795434\n          s0 |   -4.65229   315.5528    -0.01   0.988    -623.1245    613.8199\n       _cons |   5.518469   315.5528     0.02   0.986    -612.9536    623.9906\n------------------------------------------------------------------------------\n\nIteration 0:  Log likelihood = -33.816727  \nIteration 1:  Log likelihood = -30.853587  \nIteration 2:  Log likelihood =  -30.49674  \nIteration 3:  Log likelihood = -30.441531  \nIteration 4:  Log likelihood = -30.431279  \nIteration 5:  Log likelihood = -30.429239  \nIteration 6:  Log likelihood = -30.428918  \nIteration 7:  Log likelihood =  -30.42887  \nIteration 8:  Log likelihood =  -30.42886  \nIteration 9:  Log likelihood = -30.428858  \n\nProbit regression                                       Number of obs =     80\n                                                        LR chi2(2)    =   6.78\n                                                        Prob > chi2   = 0.0338\nLog likelihood = -30.428858                             Pseudo R2     = 0.1002\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |  -.0728659   .2818467    -0.26   0.796    -.6252752    .4795434\n          s1 |    4.65229   315.5528     0.01   0.988    -613.8199    623.1245\n       _cons |   .8661789   .1830482     4.73   0.000      .507411    1.224947\n------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

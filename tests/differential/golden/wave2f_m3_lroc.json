@@ -1,0 +1,388 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2f_m3_lroc",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(all1_N)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "scalar(all1_area)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(beta_fac_N)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "scalar(beta_fac_area)": {
+        "kind": "float",
+        "value": 0.8925000012665985
+      },
+      "scalar(beta_if_N)": {
+        "kind": "float",
+        "value": 25.0
+      },
+      "scalar(beta_if_area)": {
+        "kind": "float",
+        "value": 0.9000000059604645
+      },
+      "scalar(beta_multi_N)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "scalar(beta_multi_area)": {
+        "kind": "float",
+        "value": 0.9050000012665984
+      },
+      "scalar(beta_nc_N)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "scalar(beta_nc_area)": {
+        "kind": "float",
+        "value": 0.8875000022351739
+      },
+      "scalar(exp_fw_N)": {
+        "kind": "float",
+        "value": 80.0
+      },
+      "scalar(exp_fw_area)": {
+        "kind": "float",
+        "value": 0.9200000035762788
+      },
+      "scalar(fac_N)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "scalar(fac_area)": {
+        "kind": "float",
+        "value": 0.8925000012665985
+      },
+      "scalar(fw_zero_N)": {
+        "kind": "float",
+        "value": 35.0
+      },
+      "scalar(fw_zero_area)": {
+        "kind": "float",
+        "value": 0.9276315793395042
+      },
+      "scalar(gopt_N)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(gopt_abbr_N)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(gopt_abbr_area)": {
+        "kind": "float",
+        "value": 0.9151785699650645
+      },
+      "scalar(gopt_area)": {
+        "kind": "float",
+        "value": 0.9151785699650645
+      },
+      "scalar(gopt_cl_area)": {
+        "kind": "float",
+        "value": 0.9151785699650645
+      },
+      "scalar(inh_fw_N)": {
+        "kind": "float",
+        "value": 80.0
+      },
+      "scalar(inh_fw_area)": {
+        "kind": "float",
+        "value": 0.9275000035669658
+      },
+      "scalar(inh_iw_N)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "scalar(inh_iw_area)": {
+        "kind": "float",
+        "value": 0.9285568404949593
+      },
+      "scalar(ivp_mle_N)": {
+        "kind": "float",
+        "value": 120.0
+      },
+      "scalar(ivp_mle_area)": {
+        "kind": "float",
+        "value": 0.9147222200946682
+      },
+      "scalar(logistic_N)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "scalar(logistic_area)": {
+        "kind": "float",
+        "value": 0.9200000035762788
+      },
+      "scalar(logit_all_N)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "scalar(logit_all_area)": {
+        "kind": "float",
+        "value": 0.9175000014528629
+      },
+      "scalar(logit_es_N)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(logit_es_area)": {
+        "kind": "float",
+        "value": 0.9151785699650645
+      },
+      "scalar(logit_if_N)": {
+        "kind": "float",
+        "value": 16.0
+      },
+      "scalar(logit_if_area)": {
+        "kind": "float",
+        "value": 0.9090909118002113
+      },
+      "scalar(logit_in_N)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(logit_in_area)": {
+        "kind": "float",
+        "value": 0.9375
+      },
+      "scalar(logit_samedep_N)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(logit_samedep_area)": {
+        "kind": "float",
+        "value": 0.9151785699650645
+      },
+      "scalar(miss_N)": {
+        "kind": "float",
+        "value": 35.0
+      },
+      "scalar(miss_area)": {
+        "kind": "float",
+        "value": 0.9276315779425204
+      },
+      "scalar(neartie_area)": {
+        "kind": "float",
+        "value": 0.3999999999999997
+      },
+      "scalar(off_N)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "scalar(off_area)": {
+        "kind": "float",
+        "value": 0.9200000035762788
+      },
+      "scalar(ovr_pw_fw_N)": {
+        "kind": "float",
+        "value": 80.0
+      },
+      "scalar(ovr_pw_fw_area)": {
+        "kind": "float",
+        "value": 0.9200000035762788
+      },
+      "scalar(probit_N)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "scalar(probit_area)": {
+        "kind": "float",
+        "value": 0.9200000035762788
+      },
+      "scalar(rc_after_pois)": {
+        "kind": "float",
+        "value": 301.0
+      },
+      "scalar(rc_after_reg)": {
+        "kind": "float",
+        "value": 301.0
+      },
+      "scalar(rc_badopt)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_beta_2x2)": {
+        "kind": "float",
+        "value": 503.0
+      },
+      "scalar(rc_beta_miss)": {
+        "kind": "float",
+        "value": 2000.0
+      },
+      "scalar(rc_beta_nodep)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_beta_nomat)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_dep_after_reg)": {
+        "kind": "float",
+        "value": 301.0
+      },
+      "scalar(rc_dup_name)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(rc_dup_saving)": {
+        "kind": "float",
+        "value": 602.0
+      },
+      "scalar(rc_exp_aw)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(rc_exp_fresh)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_exp_iw)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(rc_exp_over)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_exp_pw)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(rc_fw_eps)": {
+        "kind": "float",
+        "value": 401.0
+      },
+      "scalar(rc_fw_nonint)": {
+        "kind": "float",
+        "value": 401.0
+      },
+      "scalar(rc_fw_str)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(rc_if0)": {
+        "kind": "float",
+        "value": 2000.0
+      },
+      "scalar(rc_if_all)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_inh_pw)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(rc_ivp_2s)": {
+        "kind": "float",
+        "value": 321.0
+      },
+      "scalar(rc_lroc_by)": {
+        "kind": "float",
+        "value": 191.0
+      },
+      "scalar(rc_lroc_c_noarg)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_lroc_fxs)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_lroc_nodr)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_lroc_play)": {
+        "kind": "float",
+        "value": 601.0
+      },
+      "scalar(rc_lroc_plotopts)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_noest)": {
+        "kind": "float",
+        "value": 301.0
+      },
+      "scalar(rc_nog_graph)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_other_dep)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_stale_esamp)": {
+        "kind": "float",
+        "value": 2000.0
+      },
+      "scalar(rc_str_dep)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_svy_pw)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(rc_two_vars)": {
+        "kind": "float",
+        "value": 103.0
+      },
+      "scalar(svy_plain_N)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "scalar(svy_plain_area)": {
+        "kind": "float",
+        "value": 0.9200000035762788
+      },
+      "scalar(svy_pw_fw_N)": {
+        "kind": "float",
+        "value": 80.0
+      },
+      "scalar(svy_pw_fw_area)": {
+        "kind": "float",
+        "value": 0.9200000035762788
+      },
+      "scalar(svy_sub_N)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "scalar(svy_sub_area)": {
+        "kind": "float",
+        "value": 0.9175000014528629
+      },
+      "scalar(ts_N)": {
+        "kind": "float",
+        "value": 39.0
+      },
+      "scalar(ts_area)": {
+        "kind": "float",
+        "value": 0.7072192586081868
+      },
+      "scalar(y02_N)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "scalar(y02_area)": {
+        "kind": "float",
+        "value": 0.9200000035762788
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 40.\n. capture lroc, nograph\n\n      Source |       SS           df       MS      Number of obs   =        40\n-------------+----------------------------------   F(2, 37)        =     20.11\n       Model |  5.20855315         2  2.60427657   Prob > F        =    0.0000\n    Residual |  4.79144685        37  .129498564   R-squared       =    0.5209\n-------------+----------------------------------   Adj R-squared   =    0.4950\n       Total |          10        39  .256410256   Root MSE        =    .35986\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .0917492   .0153959     5.96   0.000     .0605542    .1229442\n          x2 |  -.1170119   .0493201    -2.37   0.023    -.2169439   -.0170799\n       _cons |   .5035569   .0569529     8.84   0.000     .3881594    .6189543\n------------------------------------------------------------------------------\n\nIteration 0:  Log likelihood = -28.303226  \nIteration 1:  Log likelihood = -28.303051  \nIteration 2:  Log likelihood = -28.303051  \n\nPoisson regression                                      Number of obs =     40\n                                                        LR chi2(2)    =  11.12\n                                                        Prob > chi2   = 0.0038\nLog likelihood = -28.303051                             Pseudo R2     = 0.1642\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .2086997   .0719578     2.90   0.004      .067665    .3497344\n          x2 |   -.258647   .2021465    -1.28   0.201    -.6548469     .137553\n       _cons |  -.9976839   .2936449    -3.40   0.001    -1.573217   -.4221506\n------------------------------------------------------------------------------\n. logit y x1 x2 if id <= 30\n\nIteration 0:  Log likelihood = -20.727699  \nIteration 1:  Log likelihood = -10.498664  \nIteration 2:  Log likelihood = -10.400369  \nIteration 3:  Log likelihood = -10.399985  \nIteration 4:  Log likelihood = -10.399985  \n\nLogistic regression                                     Number of obs =     30\n                                                        LR chi2(2)    =  20.66\n                                                        Prob > chi2   = 0.0000\nLog likelihood = -10.399985                             Pseudo R2     = 0.4983\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .6736808   .2462632     2.74   0.006     .1910137    1.156348\n          x2 |  -1.378958   .7517848    -1.83   0.067    -2.852429    .0945136\n       _cons |  -.1814885   .6285434    -0.29   0.773    -1.413411    1.050434\n------------------------------------------------------------------------------\n\nLogistic model for y\n\nNumber of observations =       30\nArea under ROC curve   =   0.9152\n\nLogistic model for y\n\nNumber of observations =       40\nArea under ROC curve   =   0.9175\n\nLogistic model for y\n\nNumber of observations =       16\nArea under ROC curve   =   0.9091\n\nLogistic model for y\n\nNumber of observations =       20\nArea under ROC curve   =   0.9375\n. lroc y, nograph\n\nLogistic model for y\n\nNumber of observations =       30\nArea under ROC curve   =   0.9152\n. graph drop _all\n\nIteration 0:  Log likelihood = -20.727699  \nIteration 1:  Log likelihood = -10.498664  \nIteration 2:  Log likelihood = -10.400369  \nIteration 3:  Log likelihood = -10.399985  \nIteration 4:  Log likelihood = -10.399985  \n\nLogistic regression                                     Number of obs =     30\n                                                        LR chi2(2)    =  20.66\n                                                        Prob > chi2   = 0.0000\nLog likelihood = -10.399985                             Pseudo R2     = 0.4983\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .6736808   .2462632     2.74   0.006     .1910137    1.156348\n          x2 |  -1.378958   .7517848    -1.83   0.067    -2.852429    .0945136\n       _cons |  -.1814885   .6285434    -0.29   0.773    -1.413411    1.050434\n------------------------------------------------------------------------------\n\nLogistic model for y\n\nNumber of observations =       30\nArea under ROC curve   =   0.9152\n\nLogistic model for y\n\nNumber of observations =       30\nArea under ROC curve   =   0.9152\n(file lroc_saved.gph not found)\nfile lroc_saved.gph saved\n\nLogistic model for y\n\nNumber of observations =       30\nArea under ROC curve   =   0.9152\n. lroc, t(\"ROC\") s(\"sub\") xt(\"X\") yt(\"Y\") xla(0 .5 1) yla(0 .5 1) xli(.5) yli(.5) m(Oh) t1(\"T1\") b1(\"B1\") l1(\"L1\") r1(\"R1\") color(blue) lstyle(solid) mstyle(p1) fcolor(navy) nodraw\n(note:  named style sub not found in class symbol, default attributes used)\n\nLogistic model for y\n\nNumber of observations =       30\nArea under ROC curve   =   0.9152\n. capture lroc, badopt123\n\nLogistic model for y\n\nNumber of observations =       30\nArea under ROC curve   =   0.9152\n. logistic y x1 x2\n\nLogistic regression                                     Number of obs =     40\n                                                        LR chi2(2)    =  27.04\n                                                        Prob > chi2   = 0.0000\nLog likelihood = -14.20498                              Pseudo R2     = 0.4877\n\n------------------------------------------------------------------------------\n           y | Odds ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.938866   .3832468     3.35   0.001     1.316117    2.856281\n          x2 |   .3683831   .1812247    -2.03   0.042     .1404605    .9661514\n       _cons |   1.030119   .4894953     0.06   0.950     .4058919    2.614352\n------------------------------------------------------------------------------\nNote: _cons estimates baseline odds.\n\nLogistic model for y\n\nNumber of observations =       40\nArea under ROC curve   =   0.9200\n\nIteration 0:  Log likelihood = -27.725887  \nIteration 1:  Log likelihood = -14.059909  \nIteration 2:  Log likelihood = -13.932554  \nIteration 3:  Log likelihood =  -13.93219  \nIteration 4:  Log likelihood =  -13.93219  \n\nProbit regression                                       Number of obs =     40\n                                                        LR chi2(2)    =  27.59\n                                                        Prob > chi2   = 0.0000\nLog likelihood = -13.93219                              Pseudo R2     = 0.4975\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3985406   .1108311     3.60   0.000     .1813157    .6157655\n          x2 |   -.601677   .2735871    -2.20   0.028    -1.137898   -.0654561\n       _cons |   .0376842   .2719342     0.14   0.890    -.4952971    .5706656\n------------------------------------------------------------------------------\n\nProbit model for y\n\nNumber of observations =       40\nArea under ROC curve   =   0.9200\n\nIteration 0:  Log likelihood = -27.725887  \nIteration 1:  Log likelihood = -14.280235  \nIteration 2:  Log likelihood = -14.205318  \nIteration 3:  Log likelihood =  -14.20498  \nIteration 4:  Log likelihood =  -14.20498  \n\nLogistic regression                                     Number of obs =     40\n                                                        LR chi2(2)    =  27.04\n                                                        Prob > chi2   = 0.0000\nLog likelihood = -14.20498                              Pseudo R2     = 0.4877\n\n------------------------------------------------------------------------------\n         y02 | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .6621031   .1976655     3.35   0.001     .2746859     1.04952\n          x2 |  -.9986318   .4919463    -2.03   0.042    -1.962829   -.0344347\n       _cons |    .029674   .4751834     0.06   0.950    -.9016684    .9610163\n------------------------------------------------------------------------------\n\nLogistic model for y02\n\nNumber of observations =       40\nArea under ROC curve   =   0.9200\n\nIteration 0:  Log likelihood = -28.730458  \nIteration 1:  Log likelihood = -14.217622  \nIteration 2:  Log likelihood = -14.205009  \nIteration 3:  Log likelihood =  -14.20498  \nIteration 4:  Log likelihood =  -14.20498  \n\nLogistic regression                                     Number of obs =     40\n                                                        Wald chi2(2)  =  11.67\nLog likelihood = -14.20498                              Prob > chi2   = 0.0029\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .6621031   .1976655     3.35   0.001     .2746859     1.04952\n          x2 |  -1.148632   .4919463    -2.33   0.020    -2.112829   -.1844347\n       _cons |    .029674   .4751834     0.06   0.950    -.9016684    .9610163\n         off |          1  (offset)\n------------------------------------------------------------------------------\n\nLogistic model for y\n\nNumber of observations =       40\nArea under ROC curve   =   0.9200\n\nIteration 0:  Log likelihood = -27.725887  \nIteration 1:  Log likelihood = -16.598615  \nIteration 2:  Log likelihood = -16.485071  \nIteration 3:  Log likelihood = -16.485054  \nIteration 4:  Log likelihood = -16.485054  \n\nLogistic regression                                     Number of obs =     40\n                                                        LR chi2(3)    =  22.48\n                                                        Prob > chi2   = 0.0001\nLog likelihood = -16.485054                             Pseudo R2     = 0.4054\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           g |\n          1  |    .894945    1.08248     0.83   0.408    -1.226676    3.016566\n          2  |    .894945    1.08248     0.83   0.408    -1.226676    3.016566\n             |\n          x1 |    .569557    .169425     3.36   0.001     .2374902    .9016238\n       _cons |  -.5957398   .7387813    -0.81   0.420    -2.043725     .852245\n------------------------------------------------------------------------------\n\nLogistic model for y\n\nNumber of observations =       40\nArea under ROC curve   =   0.8925\n. logit y x1 x2\n\nIteration 0:  Log likelihood = -27.725887  \nIteration 1:  Log likelihood = -14.280235  \nIteration 2:  Log likelihood = -14.205318  \nIteration 3:  Log likelihood =  -14.20498  \nIteration 4:  Log likelihood =  -14.20498  \n\nLogistic regression                                     Number of obs =     40\n                                                        LR chi2(2)    =  27.04\n                                                        Prob > chi2   = 0.0000\nLog likelihood = -14.20498                              Pseudo R2     = 0.4877\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .6621031   .1976655     3.35   0.001     .2746859     1.04952\n          x2 |  -.9986318   .4919463    -2.03   0.042    -1.962829   -.0344347\n       _cons |    .029674   .4751834     0.06   0.950    -.9016684    .9610163\n------------------------------------------------------------------------------\n\nLogistic model for y\n\nNumber of observations =       80\nArea under ROC curve   =   0.9200\n\nLogistic model for y\n\nNumber of observations =       35\nArea under ROC curve   =   0.9276\n\nIteration 0:  Log likelihood = -55.451774  \nIteration 1:  Log likelihood = -27.673759  \nIteration 2:  Log likelihood = -27.489938  \nIteration 3:  Log likelihood = -27.488917  \nIteration 4:  Log likelihood = -27.488917  \n\nLogistic regression                                     Number of obs =     80\n                                                        LR chi2(2)    =  55.93\n                                                        Prob > chi2   = 0.0000\nLog likelihood = -27.488917                             Pseudo R2     = 0.5043\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    .687489   .1518804     4.53   0.000     .3898088    .9851692\n          x2 |  -1.424405   .4109878    -3.47   0.001    -2.229927   -.6188841\n       _cons |   .0493461   .3397709     0.15   0.885    -.6165925    .7152848\n------------------------------------------------------------------------------\n\nLogistic model for y\n\nNumber of observations =       80\nArea under ROC curve   =   0.9275\n\nIteration 0:  Log likelihood =  -48.51316  \nIteration 1:  Log likelihood = -23.867531  \nIteration 2:  Log likelihood = -23.570382  \nIteration 3:  Log likelihood = -23.567423  \nIteration 4:  Log likelihood = -23.567422  \n\nLogistic regression                                     Number of obs =     40\n                                                        LR chi2(2)    =  49.89\n                                                        Prob > chi2   = 0.0000\nLog likelihood = -23.567422                             Pseudo R2     = 0.5142\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |     .69063    .160425     4.31   0.000     .3762026    1.005057\n          x2 |  -1.220668   .4301782    -2.84   0.005    -2.063802   -.3775341\n       _cons |  -.0550345   .3684235    -0.15   0.881    -.7771313    .6670623\n------------------------------------------------------------------------------\n\nLogistic model for y\n\nNumber of observations =       40\nArea under ROC curve   =   0.9286\n\nIteration 0:  Log pseudolikelihood =  -48.51316  \nIteration 1:  Log pseudolikelihood = -23.867531  \nIteration 2:  Log pseudolikelihood = -23.570382  \nIteration 3:  Log pseudolikelihood = -23.567423  \nIteration 4:  Log pseudolikelihood = -23.567422  \n\nLogistic regression                                     Number of obs =     40\n                                                        Wald chi2(2)  =  23.44\n                                                        Prob > chi2   = 0.0000\nLog pseudolikelihood = -23.567422                       Pseudo R2     = 0.5142\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |     .69063   .1515016     4.56   0.000     .3936923    .9875677\n          x2 |  -1.220668   .4983455    -2.45   0.014    -2.197407   -.2439287\n       _cons |  -.0550345   .5265797    -0.10   0.917    -1.087112    .9770429\n------------------------------------------------------------------------------\n\nLogistic model for y\n\nNumber of observations =       80\nArea under ROC curve   =   0.9200\n. ereturn clear\n\nLogistic model for y\n\nNumber of observations =       40\nArea under ROC curve   =   0.8925\n\nLogistic model for y\n\nNumber of observations =       25\nArea under ROC curve   =   0.9000\n\nLogistic model for y\n\nNumber of observations =       40\nArea under ROC curve   =   0.8875\n. gen byte y_all1 = 1\n\nLogistic model for y_all1\n\nNumber of observations =       40\nArea under ROC curve   =   0.0000\n. matrix B_multi = (0.5, -0.2, 0.1, 0.3, 0.2)\n\nLogistic model for y\n\nNumber of observations =       40\nArea under ROC curve   =   0.9050\n. preserve\n\nSampling weights: <none>\n             VCE: linearized\n      Subpop. df: off\n     Single unit: missing\n        Strata 1: <one>\n Sampling unit 1: id\n           FPC 1: <zero>\n(running logit on estimation sample)\n\nSurvey: Logistic regression\n\nNumber of strata =  1                                 Number of obs   =     40\nNumber of PSUs   = 40                                 Population size =     40\n                                                      Design df       =     39\n                                                      F(2, 38)        =  11.08\n                                                      Prob > F        = 0.0002\n\n------------------------------------------------------------------------------\n             |             Linearized\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .6621031   .1443038     4.59   0.000      .370221    .9539851\n          x2 |  -.9986318   .4809483    -2.08   0.044    -1.971442   -.0258221\n       _cons |    .029674   .4979125     0.06   0.953    -.9774491    1.036797\n------------------------------------------------------------------------------\n\nLogistic model for y\n\nNumber of observations =       40\nArea under ROC curve   =   0.9200\n(running logit on estimation sample)\n\nSurvey: Logistic regression\n\nNumber of strata =  1                                 Number of obs   =     40\nNumber of PSUs   = 40                                 Population size =     40\nSubpop. no. PSUs = 30                                 Subpop. no. obs =     30\n                                                      Subpop. size    =     30\n                                                      Design df       =     39\n                                                      F(2, 38)        =   7.36\n                                                      Prob > F        = 0.0020\n\n------------------------------------------------------------------------------\n             |             Linearized\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .6736808   .1772152     3.80   0.000     .3152292    1.032132\n          x2 |  -1.378958    .718239    -1.92   0.062    -2.831733     .073818\n       _cons |  -.1814885   .6439479    -0.28   0.780    -1.483996    1.121019\n------------------------------------------------------------------------------\n\nLogistic model for y\n\nNumber of observations =       40\nArea under ROC curve   =   0.9175\n\nSampling weights: iw\n             VCE: linearized\n      Subpop. df: off\n     Single unit: missing\n        Strata 1: <one>\n Sampling unit 1: g\n           FPC 1: <zero>\n(running logit on estimation sample)\n\nSurvey: Logistic regression\n\nNumber of strata = 1                                 Number of obs   =      40\nNumber of PSUs   = 3                                 Population size =      70\n                                                     Design df       =       2\n                                                     F(2, 1)         = 2172.40\n                                                     Prob > F        =  0.0152\n\n------------------------------------------------------------------------------\n             |             Linearized\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |     .69063   .0399917    17.27   0.003     .5185597    .8627002\n          x2 |  -1.220668   .8234292    -1.48   0.276    -4.763598    2.322262\n       _cons |  -.0550345   .5755251    -0.10   0.933    -2.531319     2.42125\n------------------------------------------------------------------------------\n\nLogistic model for y\n\nNumber of observations =       80\nArea under ROC curve   =   0.9200\n. preserve\nNumber of observations (_N) was 0, now 120.\n\nFitting exogenous probit model:\nIteration 0:  Log likelihood = -83.177662  \nIteration 1:  Log likelihood = -42.141549  \nIteration 2:  Log likelihood = -42.047931  \nIteration 3:  Log likelihood = -42.047835  \nIteration 4:  Log likelihood = -42.047835  \n\nFitting full model:\nIteration 0:  Log likelihood = -87.422492  \nIteration 1:  Log likelihood = -87.373166  \nIteration 2:  Log likelihood = -87.373123  \nIteration 3:  Log likelihood = -87.373123  \n\nProbit model with endogenous regressors                 Number of obs =    120\n                                                        Wald chi2(2)  =  34.48\nLog likelihood = -87.373123                             Prob > chi2   = 0.0000\n\n------------------------------------------------------------------------------------\n                   | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------------+----------------------------------------------------------------\n             ixend |  -.1575872   .1330518    -1.18   0.236     -.418364    .1031895\n               ix1 |   1.746718   .2983527     5.85   0.000     1.161957    2.331478\n             _cons |   .0348206   .1561024     0.22   0.823    -.2711345    .3407757\n-------------------+----------------------------------------------------------------\n corr(e.ixend,e.iy)|   .1388794   .1629878                      -.183836    .4345688\n        sd(e.ixend)|   .3531129   .0227997                      .3111383    .4007501\n------------------------------------------------------------------------------------\nWald test of exogeneity (corr = 0): chi2(1) = 0.71        Prob > chi2 = 0.4003\nEndogenous: ixend\nExogenous:  ix1 iz1 ix2\n\nProbit model for iy\n\nNumber of observations =      120\nArea under ROC curve   =   0.9147\nChecking reduced-form model...\n\nTwo-step probit with endogenous regressors        Number of obs   =        120\n                                                  Wald chi2(2)    =      27.73\n                                                  Prob > chi2     =     0.0000\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       ixend |  -.1534416   .1378146    -1.11   0.266    -.4235533      .11667\n         ix1 |   1.690114    .321747     5.25   0.000     1.059501    2.320726\n       _cons |   .0353557   .1626082     0.22   0.828    -.2833506     .354062\n------------------------------------------------------------------------------\nWald test of exogeneity: chi2(1) = 0.68                   Prob > chi2 = 0.4111\nEndogenous: ixend\nExogenous:  ix1 iz1 ix2\n. preserve\n\nIteration 0:  Log likelihood = -27.725887  \nIteration 1:  Log likelihood = -14.280235  \nIteration 2:  Log likelihood = -14.205318  \nIteration 3:  Log likelihood =  -14.20498  \nIteration 4:  Log likelihood =  -14.20498  \n\nLogistic regression                                     Number of obs =     40\n                                                        LR chi2(2)    =  27.04\n                                                        Prob > chi2   = 0.0000\nLog likelihood = -14.20498                              Pseudo R2     = 0.4877\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .6621031   .1976655     3.35   0.001     .2746859     1.04952\n          x2 |  -.9986318   .4919463    -2.03   0.042    -1.962829   -.0344347\n       _cons |    .029674   .4751834     0.06   0.950    -.9016684    .9610163\n------------------------------------------------------------------------------\n(file qlroc_stale.dta not found)\nfile qlroc_stale.dta saved\nNumber of observations (_N) was 0, now 10.\n\nLogistic model for yt\n\nNumber of observations =       10\nArea under ROC curve   =   0.4000\n(5 real changes made, 5 to missing)\n\nIteration 0:  Log likelihood = -24.131422  \nIteration 1:  Log likelihood = -11.816205  \nIteration 2:  Log likelihood = -11.692891  \nIteration 3:  Log likelihood = -11.692126  \nIteration 4:  Log likelihood = -11.692126  \n\nLogistic regression                                     Number of obs =     35\n                                                        LR chi2(2)    =  24.88\n                                                        Prob > chi2   = 0.0000\nLog likelihood = -11.692126                             Pseudo R2     = 0.5155\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .7359825   .2384538     3.09   0.002     .2686216    1.203343\n          x2 |  -.7106922   .5529108    -1.29   0.199    -1.794377    .3729932\n       _cons |  -.2435096   .5410859    -0.45   0.653    -1.304019    .8169993\n------------------------------------------------------------------------------\n\nLogistic model for y\n\nNumber of observations =       35\nArea under ROC curve   =   0.9276\nNumber of observations (_N) was 0, now 40.\n\nTime variable: t, 1 to 40\n        Delta: 1 unit\n\nIteration 0:  Log likelihood = -26.711343  \nIteration 1:  Log likelihood = -24.083425  \nIteration 2:  Log likelihood = -24.073653  \nIteration 3:  Log likelihood = -24.073652  \n\nLogistic regression                                     Number of obs =     39\n                                                        LR chi2(1)    =   5.28\n                                                        Prob > chi2   = 0.0216\nLog likelihood = -24.073652                             Pseudo R2     = 0.0987\n\n------------------------------------------------------------------------------\n          yt | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          xt |\n         L1. |   .2513118   .1167752     2.15   0.031     .0224367     .480187\n             |\n       _cons |  -.3433616   .3510287    -0.98   0.328    -1.031365    .3446419\n------------------------------------------------------------------------------\n\nLogistic model for yt\n\nNumber of observations =       39\nArea under ROC curve   =   0.7072\n",
+    "output_files": {},
+    "completed": true
+  }
+}

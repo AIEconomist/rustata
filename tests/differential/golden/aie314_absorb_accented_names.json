@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "case_id": "aie314_absorb_accented_names",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(b_cross)": {
+        "kind": "float",
+        "value": 2.0145399849586365
+      },
+      "scalar(b_named)": {
+        "kind": "float",
+        "value": 1.9875983316288848
+      }
+    },
+    "matrices": {
+      "e(V)": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.011653795286710678
+          },
+          {
+            "kind": "finite",
+            "value": -0.06030839060872776
+          },
+          {
+            "kind": "finite",
+            "value": -0.06030839060872776
+          },
+          {
+            "kind": "finite",
+            "value": 0.423943221664372
+          }
+        ]
+      },
+      "e(b)": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.9940088564730398
+          },
+          {
+            "kind": "finite",
+            "value": 4.5810041677520195
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 40.\n(MWFE estimator converged in 2 iterations)\n\nHDFE Linear regression                            Number of obs   =         38\nAbsorbing 2 HDFE groups                           F(   1,     25) =     382.12\n                                                  Prob > F        =     0.0000\n                                                  R-squared       =     0.9479\n                                                  Adj R-squared   =     0.9228\n                                                  Within R-sq.    =     0.9386\n                                                  Root MSE        =     1.8790\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |    2.01454   .1030571    19.55   0.000      1.80229     2.22679\n       _cons |   4.398306   .6151039     7.15   0.000     3.131476    5.665136\n------------------------------------------------------------------------------\n\nAbsorbed degrees of freedom:\n-----------------------------------------------------+\n Absorbed FE | Categories  - Redundant  = Num. Coefs |\n-------------+---------------------------------------|\n           é |         3           0           3     |\n       año#é |        12           3           9     |\n-----------------------------------------------------+\n(MWFE estimator converged in 4 iterations)\n\nHDFE Linear regression                            Number of obs   =         40\nAbsorbing 2 HDFE groups                           F(   1,     33) =     315.43\n                                                  Prob > F        =     0.0000\n                                                  R-squared       =     0.9086\n                                                  Adj R-squared   =     0.8920\n                                                  Within R-sq.    =     0.9053\n                                                  Root MSE        =     2.1722\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.987598   .1119117    17.76   0.000     1.759912    2.215284\n       _cons |   4.614179   .6733225     6.85   0.000     3.244294    5.984064\n------------------------------------------------------------------------------\n\nAbsorbed degrees of freedom:\n-----------------------------------------------------+\n Absorbed FE | Categories  - Redundant  = Num. Coefs |\n-------------+---------------------------------------|\n           é |         3           0           3     |\n         año |         4           1           3     |\n-----------------------------------------------------+\n(MWFE estimator converged in 1 iterations)\n\nHDFE Linear regression                            Number of obs   =         40\nAbsorbing 1 HDFE group                            F(   1,     35) =     341.18\n                                                  Prob > F        =     0.0000\n                                                  R-squared       =     0.9081\n                                                  Adj R-squared   =     0.8976\n                                                  Within R-sq.    =     0.9070\n                                                  Root MSE        =     2.1152\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.994009   .1079527    18.47   0.000     1.774853    2.213165\n       _cons |   4.581004   .6511092     7.04   0.000     3.259182    5.902826\n------------------------------------------------------------------------------\n\nAbsorbed degrees of freedom:\n-----------------------------------------------------+\n Absorbed FE | Categories  - Redundant  = Num. Coefs |\n-------------+---------------------------------------|\n         año |         4           0           4     |\n-----------------------------------------------------+\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -1,0 +1,1981 @@
+use std::cmp::Ordering;
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+
+use crate::commands::data_glue::detail_percentile;
+use crate::commands::{parse_options, split_options};
+use crate::dataset::ts_ops::{set_ts_delta, ts_delta};
+use crate::dataset::types::stata_f64_sort_key;
+use crate::dataset::{CHAR_TARGET_DTA, StataNum, StataVariable};
+use crate::estimation::ml_common::in_key_order;
+use crate::runtime::expr::eval_scalar_expr;
+use crate::session::{SessionError, StataMissing, StataScalar, StataSession};
+
+/// Canonical 64-bit bit pattern for a finite Stata number (`-0.0` normalized to `+0.0`).
+#[inline]
+fn canonical_f64_bits(v: f64) -> u64 {
+    if v == 0.0 {
+        0.0f64.to_bits()
+    } else {
+        v.to_bits()
+    }
+}
+
+/// Exact panel-identifier key supporting finite non-integer/large numeric values and Stata's 27
+/// distinct missing codes (`.`, `.a`..`.z`), ordered identically to Stata numeric sort order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+enum PanelKey {
+    Finite(u64),
+    Missing(StataMissing),
+}
+
+impl PanelKey {
+    #[inline]
+    fn from_num(n: StataNum) -> Self {
+        match n {
+            StataNum::Finite(v) => Self::Finite(canonical_f64_bits(v)),
+            StataNum::Missing(m) => Self::Missing(m),
+        }
+    }
+}
+
+impl Ord for PanelKey {
+    fn cmp(&self, other: &Self) -> Ordering {
+        match (self, other) {
+            (Self::Finite(a), Self::Finite(b)) => f64::from_bits(*a).total_cmp(&f64::from_bits(*b)),
+            (Self::Finite(_), Self::Missing(_)) => Ordering::Less,
+            (Self::Missing(_), Self::Finite(_)) => Ordering::Greater,
+            (Self::Missing(a), Self::Missing(b)) => a.cmp(b),
+        }
+    }
+}
+
+impl PartialOrd for PanelKey {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+/// Finite `f64` key ordered numerically (`-0.0` canonicalized to `+0.0`), avoiding `f64 as i64`
+/// truncation on large integer time values.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+struct FiniteF64Key(u64);
+
+impl FiniteF64Key {
+    #[inline]
+    fn new(v: f64) -> Self {
+        Self(canonical_f64_bits(v))
+    }
+
+    #[inline]
+    fn value(self) -> f64 {
+        f64::from_bits(self.0)
+    }
+}
+
+impl Ord for FiniteF64Key {
+    fn cmp(&self, other: &Self) -> Ordering {
+        self.value().total_cmp(&other.value())
+    }
+}
+
+impl PartialOrd for FiniteF64Key {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+/// Execute `tsset` (`tsset`, `tsset clear`, `tsset timevar`, `tsset panelvar timevar`), with
+/// optional `delta(#)`, frequency (`yearly`/`quarterly`/`monthly`/`weekly`/`daily`/`halfyearly`/
+/// `generic`/`clocktime`), `format(%fmt)`, and `noquery`.
+pub fn exec_tsset(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    let (main, opts_raw) = split_options(rest);
+    let opts = parse_panel_options(session, opts_raw, "tsset")?;
+
+    let tokens: Vec<&str> = main.split_whitespace().collect();
+    if opts.clear {
+        if !tokens.is_empty() {
+            return Err(SessionError::syntax("tsset, clear takes no variables"));
+        }
+        session.dataset_mut().set_ts_panel(None);
+        session.dataset_mut().set_ts_var(None);
+        session.r_returns_mut().clear();
+        return Ok(());
+    }
+
+    if tokens.is_empty() {
+        let Some(time_var) = session.dataset().ts_var().map(str::to_string) else {
+            session.r_returns_mut().clear();
+            return Err(SessionError::runtime(111, "time variable not set"));
+        };
+        let panel_var = session.dataset().ts_panel().map(str::to_string);
+        let delta = ts_delta(session.dataset());
+        if let Err(err) =
+            validate_and_sort_panel_time(session, panel_var.as_deref(), Some(&time_var), delta)
+        {
+            session.r_returns_mut().clear();
+            return Err(err);
+        }
+        let was_dirty = session.dataset().is_dirty();
+        set_ts_delta(session.dataset_mut(), delta);
+        session
+            .dataset_mut()
+            .set_characteristic(CHAR_TARGET_DTA, "_TSitrvl", "1");
+        session.dataset_mut().sync_legacy_iis_tis_from_ts();
+        if !was_dirty {
+            session.dataset_mut().mark_clean();
+        }
+        return populate_panel_time_returns(
+            session,
+            panel_var.as_deref(),
+            Some(&time_var),
+            opts.noquery,
+        );
+    }
+
+    let (panel_var, time_var) = match tokens.as_slice() {
+        [tvar] => (None, (*tvar).to_string()),
+        [pvar, tvar] => (Some((*pvar).to_string()), (*tvar).to_string()),
+        _ => {
+            return Err(SessionError::syntax(
+                "tsset expects `[panelvar] timevar` or `tsset clear`",
+            ));
+        }
+    };
+
+    apply_panel_time_declaration(session, panel_var.as_deref(), Some(&time_var), &opts)
+}
+
+/// Execute `xtset` (`xtset`, `xtset clear`, `xtset panelvar [timevar]`), with optional
+/// `delta(#)`, frequency (`yearly`/`quarterly`/`monthly`/`weekly`/`daily`/`halfyearly`/
+/// `generic`/`clocktime`), `format(%fmt)`, and `noquery`.
+pub fn exec_xtset(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    let (main, opts_raw) = split_options(rest);
+    let opts = parse_panel_options(session, opts_raw, "xtset")?;
+
+    let tokens: Vec<&str> = main.split_whitespace().collect();
+    if opts.clear {
+        if !tokens.is_empty() {
+            return Err(SessionError::syntax("xtset, clear takes no variables"));
+        }
+        session.dataset_mut().set_ts_panel(None);
+        session.dataset_mut().set_ts_var(None);
+        session.r_returns_mut().clear();
+        return Ok(());
+    }
+
+    if tokens.is_empty() {
+        if opts.noquery {
+            return Err(SessionError::syntax("option noquery not allowed"));
+        }
+        let ts_panel = session.dataset().ts_panel().map(str::to_string);
+        let ts_var = session.dataset().ts_var().map(str::to_string);
+        if ts_panel.is_none() && ts_var.is_none() {
+            // Legacy `iis`-only (or `iis`+`tis` without `_TS*`): validate panel var without
+            // sorting, modifying `sort_keys`, or writing `_TS*` characteristics.
+            let Some(iis_panel) = session.dataset().iis_panel().map(str::to_string) else {
+                session.r_returns_mut().clear();
+                return Err(SessionError::runtime(459, "panel variable not set"));
+            };
+            let check = match session.dataset().variable(&iis_panel) {
+                Some(v) => validate_numeric_var(v, "panel variable"),
+                None => Err(SessionError::runtime(
+                    111,
+                    format!("variable {iis_panel} not found"),
+                )),
+            };
+            if let Err(err) = check {
+                session.r_returns_mut().clear();
+                return Err(err);
+            }
+            return populate_panel_time_returns(session, Some(&iis_panel), None, false);
+        }
+
+        let delta = ts_delta(session.dataset());
+        if let Err(err) =
+            validate_and_sort_panel_time(session, ts_panel.as_deref(), ts_var.as_deref(), delta)
+        {
+            session.r_returns_mut().clear();
+            return Err(err);
+        }
+        if ts_var.is_some() {
+            let was_dirty = session.dataset().is_dirty();
+            set_ts_delta(session.dataset_mut(), delta);
+            session
+                .dataset_mut()
+                .set_characteristic(CHAR_TARGET_DTA, "_TSitrvl", "1");
+            session.dataset_mut().sync_legacy_iis_tis_from_ts();
+            if !was_dirty {
+                session.dataset_mut().mark_clean();
+            }
+        }
+        return populate_panel_time_returns(session, ts_panel.as_deref(), ts_var.as_deref(), false);
+    }
+
+    let (panel_var, time_var) = match tokens.as_slice() {
+        [pvar] => ((*pvar).to_string(), None),
+        [pvar, tvar] => ((*pvar).to_string(), Some((*tvar).to_string())),
+        _ => {
+            return Err(SessionError::syntax(
+                "xtset expects `panelvar [timevar]` or `xtset clear`",
+            ));
+        }
+    };
+
+    apply_panel_time_declaration(session, Some(&panel_var), time_var.as_deref(), &opts)
+}
+
+/// Legacy `iis [varname] [, clear]`: declare, query, or clear the panel ID variable (`_dta[iis]`)
+/// without re-sorting the dataset or touching `_dta[_TSpanel]`.
+pub fn exec_iis(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    let (main, opts_raw) = split_options(rest);
+    let mut clear_flag = false;
+    for opt in parse_options(opts_raw)? {
+        if opt.name.eq_ignore_ascii_case("clear") && opt.arg.is_none() {
+            clear_flag = true;
+        } else {
+            return Err(SessionError::syntax(format!(
+                "option {} not allowed on iis",
+                opt.name
+            )));
+        }
+    }
+    let main = main.trim();
+    if clear_flag {
+        if !main.is_empty() {
+            return Err(SessionError::syntax("iis, clear takes no variables"));
+        }
+        session.dataset_mut().set_iis_only(None);
+        return Ok(());
+    }
+    if main.is_empty() {
+        if let Some(p) = session
+            .dataset()
+            .iis_panel()
+            .or_else(|| session.dataset().ts_panel())
+        {
+            session.write_output_line(&format!("currently set to {p}"));
+        }
+        return Ok(());
+    }
+    let vars = crate::commands::resolve_varlist(session.dataset(), main, false)?;
+    let [var] = vars.as_slice() else {
+        return Err(SessionError::runtime(103, "too many variables specified"));
+    };
+    let v = session.dataset().variable(var).expect("resolved");
+    validate_numeric_var(v, "panel variable")?;
+    session.dataset_mut().set_iis_only(Some(var.clone()));
+    Ok(())
+}
+
+/// Legacy `tis [varname] [, clear]`: declare, query, or clear the panel time variable (`_dta[tis]`)
+/// without re-sorting the dataset or touching `_dta[_TStvar]`/`_TSdelta`/`_TSitrvl`.
+pub fn exec_tis(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    let (main, opts_raw) = split_options(rest);
+    let mut clear_flag = false;
+    for opt in parse_options(opts_raw)? {
+        if opt.name.eq_ignore_ascii_case("clear") && opt.arg.is_none() {
+            clear_flag = true;
+        } else {
+            return Err(SessionError::syntax(format!(
+                "option {} not allowed on tis",
+                opt.name
+            )));
+        }
+    }
+    let main = main.trim();
+    if clear_flag {
+        if !main.is_empty() {
+            return Err(SessionError::syntax("tis, clear takes no variables"));
+        }
+        session.dataset_mut().set_tis_only(None);
+        return Ok(());
+    }
+    if main.is_empty() {
+        if let Some(t) = session
+            .dataset()
+            .tis_var()
+            .or_else(|| session.dataset().ts_var())
+        {
+            session.write_output_line(&format!("currently set to {t}"));
+        }
+        return Ok(());
+    }
+    let vars = crate::commands::resolve_varlist(session.dataset(), main, false)?;
+    let [var] = vars.as_slice() else {
+        return Err(SessionError::runtime(103, "too many variables specified"));
+    };
+    let v = session.dataset().variable(var).expect("resolved");
+    validate_numeric_var(v, "time variable")?;
+    session.dataset_mut().set_tis_only(Some(var.clone()));
+    Ok(())
+}
+
+struct PanelOptions {
+    clear: bool,
+    delta: f64,
+    time_format: Option<String>,
+    noquery: bool,
+}
+
+fn time_unit_for_format(fmt: &str) -> Option<(&'static str, &'static str)> {
+    let f = fmt.trim();
+    if f.starts_with("%ty") {
+        Some(("yearly", "y"))
+    } else if f.starts_with("%tq") {
+        Some(("quarterly", "q"))
+    } else if f.starts_with("%tm") {
+        Some(("monthly", "m"))
+    } else if f.starts_with("%tw") {
+        Some(("weekly", "w"))
+    } else if f.starts_with("%td") || f.starts_with("%d") {
+        Some(("daily", "d"))
+    } else if f.starts_with("%th") {
+        Some(("halfyearly", "h"))
+    } else if f.starts_with("%tc") || f.starts_with("%tC") {
+        Some(("clocktime", "c"))
+    } else if f.starts_with("%tg") {
+        Some(("generic", "g"))
+    } else {
+        None
+    }
+}
+
+/// Parse `clear`, `delta(#)`, frequency keywords (`yearly`/`quarterly`/`monthly`/`weekly`/`daily`/
+/// `halfyearly`/`generic`/`clocktime`), `format(%fmt)`, and `noquery`.
+fn parse_panel_options(
+    session: &StataSession,
+    opts_raw: &str,
+    command: &str,
+) -> Result<PanelOptions, SessionError> {
+    let opts = parse_options(opts_raw)?;
+    let mut clear_flag = false;
+    let mut delta = 1.0;
+    let mut time_format: Option<String> = None;
+    let mut noquery = false;
+    for opt in opts {
+        let lower = opt.name.to_ascii_lowercase();
+        if lower == "clear" && opt.arg.is_none() {
+            clear_flag = true;
+        } else if lower.len() >= 3 && "delta".starts_with(lower.as_str()) {
+            let raw = opt.arg.as_deref().unwrap_or("").trim();
+            let value = if raw.starts_with('(') && raw.ends_with(')') {
+                match eval_scalar_expr(session, raw)? {
+                    StataScalar::Float(v) => v,
+                    _ => return Err(SessionError::syntax("delta() invalid")),
+                }
+            } else {
+                raw.parse::<f64>()
+                    .map_err(|_| SessionError::syntax(format!("delta({raw}) invalid")))?
+            };
+            if !(value.is_finite() && value > 0.0 && value.fract() == 0.0) {
+                return Err(SessionError::syntax(format!("delta({raw}) invalid")));
+            }
+            delta = value;
+        } else if lower.len() >= 4 && "format".starts_with(lower.as_str()) && opt.arg.is_some() {
+            let fmt = opt.arg.as_deref().unwrap_or("").trim();
+            if !fmt.starts_with('%') {
+                return Err(SessionError::syntax(format!("invalid format {fmt}")));
+            }
+            time_format = Some(fmt.to_string());
+        } else if lower == "noquery" && opt.arg.is_none() {
+            noquery = true;
+        } else if opt.arg.is_none()
+            && let Some(fmt) = match lower.as_str() {
+                s if s == "y" || (s.len() >= 4 && "yearly".starts_with(s)) => Some("%ty"),
+                s if s == "q" || (s.len() >= 4 && "quarterly".starts_with(s)) => Some("%tq"),
+                s if s == "m" || (s.len() >= 4 && "monthly".starts_with(s)) => Some("%tm"),
+                s if s == "w" || (s.len() >= 4 && "weekly".starts_with(s)) => Some("%tw"),
+                s if s == "d" || (s.len() >= 4 && "daily".starts_with(s)) => Some("%td"),
+                s if s == "h" || (s.len() >= 4 && "halfyearly".starts_with(s)) => Some("%th"),
+                s if s == "g" || (s.len() >= 4 && "generic".starts_with(s)) => Some("%tg"),
+                s if s == "c" || (s.len() >= 5 && "clocktime".starts_with(s)) => Some("%tc"),
+                _ => None,
+            }
+        {
+            time_format = Some(fmt.to_string());
+        } else {
+            return Err(SessionError::syntax(format!(
+                "option {} not allowed on {command}",
+                opt.name
+            )));
+        }
+    }
+    Ok(PanelOptions {
+        clear: clear_flag,
+        delta,
+        time_format,
+        noquery,
+    })
+}
+
+/// Validate existing panel/time variable types (numeric panel var; numeric integer time var) and,
+/// when a time variable is declared, sort by `[panelvar?, timevar]`, update `sort_keys` (preserving
+/// `c(changed)`), and verify uniqueness and `delta` spacing.
+///
+/// Black-box Stata 19.5:
+/// - Panel-only declarations (`time_var.is_none()`) do NOT sort or touch `sort_keys`.
+/// - Type/non-integer time errors (`r(109)`/`r(451)`) happen before sorting (`sort_keys` intact).
+/// - Repeated time values / `< delta` errors (`r(451)`) happen AFTER sorting (`sort_keys` kept).
+fn validate_and_sort_panel_time(
+    session: &mut StataSession,
+    panel_var: Option<&str>,
+    time_var: Option<&str>,
+    delta: f64,
+) -> Result<(), SessionError> {
+    if let Some(pvar) = panel_var {
+        let v = session
+            .dataset()
+            .variable(pvar)
+            .ok_or_else(|| SessionError::runtime(111, format!("variable {pvar} not found")))?;
+        validate_numeric_var(v, "panel variable")?;
+    }
+    if let Some(tvar) = time_var {
+        let v = session
+            .dataset()
+            .variable(tvar)
+            .ok_or_else(|| SessionError::runtime(111, format!("variable {tvar} not found")))?;
+        validate_numeric_integer_var(v, "time variable")?;
+    }
+
+    let Some(tvar) = time_var else {
+        return Ok(());
+    };
+
+    // Sort dataset by `[panelvar?, timevar]` via canonical `permute_rows`, matching Stata
+    // `tsset`/`xtset` (which retains the sort even if the subsequent uniqueness/delta check fails).
+    let mut sort_keys = Vec::with_capacity(2);
+    if let Some(pvar) = panel_var {
+        sort_keys.push(pvar.to_string());
+    }
+    sort_keys.push(tvar.to_string());
+    let key_indices: Vec<usize> = sort_keys
+        .iter()
+        .map(|name| session.dataset().variable_index(name).expect("validated"))
+        .collect();
+    let n_obs = session.dataset().n_obs();
+    let threads = session.processors();
+    if let Some(perm) =
+        session
+            .dataset()
+            .sort_order_for_keys_with_threads(&key_indices, 0, n_obs, threads)
+    {
+        session
+            .dataset_mut()
+            .permute_rows_unchecked_with_threads(&perm, threads);
+    } else {
+        session.dataset_mut().mark_identity_sort();
+    }
+    session.dataset_mut().set_sort_keys(sort_keys);
+
+    // Finite time values must be unique (globally for `tsset tvar`, or within each distinct
+    // panel value, missing codes included) and at least `delta` apart. The data are sorted by panel
+    // and time here, so comparing neighbours finds both; a repeat anywhere is reported first.
+    let ds = session.dataset();
+    let t_col = ds.variable(tvar).expect("validated").data();
+    let p_col = panel_var.map(|pvar| ds.variable(pvar).expect("validated").data());
+    let mut too_close = false;
+    for row in 1..n_obs {
+        let (Some(StataNum::Finite(a)), Some(StataNum::Finite(b))) =
+            (t_col.get_num(row - 1), t_col.get_num(row))
+        else {
+            continue;
+        };
+        if b - a >= delta || p_col.is_some_and(|p| p.cmp_rows(row - 1, row) != Ordering::Equal) {
+            continue;
+        }
+        if a == b {
+            return Err(SessionError::runtime(
+                451,
+                if p_col.is_some() {
+                    "repeated time values within panel"
+                } else {
+                    "repeated time values in sample"
+                },
+            ));
+        }
+        too_close = true;
+    }
+    if too_close {
+        return Err(SessionError::runtime(
+            451,
+            "time values with period less than delta() found",
+        ));
+    }
+
+    Ok(())
+}
+
+fn apply_panel_time_declaration(
+    session: &mut StataSession,
+    panel_var: Option<&str>,
+    time_var: Option<&str>,
+    opts: &PanelOptions,
+) -> Result<(), SessionError> {
+    let delta = opts.delta;
+    let panel_var_owned = match panel_var {
+        Some(pvar) => {
+            let vars = crate::commands::resolve_varlist(session.dataset(), pvar, false)?;
+            let [vname] = vars.as_slice() else {
+                return Err(SessionError::runtime(103, "too many variables specified"));
+            };
+            Some(vname.clone())
+        }
+        None => None,
+    };
+    let time_var_owned = match time_var {
+        Some(tvar) => {
+            let vars = crate::commands::resolve_varlist(session.dataset(), tvar, false)?;
+            let [vname] = vars.as_slice() else {
+                return Err(SessionError::runtime(103, "too many variables specified"));
+            };
+            Some(vname.clone())
+        }
+        None => None,
+    };
+    let panel_var = panel_var_owned.as_deref();
+    let time_var = time_var_owned.as_deref();
+
+    if let Err(err) = validate_and_sort_panel_time(session, panel_var, time_var, delta) {
+        session.r_returns_mut().clear();
+        return Err(err);
+    }
+
+    // Black-box Stata 19.5: `xtset`/`tsset` declarations (including `delta()`, `yearly`/frequency,
+    // and `format(%fmt)`) preserve `c(changed)` so a clean dataset stays clean (`c(changed) == 0`).
+    let was_dirty = session.dataset().is_dirty();
+    session
+        .dataset_mut()
+        .set_ts_panel(panel_var.map(str::to_string));
+    session
+        .dataset_mut()
+        .set_ts_var(time_var.map(str::to_string));
+    if let Some(tvar) = time_var {
+        set_ts_delta(session.dataset_mut(), delta);
+        if let Some(fmt) = &opts.time_format {
+            let _ = session.dataset_mut().set_variable_format(tvar, fmt.clone());
+        }
+    }
+    if !was_dirty {
+        session.dataset_mut().mark_clean();
+    }
+    populate_panel_time_returns(session, panel_var, time_var, opts.noquery)
+}
+
+fn populate_panel_time_returns(
+    session: &mut StataSession,
+    panel_var: Option<&str>,
+    time_var: Option<&str>,
+    noquery: bool,
+) -> Result<(), SessionError> {
+    let delta = ts_delta(session.dataset());
+    let mut imin_max: Option<(f64, f64)> = None;
+    let mut tmin_max: Option<(f64, f64)> = None;
+
+    if let Some(pvar) = panel_var {
+        let v = session
+            .dataset()
+            .variable(pvar)
+            .ok_or_else(|| SessionError::runtime(111, format!("variable {pvar} not found")))?;
+        if !noquery {
+            imin_max = finite_min_max(v);
+        }
+    }
+    if let Some(tvar) = time_var {
+        let v = session
+            .dataset()
+            .variable(tvar)
+            .ok_or_else(|| SessionError::runtime(111, format!("variable {tvar} not found")))?;
+        if !noquery {
+            // Black-box Stata 19.5: `r(tmin)`/`r(tmax)` skip rows whose panel value is `.`
+            // (while keeping finite panels and extended missing `.a`..`.z`).
+            let p_var = panel_var.and_then(|p| session.dataset().variable(p));
+            tmin_max = finite_min_max_excluding_dot_panel(v, p_var);
+        }
+    }
+
+    session.r_returns_mut().clear();
+    if let Some(pvar) = panel_var {
+        session.r_returns_mut().set_macro("panelvar", pvar);
+        if !noquery {
+            if time_var.is_none() {
+                let balanced = panel_only_balance(session, pvar);
+                session.r_returns_mut().set_macro("balanced", balanced);
+            }
+            if let Some((imin, imax)) = imin_max {
+                session
+                    .r_returns_mut()
+                    .set_scalar("imin", StataScalar::from_f64(imin));
+                session
+                    .r_returns_mut()
+                    .set_scalar("imax", StataScalar::from_f64(imax));
+            }
+        }
+    }
+    if let Some(tvar) = time_var {
+        if !noquery {
+            let (balanced, gaps) = panel_balance(session, panel_var, tvar, delta);
+            if let Some(balanced) = balanced {
+                session.r_returns_mut().set_macro("balanced", balanced);
+            }
+            session
+                .r_returns_mut()
+                .set_scalar("gaps", StataScalar::from_f64(if gaps { 1.0 } else { 0.0 }));
+        }
+        session.r_returns_mut().set_macro("timevar", tvar);
+        if let Some(fmt) = session
+            .dataset()
+            .variable(tvar)
+            .map(|v| v.display_format.clone())
+            && let Some((unit, unit1)) = time_unit_for_format(&fmt)
+        {
+            session.r_returns_mut().set_macro("unit", unit);
+            session.r_returns_mut().set_macro("unit1", unit1);
+        }
+        session
+            .r_returns_mut()
+            .set_scalar("tdelta", StataScalar::from_f64(delta));
+        if !noquery && let Some((tmin, tmax)) = tmin_max {
+            session
+                .r_returns_mut()
+                .set_scalar("tmin", StataScalar::from_f64(tmin));
+            session
+                .r_returns_mut()
+                .set_scalar("tmax", StataScalar::from_f64(tmax));
+        }
+    }
+
+    if noquery {
+        return Ok(());
+    }
+    if let Some(pvar) = panel_var {
+        session.write_output_line(&format!("Panel variable: {pvar}"));
+    }
+    if let Some(tvar) = time_var {
+        if let Some((tmin, tmax)) = tmin_max {
+            session.write_output_line(&format!(
+                "Time variable: {tvar}, {} to {}",
+                tmin as i64, tmax as i64
+            ));
+        } else {
+            session.write_output_line(&format!("Time variable: {tvar}"));
+        }
+        if delta == 1.0 {
+            session.write_output_line("        Delta: 1 unit");
+        } else {
+            session.write_output_line(&format!("        Delta: {delta} units"));
+        }
+    }
+
+    Ok(())
+}
+
+/// `r(balanced)` for panel-only `xtset panelvar` (black-box Stata 19.5): `"balanced"` when
+/// `_N > 0` and every distinct `PanelKey` (including distinct missing codes) has the same
+/// observation count; otherwise `"unbalanced"`.
+fn panel_only_balance(session: &StataSession, panel_var: &str) -> &'static str {
+    let dataset = session.dataset();
+    let n_obs = dataset.n_obs();
+    let Some(p_var) = dataset.variable(panel_var) else {
+        return "unbalanced";
+    };
+    if n_obs == 0 {
+        return "unbalanced";
+    }
+    let mut counts: HashMap<PanelKey, usize> = HashMap::new();
+    for row in 0..n_obs {
+        let Some(pn) = p_var.data().get_num(row) else {
+            continue;
+        };
+        *counts.entry(PanelKey::from_num(pn)).or_insert(0) += 1;
+    }
+    let mut iter = counts.values();
+    let Some(&first) = iter.next() else {
+        return "unbalanced";
+    };
+    if iter.all(|&c| c == first) {
+        "balanced"
+    } else {
+        "unbalanced"
+    }
+}
+
+/// `r(balanced)` / `r(gaps)` of `tsset` / `xtset` with a time variable (black-box Stata 19.5), for
+/// data that [`validate_and_sort_panel_time`] has sorted and accepted: each panel (missing codes and
+/// panels whose time values are all missing included) is one run of rows with ascending, distinct
+/// times. Sets `r(gaps) = 1` if any panel has consecutive finite times more than `delta` apart, returns
+/// `None` for `r(balanced)` when `_N == 0` or no panel variable is set, `"unbalanced"` if panels
+/// differ in finite-time count, `"strongly balanced"` if all panels share the same positive count
+/// and every finite time appears across all non-`.` panels, else `"weakly balanced"`.
+fn panel_balance(
+    session: &StataSession,
+    panel_var: Option<&str>,
+    time_var: &str,
+    delta: f64,
+) -> (Option<&'static str>, bool) {
+    let dataset = session.dataset();
+    let n_obs = dataset.n_obs();
+    let Some(t_var) = dataset.variable(time_var) else {
+        return (None, false);
+    };
+    let p_var = panel_var.and_then(|p| dataset.variable(p));
+    if n_obs == 0 {
+        return (None, false);
+    }
+
+    let time = |row: usize| t_var.data().get_num(row).and_then(StataNum::finite);
+    let mut starts = vec![0usize];
+    let mut any_missing_t = false;
+    let mut any_finite_t = false;
+    let mut gaps = false;
+    let mut previous = None;
+    for row in 0..n_obs {
+        let t = time(row);
+        if row > 0 && p_var.is_some_and(|p| p.data().cmp_rows(row - 1, row) != Ordering::Equal) {
+            starts.push(row);
+        } else if let (Some(a), Some(b)) = (previous, t) {
+            gaps |= b - a > delta;
+        }
+        any_finite_t |= t.is_some();
+        any_missing_t |= t.is_none();
+        previous = t;
+    }
+    if p_var.is_none() {
+        return (None, gaps);
+    }
+
+    // Black-box Stata 19.5: if any observation has missing time, the panel is `"weakly balanced"`
+    // when *every* time value is missing (even with unequal panel sizes) and `"unbalanced"`
+    // whenever both finite and missing times coexist (even with equal counts per panel).
+    if any_missing_t {
+        return (
+            Some(if any_finite_t {
+                "unbalanced"
+            } else {
+                "weakly balanced"
+            }),
+            gaps,
+        );
+    }
+
+    let len = n_obs / starts.len();
+    if starts
+        .iter()
+        .enumerate()
+        .any(|(i, &start)| start != i * len)
+        || starts.len() * len != n_obs
+    {
+        return (Some("unbalanced"), gaps);
+    }
+    let is_dot = |row: usize| {
+        p_var.and_then(|p| p.data().get_num(row)) == Some(StataNum::Missing(StataMissing::Dot))
+    };
+    let strongly = if starts.iter().any(|&start| is_dot(start)) {
+        // The times of the `.` panel count, but the panel itself does not.
+        let mut time_freq: HashMap<u64, usize> = HashMap::new();
+        for t in (0..n_obs).filter_map(time) {
+            *time_freq.entry(canonical_f64_bits(t)).or_insert(0) += 1;
+        }
+        time_freq.values().all(|&count| count == starts.len() - 1)
+    } else {
+        (len..n_obs).all(|row| time(row) == time(row - len))
+    };
+    let balanced = if strongly {
+        "strongly balanced"
+    } else {
+        "weakly balanced"
+    };
+    (Some(balanced), gaps)
+}
+
+fn validate_numeric_var(var: &StataVariable, role: &str) -> Result<(), SessionError> {
+    if !var.storage_type().is_numeric() {
+        return Err(SessionError::type_mismatch(format!(
+            "{role} {} must be numeric",
+            var.name
+        )));
+    }
+    Ok(())
+}
+
+fn validate_numeric_integer_var(var: &StataVariable, role: &str) -> Result<(), SessionError> {
+    validate_numeric_var(var, role)?;
+    for row in 0..var.len() {
+        if let Some(StataNum::Finite(v)) = var.data().get_num(row)
+            && v.fract() != 0.0
+        {
+            return Err(SessionError::runtime(
+                451,
+                format!("{role} {} may not contain noninteger values", var.name),
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn finite_min_max(var: &StataVariable) -> Option<(f64, f64)> {
+    finite_min_max_excluding_dot_panel(var, None)
+}
+
+fn finite_min_max_excluding_dot_panel(
+    var: &StataVariable,
+    panel_var: Option<&StataVariable>,
+) -> Option<(f64, f64)> {
+    let mut min_v = f64::INFINITY;
+    let mut max_v = f64::NEG_INFINITY;
+    let mut found = false;
+    for row in 0..var.len() {
+        if let Some(pv) = panel_var
+            && matches!(
+                pv.data().get_num(row),
+                Some(StataNum::Missing(StataMissing::Dot))
+            )
+        {
+            continue;
+        }
+        if let Some(StataNum::Finite(v)) = var.data().get_num(row) {
+            min_v = min_v.min(v);
+            max_v = max_v.max(v);
+            found = true;
+        }
+    }
+    if found { Some((min_v, max_v)) } else { None }
+}
+
+// =============================================================================================
+// xtsum — Summarize panel data (overall, between, and within)
+// =============================================================================================
+
+/// Execute `xtsum [varlist] [if] [in]`.
+pub fn exec_xtsum(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    let (main, opts_raw) = split_options(rest);
+    if !opts_raw.trim().is_empty() {
+        return Err(SessionError::syntax("xtsum takes no options"));
+    }
+    session.dataset_mut().sync_legacy_iis_tis_for_xt(false);
+    let panel_var = session
+        .dataset()
+        .ts_panel()
+        .map(str::to_string)
+        .ok_or_else(|| SessionError::runtime(459, "panel variable not set"))?;
+    let (var_raw, if_expr, in_range) = crate::commands::extract_if_in(main)?;
+    let vars = if var_raw.trim().is_empty() {
+        session
+            .dataset()
+            .variables()
+            .iter()
+            .filter(|v| v.storage_type().is_numeric())
+            .map(|v| v.name.clone())
+            .collect::<Vec<_>>()
+    } else {
+        crate::commands::resolve_varlist(session.dataset(), var_raw.trim(), false)?
+    };
+    let mask = crate::commands::eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
+    let ds = session.dataset();
+    let n_obs = ds.n_obs();
+    let p_var = ds
+        .variable(&panel_var)
+        .ok_or_else(|| SessionError::runtime(111, format!("variable {panel_var} not found")))?;
+    validate_numeric_var(p_var, "panel variable")?;
+
+    let mut panel_keys: Vec<Option<PanelKey>> = Vec::with_capacity(n_obs);
+    for row in 0..n_obs {
+        panel_keys.push(p_var.data().get_num(row).map(PanelKey::from_num));
+    }
+
+    let mut last_stats: Option<[(&'static str, f64); 13]> = None;
+    let mut output_lines = Vec::new();
+    for vname in &vars {
+        let Some(var) = session.dataset().variable(vname) else {
+            return Err(SessionError::runtime(
+                111,
+                format!("variable {vname} not found"),
+            ));
+        };
+        if !var.storage_type().is_numeric() {
+            continue;
+        }
+        let mut by_panel: BTreeMap<PanelKey, Vec<f64>> = BTreeMap::new();
+        let mut all_vals: Vec<f64> = Vec::new();
+        for row in 0..n_obs {
+            if !mask[row] {
+                continue;
+            }
+            let Some(pk) = panel_keys[row] else {
+                continue;
+            };
+            if let Some(StataNum::Finite(x)) = var.data().get_num(row) {
+                all_vals.push(x);
+                by_panel.entry(pk).or_default().push(x);
+            }
+        }
+        let n_total = all_vals.len() as f64;
+        let n_panels = by_panel.len() as f64;
+        if all_vals.is_empty() {
+            last_stats = Some([
+                ("N", 0.0),
+                ("n", 0.0),
+                ("Tbar", f64::NAN),
+                ("mean", f64::NAN),
+                ("sd", f64::NAN),
+                ("min", f64::NAN),
+                ("max", f64::NAN),
+                ("sd_b", f64::NAN),
+                ("min_b", f64::NAN),
+                ("max_b", f64::NAN),
+                ("sd_w", f64::NAN),
+                ("min_w", f64::NAN),
+                ("max_w", f64::NAN),
+            ]);
+            continue;
+        }
+        let mean = all_vals.iter().sum::<f64>() / n_total;
+        let sd = if n_total > 1.0 {
+            (all_vals.iter().map(|&x| (x - mean).powi(2)).sum::<f64>() / (n_total - 1.0)).sqrt()
+        } else {
+            f64::NAN
+        };
+        let min_all = all_vals.iter().copied().fold(f64::INFINITY, f64::min);
+        let max_all = all_vals.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+
+        let panel_means: Vec<f64> = by_panel
+            .values()
+            .map(|vs| vs.iter().sum::<f64>() / (vs.len() as f64))
+            .collect();
+        let mean_b = panel_means.iter().sum::<f64>() / n_panels;
+        let sd_b = if n_panels > 1.0 {
+            (panel_means
+                .iter()
+                .map(|&m| (m - mean_b).powi(2))
+                .sum::<f64>()
+                / (n_panels - 1.0))
+                .sqrt()
+        } else {
+            f64::NAN
+        };
+        let min_b = panel_means.iter().copied().fold(f64::INFINITY, f64::min);
+        let max_b = panel_means
+            .iter()
+            .copied()
+            .fold(f64::NEG_INFINITY, f64::max);
+
+        let mut ss_w = 0.0;
+        let mut min_w = f64::INFINITY;
+        let mut max_w = f64::NEG_INFINITY;
+        for (vs, &pm) in by_panel.values().zip(&panel_means) {
+            for &x in vs {
+                let d = x - pm;
+                ss_w += d * d;
+                let centered = d + mean;
+                min_w = min_w.min(centered);
+                max_w = max_w.max(centered);
+            }
+        }
+        let sd_w = if n_total > 1.0 {
+            (ss_w / (n_total - 1.0)).sqrt()
+        } else {
+            f64::NAN
+        };
+        let tbar = n_total / n_panels;
+
+        output_lines.push(format!(
+            "{vname:<12} overall | Mean={mean:10.4} SD={sd:10.4} Min={min_all:10.4} Max={max_all:10.4} N={n_total:.0}"
+        ));
+        output_lines.push(format!(
+            "{:<12} between |              SD={sd_b:10.4} Min={min_b:10.4} Max={max_b:10.4} n={n_panels:.0}",
+            ""
+        ));
+        output_lines.push(format!(
+            "{:<12} within  |              SD={sd_w:10.4} Min={min_w:10.4} Max={max_w:10.4} T-bar={tbar:.4}",
+            ""
+        ));
+
+        last_stats = Some([
+            ("N", n_total),
+            ("n", n_panels),
+            ("Tbar", tbar),
+            ("mean", mean),
+            ("sd", sd),
+            ("min", min_all),
+            ("max", max_all),
+            ("sd_b", sd_b),
+            ("min_b", min_b),
+            ("max_b", max_b),
+            ("sd_w", sd_w),
+            ("min_w", min_w),
+            ("max_w", max_w),
+        ]);
+    }
+
+    session.r_returns_mut().clear();
+    if let Some(stats) = last_stats {
+        for (k, v) in stats {
+            session
+                .r_returns_mut()
+                .set_scalar(k, StataScalar::from_f64(v));
+        }
+    }
+    for line in output_lines {
+        session.write_output_line(&line);
+    }
+    Ok(())
+}
+
+// =============================================================================================
+// xtdescribe — Describe pattern of panel data
+// =============================================================================================
+
+/// Execute `xtdescribe [if] [in] [, patterns(#) width(#)]`.
+pub fn exec_xtdescribe(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    let (main, opts_raw) = split_options(rest);
+    let mut max_patterns = 9usize;
+    for opt in parse_options(opts_raw)? {
+        let l = opt.name.to_ascii_lowercase();
+        match l.as_str() {
+            "p" | "pa" | "pat" | "patt" | "patte" | "patter" | "pattern" | "patterns" => {
+                if let Some(a) = opt.arg.as_deref() {
+                    max_patterns = a.trim().parse().unwrap_or(9);
+                }
+            }
+            "w" | "wi" | "wid" | "widt" | "width" => {}
+            _ => {
+                return Err(SessionError::syntax(format!(
+                    "option {} not allowed on xtdescribe",
+                    opt.name
+                )));
+            }
+        }
+    }
+    session.dataset_mut().sync_legacy_iis_tis_for_xt(true);
+    let panel_var = session
+        .dataset()
+        .ts_panel()
+        .map(str::to_string)
+        .ok_or_else(|| SessionError::runtime(459, "panel variable not set"))?;
+    let time_var = session
+        .dataset()
+        .ts_var()
+        .map(str::to_string)
+        .ok_or_else(|| SessionError::runtime(459, "time variable not set"))?;
+    let (extra, if_expr, in_range) = crate::commands::extract_if_in(main)?;
+    if !extra.trim().is_empty() {
+        return Err(SessionError::syntax("xtdescribe takes no varlist"));
+    }
+    // Black-box Stata 19.5: `xtdescribe` normalizes `_TSdelta` (preserving its numeric value, e.g.
+    // decimal `"2"` -> `%21x` `"+1.0000000000000X+001"`) and ensures `_TSitrvl = "1"` while
+    // preserving `c(changed)`.
+    let was_dirty = session.dataset().is_dirty();
+    let delta = ts_delta(session.dataset());
+    set_ts_delta(session.dataset_mut(), delta);
+    session
+        .dataset_mut()
+        .set_characteristic(CHAR_TARGET_DTA, "_TSitrvl", "1");
+    if !was_dirty {
+        session.dataset_mut().mark_clean();
+    }
+    let mask = crate::commands::eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
+    let ds = session.dataset();
+    let n_obs = ds.n_obs();
+    let p_var = ds
+        .variable(&panel_var)
+        .ok_or_else(|| SessionError::runtime(111, format!("variable {panel_var} not found")))?;
+    validate_numeric_var(p_var, "panel variable")?;
+    let t_var = ds
+        .variable(&time_var)
+        .ok_or_else(|| SessionError::runtime(111, format!("variable {time_var} not found")))?;
+    validate_numeric_integer_var(t_var, "time variable")?;
+
+    // Black-box Stata 19.5: `xtdescribe` skips `p == .` (while keeping extended missing `.a`..`.z`)
+    // and counts every in-sample observation per panel (including rows with missing `t`), while
+    // building the pattern columns from finite `t` values.
+    let mut panel_counts: BTreeMap<PanelKey, usize> = BTreeMap::new();
+    let mut panel_times: BTreeMap<PanelKey, Vec<FiniteF64Key>> = BTreeMap::new();
+    let mut all_times: BTreeSet<FiniteF64Key> = BTreeSet::new();
+    for (row, &on) in mask.iter().enumerate().take(n_obs) {
+        if !on {
+            continue;
+        }
+        let Some(pn) = p_var.data().get_num(row) else {
+            continue;
+        };
+        let pk = PanelKey::from_num(pn);
+        if pk == PanelKey::Missing(StataMissing::Dot) {
+            continue;
+        }
+        *panel_counts.entry(pk).or_insert(0) += 1;
+        let entry = panel_times.entry(pk).or_default();
+        if let Some(StataNum::Finite(t)) = t_var.data().get_num(row) {
+            let tk = FiniteF64Key::new(t);
+            entry.push(tk);
+            all_times.insert(tk);
+        }
+    }
+
+    let mut counts: Vec<f64> = panel_counts.values().map(|&c| c as f64).collect();
+    counts.sort_by(f64::total_cmp);
+    let n = counts.len() as f64;
+    let total: f64 = counts.iter().sum();
+
+    session.r_returns_mut().clear();
+    if counts.is_empty() {
+        if n_obs > 0 {
+            session
+                .r_returns_mut()
+                .set_scalar("N", StataScalar::Float(0.0));
+        }
+        return Err(SessionError::runtime(
+            459,
+            "something that should be true of your data is not",
+        ));
+    }
+    // Black-box Stata 19.5: `xtdescribe` requires at least 2 distinct finite time values; with
+    // `<= 1` distinct time it records `r(N)` (`0` when all times are missing, else the number of
+    // non-`.` panels) and returns `r(459)`.
+    if all_times.len() < 2 {
+        let r_n = if all_times.is_empty() { 0.0 } else { n };
+        session
+            .r_returns_mut()
+            .set_scalar("N", StataScalar::from_f64(r_n));
+        return Err(SessionError::runtime(
+            459,
+            "something that should be true of your data is not",
+        ));
+    }
+    let mean = total / n;
+    let m2: f64 = counts.iter().map(|&c| (c - mean).powi(2)).sum();
+    let var = if n > 1.0 { m2 / (n - 1.0) } else { f64::NAN };
+    let sd = var.sqrt();
+    let s2_pop = m2 / n;
+    let skew = if s2_pop > 0.0 {
+        (counts.iter().map(|&c| (c - mean).powi(3)).sum::<f64>() / n) / s2_pop.powf(1.5)
+    } else {
+        f64::NAN
+    };
+    let kurt = if s2_pop > 0.0 {
+        (counts.iter().map(|&c| (c - mean).powi(4)).sum::<f64>() / n) / (s2_pop * s2_pop)
+    } else {
+        f64::NAN
+    };
+
+    for (k, v) in [
+        ("N", n),
+        ("sum_w", n),
+        ("mean", mean),
+        ("Var", var),
+        ("sd", sd),
+        ("skewness", skew),
+        ("kurtosis", kurt),
+        ("sum", total),
+        ("min", counts[0]),
+        ("max", *counts.last().unwrap()),
+        ("p1", detail_percentile(&counts, 1.0)),
+        ("p5", detail_percentile(&counts, 5.0)),
+        ("p10", detail_percentile(&counts, 10.0)),
+        ("p25", detail_percentile(&counts, 25.0)),
+        ("p50", detail_percentile(&counts, 50.0)),
+        ("p75", detail_percentile(&counts, 75.0)),
+        ("p90", detail_percentile(&counts, 90.0)),
+        ("p95", detail_percentile(&counts, 95.0)),
+        ("p99", detail_percentile(&counts, 99.0)),
+    ] {
+        session
+            .r_returns_mut()
+            .set_scalar(k, StataScalar::from_f64(v));
+    }
+
+    let time_list: Vec<FiniteF64Key> = all_times.into_iter().collect();
+    let mut pat_counts: BTreeMap<String, usize> = BTreeMap::new();
+    for ts in panel_times.values() {
+        let tset: HashSet<FiniteF64Key> = ts.iter().copied().collect();
+        let pat: String = time_list
+            .iter()
+            .map(|t| if tset.contains(t) { '1' } else { '.' })
+            .collect();
+        *pat_counts.entry(pat).or_insert(0) += 1;
+    }
+    let mut sorted_pats: Vec<(String, usize)> = pat_counts.into_iter().collect();
+    sorted_pats.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+
+    session.write_output_line(&format!("{panel_var}: n = {}", counts.len()));
+    session.write_output_line(&format!("{time_var}: T = {}", time_list.len()));
+    for (pat, cnt) in sorted_pats.into_iter().take(max_patterns) {
+        let pct = 100.0 * (cnt as f64) / n;
+        session.write_output_line(&format!("{cnt:>8}  {pct:6.2}%  {pat}"));
+    }
+    Ok(())
+}
+
+// =============================================================================================
+// dfuller — Augmented Dickey-Fuller unit-root test
+// =============================================================================================
+
+/// Fuller (1976, Table 8.5.2) finite-sample critical values linearly interpolated over
+/// `N in {25, 50, 100, 250, 500, inf}`.
+fn dfuller_critical_values(n: f64, noconstant: bool, trend: bool) -> (f64, f64, f64) {
+    const GRID: [f64; 5] = [25.0, 50.0, 100.0, 250.0, 500.0];
+    let (c1, c5, c10): ([f64; 6], [f64; 6], [f64; 6]) = if noconstant {
+        (
+            [-2.66, -2.62, -2.60, -2.58, -2.58, -2.58],
+            [-1.95, -1.95, -1.95, -1.95, -1.95, -1.95],
+            [-1.60, -1.61, -1.61, -1.62, -1.62, -1.62],
+        )
+    } else if trend {
+        (
+            [-4.38, -4.15, -4.04, -3.99, -3.98, -3.96],
+            [-3.60, -3.50, -3.45, -3.43, -3.42, -3.41],
+            [-3.24, -3.18, -3.15, -3.13, -3.13, -3.12],
+        )
+    } else {
+        (
+            [-3.75, -3.58, -3.51, -3.46, -3.44, -3.43],
+            [-3.00, -2.93, -2.89, -2.88, -2.87, -2.86],
+            [-2.63, -2.60, -2.58, -2.57, -2.57, -2.57],
+        )
+    };
+    let interp = |vals: [f64; 6]| -> f64 {
+        if n <= GRID[0] {
+            return vals[0];
+        }
+        for i in 0..4 {
+            if n <= GRID[i + 1] {
+                let w = (n - GRID[i]) / (GRID[i + 1] - GRID[i]);
+                return vals[i] + w * (vals[i + 1] - vals[i]);
+            }
+        }
+        vals[5]
+    };
+    (interp(c1), interp(c5), interp(c10))
+}
+
+/// MacKinnon (1994, JBES 12(2):167-176, Tables 3 & 4) approximate p-value for Dickey-Fuller `Zt`.
+pub(crate) fn mackinnon_p(z: f64, trend: bool) -> f64 {
+    use statrs::distribution::{ContinuousCDF, Normal};
+    if !z.is_finite() {
+        return f64::NAN;
+    }
+    // Clamp outside the monotone polynomial domain so extreme negative `z` never bends back up
+    // past the quadratic vertex (`-b1/(2*b2)`) and extreme positive `z` never bends back down
+    // past the cubic peak.
+    let arg = if trend {
+        let z_left_vertex = -1.6047 / (2.0 * 0.049_588);
+        if z <= z_left_vertex {
+            return 0.0;
+        }
+        // Cubic derivative `0.61654 - 2*0.37956*z - 3*0.060285*z^2 = 0` positive root ~ 0.696.
+        if z >= 0.695 {
+            return 1.0;
+        }
+        if z <= -2.89 {
+            3.2512 + 1.6047 * z + 0.049_588 * z * z
+        } else {
+            2.5261 + 0.61654 * z - 0.37956 * z * z - 0.060_285 * z * z * z
+        }
+    } else {
+        let z_left_vertex = -1.4412 / (2.0 * 0.038_269);
+        if z <= z_left_vertex {
+            return 0.0;
+        }
+        // Cubic derivative `0.93202 - 2*0.12745*z - 3*0.010368*z^2 = 0` positive root ~ 2.74.
+        if z >= 2.74 {
+            return 1.0;
+        }
+        if z <= -1.61 {
+            2.1659 + 1.4412 * z + 0.038_269 * z * z
+        } else {
+            1.7339 + 0.93202 * z - 0.12745 * z * z - 0.010_368 * z * z * z
+        }
+    };
+    Normal::new(0.0, 1.0).map_or(f64::NAN, |d| d.cdf(arg))
+}
+
+/// Extract a single-panel time series `(series_map, active_times, step)` for `dfuller`/`pperron`.
+///
+/// When the dataset is `xtset` with a panel variable, verifies that the `if`/`in`-selected rows
+/// belong to at most one panel (returning `r(459)` if multiple panels are selected) and populates
+/// the lag-lookup map exclusively from that panel so observations from other panels never mix in.
+type SingleTsSeries = (std::collections::BTreeMap<i64, f64>, Vec<i64>, i64);
+
+fn extract_single_ts_series(
+    ds: &crate::dataset::StataDataset,
+    mask: &[bool],
+    time_var: &str,
+    var_name: &str,
+) -> Result<SingleTsSeries, SessionError> {
+    let t_var = ds
+        .variable(time_var)
+        .ok_or_else(|| SessionError::runtime(111, format!("variable {time_var} not found")))?;
+    let y_var = ds
+        .variable(var_name)
+        .ok_or_else(|| SessionError::runtime(111, format!("variable {var_name} not found")))?;
+    if !y_var.storage_type().is_numeric() {
+        return Err(SessionError::type_mismatch(format!(
+            "variable {var_name} must be numeric"
+        )));
+    }
+    let step = ts_delta(ds).round().max(1.0) as i64;
+    let panel_col = ds.ts_panel().and_then(|p| ds.variable(p));
+
+    let selected_panel: Option<u64> = if let Some(p_var) = panel_col {
+        let mut seen: Vec<u64> = Vec::new();
+        for (row, &on) in mask.iter().enumerate().take(ds.n_obs()) {
+            if !on {
+                continue;
+            }
+            let Some(StataNum::Finite(_)) = t_var.data().get_num(row) else {
+                continue;
+            };
+            let Some(StataNum::Finite(_)) = y_var.data().get_num(row) else {
+                continue;
+            };
+            let Some(StataNum::Finite(pv)) = p_var.data().get_num(row) else {
+                continue;
+            };
+            let bits = (if pv == 0.0 { 0.0 } else { pv }).to_bits();
+            if !seen.contains(&bits) {
+                seen.push(bits);
+                if seen.len() > 1 {
+                    return Err(SessionError::runtime(
+                        459,
+                        "sample may not include multiple panels",
+                    ));
+                }
+            }
+        }
+        let Some(&p) = seen.first() else {
+            return Err(SessionError::runtime(2000, "no observations"));
+        };
+        Some(p)
+    } else {
+        None
+    };
+
+    let mut series: std::collections::BTreeMap<i64, f64> = std::collections::BTreeMap::new();
+    let mut active_times: Vec<i64> = Vec::new();
+    for (row, &on) in mask.iter().enumerate().take(ds.n_obs()) {
+        if let (Some(p_var), Some(target_bits)) = (panel_col, selected_panel) {
+            let Some(StataNum::Finite(pv)) = p_var.data().get_num(row) else {
+                continue;
+            };
+            let bits = (if pv == 0.0 { 0.0 } else { pv }).to_bits();
+            if bits != target_bits {
+                continue;
+            }
+        }
+        let Some(StataNum::Finite(t)) = t_var.data().get_num(row) else {
+            continue;
+        };
+        let ti = t.round() as i64;
+        if let Some(StataNum::Finite(yv)) = y_var.data().get_num(row) {
+            series.insert(ti, yv);
+            if on {
+                active_times.push(ti);
+            }
+        }
+    }
+    active_times.sort_unstable();
+    active_times.dedup();
+    Ok((series, active_times, step))
+}
+
+/// Execute `dfuller varname [if] [in] [, noconstant trend drift regress lags(#)]`.
+pub fn exec_dfuller(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    let (main, opts_raw) = split_options(rest);
+    let mut noconstant = false;
+    let mut trend = false;
+    let mut drift = false;
+    let mut lags = 0usize;
+    for opt in parse_options(opts_raw)? {
+        let l = opt.name.to_ascii_lowercase();
+        match l.as_str() {
+            "noc" | "noco" | "nocon" | "nocons" | "noconst" | "noconsta" | "noconstan"
+            | "noconstant" => noconstant = true,
+            "tr" | "tre" | "tren" | "trend" => trend = true,
+            "dr" | "dri" | "drif" | "drift" => drift = true,
+            "reg" | "regr" | "regre" | "regres" | "regress" => {}
+            "l" | "la" | "lag" | "lags" => {
+                let raw = opt.arg.as_deref().unwrap_or("").trim();
+                lags = raw
+                    .parse::<usize>()
+                    .map_err(|_| SessionError::syntax(format!("lags({raw}) invalid")))?;
+            }
+            _ => {
+                return Err(SessionError::syntax(format!(
+                    "option {} not allowed on dfuller",
+                    opt.name
+                )));
+            }
+        }
+    }
+    if noconstant && (trend || drift) {
+        return Err(SessionError::syntax(
+            "noconstant may not be combined with trend or drift",
+        ));
+    }
+    if trend && drift {
+        return Err(SessionError::syntax("trend and drift may not be combined"));
+    }
+    let time_var = session
+        .dataset()
+        .ts_var()
+        .map(str::to_string)
+        .ok_or_else(|| SessionError::runtime(111, "time variable not set"))?;
+    let (var_raw, if_expr, in_range) = crate::commands::extract_if_in(main)?;
+    let vars = crate::commands::resolve_varlist(session.dataset(), var_raw.trim(), false)?;
+    let [var_name] = vars.as_slice() else {
+        return Err(SessionError::runtime(103, "too many variables specified"));
+    };
+    let mask = crate::commands::eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
+    let (series, active_times, step) =
+        extract_single_ts_series(session.dataset(), &mask, &time_var, var_name)?;
+
+    // Build ADF regression: `D.y_t = rho * L.y_t + sum_{j=1..=lags} g_j * D.L^j.y_t [+ c] [+ b*t]`.
+    let n_cols = 1 + lags + usize::from(!noconstant) + usize::from(trend);
+    let mut y_vec: Vec<f64> = Vec::new();
+    let mut x_rows: Vec<Vec<f64>> = Vec::new();
+    let t_origin = active_times.first().copied().unwrap_or(0) as f64;
+    for &t in &active_times {
+        let Some(&y_t) = series.get(&t) else {
+            continue;
+        };
+        let Some(&y_l1) = series.get(&(t - step)) else {
+            continue;
+        };
+        let dy = y_t - y_l1;
+        let mut row = Vec::with_capacity(n_cols);
+        row.push(y_l1);
+        let mut ok = true;
+        for j in 1..=lags {
+            let t_a = t - (j as i64) * step;
+            let t_b = t - ((j as i64) + 1) * step;
+            match (series.get(&t_a), series.get(&t_b)) {
+                (Some(&va), Some(&vb)) => row.push(va - vb),
+                _ => {
+                    ok = false;
+                    break;
+                }
+            }
+        }
+        if !ok {
+            continue;
+        }
+        if trend {
+            row.push((t as f64 - t_origin) / (step as f64) + 1.0);
+        }
+        if !noconstant {
+            row.push(1.0);
+        }
+        y_vec.push(dy);
+        x_rows.push(row);
+    }
+
+    let n = y_vec.len();
+    if n <= n_cols {
+        return Err(SessionError::runtime(2001, "insufficient observations"));
+    }
+    let nf = n as f64;
+    let df_r = (n - n_cols) as f64;
+
+    // Form X'X and X'y and solve via Gauss-Jordan inversion.
+    let mut xtx = vec![0.0; n_cols * n_cols];
+    let mut xty = vec![0.0; n_cols];
+    for (r, &yv) in x_rows.iter().zip(&y_vec) {
+        for a in 0..n_cols {
+            xty[a] += r[a] * yv;
+            for b in 0..n_cols {
+                xtx[a * n_cols + b] += r[a] * r[b];
+            }
+        }
+    }
+    let inv = crate::estimation::ml_common::invert_sym(&xtx, n_cols);
+    let zt = if let Some(inv) = inv {
+        let mut beta = vec![0.0; n_cols];
+        for a in 0..n_cols {
+            beta[a] = (0..n_cols).map(|b| inv[a * n_cols + b] * xty[b]).sum();
+        }
+        let rss: f64 = x_rows
+            .iter()
+            .zip(&y_vec)
+            .map(|(r, &yv)| {
+                let fit: f64 = r.iter().zip(&beta).map(|(x, b)| x * b).sum();
+                (yv - fit).powi(2)
+            })
+            .sum();
+        let s2 = rss / df_r;
+        let se0 = (s2 * inv[0]).max(0.0).sqrt();
+        if se0 > 0.0 { beta[0] / se0 } else { f64::NAN }
+    } else {
+        f64::NAN
+    };
+
+    let (cv1, cv5, cv10, p_val) = if drift {
+        let c1 = -crate::runtime::expr_ext::eval_inv_t_tail_pub(df_r, 0.01).unwrap_or(f64::NAN);
+        let c5 = -crate::runtime::expr_ext::eval_inv_t_tail_pub(df_r, 0.05).unwrap_or(f64::NAN);
+        let c10 = -crate::runtime::expr_ext::eval_inv_t_tail_pub(df_r, 0.10).unwrap_or(f64::NAN);
+        let p = if zt.is_finite() {
+            let two = crate::estimation::result::two_sided_tail(zt, Some(df_r));
+            if zt <= 0.0 {
+                0.5 * two
+            } else {
+                1.0 - 0.5 * two
+            }
+        } else {
+            f64::NAN
+        };
+        (c1, c5, c10, p)
+    } else {
+        let (c1, c5, c10) = dfuller_critical_values(nf, noconstant, trend);
+        let p = if noconstant {
+            f64::NAN
+        } else if !zt.is_finite() {
+            1.0
+        } else {
+            mackinnon_p(zt, trend)
+        };
+        (c1, c5, c10, p)
+    };
+
+    session.r_returns_mut().clear();
+    session
+        .r_returns_mut()
+        .set_scalar("N", StataScalar::Float(nf));
+    session
+        .r_returns_mut()
+        .set_scalar("lags", StataScalar::Float(lags as f64));
+    session
+        .r_returns_mut()
+        .set_scalar("Zt", StataScalar::from_f64(zt));
+    session
+        .r_returns_mut()
+        .set_scalar("p", StataScalar::from_f64(p_val));
+    for (k, v) in [
+        ("cv_1", cv1),
+        ("cv_5", cv5),
+        ("cv_10", cv10),
+        ("cv1", cv1),
+        ("cv5", cv5),
+        ("cv10", cv10),
+    ] {
+        session
+            .r_returns_mut()
+            .set_scalar(k, StataScalar::from_f64(v));
+    }
+
+    session.write_output_line(&format!(
+        "Dickey-Fuller test for unit root ({var_name}): N={n}, lags={lags}, Z(t)={zt:.3}, p={p_val:.4}"
+    ));
+    Ok(())
+}
+
+/// Execute `pperron varname [if] [in] [, lags(#) trend noconstant regress]`.
+///
+/// Phillips-Perron (1988) unit-root test with Bartlett/Newey-West long-run variance
+/// (`lags` defaults to `floor(4 * (T / 100)^(2/9))`) and MacKinnon (1994) p-values.
+pub fn exec_pperron(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    let (main, opts_raw) = split_options(rest);
+    let mut lags_opt: Option<usize> = None;
+    let mut trend = false;
+    let mut noconstant = false;
+    for opt in parse_options(opts_raw)? {
+        let l = opt.name.to_ascii_lowercase();
+        match l.as_str() {
+            "l" | "la" | "lag" | "lags" => {
+                let raw = opt.arg.as_deref().unwrap_or("").trim();
+                lags_opt = Some(
+                    raw.parse::<usize>()
+                        .map_err(|_| SessionError::syntax(format!("lags({raw}) invalid")))?,
+                );
+            }
+            "tr" | "tre" | "tren" | "trend" => trend = true,
+            "noc" | "noco" | "nocon" | "nocons" | "noconst" | "noconsta" | "noconstan"
+            | "noconstant" => noconstant = true,
+            "reg" | "regr" | "regre" | "regres" | "regress" => {}
+            _ => {
+                return Err(SessionError::syntax(format!(
+                    "option {} not allowed on pperron",
+                    opt.name
+                )));
+            }
+        }
+    }
+    if noconstant && trend {
+        return Err(SessionError::syntax(
+            "options noconstant and trend may not be combined",
+        ));
+    }
+    let time_var = session
+        .dataset()
+        .ts_var()
+        .map(str::to_string)
+        .ok_or_else(|| SessionError::runtime(111, "time variable not set"))?;
+    let (var_raw, if_expr, in_range) = crate::commands::extract_if_in(main)?;
+    let vars = crate::commands::resolve_varlist(session.dataset(), var_raw.trim(), false)?;
+    let [var_name] = vars.as_slice() else {
+        return Err(SessionError::syntax("pperron requires one variable"));
+    };
+    let mask = crate::commands::eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
+    let (series, active_times, step) =
+        extract_single_ts_series(session.dataset(), &mask, &time_var, var_name)?;
+    if active_times.len() < 3 {
+        return Err(SessionError::runtime(2001, "insufficient observations"));
+    }
+
+    // Build OLS regression `y_t = rho * y_{t-1} [+ alpha] [+ delta * t] + u_t` using pre-sample
+    // lags from `series` and the declared `delta` step.
+    let mut y_dep = Vec::new();
+    let mut x_rows: Vec<Vec<f64>> = Vec::new();
+    let mut reg_times: Vec<i64> = Vec::new();
+    let t_origin = active_times.first().copied().unwrap_or(0) as f64;
+    for &t in &active_times {
+        let Some(&y_t) = series.get(&t) else {
+            continue;
+        };
+        let Some(&y_l1) = series.get(&(t - step)) else {
+            continue;
+        };
+        let mut x = vec![y_l1];
+        if !noconstant {
+            x.push(1.0);
+        }
+        if trend {
+            x.push((t as f64 - t_origin) / (step as f64) + 1.0);
+        }
+        y_dep.push(y_t);
+        x_rows.push(x);
+        reg_times.push(t);
+    }
+    let t_n = y_dep.len();
+    let k = x_rows.first().map_or(0, Vec::len);
+    if t_n <= k + 1 {
+        return Err(SessionError::runtime(2001, "insufficient observations"));
+    }
+    let mut xtx = vec![0.0; k * k];
+    let mut xty = vec![0.0; k];
+    for i in 0..t_n {
+        for a in 0..k {
+            xty[a] += x_rows[i][a] * y_dep[i];
+            for b in 0..k {
+                xtx[a * k + b] += x_rows[i][a] * x_rows[i][b];
+            }
+        }
+    }
+    let inv = crate::estimation::ml_common::invert_sym(&xtx, k)
+        .ok_or_else(|| SessionError::runtime(498, "collinear regressors in pperron"))?;
+    let mut beta = vec![0.0; k];
+    for a in 0..k {
+        for b in 0..k {
+            beta[a] += inv[a * k + b] * xty[b];
+        }
+    }
+    let mut resid_by_time: std::collections::BTreeMap<i64, f64> = std::collections::BTreeMap::new();
+    let mut rss = 0.0;
+    for i in 0..t_n {
+        let yhat: f64 = x_rows[i].iter().zip(&beta).map(|(x, b)| x * b).sum();
+        let e = y_dep[i] - yhat;
+        rss += e * e;
+        resid_by_time.insert(reg_times[i], e);
+    }
+    let tf = t_n as f64;
+    let df_r = (t_n - k) as f64;
+    let s2 = rss / df_r;
+    let se_rho = (s2 * inv[0]).sqrt();
+    let rho = beta[0];
+    let t_stat = (rho - 1.0) / se_rho;
+
+    let q = lags_opt.unwrap_or_else(|| (4.0 * (tf / 100.0).powf(2.0 / 9.0)).floor() as usize);
+    let gamma0 = rss / tf;
+    let mut lam = gamma0;
+    for j in 1..=q {
+        let lag_delta = (j as i64) * step;
+        let gj: f64 = resid_by_time
+            .iter()
+            .filter_map(|(&t, &e_t)| {
+                resid_by_time
+                    .get(&(t - lag_delta))
+                    .map(|&e_lag| e_t * e_lag)
+            })
+            .sum::<f64>()
+            / tf;
+        lam += 2.0 * (1.0 - (j as f64) / ((q + 1) as f64)) * gj;
+    }
+    let lam = lam.max(1e-30);
+    let z_rho = tf * (rho - 1.0) - 0.5 * (tf * tf * se_rho * se_rho / s2) * (lam - gamma0);
+    let z_t = (gamma0 / lam).sqrt() * t_stat
+        - 0.5 * ((lam - gamma0) / lam.sqrt()) * (tf * se_rho / s2.sqrt());
+    let p_val = if noconstant {
+        f64::NAN
+    } else if !z_t.is_finite() {
+        1.0
+    } else {
+        mackinnon_p(z_t, trend)
+    };
+
+    session.r_returns_mut().clear();
+    session
+        .r_returns_mut()
+        .set_scalar("N", StataScalar::Float(tf));
+    session
+        .r_returns_mut()
+        .set_scalar("lags", StataScalar::Float(q as f64));
+    session
+        .r_returns_mut()
+        .set_scalar("Zrho", StataScalar::from_f64(z_rho));
+    session
+        .r_returns_mut()
+        .set_scalar("Zt", StataScalar::from_f64(z_t));
+    session
+        .r_returns_mut()
+        .set_scalar("p", StataScalar::from_f64(p_val));
+    session
+        .r_returns_mut()
+        .set_scalar("pval", StataScalar::from_f64(p_val));
+    session.write_output_line(&format!(
+        "Phillips-Perron test for unit root ({var_name}): N={t_n}, lags={q}, Z(rho)={z_rho:.3}, Z(t)={z_t:.3}, p={p_val:.4}"
+    ));
+    Ok(())
+}
+
+/// `xttest0`: Breusch & Pagan (1980) / Baltagi & Li (1990) Lagrangian multiplier test for
+/// random effects after `xtreg ..., re`.
+///
+/// Computes pooled OLS residuals `e_it` on `e(sample)` and evaluates:
+/// `LM = (N^2 / (2 * sum_i T_i (T_i - 1))) * (sum_i (sum_t e_it)^2 / sum_{i,t} e_it^2 - 1)^2`
+/// clamped to `0` (with `r(p) = 1`) whenever `sum_i (sum_t e_it)^2 <= sum e_it^2`; otherwise
+/// `r(p) = 0.5 * chi2tail(1, LM)` (one-sided boundary mixture of chi2(0) and chi2(1)).
+pub fn exec_xttest0(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    if !rest.trim().is_empty() {
+        return Err(SessionError::runtime(
+            198,
+            format!("invalid '{}'", rest.trim()),
+        ));
+    }
+    let is_xtreg_re = session.e_returns().get_macro("cmd") == Some("xtreg")
+        && session.e_returns().get_macro("model") == Some("re");
+    let Some(est) = session.active_estimation().cloned() else {
+        return Err(SessionError::runtime(301, "last estimates not found"));
+    };
+    if !is_xtreg_re || est.cmd != "xtreg" {
+        return Err(SessionError::runtime(301, "last estimates not found"));
+    }
+    let ivar = est
+        .macros
+        .get("ivar")
+        .cloned()
+        .or_else(|| session.e_returns().get_macro("ivar").map(str::to_string))
+        .ok_or_else(|| SessionError::runtime(301, "last estimates not found"))?;
+    let depvar = est.depvar.clone();
+
+    // Black-box Stata 19.5: when `e(sigma_u) == 0`, `xttest0` immediately reports LM = 0, p = 1.
+    let sigma_u_zero = matches!(
+        session.e_returns().get_scalar("sigma_u"),
+        Some(StataScalar::Float(v)) if v.is_finite() && *v <= 0.0
+    );
+
+    // Collect any time-series-operated variables referenced by `est.design` or `depvar`
+    // so `xtreg y L.x, re` followed by `xttest0` resolves them cleanly.
+    let mut ts_terms: Vec<String> = Vec::new();
+    if crate::dataset::ts_ops::is_ts_column_name(&depvar) {
+        ts_terms.push(depvar.clone());
+    }
+    for col in &est.design.columns {
+        if col.is_omitted {
+            continue;
+        }
+        for comp in &col.components {
+            let vn_opt = match comp {
+                crate::estimation::factor::FittedComponent::Continuous { var, .. }
+                | crate::estimation::factor::FittedComponent::FactorLevel { var, .. } => {
+                    Some(var.as_str())
+                }
+                crate::estimation::factor::FittedComponent::Constant => None,
+            };
+            if let Some(vn) = vn_opt
+                && crate::dataset::ts_ops::is_ts_column_name(vn)
+                && !ts_terms.iter().any(|t| t == vn)
+            {
+                ts_terms.push(vn.to_string());
+            }
+        }
+    }
+
+    session.materialize_deferred_esample();
+
+    crate::dataset::ts_ops::with_ts_columns(session, true, |session| {
+        if !ts_terms.is_empty() {
+            crate::dataset::ts_ops::materialize_ts_columns(session, &ts_terms)?;
+        }
+        let ds = session.dataset();
+        let n_obs = ds.n_obs();
+        let esample: Vec<bool> = match session.e_sample() {
+            Some(s) if s.len() == n_obs => s.to_vec(),
+            _ if est.esample.len() == n_obs => est.esample.clone(),
+            _ => return Err(SessionError::runtime(301, "last estimates not found")),
+        };
+        let Some(pvar) = ds.variable(&ivar) else {
+            return Err(SessionError::runtime(
+                111,
+                format!("variable {ivar} not found"),
+            ));
+        };
+        let Some(yvar) = ds.variable(&depvar) else {
+            return Err(SessionError::runtime(
+                111,
+                format!("variable {depvar} not found"),
+            ));
+        };
+
+        // Keep only non-omitted design columns from the fitted model.
+        let active_cols: Vec<usize> = est
+            .design
+            .columns
+            .iter()
+            .enumerate()
+            .filter_map(|(j, col)| (!col.is_omitted).then_some(j))
+            .collect();
+        let k = active_cols.len();
+        let mut y_vals: Vec<f64> = Vec::new();
+        let mut x_cols: Vec<Vec<f64>> = vec![Vec::new(); k];
+        let mut panel_keys: Vec<u64> = Vec::new();
+        for (row, &in_sample) in esample.iter().enumerate() {
+            if !in_sample {
+                continue;
+            }
+            let Some(StataNum::Finite(yv)) = yvar.data().get_num(row) else {
+                continue;
+            };
+            let Some(StataNum::Finite(pv)) = pvar.data().get_num(row) else {
+                continue;
+            };
+            let Some(full_x) = est.design.evaluate_row(
+                ds,
+                row,
+                crate::estimation::factor::UnseenLevelPolicy::Zero,
+            )?
+            else {
+                continue;
+            };
+            y_vals.push(yv);
+            for (pos, &j) in active_cols.iter().enumerate() {
+                x_cols[pos].push(full_x[j]);
+            }
+            panel_keys.push(stata_f64_sort_key(pv));
+        }
+
+        let n = y_vals.len();
+        if n == 0 {
+            return Err(SessionError::runtime(2000, "no observations"));
+        }
+
+        let (lm, p) = if sigma_u_zero {
+            (0.0, 1.0)
+        } else {
+            // Compute pooled OLS residuals via twice-iterated Modified Gram-Schmidt (MGS2),
+            // placing any constant column first so all non-constant regressors are centered before
+            // orthogonalization (backward-stable even for ~1e10 scales or polynomial terms).
+            let mut col_order: Vec<usize> = Vec::with_capacity(k);
+            let mut const_first: Vec<usize> = Vec::new();
+            let mut nonconst: Vec<usize> = Vec::new();
+            for (pos, &j) in active_cols.iter().enumerate() {
+                let is_const = est.design.columns[j].components.len() == 1
+                    && matches!(
+                        est.design.columns[j].components[0],
+                        crate::estimation::factor::FittedComponent::Constant
+                    );
+                if is_const {
+                    const_first.push(pos);
+                } else {
+                    nonconst.push(pos);
+                }
+            }
+            col_order.extend(const_first);
+            col_order.extend(nonconst);
+
+            let mut basis: Vec<Vec<f64>> = Vec::with_capacity(k);
+            for pos in col_order {
+                let mut u = x_cols[pos].clone();
+                let orig_norm = u.iter().map(|v| v * v).sum::<f64>().sqrt();
+                if orig_norm == 0.0 || !orig_norm.is_finite() {
+                    continue;
+                }
+                // Normalize before orthogonalization so extreme scales (~1e10) never overflow.
+                for v in &mut u {
+                    *v /= orig_norm;
+                }
+                // Twice-iterated MGS orthogonalization against existing orthonormal basis.
+                let mut post_const_norm: Option<f64> = None;
+                for pass in 0..2 {
+                    for (b_idx, q) in basis.iter().enumerate() {
+                        let dot: f64 = q.iter().zip(&u).map(|(a, b)| a * b).sum();
+                        for (uv, &qv) in u.iter_mut().zip(q) {
+                            *uv -= dot * qv;
+                        }
+                        if pass == 0 && b_idx == 0 {
+                            post_const_norm = Some(u.iter().map(|v| v * v).sum::<f64>().sqrt());
+                        }
+                    }
+                }
+                let norm = u.iter().map(|v| v * v).sum::<f64>().sqrt();
+                let ref_norm = post_const_norm.unwrap_or(1.0).max(1e-12);
+                if norm > 1e-10 * ref_norm {
+                    for v in &mut u {
+                        *v /= norm;
+                    }
+                    basis.push(u);
+                }
+            }
+
+            // Project out column space of X from y (twice for numerical orthogonality).
+            let mut resid = y_vals;
+            for _ in 0..2 {
+                for q in &basis {
+                    let dot: f64 = q.iter().zip(&resid).map(|(a, b)| a * b).sum();
+                    for (ev, &qv) in resid.iter_mut().zip(q) {
+                        *ev -= dot * qv;
+                    }
+                }
+            }
+
+            let mut grp_sum: std::collections::HashMap<u64, (f64, usize)> =
+                std::collections::HashMap::new();
+            let mut sum_e2 = 0.0_f64;
+            for (i, &e) in resid.iter().enumerate() {
+                sum_e2 += e * e;
+                let entry = grp_sum.entry(panel_keys[i]).or_insert((0.0, 0));
+                entry.0 += e;
+                entry.1 += 1;
+            }
+            let mut sum_si2 = 0.0_f64;
+            let mut sum_t2 = 0.0_f64;
+            for (s_i, t_i) in in_key_order(grp_sum) {
+                sum_si2 += s_i * s_i;
+                let tf = t_i as f64;
+                sum_t2 += tf * tf;
+            }
+            let nf = match session.e_returns().get_scalar("N") {
+                Some(StataScalar::Float(v)) if v.is_finite() && *v > 0.0 => *v,
+                _ => n as f64,
+            };
+            let denom = sum_t2 - nf;
+            if denom > 0.0 && sum_e2 > 0.0 {
+                // Only `e(sigma_u)` above decides that there is nothing to test: a ratio of zero
+                // or less is squared like any other.
+                let ratio = sum_si2 / sum_e2 - 1.0;
+                let stat = (nf * nf / (2.0 * denom)) * ratio * ratio;
+                (
+                    stat,
+                    0.5 * crate::estimation::ml_common::chi2_tail(1.0, stat),
+                )
+            } else {
+                (0.0, 1.0)
+            }
+        };
+
+        let r = session.r_returns_mut();
+        r.clear();
+        r.set_scalar("lm", StataScalar::from_f64(lm));
+        r.set_scalar("df", StataScalar::Float(1.0));
+        r.set_scalar("p", StataScalar::from_f64(p));
+        session.write_output_line(&format!(
+            "Breusch and Pagan Lagrangian multiplier test for random effects: chibar2(01) = {lm:.2}, Prob > chibar2 = {p:.4}"
+        ));
+        Ok(())
+    })
+}

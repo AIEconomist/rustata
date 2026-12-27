@@ -1,0 +1,556 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2e_m19_prefix_clash_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(clr_0)": {
+        "kind": "string",
+        "value": "0|198 eform=[eform(`\"Odds ratio\"')] eform_cons_note=[odds ratios] eform_cons_ti=[Odds] opt=[or] str=[Odds ratio]"
+      },
+      "scalar(clr_1)": {
+        "kind": "string",
+        "value": "0|0 anything=[s x] anything0=[s x] cmdname=[logit] command=[logit s x, coef or] efopt=[or] eform=[eform(`\"Odds ratio\"')] options=[coef or]"
+      },
+      "scalar(clr_10)": {
+        "kind": "string",
+        "value": "0|198 options=[robust]"
+      },
+      "scalar(clr_100)": {
+        "kind": "string",
+        "value": "0|0 eexplist=[(_se y w)] k_eexp=[1] k_exp=[0]"
+      },
+      "scalar(clr_101)": {
+        "kind": "string",
+        "value": "0|0 eexplist=[(_b )] k_eexp=[1] k_exp=[0]"
+      },
+      "scalar(clr_102)": {
+        "kind": "string",
+        "value": "0|0 explist=[([ ]_b)] idlist=[_s1] k_eexp=[0] k_exp=[1]"
+      },
+      "scalar(clr_103)": {
+        "kind": "string",
+        "value": "0|0 explist=[([]_b)] idlist=[_s1] k_eexp=[0] k_exp=[1]"
+      },
+      "scalar(clr_104)": {
+        "kind": "string",
+        "value": "0|0 eexplist=[(_b y w)] k_eexp=[1] k_exp=[0]"
+      },
+      "scalar(clr_105)": {
+        "kind": "string",
+        "value": "0|0 explist=[([y][w]_b)] idlist=[_s1] k_eexp=[0] k_exp=[1]"
+      },
+      "scalar(clr_106)": {
+        "kind": "string",
+        "value": "0|0 explist=[([\"y\"][x]_b)] idlist=[_s1] k_eexp=[0] k_exp=[1]"
+      },
+      "scalar(clr_107)": {
+        "kind": "string",
+        "value": "0|0 explist=[([\"y\"]_b[x])] idlist=[_s1] k_eexp=[0] k_exp=[1]"
+      },
+      "scalar(clr_108)": {
+        "kind": "string",
+        "value": "0|0 eexplist=[(_b #1)] k_eexp=[1] k_exp=[0]"
+      },
+      "scalar(clr_109)": {
+        "kind": "string",
+        "value": "0|0 ecoleq=[y y w w] ecolna=[x _cons x _cons] eexplist=[(_b)] enames=[y_b_x y_b_cons w_b_x w_b_cons] exp1=[[y]_b[x]] exp2=[[y]_b[_cons]] exp3=[[w]_b[x]] exp4=[[w]_b[_cons]] explist=[([y]_b[x]) ([y]_b[_cons]) ([w]_b[x]) ([w]_b[_cons])] k_eexp=[4] k_eq=[2] k_exp=[0] k_extra=[0]"
+      },
+      "scalar(clr_11)": {
+        "kind": "string",
+        "value": "0|198 eform=[eform(`\"Odds ratio\"')] eform_cons_note=[odds ratios] eform_cons_ti=[Odds] opt=[or] options=[coef] str=[Odds ratio]"
+      },
+      "scalar(clr_110)": {
+        "kind": "string",
+        "value": "0|0 ecoleq=[y y] ecolna=[x _cons] eexplist=[(_b y)] enames=[y_b_x y_b_cons] exp1=[[y]_b[x]] exp2=[[y]_b[_cons]] explist=[([y]_b[x]) ([y]_b[_cons])] k_eexp=[2] k_eq=[1] k_exp=[0] k_extra=[0]"
+      },
+      "scalar(clr_111)": {
+        "kind": "string",
+        "value": "0|0 ecoleq=[y y] ecolna=[x _cons] eexplist=[(_b y)] enames=[y_b_x y_b_cons] exp1=[[y]_b[x]] exp2=[[y]_b[_cons]] explist=[([y]_b[x]) ([y]_b[_cons])] k_eexp=[2] k_eq=[1] k_exp=[0] k_extra=[0]"
+      },
+      "scalar(clr_112)": {
+        "kind": "string",
+        "value": "0|0 ecoleq=[y y w w] ecolna=[x _cons x _cons] eexplist=[(_b)] enames=[y_b_x y_b_cons w_b_x w_b_cons] exp1=[[y]_b[x]] exp2=[[y]_b[_cons]] exp3=[[w]_b[x]] exp4=[[w]_b[_cons]] explist=[([y]_b[x]) ([y]_b[_cons]) ([w]_b[x]) ([w]_b[_cons])] k_eexp=[4] k_eq=[2] k_exp=[0] k_extra=[0]"
+      },
+      "scalar(clr_113)": {
+        "kind": "string",
+        "value": "0|0 ecoleq=[y y w w] ecolna=[x _cons x _cons] eexplist=[(_b)] enames=[y_b_x y_b_cons w_b_x w_b_cons] exp1=[[y]_b[x]] exp2=[[y]_b[_cons]] exp3=[[w]_b[x]] exp4=[[w]_b[_cons]] explist=[([y]_b[x]) ([y]_b[_cons]) ([w]_b[x]) ([w]_b[_cons])] k_eexp=[4] k_eq=[2] k_exp=[0] k_extra=[0]"
+      },
+      "scalar(clr_114)": {
+        "kind": "string",
+        "value": "0|303"
+      },
+      "scalar(clr_115)": {
+        "kind": "string",
+        "value": "0|111"
+      },
+      "scalar(clr_116)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(clr_117)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(clr_118)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(clr_119)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(clr_12)": {
+        "kind": "string",
+        "value": "0|198 eform=[eform(`\"IRR\"')] eform_cons_note=[incidence-rate ratios] eform_cons_ti=[Inc. rate] eform_cons_ti2=[incidence rate] opt=[irr] options=[robust] str=[IRR]"
+      },
+      "scalar(clr_120)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(clr_121)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(clr_122)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(clr_123)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(clr_124)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(clr_125)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(clr_126)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(clr_127)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(clr_128)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(clr_129)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(clr_13)": {
+        "kind": "string",
+        "value": "0|198 options=[coef robust]"
+      },
+      "scalar(clr_130)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(clr_131)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(clr_132)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(clr_133)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(clr_134)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(clr_14)": {
+        "kind": "string",
+        "value": "0|198 eform=[eform(`\"IRR\"')] eform_cons_note=[incidence-rate ratios] eform_cons_ti=[Inc. rate] eform_cons_ti2=[incidence rate] opt=[irr] str=[IRR]"
+      },
+      "scalar(clr_15)": {
+        "kind": "string",
+        "value": "0|198 eform=[eform(`\"IRR\"')] eform_cons_note=[incidence-rate ratios] eform_cons_ti=[Inc. rate] eform_cons_ti2=[incidence rate] opt=[irr] str=[IRR]"
+      },
+      "scalar(clr_16)": {
+        "kind": "string",
+        "value": "0|198"
+      },
+      "scalar(clr_17)": {
+        "kind": "string",
+        "value": "0|198 eform=[eform(`\"U\"')] options=[robust] str=[U]"
+      },
+      "scalar(clr_18)": {
+        "kind": "string",
+        "value": "0|198 eform=[eform(`\"Haz. ratio\"')] eform_cons_note=[hazard ratios] eform_cons_ti=[Hazard] opt=[hr] str=[Haz. ratio]"
+      },
+      "scalar(clr_19)": {
+        "kind": "string",
+        "value": "0|0 anything=[s x] anything0=[s x] cmdname=[binreg] command=[binreg s x, rr] efopt=[rr] eform=[eform(`\"Risk ratio\"')] options=[rr]"
+      },
+      "scalar(clr_2)": {
+        "kind": "string",
+        "value": "0|198 eform=[eform(`\"Odds ratio\"')] eform_cons_note=[odds ratios] eform_cons_ti=[Odds] opt=[or] str=[Odds ratio]"
+      },
+      "scalar(clr_20)": {
+        "kind": "string",
+        "value": "0|198 options=[robust]"
+      },
+      "scalar(clr_21)": {
+        "kind": "string",
+        "value": "0|198 eform=[eform(`\"Odds ratio\"')] eform_cons_note=[odds ratios] eform_cons_ti=[Odds] opt=[or] options=[coef] str=[Odds ratio]"
+      },
+      "scalar(clr_22)": {
+        "kind": "string",
+        "value": "0|198 eform=[eform(`\"IRR\"')] eform_cons_note=[incidence-rate ratios] eform_cons_ti=[Inc. rate] eform_cons_ti2=[incidence rate] opt=[irr] options=[robust] str=[IRR]"
+      },
+      "scalar(clr_23)": {
+        "kind": "string",
+        "value": "0|198 options=[coef robust]"
+      },
+      "scalar(clr_24)": {
+        "kind": "string",
+        "value": "0|198 eform=[eform(`\"IRR\"')] eform_cons_note=[incidence-rate ratios] eform_cons_ti=[Inc. rate] eform_cons_ti2=[incidence rate] opt=[irr] str=[IRR]"
+      },
+      "scalar(clr_25)": {
+        "kind": "string",
+        "value": "0|198 eform=[eform(`\"IRR\"')] eform_cons_note=[incidence-rate ratios] eform_cons_ti=[Inc. rate] eform_cons_ti2=[incidence rate] opt=[irr] str=[IRR]"
+      },
+      "scalar(clr_26)": {
+        "kind": "string",
+        "value": "0|198"
+      },
+      "scalar(clr_27)": {
+        "kind": "string",
+        "value": "0|198 eform=[eform(`\"U\"')] options=[robust] str=[U]"
+      },
+      "scalar(clr_28)": {
+        "kind": "string",
+        "value": "0|198 eform=[eform(`\"Haz. ratio\"')] eform_cons_note=[hazard ratios] eform_cons_ti=[Hazard] opt=[hr] str=[Haz. ratio]"
+      },
+      "scalar(clr_29)": {
+        "kind": "string",
+        "value": "0|198 eform=[eform(`\"Risk ratio\"')] opt=[rr] str=[Risk ratio]"
+      },
+      "scalar(clr_3)": {
+        "kind": "string",
+        "value": "0|198 eform=[eform(`\"Odds ratio\"')] eform_cons_note=[odds ratios] eform_cons_ti=[Odds] opt=[or] str=[Odds ratio]"
+      },
+      "scalar(clr_30)": {
+        "kind": "string",
+        "value": "0|198 options=[robust]"
+      },
+      "scalar(clr_31)": {
+        "kind": "string",
+        "value": "0|198 eform=[eform(`\"Odds ratio\"')] eform_cons_note=[odds ratios] eform_cons_ti=[Odds] opt=[or] options=[coef] str=[Odds ratio]"
+      },
+      "scalar(clr_32)": {
+        "kind": "string",
+        "value": "0|198 eform=[eform(`\"IRR\"')] eform_cons_note=[incidence-rate ratios] eform_cons_ti=[Inc. rate] eform_cons_ti2=[incidence rate] opt=[irr] options=[robust] str=[IRR]"
+      },
+      "scalar(clr_33)": {
+        "kind": "string",
+        "value": "0|198 options=[coef robust]"
+      },
+      "scalar(clr_34)": {
+        "kind": "string",
+        "value": "0|198 eform=[eform(`\"IRR\"')] eform_cons_note=[incidence-rate ratios] eform_cons_ti=[Inc. rate] eform_cons_ti2=[incidence rate] opt=[irr] str=[IRR]"
+      },
+      "scalar(clr_35)": {
+        "kind": "string",
+        "value": "0|198 eform=[eform(`\"IRR\"')] eform_cons_note=[incidence-rate ratios] eform_cons_ti=[Inc. rate] eform_cons_ti2=[incidence rate] opt=[irr] str=[IRR]"
+      },
+      "scalar(clr_36)": {
+        "kind": "string",
+        "value": "0|198"
+      },
+      "scalar(clr_37)": {
+        "kind": "string",
+        "value": "0|198 eform=[eform(`\"U\"')] options=[robust] str=[U]"
+      },
+      "scalar(clr_38)": {
+        "kind": "string",
+        "value": "0|198 eform=[eform(`\"Haz. ratio\"')] eform_cons_note=[hazard ratios] eform_cons_ti=[Hazard] opt=[hr] str=[Haz. ratio]"
+      },
+      "scalar(clr_39)": {
+        "kind": "string",
+        "value": "0|0 anything=[s x] anything0=[s x] cmdname=[binreg] command=[binreg s x, rr] efopt=[rr] eform=[eform(`\"Risk ratio\"')] level=[90] options=[rr]"
+      },
+      "scalar(clr_4)": {
+        "kind": "string",
+        "value": "0|198 eform=[eform(`\"Odds ratio\"')] eform_cons_note=[odds ratios] eform_cons_ti=[Odds] opt=[or] str=[Odds ratio]"
+      },
+      "scalar(clr_40)": {
+        "kind": "string",
+        "value": "0|0 anything=[y x] anything0=[y x] cmdname=[regress] command=[regress y x, robust] efopt=[eform(`\"T\"')] options=[robust]"
+      },
+      "scalar(clr_41)": {
+        "kind": "string",
+        "value": "0|198 anything=[s x] anything0=[s x] cmdname=[logit] efopt=[or] eform=[eform(`\"Odds ratio\"')]"
+      },
+      "scalar(clr_42)": {
+        "kind": "string",
+        "value": "0|198 anything=[y x] anything0=[y x] cmdname=[poisson] efopt=[irr] eform=[eform(`\"IRR\"')]"
+      },
+      "scalar(clr_43)": {
+        "kind": "string",
+        "value": "0|0 anything=[y x] anything0=[y x] cmdname=[poisson] command=[poisson y x, coef robust] efopt=[eform(`\"T\"')] options=[coef robust]"
+      },
+      "scalar(clr_44)": {
+        "kind": "string",
+        "value": "0|198 anything=[y x] anything0=[y x] cmdname=[poisson] efopt=[irr] eform=[eform(`\"IRR\"')] if=[if x>2] wexp=[= w] wgt=[[fweight= w]] wtype=[fweight]"
+      },
+      "scalar(clr_45)": {
+        "kind": "string",
+        "value": "0|198 anything=[y x] anything0=[y x] cmdname=[poisson] efopt=[irr] eform=[eform(`\"IRR\"')] in=[in 2/9] version=[version 14:]"
+      },
+      "scalar(clr_46)": {
+        "kind": "string",
+        "value": "0|198 anything=[s x] anything0=[s x] cmdname=[logistic] efopt=[eform(`\"T\"')]"
+      },
+      "scalar(clr_47)": {
+        "kind": "string",
+        "value": "0|198 anything=[y x] anything0=[y x] cmdname=[glm] efopt=[eform(`\"U\"')] eform=[eform(`\"U\"')]"
+      },
+      "scalar(clr_48)": {
+        "kind": "string",
+        "value": "0|198 eform=[eform(`\"Haz. ratio\"')] eform_cons_note=[hazard ratios] eform_cons_ti=[Hazard] opt=[hr] str=[Haz. ratio]"
+      },
+      "scalar(clr_49)": {
+        "kind": "string",
+        "value": "0|198 anything=[s x] anything0=[s x] cmdname=[binreg] efopt=[rr] eform=[eform(`\"Risk ratio\"')]"
+      },
+      "scalar(clr_5)": {
+        "kind": "string",
+        "value": "0|198 eform=[eform(`\"Odds ratio\"')] eform_cons_note=[odds ratios] eform_cons_ti=[Odds] opt=[or] str=[Odds ratio]"
+      },
+      "scalar(clr_50)": {
+        "kind": "string",
+        "value": "0|0 anything=[y x] anything0=[y x] cmdname=[regress] command=[regress y x if x>1 in 1/5, robust] if=[if x>1] in=[in 1/5] level=[90] options=[robust]"
+      },
+      "scalar(clr_51)": {
+        "kind": "string",
+        "value": "0|0 anything=[s x] anything0=[s x] cmdname=[logit] command=[logit s x if x>1 in 1/5, coef or] efopt=[or] eform=[eform(`\"Odds ratio\"')] if=[if x>1] in=[in 1/5] level=[90] options=[coef or]"
+      },
+      "scalar(clr_52)": {
+        "kind": "string",
+        "value": "0|0 anything=[y x] anything0=[y x] cmdname=[poisson] command=[poisson y x if x>1 in 1/5, robust irr] efopt=[irr] eform=[eform(`\"IRR\"')] if=[if x>1] in=[in 1/5] level=[90] options=[robust irr]"
+      },
+      "scalar(clr_53)": {
+        "kind": "string",
+        "value": "0|0 anything=[y x] anything0=[y x] cmdname=[poisson] command=[poisson y x if x>1 in 1/5, coef robust] if=[if x>1] in=[in 1/5] level=[90] options=[coef robust]"
+      },
+      "scalar(clr_54)": {
+        "kind": "string",
+        "value": "0|198 anything=[y x] anything0=[y x] cmdname=[poisson] efopt=[irr] eform=[eform(`\"IRR\"')] if=[if x>2] level=[90] wexp=[= w] wgt=[[fweight= w]] wtype=[fweight]"
+      },
+      "scalar(clr_55)": {
+        "kind": "string",
+        "value": "0|198 anything=[y x] anything0=[y x] cmdname=[poisson] efopt=[irr] eform=[eform(`\"IRR\"')] if=[if x>1] in=[in 2/9] level=[90] version=[version 14:]"
+      },
+      "scalar(clr_56)": {
+        "kind": "string",
+        "value": "0|0 anything=[s x] anything0=[s x] cmdname=[logistic] command=[logistic s x if x>1 in 1/5] if=[if x>1] in=[in 1/5] level=[90]"
+      },
+      "scalar(clr_57)": {
+        "kind": "string",
+        "value": "0|0 anything=[y x] anything0=[y x] cmdname=[glm] command=[glm y x if x>1 in 1/5, robust] efopt=[eform(`\"U\"')] eform=[eform(`\"U\"')] if=[if x>1] in=[in 1/5] level=[90] options=[robust]"
+      },
+      "scalar(clr_58)": {
+        "kind": "string",
+        "value": "0|198 eform=[eform(`\"Haz. ratio\"')] eform_cons_note=[hazard ratios] eform_cons_ti=[Hazard] opt=[hr] str=[Haz. ratio]"
+      },
+      "scalar(clr_59)": {
+        "kind": "string",
+        "value": "0|0 anything=[s x] anything0=[s x] cmdname=[binreg] command=[binreg s x if x>1 in 1/5, rr] efopt=[rr] eform=[eform(`\"Risk ratio\"')] if=[if x>1] in=[in 1/5] level=[90] options=[rr]"
+      },
+      "scalar(clr_6)": {
+        "kind": "string",
+        "value": "0|0 anything=[s x] anything0=[s x] cmdname=[logistic] command=[logistic s x, or] efopt=[or] options=[or]"
+      },
+      "scalar(clr_60)": {
+        "kind": "string",
+        "value": "0|198 eform=[eform(`\"Haz. ratio\"')] eform_cons_note=[hazard ratios] eform_cons_ti=[Hazard] opt=[hr] str=[Haz. ratio]"
+      },
+      "scalar(clr_61)": {
+        "kind": "string",
+        "value": "0|198 eform=[eform(`\"Haz. ratio\"')] eform_cons_note=[hazard ratios] eform_cons_ti=[Hazard] opt=[hr] str=[Haz. ratio]"
+      },
+      "scalar(clr_62)": {
+        "kind": "string",
+        "value": "0|198 eform=[eform(`\"Haz. ratio\"')] eform_cons_note=[hazard ratios] eform_cons_ti=[Hazard] opt=[hr] str=[Haz. ratio]"
+      },
+      "scalar(clr_63)": {
+        "kind": "string",
+        "value": "0|198 eform=[eform(`\"Haz. ratio\"')] eform_cons_note=[hazard ratios] eform_cons_ti=[Hazard] opt=[hr] str=[Haz. ratio]"
+      },
+      "scalar(clr_64)": {
+        "kind": "string",
+        "value": "0|198 eform=[eform(`\"Haz. ratio\"')] eform_cons_note=[hazard ratios] eform_cons_ti=[Hazard] opt=[hr] str=[Haz. ratio]"
+      },
+      "scalar(clr_65)": {
+        "kind": "string",
+        "value": "0|198 eform=[eform(`\"Haz. ratio\"')] eform_cons_note=[hazard ratios] eform_cons_ti=[Hazard] opt=[hr] str=[Haz. ratio]"
+      },
+      "scalar(clr_66)": {
+        "kind": "string",
+        "value": "0|198 eform=[eform(`\"Haz. ratio\"')] eform_cons_note=[hazard ratios] eform_cons_ti=[Hazard] opt=[hr] str=[Haz. ratio]"
+      },
+      "scalar(clr_67)": {
+        "kind": "string",
+        "value": "0|198 eform=[eform(`\"Haz. ratio\"')] eform_cons_note=[hazard ratios] eform_cons_ti=[Hazard] opt=[hr] str=[Haz. ratio]"
+      },
+      "scalar(clr_68)": {
+        "kind": "string",
+        "value": "0|198 eform=[eform(`\"Haz. ratio\"')] eform_cons_note=[hazard ratios] eform_cons_ti=[Hazard] opt=[hr] str=[Haz. ratio]"
+      },
+      "scalar(clr_69)": {
+        "kind": "string",
+        "value": "0|198 anything=[s x] anything0=[s x] cmdname=[binreg] efopt=[rr] eform=[eform(`\"Risk ratio\"')] wexp=[= x] wgt=[[aweight= x]] wtype=[aweight]"
+      },
+      "scalar(clr_7)": {
+        "kind": "string",
+        "value": "0|198 eform=[eform(`\"Odds ratio\"')] eform_cons_note=[odds ratios] eform_cons_ti=[Odds] opt=[or] str=[Odds ratio]"
+      },
+      "scalar(clr_70)": {
+        "kind": "string",
+        "value": "0|132 kept=[1]"
+      },
+      "scalar(clr_71)": {
+        "kind": "string",
+        "value": "0|132 kept=[1]"
+      },
+      "scalar(clr_72)": {
+        "kind": "string",
+        "value": "0|132 kept=[1]"
+      },
+      "scalar(clr_73)": {
+        "kind": "string",
+        "value": "0|132 kept=[1]"
+      },
+      "scalar(clr_74)": {
+        "kind": "string",
+        "value": "0|132 kept=[1]"
+      },
+      "scalar(clr_75)": {
+        "kind": "string",
+        "value": "0|0 anything=[y x '] anything0=[y x '] cmdname=[regress] command=[regress y x ']"
+      },
+      "scalar(clr_76)": {
+        "kind": "string",
+        "value": "0|111 after=[ 'regress y x] before=[m] kept=[1]"
+      },
+      "scalar(clr_77)": {
+        "kind": "string",
+        "value": "0|132 kept=[1]"
+      },
+      "scalar(clr_78)": {
+        "kind": "string",
+        "value": "0|132 kept=[1]"
+      },
+      "scalar(clr_79)": {
+        "kind": "string",
+        "value": "0|132 kept=[1]"
+      },
+      "scalar(clr_8)": {
+        "kind": "string",
+        "value": "0|198 eform=[eform(`\"Haz. ratio\"')] eform_cons_note=[hazard ratios] eform_cons_ti=[Hazard] opt=[hr] str=[Haz. ratio]"
+      },
+      "scalar(clr_80)": {
+        "kind": "string",
+        "value": "0|132 kept=[1]"
+      },
+      "scalar(clr_81)": {
+        "kind": "string",
+        "value": "0|109 kept=[1]"
+      },
+      "scalar(clr_82)": {
+        "kind": "string",
+        "value": "0|109 after=[ regress y x [fw=x] in 1/3] before=[m [aw=x] if s in 1/5 ] kept=[1]"
+      },
+      "scalar(clr_83)": {
+        "kind": "string",
+        "value": "0|109 after=[ regress y x if w] before=[m [aw=x] if s ] kept=[1]"
+      },
+      "scalar(clr_84)": {
+        "kind": "string",
+        "value": "0|109 after=[ logit s x if w] before=[m if s, or ] kept=[1]"
+      },
+      "scalar(clr_85)": {
+        "kind": "string",
+        "value": "0|109 after=[ logit s x if w, irr] before=[m if s, or level(80) ] kept=[1]"
+      },
+      "scalar(clr_86)": {
+        "kind": "string",
+        "value": "0|0 anything=[s x] anything0=[s x] cmdname=[logit] command=[logit s x, nolegend nodots] options=[nolegend nodots] prefix_options=[nolegend   nodots]"
+      },
+      "scalar(clr_87)": {
+        "kind": "string",
+        "value": "0|0 anything=[s x] anything0=[s x] cmdname=[logit] command=[logit s x, foo nolegend noheader nodots] options=[foo nolegend noheader nodots] prefix_options=[nolegend noheader  nodots]"
+      },
+      "scalar(clr_88)": {
+        "kind": "string",
+        "value": "0|0 cmdname=[regress] command=[regress] replay=[replay]"
+      },
+      "scalar(clr_89)": {
+        "kind": "string",
+        "value": "0|109 after=[ regress] before=[m if s ] kept=[1]"
+      },
+      "scalar(clr_9)": {
+        "kind": "string",
+        "value": "0|198 anything=[s x] anything0=[s x] cmdname=[binreg] efopt=[rr] eform=[eform(`\"Risk ratio\"')]"
+      },
+      "scalar(clr_90)": {
+        "kind": "string",
+        "value": "0|0 cmdname=[stcox] command=[stcox]"
+      },
+      "scalar(clr_91)": {
+        "kind": "string",
+        "value": "0|109 after=[ stcox, nodots] before=[m if s ] kept=[1]"
+      },
+      "scalar(clr_92)": {
+        "kind": "string",
+        "value": "0|132 kept=[1]"
+      },
+      "scalar(clr_93)": {
+        "kind": "string",
+        "value": "0|132 kept=[1]"
+      },
+      "scalar(clr_94)": {
+        "kind": "string",
+        "value": "0|"
+      },
+      "scalar(clr_95)": {
+        "kind": "string",
+        "value": "0|0 eexplist=[(_b y)] k_eexp=[1] k_exp=[0]"
+      },
+      "scalar(clr_96)": {
+        "kind": "string",
+        "value": "0|0 eexplist=[(_b y)] k_eexp=[1] k_exp=[0]"
+      },
+      "scalar(clr_97)": {
+        "kind": "string",
+        "value": "0|0 eexplist=[(_b y)] k_eexp=[1] k_exp=[0]"
+      },
+      "scalar(clr_98)": {
+        "kind": "string",
+        "value": "0|0 eexplist=[(_b y)] k_eexp=[1] k_exp=[0]"
+      },
+      "scalar(clr_99)": {
+        "kind": "string",
+        "value": "0|0 eexplist=[(_b y )] k_eexp=[1] k_exp=[0]"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n(5 missing values generated)\n. program define m19_ri, rclass\n  1.     return add\n  2.     matrix X = return(b)\n  3.     return scalar inner = X[1, 2] + return(s)\n  4. end\n.     local c = subinstr(`\"`macval(0)'\"', \"@\", char(96), .)\n  4.     capture `macval(c)'\n  5.     local rc = _rc\n  6.     local t `rc'\n  7.     local names : s(macros)\n  8.     foreach name in `: list sort names' {\n  9.         if \"`name'\" != \"version\" | `rc' {\n 10.             local t `\"`t' `name'=[`s(`name')']\"'\n 11.         }\n 12.     }\n 13.     c_local out `\"`t'\"'\n 14. end\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "case_id": "ts_operator_columns_two_pow_53_times",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(n_d20)": {
+        "kind": "float",
+        "value": 25.0
+      },
+      "scalar(n_ds2)": {
+        "kind": "float",
+        "value": 57.0
+      },
+      "scalar(n_f)": {
+        "kind": "float",
+        "value": 71.0
+      },
+      "scalar(n_fd20)": {
+        "kind": "float",
+        "value": 24.0
+      },
+      "scalar(n_l)": {
+        "kind": "float",
+        "value": 73.0
+      },
+      "scalar(n_l2d)": {
+        "kind": "float",
+        "value": 64.0
+      },
+      "scalar(n_s1s3s2)": {
+        "kind": "float",
+        "value": 44.0
+      },
+      "scalar(same_d20)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(same_ds2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(same_f)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(same_fd20)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(same_l)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(same_l2d)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(same_s1s3s2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sum_d20)": {
+        "kind": "float",
+        "value": -1539928.0
+      },
+      "scalar(sum_ds2)": {
+        "kind": "float",
+        "value": 29.51
+      },
+      "scalar(sum_f)": {
+        "kind": "float",
+        "value": 2272.415
+      },
+      "scalar(sum_fd20)": {
+        "kind": "float",
+        "value": -1539928.0
+      },
+      "scalar(sum_l)": {
+        "kind": "float",
+        "value": 2273.7599999999998
+      },
+      "scalar(sum_l2d)": {
+        "kind": "float",
+        "value": 46.989999999999995
+      },
+      "scalar(sum_s1s3s2)": {
+        "kind": "float",
+        "value": -15.635000000000018
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 88.\n(63 missing values generated)\n(24 real changes made)\n(31 real changes made)\n(4 real changes made)\n(4 real changes made)\n(63 missing values generated)\n(24 real changes made)\n(24 real changes made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made, 1 to missing)\n\nPanel variable: id (unbalanced)\n Time variable: t, -9.007e+15 to 1.801e+16, but with gaps\n         Delta: 1 unit\n(14 missing values generated)\n(16 missing values generated)\n(13 missing values generated)\n(13 missing values generated)\n(15 missing values generated)\n(15 missing values generated)\n(17 missing values generated)\n(16 missing values generated)\n(25 missing values generated)\n(30 missing values generated)\n(63 missing values generated)\n(63 missing values generated)\n(24 missing values generated)\n(22 missing values generated)\n(24 missing values generated)\n(21 missing values generated)\n(64 missing values generated)\n(31 missing values generated)\n(35 missing values generated)\n(39 missing values generated)\n(33 missing values generated)\n(33 missing values generated)\n(44 missing values generated)\n(44 missing values generated)\n(26 missing values generated)\n(23 missing values generated)\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           x |\n        D20. |         25   -61597.12     2028894   -3358101    3334343\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n        d20x |         25   -61597.12     2028894   -3358101    3334343\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           x |\n       FD20. |         24   -64163.67     2072490   -3358101    3334343\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n       fd20x |         24   -64163.67     2072490   -3358101    3334343\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           x |\n        L2D. |         64    .7342187    6.444069     -5.845      8.635\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n        l2dx |         64    .7342187    6.444069     -5.845      8.635\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           x |\n        DS2. |         57    .5177193    5.042699     -12.96      13.04\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n        ds2x |         57    .5177193    5.042699     -12.96      13.04\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           x |\n      SS2S3. |         44   -.3553409    6.143709        -13         13\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n     s1s3s2x |         44   -.3553409    6.143709        -13         13\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           x |\n         F1. |         71    32.00585     22.8884       1.29     97.565\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n          fx |         71    32.00585     22.8884       1.29     97.565\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           x |\n         L1. |         73     31.1474     22.2728       1.29     92.875\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n          lx |         73     31.1474     22.2728       1.29     92.875\n",
+    "output_files": {},
+    "completed": true
+  }
+}

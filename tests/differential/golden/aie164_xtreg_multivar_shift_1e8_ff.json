@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "case_id": "aie164_xtreg_multivar_shift_1e8_ff",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "e(F_f)": {
+        "kind": "float",
+        "value": 1488.628730498386
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n\nPanel variable: g (unbalanced)\n\nFixed-effects (within) regression               Number of obs     =         60\nGroup variable: g                               Number of groups  =         25\n\nR-squared:                                      Obs per group:\n     Within  = 0.9952                                         min =          2\n     Between = 0.0626                                         avg =        2.4\n     Overall = 0.1889                                         max =          3\n\n                                                F(2, 33)          =    3432.90\ncorr(u_i, Xb) = 0.0271                          Prob > F          =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |    2099894   25356.63    82.81   0.000      2048305     2151482\n           z |  -.1244464   .0266095    -4.68   0.000    -.1785838    -.070309\n       _cons |  -2.10e+14   2.54e+12   -82.81   0.000    -2.15e+14   -2.05e+14\n-------------+----------------------------------------------------------------\n     sigma_u |   3.644715\n     sigma_e |  .14302259\n         rho |   .9984625   (fraction of variance due to u_i)\n------------------------------------------------------------------------------\nF test that all u_i=0: F(24, 33) = 1488.63                   Prob > F = 0.0000\n",
+    "output_files": {},
+    "completed": true
+  }
+}

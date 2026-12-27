@@ -1,0 +1,141 @@
+{
+  "schema_version": 1,
+  "case_id": "rdrobust_rdplot_graph_and_sample",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(j1)": {
+        "kind": "float",
+        "value": 1010.0
+      },
+      "scalar(s1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(s2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(s3)": {
+        "kind": "float",
+        "value": 1500.0
+      }
+    },
+    "matrices": {
+      "cl": {
+        "rows": 5,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ],
+          [
+            "",
+            "r3"
+          ],
+          [
+            "",
+            "r4"
+          ],
+          [
+            "",
+            "r5"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 4.218248496656088
+          },
+          {
+            "kind": "finite",
+            "value": -0.034367057415693125
+          },
+          {
+            "kind": "finite",
+            "value": 0.005976723636706538
+          },
+          {
+            "kind": "finite",
+            "value": 0.00026791026120420725
+          },
+          {
+            "kind": "finite",
+            "value": 3.4881678226544865e-6
+          }
+        ]
+      },
+      "cr": {
+        "rows": 5,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ],
+          [
+            "",
+            "r3"
+          ],
+          [
+            "",
+            "r4"
+          ],
+          [
+            "",
+            "r5"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 3.350963295624524
+          },
+          {
+            "kind": "finite",
+            "value": -0.25797210685959726
+          },
+          {
+            "kind": "finite",
+            "value": 0.03440025331957486
+          },
+          {
+            "kind": "finite",
+            "value": -0.001843241935862494
+          },
+          {
+            "kind": "finite",
+            "value": 0.00003221133226195133
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 1,500.\n\nRD Plot with RD plot with manually set number of bins.\n\n   Cutoff c = 59.1968 | Left of c  Right of c        Number of obs  =       1500\n----------------------+----------------------        Kernel         =    Uniform\n        Number of obs |       943         557\n   Eff. Number of obs |       943         557\n  Order poly. fit (p) |         4           4\n     BW poly. fit (h) |    44.187      25.659\n Number of bins scale |     1.000       1.000\n\nOutcome: y. Running variable: x.\n---------------------------------------------\n                      | Left of c  Right of c\n----------------------+----------------------\n        Bins selected |        10          10\n   Average bin length |     4.419       2.566\n    Median bin length |     4.419       2.566\n----------------------+----------------------\n    IMSE-optimal bins |        10           5\n  Mimicking Var. bins |        37          27\n----------------------+----------------------\nRel. to IMSE-optimal: | \n        Implied scale |     1.000       2.000\n    WIMSE var. weight |     0.500       0.111\n    WIMSE bias weight |     0.500       0.889\n---------------------------------------------\n\n",
+    "output_files": {},
+    "completed": true
+  }
+}

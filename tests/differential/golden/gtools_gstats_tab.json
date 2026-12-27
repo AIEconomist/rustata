@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "case_id": "gtools_gstats_tab",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(r_nototal)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(t1_J)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(t1_N)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(t1_maxJ)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(t1_minJ)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(t1_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(t2_J)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(t2_N)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(t2_maxJ)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(t2_minJ)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(t2_rc)": {
+        "kind": "float",
+        "value": 0.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 12.\n(1 real change made, 1 to missing)\n(1 real change made, 1 to missing)\n(1 real change made, 1 to missing)\n\n     g |        mean         sd\n-------------------------------\n   one |           6   1.290994\n   two |           2   1.290994\n three |           9   1.290994\n-------------------------------\n\n   variable |        mean\n-------------------------\n          b |         5.7\n          x |        22.5\n-------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

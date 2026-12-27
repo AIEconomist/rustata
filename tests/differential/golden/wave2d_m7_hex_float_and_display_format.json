@@ -1,0 +1,884 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2d_m7_hex_float_and_display_format",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(hx_15dm2)": {
+        "kind": "float",
+        "value": 0.015
+      },
+      "scalar(hx_1D2)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(hx_1_m3ff)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(hx_1d2)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(hx_arith)": {
+        "kind": "float",
+        "value": 3.5
+      },
+      "scalar(hx_d2_hex)": {
+        "kind": "float",
+        "value": 1.8203125
+      },
+      "scalar(hx_d_dec)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(hx_d_hex)": {
+        "kind": "float",
+        "value": 1.8125
+      },
+      "scalar(hx_e2_hex)": {
+        "kind": "float",
+        "value": 1.8828125
+      },
+      "scalar(hx_e_dec)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(hx_e_hex)": {
+        "kind": "float",
+        "value": 1.875
+      },
+      "scalar(hx_epsdbl_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(hx_exp_10)": {
+        "kind": "float",
+        "value": 98304.0
+      },
+      "scalar(hx_exp_A)": {
+        "kind": "float",
+        "value": 1536.0
+      },
+      "scalar(hx_exp_a)": {
+        "kind": "float",
+        "value": 1536.0
+      },
+      "scalar(hx_frac_A)": {
+        "kind": "float",
+        "value": 1.625
+      },
+      "scalar(hx_frac_a)": {
+        "kind": "float",
+        "value": 1.625
+      },
+      "scalar(hx_loc_val)": {
+        "kind": "float",
+        "value": -8.5
+      },
+      "scalar(hx_low_x)": {
+        "kind": "float",
+        "value": 1.5
+      },
+      "scalar(hx_maxdbl_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(hx_mindbl_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(hx_miss_a)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(hx_miss_dot)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(hx_miss_z)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(hx_neg15)": {
+        "kind": "float",
+        "value": -1.5
+      },
+      "scalar(hx_neg_dot)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(hx_neg_exp)": {
+        "kind": "float",
+        "value": 0.75
+      },
+      "scalar(hx_one)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(hx_p5d2)": {
+        "kind": "float",
+        "value": 50.0
+      },
+      "scalar(hx_smldbl_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(hx_sp_m1)": {
+        "kind": "float",
+        "value": 0.75
+      },
+      "scalar(hx_sp_p0)": {
+        "kind": "float",
+        "value": 1.5
+      },
+      "scalar(hx_sp_p1)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(hx_sub_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(hx_vs_fac_0)": {
+        "kind": "float",
+        "value": 1.625
+      },
+      "scalar(hx_vs_fac_b)": {
+        "kind": "float",
+        "value": 3328.0
+      },
+      "scalar(hx_vs_fac_only)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(hx_zero)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(hx_zero_short)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(ok_21x)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_21x_alt)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_disp_valid)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_hex_hl)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_legacy_d)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_r3_cyhh)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_s0_disp)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_str_21x)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_tb_plain)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_td_escapes)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_td_legacy_all)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_tg_center)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_u8_neg_under)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(p1_cnt_3fx)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(p1_reg_n)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(p1_z1_1)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(p1_z2_1)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(p1_z3_1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(p1_z4_1)": {
+        "kind": "float",
+        "value": -1.0
+      },
+      "scalar(p1_z5_1)": {
+        "kind": "float",
+        "value": 3.875
+      },
+      "scalar(p3_sci_d_sp)": {
+        "kind": "float",
+        "value": 1000.0
+      },
+      "scalar(p3_sci_dotd_sp)": {
+        "kind": "float",
+        "value": 1000.0
+      },
+      "scalar(p3_sci_e_sp)": {
+        "kind": "float",
+        "value": 1000.0
+      },
+      "scalar(r3_cnt_dx_fx)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(r3_v_a1)": {
+        "kind": "float",
+        "value": 0.5
+      },
+      "scalar(r3_v_a1n)": {
+        "kind": "float",
+        "value": 0.5
+      },
+      "scalar(r3_v_a2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_v_a2D)": {
+        "kind": "float",
+        "value": 0.5
+      },
+      "scalar(r3_v_a2e)": {
+        "kind": "float",
+        "value": -1.5
+      },
+      "scalar(r3_v_a2ed)": {
+        "kind": "float",
+        "value": 0.5
+      },
+      "scalar(r3_v_a3)": {
+        "kind": "float",
+        "value": 0.5
+      },
+      "scalar(r3_v_a3n)": {
+        "kind": "float",
+        "value": 0.5
+      },
+      "scalar(r3_v_a4)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_v_a5)": {
+        "kind": "float",
+        "value": -20.0
+      },
+      "scalar(r3_v_d_1d2)": {
+        "kind": "float",
+        "value": -99.0
+      },
+      "scalar(r3_v_d_1ep2)": {
+        "kind": "float",
+        "value": -99.0
+      },
+      "scalar(r3_v_d_page)": {
+        "kind": "float",
+        "value": 22.0
+      },
+      "scalar(r3_v_dx_hx)": {
+        "kind": "float",
+        "value": -0.5
+      },
+      "scalar(r3_v_fx_0000)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_v_fx_400)": {
+        "kind": "float",
+        "value": -399.0
+      },
+      "scalar(r3_v_lit_2e10)": {
+        "kind": "float",
+        "value": 20000000000.0
+      },
+      "scalar(r3_v_lit_d0)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_v_lit_dx1)": {
+        "kind": "float",
+        "value": 0.90625
+      },
+      "scalar(r3_v_lit_fx3ff_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r4_0dx_m1em3_1)": {
+        "kind": "float",
+        "value": -0.001
+      },
+      "scalar(r4_0dx_m1em3_3)": {
+        "kind": "float",
+        "value": 0.999
+      },
+      "scalar(r4_cnt_dx_1em8)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(r4_cnt_gd_m1)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(r4_dx_0em3_1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r4_dx_0em3_2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r4_dx_1dm3_1)": {
+        "kind": "float",
+        "value": 0.999
+      },
+      "scalar(r4_dx_1dm3_2)": {
+        "kind": "float",
+        "value": -0.001
+      },
+      "scalar(r4_dx_1em3_1)": {
+        "kind": "float",
+        "value": 0.999
+      },
+      "scalar(r4_dx_1em3_2)": {
+        "kind": "float",
+        "value": -0.001
+      },
+      "scalar(r4_dx_1ep3_1)": {
+        "kind": "float",
+        "value": -999.0
+      },
+      "scalar(r4_dx_1ep3_2)": {
+        "kind": "float",
+        "value": -1000.0
+      },
+      "scalar(r4_dx_sp_m3_1)": {
+        "kind": "float",
+        "value": 0.999
+      },
+      "scalar(r4_dx_sp_m3_2)": {
+        "kind": "float",
+        "value": -0.001
+      },
+      "scalar(r4_fac_10em3_1)": {
+        "kind": "float",
+        "value": 0.999
+      },
+      "scalar(r4_fac_10em3_2)": {
+        "kind": "float",
+        "value": -0.001
+      },
+      "scalar(r4_fac_123em3_1)": {
+        "kind": "float",
+        "value": 0.877
+      },
+      "scalar(r4_fac_123em3_2)": {
+        "kind": "float",
+        "value": -0.123
+      },
+      "scalar(r4_fx_12Em3_1)": {
+        "kind": "float",
+        "value": 0.988
+      },
+      "scalar(r4_fx_12Em3_2)": {
+        "kind": "float",
+        "value": -0.012
+      },
+      "scalar(r4_fx_2em5_1)": {
+        "kind": "float",
+        "value": 0.99998
+      },
+      "scalar(r4_fx_2em5_2)": {
+        "kind": "float",
+        "value": -0.00002
+      },
+      "scalar(r4_i_3way_1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r4_i_3way_2)": {
+        "kind": "float",
+        "value": -1.0
+      },
+      "scalar(r4_i_bare_1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r4_i_bare_2)": {
+        "kind": "float",
+        "value": -1.0
+      },
+      "scalar(r4_i_cxd_1)": {
+        "kind": "float",
+        "value": -1.75
+      },
+      "scalar(r4_i_cxd_2)": {
+        "kind": "float",
+        "value": -2.0
+      },
+      "scalar(r4_i_cxd_3)": {
+        "kind": "float",
+        "value": -1.25
+      },
+      "scalar(r4_i_g1D_1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r4_i_g1D_2)": {
+        "kind": "float",
+        "value": -1.0
+      },
+      "scalar(r4_i_g1E_1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r4_i_g1E_2)": {
+        "kind": "float",
+        "value": -1.0
+      },
+      "scalar(r4_i_g2e_1)": {
+        "kind": "float",
+        "value": -10.0
+      },
+      "scalar(r4_i_g2e_2)": {
+        "kind": "float",
+        "value": -10.0
+      },
+      "scalar(r4_i_gd_1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r4_i_gd_2)": {
+        "kind": "float",
+        "value": -1.0
+      },
+      "scalar(r4_i_gd_ns_1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r4_i_gd_ns_2)": {
+        "kind": "float",
+        "value": -1.0
+      },
+      "scalar(r4_lit_1e1m3_1)": {
+        "kind": "float",
+        "value": -3.0
+      },
+      "scalar(r4_lit_1e_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r4_lit_1emx_1)": {
+        "kind": "float",
+        "value": -0.24999999831197783
+      },
+      "scalar(r4_lit_1emx_2)": {
+        "kind": "float",
+        "value": -0.49999999831197783
+      },
+      "scalar(r4_lit_fx_p1em3_1)": {
+        "kind": "float",
+        "value": 2080374781.0
+      },
+      "scalar(r4_lit_fx_p1em3_eq)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r4_sc_dx_1em3)": {
+        "kind": "float",
+        "value": 0.999
+      },
+      "scalar(rc_disp_1pct)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_disp_20x)": {
+        "kind": "float",
+        "value": 120.0
+      },
+      "scalar(rc_disp_9_20f)": {
+        "kind": "float",
+        "value": 120.0
+      },
+      "scalar(rc_disp_9_2ec)": {
+        "kind": "float",
+        "value": 120.0
+      },
+      "scalar(rc_disp_comma)": {
+        "kind": "float",
+        "value": 120.0
+      },
+      "scalar(rc_disp_dQ)": {
+        "kind": "float",
+        "value": 120.0
+      },
+      "scalar(rc_disp_eq_fmt)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_disp_eq_glue)": {
+        "kind": "float",
+        "value": 120.0
+      },
+      "scalar(rc_disp_foo)": {
+        "kind": "float",
+        "value": 120.0
+      },
+      "scalar(rc_disp_foo_bare)": {
+        "kind": "float",
+        "value": 120.0
+      },
+      "scalar(rc_disp_mod)": {
+        "kind": "float",
+        "value": 120.0
+      },
+      "scalar(rc_disp_neg_tb)": {
+        "kind": "float",
+        "value": 120.0
+      },
+      "scalar(rc_disp_paren)": {
+        "kind": "float",
+        "value": 120.0
+      },
+      "scalar(rc_disp_paren_mod)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_disp_pct)": {
+        "kind": "float",
+        "value": 120.0
+      },
+      "scalar(rc_disp_quote)": {
+        "kind": "float",
+        "value": 120.0
+      },
+      "scalar(rc_disp_tdB)": {
+        "kind": "float",
+        "value": 120.0
+      },
+      "scalar(rc_disp_trail_bang)": {
+        "kind": "float",
+        "value": 120.0
+      },
+      "scalar(rc_fmt_cmd_021x)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_fmt_cmd_16H)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_fmt_cmd_21x)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_fmt_cmd_bad_cs)": {
+        "kind": "float",
+        "value": 120.0
+      },
+      "scalar(rc_fmt_cmd_bad_num)": {
+        "kind": "float",
+        "value": 120.0
+      },
+      "scalar(rc_fmt_cmd_bad_td)": {
+        "kind": "float",
+        "value": 120.0
+      },
+      "scalar(rc_fmt_cmd_cs)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_fmt_cmd_d)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_fmt_cmd_tb)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_fmt_cmd_tg)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_hx_14frac)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_hx_4exp)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_hx_c99)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_hx_exp400)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_hx_lead2)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_hx_nodot)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_hx_nolead)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_hx_nosign)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_hx_trail_g)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_hx_zero_nz)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_hx_zero_p0)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_hx_zero_sub)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_p1_fmt_td_leg)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_p1_leg_plus)": {
+        "kind": "float",
+        "value": 120.0
+      },
+      "scalar(rc_p1_mata_td_leg)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_p1_mix_md)": {
+        "kind": "float",
+        "value": 120.0
+      },
+      "scalar(rc_p1_mix_tc)": {
+        "kind": "float",
+        "value": 120.0
+      },
+      "scalar(rc_p1_ts_td_leg)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_p2_d_plus)": {
+        "kind": "float",
+        "value": 120.0
+      },
+      "scalar(rc_p2_leg_bslash)": {
+        "kind": "float",
+        "value": 120.0
+      },
+      "scalar(rc_p2_s_0)": {
+        "kind": "float",
+        "value": 120.0
+      },
+      "scalar(rc_p2_s_00)": {
+        "kind": "float",
+        "value": 120.0
+      },
+      "scalar(rc_p2_s_0009)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_p2_s_01000)": {
+        "kind": "float",
+        "value": 120.0
+      },
+      "scalar(rc_p2_s_02045)": {
+        "kind": "float",
+        "value": 120.0
+      },
+      "scalar(rc_p2_s_0244)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_p2_s_09)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_p2_s_0999)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_p2_s_m02045)": {
+        "kind": "float",
+        "value": 120.0
+      },
+      "scalar(rc_p2_s_m09)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_p2_s_t09)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_r3_10X_m05)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_r3_18X_m400)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_r3_1fx_m000g)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_r4_0X_m1em3)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_r4_0X_p1ep3)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_r4_0dx_p1_nz)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rc_r4_dx_1em35)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_r4_fx_p1ep3_nz)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rc_r4_i_ge_p1_nz)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rc_r4_idx_p1_nz)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rc_sci_15d)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_sci_1d)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_ts_021x)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ts_cs)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ts_d)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ts_tb)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ts_tdB)": {
+        "kind": "float",
+        "value": 120.0
+      },
+      "scalar(rc_ts_tg)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(real_hx_15)": {
+        "kind": "float",
+        "value": 1.5
+      },
+      "scalar(real_hx_a)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(real_hx_bad_0)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(real_hx_bad_c99)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(real_hx_bad_sp)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(real_hx_dot)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(real_hx_n4)": {
+        "kind": "float",
+        "value": -4.0
+      },
+      "scalar(real_hx_neg3ff)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(real_hx_sub)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(real_hx_z)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(ts_edge_strict)": {
+        "kind": "float",
+        "value": 2.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": ". * 1. Stata hexadecimal floating-point literals & Fortran d/D exponents\n. * ============================================================================\n. scalar hx_one = +1.0000000000000X+000\n. set obs 2\nNumber of observations (_N) was 0, now 2.\n. capture scalar _bad = 1.8X0\n. scalar real_hx_15 = real(\"+1.8000000000000X+000\")\n. * 2. %21x, %16H/%16L, %8H/%8L, %tg, %~#s, legacy %d, %tb, and %t escapes\n. * ============================================================================\n. local s_21x_0 : display %21x 0\n>     & (`\"`s_8L'\"' == \"0000c03f\") ///\n>     & (`\"`s_16H_dot'\"' == \"7fe0000000000000\") ///\n>     & (`\"`s_8H_dot'\"' == \"7f800000\") ///\n>     & (`\"`s_m16H'\"' == \"1.500000000e+00 \") ///\n>     & (`\"`s_m8H'\"' == \"1.5e+00 \")\n>     & (string(1.5, \"bogus\") == \"\")\n. local d_esc1 : display %tdCCYY!-NN!-DD 20000\n>     & (`\"`d_esc4'\"' == \"2014(10\") ///\n>     & (`\"`d_esc5'\"' == \"2014)10\") ///\n>     & (`\"`d_esc6'\"' == \"2014[10\") ///\n>     & (`\"`d_esc7'\"' == \"2014]10\") ///\n>     & (`\"`d_esc8'\"' == \"2014%10\") ///\n>     & (`\"`d_esc9'\"' == \"2014+10\") ///\n>     & (`\"`d_esc10'\"' == \"2014*10\") ///\n>     & (`\"`d_esc11'\"' == \"2014-\") ///\n>     & (`\"`d_esc12'\"' == \"2014-10-04,\") ///\n>     & (`\"`d_esc13'\"' == \"00:00:20+00:00\") ///\n>     & (`\"`d_esc14'\"' == \"B\") ///\n>     & (`\"`d_esc15'\"' == \"Oct 04, 2014\")\n. scalar jan5 = mdy(1, 5, 2014)\n>     & (`\"`ld3'\"' == \"2014\") ///\n>     & (`\"`ld4'\"' == \"  05 January 2014\") ///\n>     & (`\"`ld5'\"' == \"05 January 2014  \") ///\n>     & (`\"`ld6'\"' == \"  1/5/14\") ///\n>     & (`\"`ld7'\"' == \"005\") ///\n>     & (`\"`ld8'\"' == \"2014a\")\n>     & (`\"`cs1'\"' == \" ab  \") ///\n>     & (`\"`cs2'\"' == \"  ab  \") ///\n>     & (`\"`cs3'\"' == \"   hi    \") ///\n>     & (`\"`cs4'\"' == \"abcdef\") ///\n>     & (`\"`cs5'\"' == \"1\")\n. local ds_adj : display \"a\"%9.2f 1.5\n. clear\nNumber of observations (_N) was 0, now 2.\n\n    Variable |       p50\n-------------+----------\n           x |         2\n------------------------\n. * 3. R2 regressions & edge cases (P1-1 factor fx/dx, P1-2/P2-2 legacy %t & modern %d, P2-1 %0#s, P3s)\n. * ============================================================================\n. * P1-1: factor-level indicators on [0-9a-f]+x variable names vs 1.fx hex float\n. clear\nNumber of observations (_N) was 0, now 6.\n  4\n. clear\nNumber of observations (_N) was 0, now 1.\n>     & (`\"`td_leg4'\"' == \"0404 Oct 14\") ///\n>     & (`\"`td_leg5'\"' == \"20\") ///\n>     & (`\"`td_leg6'\"' == \"20\") ///\n>     & (`\"`td_leg7'\"' == \"04oct2014\") ///\n>     & (`\"`td_leg8'\"' == \"2014-10-04\") ///\n>     & (`\"`td_leg9'\"' == \"   October 4, 2014\") ///\n>     & (`\"`td_leg10'\"' == \"01 Jan 60\") ///\n>     & (`\"`td_leg11'\"' == \"3626mSep\") ///\n>     & (`\"`td_leg12'\"' == \"04'Oct 14\") ///\n>     & (`\"`td_leg13'\"' == \"2014'10 04\") ///\n>     & (`\"`td_leg14'\"' == \"2014\\10 04\")\n. gen str5 s = \"ab\"\n. local tb_plain : display %tbxyz 5\n. * 4. R3 P1: failed numeric literal after `-` falls back to factor indicator\n. * ============================================================================\n. clear\nNumber of observations (_N) was 0, now 12.\n  5\n. gen double r3_lit_dx1 = 1.dx - 1\n. local r3_cyhh : display %tdCYhh 19847\n. * 5. R4 P1-1 & P1-2: `1.<hex>x - <sci literal>` & `#N.{d,e,D,E} - <int>`\n. * ============================================================================\n. clear\nNumber of observations (_N) was 0, now 12.\n. gen double r4_dx_1em3 = 1.dx - 1e-3\n  4\n. gen double r4_lit_1e = 1.dx - 1e\n. gen double r4_i_gd = 1.g#1.d - 1\n  6\n",
+    "output_files": {},
+    "completed": true
+  }
+}

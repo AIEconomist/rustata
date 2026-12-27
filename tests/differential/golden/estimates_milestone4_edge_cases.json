@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "case_id": "estimates_milestone4_edge_cases",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "r(names)": {
+        "kind": "string",
+        "value": "zfirst asecond"
+      },
+      "scalar(n_after_drop)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(n_after_zero)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_after_wild)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_nocopy_pred)": {
+        "kind": "float",
+        "value": 301.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "\n----------------------------------------------------------------\n             |           Dependent  Number of        \n        Name | Command    variable     param.  Title \n-------------+--------------------------------------------------\n      zfirst | regress           y          2  Linear regression\n     asecond | regress           y          2  Linear regression\n----------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

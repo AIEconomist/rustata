@@ -1,0 +1,703 @@
+{
+  "schema_version": 1,
+  "case_id": "ado_and_postest_xtreg_fe_factor",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "e(F)": {
+        "kind": "float",
+        "value": 16.189924439128106
+      },
+      "e(F_f)": {
+        "kind": "float",
+        "value": 43.88878347792653
+      },
+      "e(N)": {
+        "kind": "float",
+        "value": 57.0
+      },
+      "e(N_g)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "e(Tbar)": {
+        "kind": "float",
+        "value": 5.7
+      },
+      "e(Tcon)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "e(cmd)": {
+        "kind": "string",
+        "value": "xtreg"
+      },
+      "e(corr)": {
+        "kind": "float",
+        "value": 0.12787030565353186
+      },
+      "e(depvar)": {
+        "kind": "string",
+        "value": "y"
+      },
+      "e(df_a)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "e(df_m)": {
+        "kind": "float",
+        "value": 16.0
+      },
+      "e(df_r)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "e(g_avg)": {
+        "kind": "float",
+        "value": 5.7
+      },
+      "e(g_max)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "e(g_min)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "e(ivar)": {
+        "kind": "string",
+        "value": "firm"
+      },
+      "e(ll)": {
+        "kind": "float",
+        "value": -7.773065635148333
+      },
+      "e(ll_0)": {
+        "kind": "float",
+        "value": -46.06878803060597
+      },
+      "e(model)": {
+        "kind": "string",
+        "value": "fe"
+      },
+      "e(p_f)": {
+        "kind": "float",
+        "value": 6.035765059440328e-18
+      },
+      "e(predict)": {
+        "kind": "string",
+        "value": "xtrefe_p"
+      },
+      "e(r2)": {
+        "kind": "float",
+        "value": 0.7391238636653086
+      },
+      "e(r2_a)": {
+        "kind": "float",
+        "value": 0.634773409131432
+      },
+      "e(r2_b)": {
+        "kind": "float",
+        "value": 0.5776246418906282
+      },
+      "e(r2_o)": {
+        "kind": "float",
+        "value": 0.2897560699727825
+      },
+      "e(r2_w)": {
+        "kind": "float",
+        "value": 0.7391238636653086
+      },
+      "e(rank)": {
+        "kind": "float",
+        "value": 8.0
+      },
+      "e(rho)": {
+        "kind": "float",
+        "value": 0.8872212522195759
+      },
+      "e(rmse)": {
+        "kind": "float",
+        "value": 0.3310509282037201
+      },
+      "e(rss)": {
+        "kind": "float",
+        "value": 4.383788682581786
+      },
+      "e(sigma)": {
+        "kind": "float",
+        "value": 0.9857826627383518
+      },
+      "e(sigma_e)": {
+        "kind": "float",
+        "value": 0.3310509282037201
+      },
+      "e(sigma_u)": {
+        "kind": "float",
+        "value": 0.928532574060259
+      },
+      "e(vce)": {
+        "kind": "string",
+        "value": "conventional"
+      }
+    },
+    "matrices": {
+      "e(V)": {
+        "rows": 9,
+        "cols": 9,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "1b.year"
+          ],
+          [
+            "",
+            "2.year"
+          ],
+          [
+            "",
+            "3.year"
+          ],
+          [
+            "",
+            "4.year"
+          ],
+          [
+            "",
+            "5.year"
+          ],
+          [
+            "",
+            "6.year"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "1b.year"
+          ],
+          [
+            "",
+            "2.year"
+          ],
+          [
+            "",
+            "3.year"
+          ],
+          [
+            "",
+            "4.year"
+          ],
+          [
+            "",
+            "5.year"
+          ],
+          [
+            "",
+            "6.year"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.005159908867009045
+          },
+          {
+            "kind": "finite",
+            "value": 0.00016016648334983978
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.0003607386022720257
+          },
+          {
+            "kind": "finite",
+            "value": -0.0007575146632977654
+          },
+          {
+            "kind": "finite",
+            "value": -0.0005656788980128437
+          },
+          {
+            "kind": "finite",
+            "value": -0.00018164335270811396
+          },
+          {
+            "kind": "finite",
+            "value": -0.001058918863783373
+          },
+          {
+            "kind": "finite",
+            "value": -0.001102801798007393
+          },
+          {
+            "kind": "finite",
+            "value": 0.00016016648334983978
+          },
+          {
+            "kind": "finite",
+            "value": 0.005159338127856816
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0016639715728854782
+          },
+          {
+            "kind": "finite",
+            "value": 0.0021670920670031728
+          },
+          {
+            "kind": "finite",
+            "value": -0.00001755899224872265
+          },
+          {
+            "kind": "finite",
+            "value": 0.0012829533052721375
+          },
+          {
+            "kind": "finite",
+            "value": 0.002544313795751925
+          },
+          {
+            "kind": "finite",
+            "value": -0.0013228232076576624
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.0003607386022720257
+          },
+          {
+            "kind": "finite",
+            "value": 0.0016639715728854782
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.02248859326227848
+          },
+          {
+            "kind": "finite",
+            "value": 0.011724377801294324
+          },
+          {
+            "kind": "finite",
+            "value": 0.010999019345814666
+          },
+          {
+            "kind": "finite",
+            "value": 0.01139096299888457
+          },
+          {
+            "kind": "finite",
+            "value": 0.011871087199176516
+          },
+          {
+            "kind": "finite",
+            "value": -0.011301165105102621
+          },
+          {
+            "kind": "finite",
+            "value": -0.0007575146632977654
+          },
+          {
+            "kind": "finite",
+            "value": 0.0021670920670031728
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.011724377801294324
+          },
+          {
+            "kind": "finite",
+            "value": 0.02296115988751293
+          },
+          {
+            "kind": "finite",
+            "value": 0.01104251775843082
+          },
+          {
+            "kind": "finite",
+            "value": 0.011533789797628431
+          },
+          {
+            "kind": "finite",
+            "value": 0.01221023208785438
+          },
+          {
+            "kind": "finite",
+            "value": -0.011345223282027793
+          },
+          {
+            "kind": "finite",
+            "value": -0.0005656788980128437
+          },
+          {
+            "kind": "finite",
+            "value": -0.00001755899224872265
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.010999019345814666
+          },
+          {
+            "kind": "finite",
+            "value": 0.01104251775843082
+          },
+          {
+            "kind": "finite",
+            "value": 0.023604584018980638
+          },
+          {
+            "kind": "finite",
+            "value": 0.011385291559434864
+          },
+          {
+            "kind": "finite",
+            "value": 0.011481466948797188
+          },
+          {
+            "kind": "finite",
+            "value": -0.011030843387230602
+          },
+          {
+            "kind": "finite",
+            "value": -0.00018164335270811396
+          },
+          {
+            "kind": "finite",
+            "value": 0.0012829533052721375
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.01139096299888457
+          },
+          {
+            "kind": "finite",
+            "value": 0.011533789797628431
+          },
+          {
+            "kind": "finite",
+            "value": 0.011385291559434864
+          },
+          {
+            "kind": "finite",
+            "value": 0.0238711111138551
+          },
+          {
+            "kind": "finite",
+            "value": 0.012046950806816278
+          },
+          {
+            "kind": "finite",
+            "value": -0.011435069309012178
+          },
+          {
+            "kind": "finite",
+            "value": -0.001058918863783373
+          },
+          {
+            "kind": "finite",
+            "value": 0.002544313795751925
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.011871087199176516
+          },
+          {
+            "kind": "finite",
+            "value": 0.01221023208785438
+          },
+          {
+            "kind": "finite",
+            "value": 0.011481466948797188
+          },
+          {
+            "kind": "finite",
+            "value": 0.012046950806816278
+          },
+          {
+            "kind": "finite",
+            "value": 0.025048472283154037
+          },
+          {
+            "kind": "finite",
+            "value": -0.0115697214579475
+          },
+          {
+            "kind": "finite",
+            "value": -0.001102801798007393
+          },
+          {
+            "kind": "finite",
+            "value": -0.0013228232076576624
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.011301165105102621
+          },
+          {
+            "kind": "finite",
+            "value": -0.011345223282027793
+          },
+          {
+            "kind": "finite",
+            "value": -0.011030843387230602
+          },
+          {
+            "kind": "finite",
+            "value": -0.011435069309012178
+          },
+          {
+            "kind": "finite",
+            "value": -0.0115697214579475
+          },
+          {
+            "kind": "finite",
+            "value": 0.01160839192611738
+          }
+        ]
+      },
+      "e(b)": {
+        "rows": 1,
+        "cols": 9,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "1b.year"
+          ],
+          [
+            "",
+            "2.year"
+          ],
+          [
+            "",
+            "3.year"
+          ],
+          [
+            "",
+            "4.year"
+          ],
+          [
+            "",
+            "5.year"
+          ],
+          [
+            "",
+            "6.year"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.5949360983843746
+          },
+          {
+            "kind": "finite",
+            "value": -0.4075645937714904
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.05794661915351493
+          },
+          {
+            "kind": "finite",
+            "value": 0.11759527190561603
+          },
+          {
+            "kind": "finite",
+            "value": -0.006111513008065408
+          },
+          {
+            "kind": "finite",
+            "value": -0.04167358822531303
+          },
+          {
+            "kind": "finite",
+            "value": -0.07599782082540778
+          },
+          {
+            "kind": "finite",
+            "value": 3.1139867660738805
+          }
+        ]
+      }
+    },
+    "sample": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n(3 observations deleted)\n\nPanel variable: firm (unbalanced)\n Time variable: year, 1 to 6\n         Delta: 1 unit\n\nFixed-effects (within) regression               Number of obs     =         57\nGroup variable: firm                            Number of groups  =         10\n\nR-squared:                                      Obs per group:\n     Within  = 0.7391                                         min =          3\n     Between = 0.5776                                         avg =        5.7\n     Overall = 0.2898                                         max =          6\n\n                                                F(7, 40)          =      16.19\ncorr(u_i, Xb) = 0.1279                          Prob > F          =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .5949361   .0718325     8.28   0.000     .4497572     .740115\n          x2 |  -.4075646   .0718285    -5.67   0.000    -.5527355   -.2623937\n             |\n        year |\n          2  |   .0579466    .149962     0.39   0.701    -.2451378    .3610311\n          3  |   .1175953   .1515294     0.78   0.442    -.1886571    .4238476\n          4  |  -.0061115   .1536378    -0.04   0.968    -.3166252    .3044021\n          5  |  -.0416736   .1545028    -0.27   0.789    -.3539354    .2705882\n          6  |  -.0759978   .1582671    -0.48   0.634    -.3958675    .2438719\n             |\n       _cons |   3.113987   .1077422    28.90   0.000     2.896232    3.331742\n-------------+----------------------------------------------------------------\n     sigma_u |  .92853257\n     sigma_e |  .33105093\n         rho |  .88722125   (fraction of variance due to u_i)\n------------------------------------------------------------------------------\nF test that all u_i=0: F(9, 40) = 43.89                      Prob > F = 0.0000\n",
+    "output_files": {},
+    "completed": true
+  }
+}

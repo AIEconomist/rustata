@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "case_id": "aie314_infile_label_text_with_quotes",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(codes_a)": {
+        "kind": "float",
+        "value": 112357.0
+      },
+      "scalar(codes_b)": {
+        "kind": "float",
+        "value": 212477.0
+      },
+      "scalar(known)": {
+        "kind": "float",
+        "value": 8998.0
+      },
+      "scalar(text_a)": {
+        "kind": "string",
+        "value": "||a|\"a|7"
+      },
+      "scalar(text_b)": {
+        "kind": "string",
+        "value": "a||a|b\"c"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "(file q.txt not found)\n(file q.dct not found)\n\ninfile dictionary using q.txt {\n_column(1) a:yn %6f\n_column(7) b:yn\n}\n\n(6 observations read)\n\ninfile dictionary using q.txt {\n_column(1) a:yn %6f\n_column(7) b:yn\n}\n\n'\"a' cannot be read as a number for a[4]\n'b\"c' cannot be read as a number for b[4]\n'7' cannot be read as a number for a[5]\n(6 observations read)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

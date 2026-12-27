@@ -1,0 +1,839 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2e_m8_language_autoload_and_stdlib_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(bo_val)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(deref_bits)": {
+        "kind": "float",
+        "value": 16383.0
+      },
+      "scalar(iso_0x0)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(iso_1x1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(iso_aa)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(iso_cherm)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(iso_cmiss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(iso_cmiss2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(iso_csym)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(iso_p0)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(iso_p1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(iso_r0)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(iso_r1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(iso_raa)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(iso_rab)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(iso_rect)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(iso_s0)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(iso_s1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(iso_st1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(iso_st2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(iso_vn)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(iso_vs)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(lib_cls_ctor)": {
+        "kind": "float",
+        "value": 135.0
+      },
+      "scalar(lib_cls_decl)": {
+        "kind": "float",
+        "value": 146.0
+      },
+      "scalar(lib_mat_ctor)": {
+        "kind": "float",
+        "value": 13522.0
+      },
+      "scalar(lm_bt1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(lm_bt2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(lt_0x0_real)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(lt_rc_cpx)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pj_abs2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pj_basic)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pj_bs2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pj_col2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pj_dbl2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pj_emp1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pj_emp2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pj_nul1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pj_nul2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pj_root)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pj_slash)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pj_up1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pj_up2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pj_up3)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pj_up_1b)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pj_up_2b)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pj_up_dbl)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pj_up_sl)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pj_up_sl2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pj_up_tri)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pj_up_u2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pj_url)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rc_bo_1)": {
+        "kind": "float",
+        "value": 3000.0
+      },
+      "scalar(rc_da_nul)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_da_vn)": {
+        "kind": "float",
+        "value": 3103.0
+      },
+      "scalar(rc_da_vs)": {
+        "kind": "float",
+        "value": 3103.0
+      },
+      "scalar(rc_de_vn)": {
+        "kind": "float",
+        "value": 3103.0
+      },
+      "scalar(rc_de_vs)": {
+        "kind": "float",
+        "value": 3103.0
+      },
+      "scalar(rc_deref_nonptr)": {
+        "kind": "float",
+        "value": 3257.0
+      },
+      "scalar(rc_deref_null)": {
+        "kind": "float",
+        "value": 3010.0
+      },
+      "scalar(rc_deref_ptrmat)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_iso_0)": {
+        "kind": "float",
+        "value": 3000.0
+      },
+      "scalar(rc_iso_2)": {
+        "kind": "float",
+        "value": 3000.0
+      },
+      "scalar(rc_lt_3arg)": {
+        "kind": "float",
+        "value": 3001.0
+      },
+      "scalar(rc_lt_rect)": {
+        "kind": "float",
+        "value": 3205.0
+      },
+      "scalar(rc_lt_rect_mat)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_lt_rect_str)": {
+        "kind": "float",
+        "value": 3251.0
+      },
+      "scalar(rc_lt_sv)": {
+        "kind": "float",
+        "value": 3251.0
+      },
+      "scalar(rc_lt_temp)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_lt_vcpx)": {
+        "kind": "float",
+        "value": 3103.0
+      },
+      "scalar(rc_lt_vhm)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_pj_1arg)": {
+        "kind": "float",
+        "value": 3000.0
+      },
+      "scalar(rc_pj_3arg)": {
+        "kind": "float",
+        "value": 3000.0
+      },
+      "scalar(rc_pj_mat)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_pj_num)": {
+        "kind": "float",
+        "value": 3254.0
+      },
+      "scalar(rc_pj_sv)": {
+        "kind": "float",
+        "value": 3103.0
+      },
+      "scalar(rc_tc_double)": {
+        "kind": "float",
+        "value": 3000.0
+      },
+      "scalar(rc_tc_empty)": {
+        "kind": "float",
+        "value": 3000.0
+      },
+      "scalar(rc_tc_leading)": {
+        "kind": "float",
+        "value": 3000.0
+      },
+      "scalar(rc_tc_plural)": {
+        "kind": "float",
+        "value": 3001.0
+      },
+      "scalar(rc_today_1)": {
+        "kind": "float",
+        "value": 3000.0
+      },
+      "scalar(sr_qsq_nf)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(sr_qsq_val)": {
+        "kind": "float",
+        "value": 42.0
+      },
+      "scalar(sr_qsqs_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sr_qsqs_nf)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(tc_assign)": {
+        "kind": "float",
+        "value": 1009.0
+      },
+      "scalar(tc_builtin)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(tc_ctor_c)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(tc_ctor_r)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(tc_free)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(tc_indirect)": {
+        "kind": "float",
+        "value": 33.0
+      },
+      "scalar(tc_method)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(tc_nargs1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(tc_nargs2)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(tc_nested)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(today_eq_cdate)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ut_hm_real)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(v_deref_user)": {
+        "kind": "float",
+        "value": 777.0
+      }
+    },
+    "matrices": {
+      "LT_def": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ],
+          [
+            "",
+            "r3"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 4.0
+          },
+          {
+            "kind": "finite",
+            "value": 5.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 7.0
+          },
+          {
+            "kind": "finite",
+            "value": 8.0
+          },
+          {
+            "kind": "finite",
+            "value": 9.0
+          }
+        ]
+      },
+      "LT_rc_im": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 2.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 2.0
+          }
+        ]
+      },
+      "LT_rc_re": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 5.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 3.0
+          },
+          {
+            "kind": "finite",
+            "value": 5.0
+          }
+        ]
+      },
+      "UT_99": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ],
+          [
+            "",
+            "r3"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 99.0
+          },
+          {
+            "kind": "finite",
+            "value": 2.0
+          },
+          {
+            "kind": "finite",
+            "value": 3.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 99.0
+          },
+          {
+            "kind": "finite",
+            "value": 6.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 99.0
+          }
+        ]
+      },
+      "UT_cr_im": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 4.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      },
+      "UT_cr_re": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 8.0
+          },
+          {
+            "kind": "finite",
+            "value": 3.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 8.0
+          }
+        ]
+      },
+      "UT_hm": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 2.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 4.0
+          }
+        ]
+      },
+      "UT_view": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 5.0
+          },
+          {
+            "kind": "finite",
+            "value": 11.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 5.0
+          }
+        ]
+      },
+      "V_deref_lt": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 7.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 2.0
+          },
+          {
+            "kind": "finite",
+            "value": 7.0
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": ". mata:\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: real scalar m8_add(real scalar a, real scalar b) return(a + b)\n\n: real scalar m8_nargs(real scalar a, | real scalar b) return(args())\nnote: argument a unused.\nnote: argument b unused.\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: class M8TcCls {\n>     real scalar x\n>     real scalar bump()\n> }\n\n: real scalar M8TcCls::bump(real scalar d) {\n>     x = x + d\n>     return(x)\n> }\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: o = M8TcCls()\n\n: o.x = 5\n\n: pf = &m8_add()\n\n: st_numscalar(\"tc_free\", m8_add(3, 4, ))\n\n: st_numscalar(\"tc_nargs1\", m8_nargs(10, ))\n\n: st_numscalar(\"tc_nargs2\", m8_nargs(10, 20, ))\n\n: st_numscalar(\"tc_method\", o.bump(7, ))\n\n: st_numscalar(\"tc_indirect\", (*pf)(11, 22, ))\n\n: st_numscalar(\"tc_ctor_r\", rows(M8TcCls(2, 3, )))\n\n: st_numscalar(\"tc_ctor_c\", cols(M8TcCls(2, 3, )))\n\n: st_numscalar(\"tc_builtin\", sum((1, 2, 3), ))\n\n: st_numscalar(\"tc_nested\", m8_add(m8_add(1, 2, ), m8_add(3, 4, ), ))\n\n: z_tc = 0\n\n: st_numscalar(\"tc_assign\", m8_add(z_tc = 9, 1, ) * 100 + z_tc)\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. mata:\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: struct M8Box {\n>     string scalar s\n>     real scalar v\n> }\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: void m8_bump(real scalar a) {\n>     a = a + 10\n> }\n\n: void m8_set2(real scalar a, real scalar b) {\n>     a = 100\n>     b = 200\n> }\n\n: void m8_setbox(struct M8Box scalar b) {\n>     b.v = 99\n> }\n\n: void m8_rep(real scalar a, transmorphic b) {\n>     b = 999\n>     a = 42\n> }\n\n: real scalar m8_triple(real scalar x) return(x * 3)\n\n: real scalar m8_call_fp(pointer scalar pf) return((*pf)(5))\n\n: pointer scalar m8_esc() {\n>     real scalar lv\n>     lv = 10\n>     return(&lv)\n> }\n\n: pointer scalar m8_retp(real scalar v) return(&v)\n\n: \n: real scalar m8_run_deref() {\n>     real scalar x, y, r, nf, ok\n>     real matrix M\n>     string rowvector sv\n>     pointer scalar px, py, pp, pr, pM, psv, pbx, pbox, pf, pe, paa\n>     struct M8Box scalar bx\n>     transmorphic aa\n> \n>     x = 7; px = &x\n>     m8_bump(*px)\n>     pp = &px\n>     m8_bump(**pp)\n>     ok = (x == 27)\n> \n>     y = 3; py = &y\n>     swap(*px, *py)\n>     ok = ok * 2 + (x == 3 & y == 27)\n> \n>     r = 0; pr = &r\n>     nf = _strtoreal(\"42\", *pr)\n>     ok = ok * 2 + (nf == 0 & r == 42)\n> \n>     M = (1, . \\ ., 4); pM = &M\n>     _editmissing(*pM, 0)\n>     _lowertriangle(*pM, 9)\n>     ok = ok * 2 + (M[1,1] == 9 & M[1,2] == 0 & M[2,1] == 0 & M[2,2] == 9)\n> \n>     bx = M8Box(); bx.v = 1\n>     pbx = &(bx.v); m8_bump(*pbx)\n>     pbox = &bx; m8_setbox(*pbox)\n>     ok = ok * 2 + (bx.v == 99)\n> \n>     x = 1; px = &x; m8_set2(*px, *px)\n>     ok = ok * 2 + (x == 200)\n>     x = 1; px = &x; m8_set2(x, *px)\n>     ok = ok * 2 + (x == 200)\n>     sv = (\"10\", \"20\"); psv = &sv\n>     nf = _strtoreal(sv, *psv)\n>     ok = ok * 2 + (nf == 2 & sv[1] == . & sv[2] == .)\n> \n>     x = 5; px = &x; m8_bump((*px))\n>     ok = ok * 2 + (x == 15)\n> \n>     pf = &m8_triple()\n>     ok = ok * 2 + (m8_call_fp(*(&pf)) == 15)\n> \n>     pe = m8_esc(); m8_bump(*pe)\n>     ok = ok * 2 + (*pe == 20)\n> \n>     bx = M8Box(); bx.v = 7; pbx = &(bx.v); m8_rep(*pbx, bx)\n>     ok = ok * 2 + (bx == 999 & *pbx == 42)\n> \n>     x = 20; m8_bump(*m8_retp(x))\n>     ok = ok * 2 + (x == 30)\n> \n>     aa = asarray_create(); paa = &aa\n>     asarray(*paa, \"k\", 55)\n>     ok = ok * 2 + (asarray(aa, \"k\") == 55)\n> \n>     return(ok)\n> }\n\n: st_numscalar(\"deref_bits\", m8_run_deref())\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. clear\nNumber of observations (_N) was 0, now 2.\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: void m8_mut_elem(real matrix M) {\n>     M[1, 2] = 777\n> }\n\n: st_view(VV=., ., (\"v1\", \"v2\"))\n\n: pVV = &VV\n\n: _lowertriangle(*pVV, 7)\n\n: st_matrix(\"V_deref_lt\", st_data(., (\"v1\", \"v2\")))\n\n: m8_mut_elem(*pVV)\n\n: st_numscalar(\"v_deref_user\", st_data(1, \"v2\"))\n\n: \n: q = M8Box(); q.s = \"42\"\n\n: st_numscalar(\"sr_qsq_nf\", _strtoreal(q.s, q))\n\n: st_numscalar(\"sr_qsq_val\", q)\n\n: q2 = M8Box(); q2.s = \"42\"\n\n: st_numscalar(\"sr_qsqs_nf\", _strtoreal(q2.s, q2.s))\n\n: st_numscalar(\"sr_qsqs_miss\", q2.s == .)\n\n: \n: st_numscalar(\"lm_bt1\", st_islmname(\"`\"))\n\n: st_numscalar(\"lm_bt2\", st_islmname(\"a`b\"))\n\n: \n: st_view(VN1=., 1, \"v1\")\n\n: st_sview(VS1=., 1, \"s1\")\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. mata:\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: st_numscalar(\"bo_val\", byteorder())\n\n: st_numscalar(\"today_eq_cdate\", today() == date(c(\"current_date\"), \"DMY\"))\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. mata:\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: st_numscalar(\"iso_r1\", issymmetriconly((1, 2 \\ 2, 3)))\n\n: st_numscalar(\"iso_r0\", issymmetriconly((1, 2 \\ 3, 4)))\n\n: st_numscalar(\"iso_rect\", issymmetriconly((1, 2, 3 \\ 4, 5, 6)))\n\n: st_numscalar(\"iso_0x0\", issymmetriconly(J(0, 0, .)))\n\n: st_numscalar(\"iso_1x1\", issymmetriconly(5))\n\n: st_numscalar(\"iso_raa\", issymmetriconly((1, .a \\ .a, 1)))\n\n: st_numscalar(\"iso_rab\", issymmetriconly((1, .a \\ .b, 1)))\n\n: st_numscalar(\"iso_csym\", issymmetriconly((1+0i, 2+3i \\ 2+3i, 4+0i)))\n\n: st_numscalar(\"iso_cherm\", issymmetriconly((1+0i, 2+3i \\ 2-3i, 4+0i)))\n\n: st_numscalar(\"iso_cmiss\", issymmetriconly((1+0i, .a+0i \\ .b+0i, 1+0i)))\n\n: st_numscalar(\"iso_cmiss2\", issymmetriconly((1+0i, 1+.i \\ .+2i, 1+0i)))\n\n: st_numscalar(\"iso_s1\", issymmetriconly((\"a\", \"b\" \\ \"b\", \"c\")))\n\n: st_numscalar(\"iso_s0\", issymmetriconly((\"a\", \"b\" \\ \"c\", \"d\")))\n\n: st_numscalar(\"iso_p1\", issymmetriconly((NULL, NULL \\ NULL, NULL)))\n\n: x_iso = 1\n\n: st_numscalar(\"iso_p0\", issymmetriconly((NULL, &x_iso \\ NULL, NULL)))\n\n: st_numscalar(\"iso_st1\", issymmetriconly(M8Box()))\n\n: st_numscalar(\"iso_st2\", issymmetriconly(M8Box(2, 2)))\n\n: st_numscalar(\"iso_aa\", issymmetriconly(asarray_create()))\n\n: st_view(VN2=., ., (\"v1\", \"v2\"))\n\n: st_sview(VS2=., ., (\"s1\", \"s2\"))\n\n: st_numscalar(\"iso_vn\", issymmetriconly(VN2))\n\n: st_numscalar(\"iso_vs\", issymmetriconly(VS2))\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. clear\nNumber of observations (_N) was 0, now 2.\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: A = (1, 2, 3 \\ 4, 5, 6 \\ 7, 8, 9)\n\n: _lowertriangle(A)\n\n: st_matrix(\"LT_def\", A)\n\n: \n: B = (1, 2, 3 \\ 4, 5, 6 \\ 7, 8, 9)\n\n: _uppertriangle(B, 99)\n\n: st_matrix(\"UT_99\", B)\n\n: \n: R = (1, 2 \\ 3, 4)\n\n: _lowertriangle(R, 5+2i)\n\n: st_numscalar(\"lt_rc_cpx\", eltype(R) == \"complex\")\n\n: st_matrix(\"LT_rc_re\", Re(R))\n\n: st_matrix(\"LT_rc_im\", Im(R))\n\n: \n: R2 = (1, 2 \\ 3, 4)\n\n: _uppertriangle(R2, 1 + .i)\n\n: st_numscalar(\"ut_hm_real\", eltype(R2) == \"real\")\n\n: st_matrix(\"UT_hm\", R2)\n\n: \n: C = (1+2i, 3+4i \\ 5+6i, 7+8i)\n\n: _uppertriangle(C, 8)\n\n: st_matrix(\"UT_cr_re\", Re(C))\n\n: st_matrix(\"UT_cr_im\", Im(C))\n\n: \n: Z0 = J(0, 0, .)\n\n: _lowertriangle(Z0, 1+2i)\n\n: st_numscalar(\"lt_0x0_real\", eltype(Z0) == \"real\")\n\n: \n: st_view(VN3=., ., (\"v1\", \"v2\"))\n\n: _uppertriangle(VN3, 5)\n\n: st_matrix(\"UT_view\", st_data(., (\"v1\", \"v2\")))\n\n: st_sview(VS3=., ., (\"s1\", \"s2\"))\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. mata:\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: st_numscalar(\"pj_basic\", pathjoin(\"a/b\", \"c\") == \"a/b/c\")\n\n: st_numscalar(\"pj_abs2\", pathjoin(\"a/b\", \"/c/d\") == \"a/b/c/d\")\n\n: st_numscalar(\"pj_dbl2\", pathjoin(\"a/b\", \"//c\") == \"a/b//c\")\n\n: st_numscalar(\"pj_bs2\", pathjoin(\"a/b\", \"c\\d\") == \"a/b/c/d\")\n\n: st_numscalar(\"pj_col2\", pathjoin(\"a/b\", \"c:d\") == \"a/b/c/d\")\n\n: st_numscalar(\"pj_up1\", pathjoin(\"a/b\", \"../c\") == \"a/c\")\n\n: st_numscalar(\"pj_up2\", pathjoin(\"a/b\", \"../../c\") == \"c\")\n\n: st_numscalar(\"pj_up3\", pathjoin(\"a/b\", \"../../../c\") == \"../c\")\n\n: st_numscalar(\"pj_up_1b\", pathjoin(\"a\", \"../x\") == \"a/x\")\n\n: st_numscalar(\"pj_up_2b\", pathjoin(\"ab\", \"../x\") == \"x\")\n\n: st_numscalar(\"pj_up_u2\", pathjoin(\"é\", \"../x\") == \"x\")\n\n: st_numscalar(\"pj_up_sl\", pathjoin(\"a/b///\", \"../\") == \"a/b/\")\n\n: st_numscalar(\"pj_up_sl2\", pathjoin(\"a/b///\", \"../../\") == \"a/b\")\n\n: st_numscalar(\"pj_up_dbl\", pathjoin(\"a/b\", \"..//c\") == \"a/c\")\n\n: st_numscalar(\"pj_up_tri\", pathjoin(\"a/b\", \"..///c\") == \"a//c\")\n\n: st_numscalar(\"pj_url\", pathjoin(\"http://x.com/a\", \"../../../x\") == \"http:/x\")\n\n: st_numscalar(\"pj_slash\", pathjoin(\"a/b\", \"/\") == \"a/b/\")\n\n: st_numscalar(\"pj_root\", pathjoin(\"/\", \"/\") == \"/\")\n\n: st_numscalar(\"pj_emp1\", pathjoin(\"\", \"\\x\") == \"\\x\")\n\n: st_numscalar(\"pj_emp2\", pathjoin(\"a/b/\", \"\") == \"a/b/\")\n\n: st_numscalar(\"pj_nul1\", pathjoin(\"a\"+char(0)+\"z\", \"b\"+char(0)+\"y\") == \"a/b\")\n\n: st_numscalar(\"pj_nul2\", pathjoin(\"a/b\"+char(0)+\"z\", \"../c\"+char(0)+\"y\") == \"a/c\")\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. mata:\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: struct M8LibInner {\n>     real scalar k\n> }\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: struct M8LibOuter {\n>     struct M8LibInner scalar inner\n>     real scalar tag\n> }\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: class M8LibBase {\n>     real scalar base_v\n>     void new()\n>     real scalar get_base()\n> }\n\n: void M8LibBase::new() {\n>     base_v = 100\n> }\n\n: real scalar M8LibBase::get_base() return(base_v)\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: class M8LibChild extends M8LibBase {\n>     struct M8LibOuter scalar st\n>     real scalar child_v\n>     void new()\n>     real scalar total()\n> }\n\n: void M8LibChild::new() {\n>     child_v = 23\n>     st.tag = 7\n>     st.inner.k = 5\n> }\n\n: real scalar M8LibChild::total() return(get_base() + child_v + st.tag + st.inner.k)\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: mata mlib create lm8diff, replace\n(file lm8diff.mlib not found)\n(file lm8diff.mlib created)\n\n: mata mlib add lm8diff M8LibInner() M8LibOuter() M8LibBase() M8LibChild()\n(4 functions added)\n\n: mata mlib index\n.mlib libraries to be searched are now\n    lmatabase;lmatacate;lmatapostest;lmataado;lmatami;lmatah2o;lmataerm;lmatatab;lmatajm;lmatasp;lmatagsem;lmatasem;lmatameta;lmatadata;lmataivqreg;lmatacollect;lmatabma;lmatapath;lmatafc;lmatats;lmatanumlib;lmataopt;lmatarw;lmatalasso;lmatasvy;lmatapss;l\n> matamcmc;lmatahetdid;lmatamixlog;lmatasubexpr;lm8diff\n\n: mata clear\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: obj = M8LibChild()\n\n: st_numscalar(\"lib_cls_ctor\", obj.total())\n\n: mata clear\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: real scalar m8_test_lib_decl() {\n>     class M8LibChild scalar c\n>     struct M8LibOuter scalar s\n>     s.inner.k = 11\n>     return(c.total() + s.inner.k)\n> }\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: st_numscalar(\"lib_cls_decl\", m8_test_lib_decl())\n\n: mata clear\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: arr = M8LibChild(1, 2)\n\n: sarr = M8LibOuter(2, 2)\n\n: st_numscalar(\"lib_mat_ctor\", arr[2].total() * 100 + rows(sarr) * 10 + cols(sarr))\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

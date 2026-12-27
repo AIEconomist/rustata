@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "case_id": "gauntlet_w2_confirm_matrix_stored_results",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(dumped)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(rc_Eb)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_eN)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_eV)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_eb)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ecmd)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_eempty)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_enosuch)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_named_and_e)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_named_and_missing)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_rtable)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_rtable_after_sum)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_two)": {
+        "kind": "float",
+        "value": 0.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 50.\n. capture confirm matrix e(b)\n.     matrix bb = e(b)\n.     scalar dumped = colsof(bb)\n. }\n",
+    "output_files": {},
+    "completed": true
+  }
+}

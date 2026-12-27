@@ -1,0 +1,311 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2f_m3_estat_common_and_stcox_p2",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(clr_p12)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(com_fmt_empty_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(f0_no_mat)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(f0_nr_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(fmt_p11)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(lbl_opt_sch_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(lbl_opt_ssc_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(lbl_prd_sch_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(lbl_prd_ssc_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pro_diff_erphi)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(pro_nr_p12)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(pro_p12)": {
+        "kind": "float",
+        "value": 0.6944440082393076
+      },
+      "scalar(pro_rot_abbr_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pw_cl_maxdiff1)": {
+        "kind": "float",
+        "value": 1.0436096431476471e-14
+      },
+      "scalar(pw_cl_maxdiff2)": {
+        "kind": "float",
+        "value": 3.3306690738754696e-15
+      },
+      "scalar(pw_def_diff_nonzero)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pw_def_opt1_mean)": {
+        "kind": "float",
+        "value": -0.18876102894151445
+      },
+      "scalar(pw_def_opt1_sd)": {
+        "kind": "float",
+        "value": 0.8835435965843286
+      },
+      "scalar(pw_def_opt2_mean)": {
+        "kind": "float",
+        "value": 0.13839853841891597
+      },
+      "scalar(pw_def_prd1_mean)": {
+        "kind": "float",
+        "value": -0.19156904183550819
+      },
+      "scalar(pw_def_prd1_sd)": {
+        "kind": "float",
+        "value": 0.968537673872045
+      },
+      "scalar(pw_def_prd2_mean)": {
+        "kind": "float",
+        "value": 0.13832054090026102
+      },
+      "scalar(pw_def_prd2_sd)": {
+        "kind": "float",
+        "value": 0.3259403971502482
+      },
+      "scalar(pw_rob_maxdiff1)": {
+        "kind": "float",
+        "value": 1.0436096431476471e-14
+      },
+      "scalar(pw_rob_maxdiff2)": {
+        "kind": "float",
+        "value": 3.3306690738754696e-15
+      },
+      "scalar(rc_clr_norot)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_com_arg)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(rc_com_badopt)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_com_co)": {
+        "kind": "float",
+        "value": 321.0
+      },
+      "scalar(rc_com_dup_norot)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_com_fmt_abc)": {
+        "kind": "float",
+        "value": 120.0
+      },
+      "scalar(rc_com_fmt_z)": {
+        "kind": "float",
+        "value": 120.0
+      },
+      "scalar(rc_com_norot_unrot)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_com_pca)": {
+        "kind": "float",
+        "value": 321.0
+      },
+      "scalar(rc_com_reg)": {
+        "kind": "float",
+        "value": 321.0
+      },
+      "scalar(rc_com_reg_extra)": {
+        "kind": "float",
+        "value": 321.0
+      },
+      "scalar(rc_com_upper)": {
+        "kind": "float",
+        "value": 321.0
+      },
+      "scalar(unrot_p11)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(unrot_p12)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(unrot_rows)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(var_nr_p12)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(var_p12)": {
+        "kind": "float",
+        "value": 0.0
+      }
+    },
+    "matrices": {
+      "Phi_pro": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "Factor1"
+          ],
+          [
+            "",
+            "Factor2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "Factor1"
+          ],
+          [
+            "",
+            "Factor2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.9999999999999997
+          },
+          {
+            "kind": "finite",
+            "value": 0.6944440082393076
+          },
+          {
+            "kind": "finite",
+            "value": 0.6944440082393076
+          },
+          {
+            "kind": "finite",
+            "value": 0.9999999999999998
+          }
+        ]
+      },
+      "Phi_pro_nr": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "Factor1"
+          ],
+          [
+            "",
+            "Factor2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "Factor1"
+          ],
+          [
+            "",
+            "Factor2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          }
+        ]
+      },
+      "Phi_unrot": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "Factor1"
+          ],
+          [
+            "",
+            "Factor2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "Factor1"
+          ],
+          [
+            "",
+            "Factor2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 80.\n. regress v1 v2 v3\n\n      Source |       SS           df       MS      Number of obs   =        80\n-------------+----------------------------------   F(2, 77)        =    586.30\n       Model |  35.3745104         2  17.6872552   Prob > F        =    0.0000\n    Residual |  2.32291046        77  .030167668   R-squared       =    0.9384\n-------------+----------------------------------   Adj R-squared   =    0.9368\n       Total |  37.6974208        79  .477182542   Root MSE        =    .17369\n\n------------------------------------------------------------------------------\n          v1 | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          v2 |   .6597362   .0843841     7.82   0.000      .491706    .8277664\n          v3 |   .4260902   .0895001     4.76   0.000     .2478728    .6043077\n       _cons |   .0021208   .0194261     0.11   0.913    -.0365616    .0408031\n------------------------------------------------------------------------------\n\nPrincipal components/correlation                 Number of obs    =         80\n                                                 Number of comp.  =          6\n                                                 Trace            =          6\n    Rotation: (unrotated = principal)            Rho              =     1.0000\n\n    --------------------------------------------------------------------------\n       Component |   Eigenvalue   Difference         Proportion   Cumulative\n    -------------+------------------------------------------------------------\n           Comp1 |      5.16246      4.54506             0.8604       0.8604\n           Comp2 |      .617394      .542581             0.1029       0.9633\n           Comp3 |      .074813    .00473576             0.0125       0.9758\n           Comp4 |     .0700773     .0307069             0.0117       0.9875\n           Comp5 |     .0393703     .0034827             0.0066       0.9940\n           Comp6 |     .0358876            .             0.0060       1.0000\n    --------------------------------------------------------------------------\n\nPrincipal components (eigenvectors) \n\n    ----------------------------------------------------------------------------------------\n        Variable |    Comp1     Comp2     Comp3     Comp4     Comp5     Comp6 | Unexplained \n    -------------+------------------------------------------------------------+-------------\n              v1 |   0.4127    0.3861   -0.0603   -0.2484   -0.7483    0.2350 |           0 \n              v2 |   0.4086    0.4068   -0.1352   -0.5387    0.5864   -0.1230 |           0 \n              v3 |   0.4035    0.4309    0.2157    0.7582    0.1466   -0.0932 |           0 \n              v4 |   0.4117   -0.3974   -0.2911    0.0372   -0.1992   -0.7395 |           0 \n              v5 |   0.4092   -0.4039   -0.4915    0.1900    0.1819    0.5989 |           0 \n              v6 |   0.4037   -0.4226    0.7780   -0.1891    0.0437    0.1243 |           0 \n    ----------------------------------------------------------------------------------------\n(obs=80)\n\nFactor analysis/correlation                      Number of obs    =         80\n    Method: principal factors                    Retained factors =          2\n    Rotation: (unrotated)                        Number of params =         11\n\n    --------------------------------------------------------------------------\n         Factor  |   Eigenvalue   Difference        Proportion   Cumulative\n    -------------+------------------------------------------------------------\n        Factor1  |      5.08588      4.54611            0.9183       0.9183\n        Factor2  |      0.53977      0.55658            0.0975       1.0158\n        Factor3  |     -0.01681      0.00148           -0.0030       1.0128\n        Factor4  |     -0.01829      0.00688           -0.0033       1.0095\n        Factor5  |     -0.02517      0.00210           -0.0045       1.0049\n        Factor6  |     -0.02727            .           -0.0049       1.0000\n    --------------------------------------------------------------------------\n    LR test: independent vs. saturated:  chi2(15) =  822.12 Prob>chi2 = 0.0000\n\nFactor loadings (pattern matrix) and unique variances\n\n    -------------------------------------------------\n        Variable |  Factor1   Factor2 |   Uniqueness \n    -------------+--------------------+--------------\n              v1 |   0.9339    0.2935 |      0.0416  \n              v2 |   0.9223    0.3022 |      0.0580  \n              v3 |   0.9056    0.3041 |      0.0873  \n              v4 |   0.9320   -0.3028 |      0.0396  \n              v5 |   0.9246   -0.3023 |      0.0537  \n              v6 |   0.9051   -0.2945 |      0.0941  \n    -------------------------------------------------\n\nCorrelation matrix of the common factors\n\n    ----------------------------------\n         Factors |  Factor1   Factor2 \n    -------------+--------------------\n         Factor1 |        1           \n         Factor2 |        0         1 \n    ----------------------------------\n. estat com\n\nCorrelation matrix of the common factors\n\n    ----------------------------------\n         Factors |  Factor1   Factor2 \n    -------------+--------------------\n         Factor1 |        1           \n         Factor2 |        0         1 \n    ----------------------------------\n\nCorrelation matrix of the common factors\n\n    ------------------------------\n         Factors | Fact~1  Fact~2 \n    -------------+----------------\n         Factor1 |  1.000         \n         Factor2 |  0.000   1.000 \n    ------------------------------\n. rotate, varimax\n\nFactor analysis/correlation                      Number of obs    =         80\n    Method: principal factors                    Retained factors =          2\n    Rotation: orthogonal varimax (Kaiser off)    Number of params =         11\n\n    --------------------------------------------------------------------------\n         Factor  |     Variance   Difference        Proportion   Cumulative\n    -------------+------------------------------------------------------------\n        Factor1  |      2.81372      0.00178            0.5081       0.5081\n        Factor2  |      2.81194            .            0.5077       1.0158\n    --------------------------------------------------------------------------\n    LR test: independent vs. saturated:  chi2(15) =  822.12 Prob>chi2 = 0.0000\n\nRotated factor loadings (pattern matrix) and unique variances\n\n    -------------------------------------------------\n        Variable |  Factor1   Factor2 |   Uniqueness \n    -------------+--------------------+--------------\n              v1 |   0.4530    0.8678 |      0.0416  \n              v2 |   0.4386    0.8658 |      0.0580  \n              v3 |   0.4255    0.8553 |      0.0873  \n              v4 |   0.8732    0.4448 |      0.0396  \n              v5 |   0.8677    0.4398 |      0.0537  \n              v6 |   0.8483    0.4316 |      0.0941  \n    -------------------------------------------------\n\nFactor rotation matrix\n\n    --------------------------------\n                 | Factor1  Factor2 \n    -------------+------------------\n         Factor1 |  0.7072   0.7070 \n         Factor2 | -0.7070   0.7072 \n    --------------------------------\n\nCorrelation matrix of the varimax rotated common factors\n\n    ----------------------------------\n         Factors |  Factor1   Factor2 \n    -------------+--------------------\n         Factor1 |        1           \n         Factor2 |        0         1 \n    ----------------------------------\n\nCorrelation matrix of the unrotated common factors\n\n    ----------------------------------\n         Factors |  Factor1   Factor2 \n    -------------+--------------------\n         Factor1 |        1           \n         Factor2 |        0         1 \n    ----------------------------------\n. rotate, promax\n\nFactor analysis/correlation                      Number of obs    =         80\n    Method: principal factors                    Retained factors =          2\n    Rotation: oblique promax (Kaiser off)        Number of params =         11\n\n    --------------------------------------------------------------------------\n         Factor  |     Variance   Proportion    Rotated factors are correlated\n    -------------+------------------------------------------------------------\n        Factor1  |      4.39155       0.7930\n        Factor2  |      4.39112       0.7929\n    --------------------------------------------------------------------------\n    LR test: independent vs. saturated:  chi2(15) =  822.12 Prob>chi2 = 0.0000\n\nRotated factor loadings (pattern matrix) and unique variances\n\n    -------------------------------------------------\n        Variable |  Factor1   Factor2 |   Uniqueness \n    -------------+--------------------+--------------\n              v1 |   0.1320    0.8827 |      0.0416  \n              v2 |   0.1145    0.8876 |      0.0580  \n              v3 |   0.1030    0.8809 |      0.0873  \n              v4 |   0.8937    0.1189 |      0.0396  \n              v5 |   0.8891    0.1154 |      0.0537  \n              v6 |   0.8684    0.1149 |      0.0941  \n    -------------------------------------------------\n\nFactor rotation matrix\n\n    --------------------------------\n                 | Factor1  Factor2 \n    -------------+------------------\n         Factor1 |  0.9205   0.9204 \n         Factor2 | -0.3908   0.3909 \n    --------------------------------\n\nCorrelation matrix of the promax(3) rotated common factors\n\n    ----------------------------------\n         Factors |  Factor1   Factor2 \n    -------------+--------------------\n         Factor1 |        1           \n         Factor2 |    .6944         1 \n    ----------------------------------\n\nCorrelation matrix of the promax(3) rotated common factors\n\n    ----------------------------------\n         Factors |  Factor1   Factor2 \n    -------------+--------------------\n         Factor1 |        1           \n         Factor2 |    .6944         1 \n    ----------------------------------\n\nCorrelation matrix of the unrotated common factors\n\n    ----------------------------------\n         Factors |  Factor1   Factor2 \n    -------------+--------------------\n         Factor1 |        1           \n         Factor2 |        0         1 \n    ----------------------------------\n. rotate, clear\n\nCorrelation matrix of the common factors\n\n    ----------------------------------\n         Factors |  Factor1   Factor2 \n    -------------+--------------------\n         Factor1 |        1           \n         Factor2 |        0         1 \n    ----------------------------------\n. preserve\nNumber of observations (_N) was 0, now 8.\n(obs=8)\n\nFactor analysis/correlation                      Number of obs    =          8\n    Method: principal factors                    Retained factors =          0\n    Rotation: (unrotated)                        Number of params =          0\n\n    \nWarning: Solution is a Heywood case; that is, invalid or boundary values of uniqueness.\n\n    --------------------------------------------------------------------------\n         Factor  |   Eigenvalue   Difference        Proportion   Cumulative\n    -------------+------------------------------------------------------------\n        Factor1  |      0.00000      0.00000                 .            .\n        Factor2  |      0.00000      0.00000                 .            .\n        Factor3  |      0.00000            .                 .            .\n    --------------------------------------------------------------------------\n    LR test: independent vs. saturated:  chi2(3)  = 0.0e+00 Prob>chi2 = 1.0000\n\nUnique variances are 1 since no factors retained\n\n        Variable | Uniqueness \n    -------------+------------\n              o1 |          1 \n              o2 |          1 \n              o3 |          1 \n    --------------------------\n(no factors retained)\n(no factors retained)\n. clear\nNumber of observations (_N) was 0, now 40.\n\nSurvival-time data settings\n\n         Failure event: fail!=0 & fail<.\nObserved time interval: (0, time]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         40  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         40  observations remaining, representing\n         27  failures in single-record/single-failure data\n        357  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        17\n\n        Failure _d: fail\n  Analysis time _t: time\n\nnote: xdup omitted because of collinearity.\nIteration 0:  Log likelihood = -77.535473\nIteration 1:  Log likelihood = -77.447244\nIteration 2:  Log likelihood = -77.447237\nRefining estimates:\nIteration 0:  Log likelihood = -77.447237\n\nCox regression with Breslow method for ties\n\nNo. of subjects =  40                                   Number of obs =     40\nNo. of failures =  27\nTime at risk    = 357\n                                                        LR chi2(2)    =   0.18\nLog likelihood = -77.447237                             Prob > chi2   = 0.9155\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         1.g |   1.152151   .4883443     0.33   0.738     .5020234    2.644204\n          x1 |   1.076198   .2128266     0.37   0.710     .7303996    1.585711\n        xdup |          1  (omitted)\n------------------------------------------------------------------------------\n. *    under default VCE, while option path and explicit vce(robust)/vce(cluster) use e(V)\n. clear\nNumber of observations (_N) was 0, now 45.\n. stset t1 [pw=pw], id(id) time0(t0) failure(d) exit(time .)\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t0, t1]\n     Exit on or before: time .\n                Weight: [pweight=pw]\n\n--------------------------------------------------------------------------\n         45  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         45  observations remaining, representing\n         19  subjects\n         11  failures in multiple-failure-per-subject data\n        156  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        12\n\n         Failure _d: d\n   Analysis time _t: t1\n  Exit on or before: time .\n        ID variable: id\n             Weight: [pweight=pw]\n\n(sum of wgt is 62.25)\nIteration 0:  Log pseudolikelihood = -25.911242\nIteration 1:  Log pseudolikelihood = -24.880162\nIteration 2:  Log pseudolikelihood = -24.878592\nIteration 3:  Log pseudolikelihood = -24.878592\nRefining estimates:\nIteration 0:  Log pseudolikelihood = -24.878592\n\nCox regression with Breslow method for ties\n\nNo. of subjects =     26                                Number of obs =     45\nNo. of failures =     15\nTime at risk    = 217.75\n                                                        Wald chi2(2)  =   2.34\nLog pseudolikelihood = -24.878592                       Prob > chi2   = 0.3109\n\n                                    (Std. err. adjusted for 19 clusters in id)\n------------------------------------------------------------------------------\n             |               Robust\n          _t | Haz. ratio   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .8220743    .227451    -0.71   0.479     .4779706    1.413907\n          x2 |   1.142843   .1044884     1.46   0.144       .95535    1.367133\n------------------------------------------------------------------------------\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n    def_opt1 |         11    -.188761    .8835436  -1.419509   .9372331\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n    def_opt2 |         11    .1383985    .2720794  -.5200588   .4284445\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n    def_prd1 |         11    -.191569    .9685377  -1.520655   1.222493\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n    def_prd2 |         11    .1383205    .3259404  -.6153783   .5010054\n. stcox x1 x2, vce(robust) scaledsch(rob_opt*)\n\n         Failure _d: d\n   Analysis time _t: t1\n  Exit on or before: time .\n        ID variable: id\n             Weight: [pweight=pw]\n\n(sum of wgt is 62.25)\nIteration 0:  Log pseudolikelihood = -25.911242\nIteration 1:  Log pseudolikelihood = -24.880162\nIteration 2:  Log pseudolikelihood = -24.878592\nIteration 3:  Log pseudolikelihood = -24.878592\nRefining estimates:\nIteration 0:  Log pseudolikelihood = -24.878592\n\nCox regression with Breslow method for ties\n\nNo. of subjects =     26                                Number of obs =     45\nNo. of failures =     15\nTime at risk    = 217.75\n                                                        Wald chi2(2)  =   2.34\nLog pseudolikelihood = -24.878592                       Prob > chi2   = 0.3109\n\n                                    (Std. err. adjusted for 19 clusters in id)\n------------------------------------------------------------------------------\n             |               Robust\n          _t | Haz. ratio   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .8220743    .227451    -0.71   0.479     .4779706    1.413907\n          x2 |   1.142843   .1044884     1.46   0.144       .95535    1.367133\n------------------------------------------------------------------------------\n(34 missing values generated)\n(34 missing values generated)\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n      d_rob1 |         11    6.23e-15    3.58e-15   9.99e-16   1.04e-14\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n      d_rob2 |         11    1.26e-15    1.01e-15   1.67e-16   3.33e-15\n. stcox x1 x2, vce(cluster id) scaledsch(cl_opt*)\n\n         Failure _d: d\n   Analysis time _t: t1\n  Exit on or before: time .\n        ID variable: id\n             Weight: [pweight=pw]\n\n(sum of wgt is 62.25)\nIteration 0:  Log pseudolikelihood = -25.911242\nIteration 1:  Log pseudolikelihood = -24.880162\nIteration 2:  Log pseudolikelihood = -24.878592\nIteration 3:  Log pseudolikelihood = -24.878592\nRefining estimates:\nIteration 0:  Log pseudolikelihood = -24.878592\n\nCox regression with Breslow method for ties\n\nNo. of subjects =     26                                Number of obs =     45\nNo. of failures =     15\nTime at risk    = 217.75\n                                                        Wald chi2(2)  =   2.34\nLog pseudolikelihood = -24.878592                       Prob > chi2   = 0.3109\n\n                                    (Std. err. adjusted for 19 clusters in id)\n------------------------------------------------------------------------------\n             |               Robust\n          _t | Haz. ratio   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .8220743    .227451    -0.71   0.479     .4779706    1.413907\n          x2 |   1.142843   .1044884     1.46   0.144       .95535    1.367133\n------------------------------------------------------------------------------\n(34 missing values generated)\n(34 missing values generated)\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n       d_cl1 |         11    6.23e-15    3.58e-15   9.99e-16   1.04e-14\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n       d_cl2 |         11    1.26e-15    1.01e-15   1.67e-16   3.33e-15\n",
+    "output_files": {},
+    "completed": true
+  }
+}

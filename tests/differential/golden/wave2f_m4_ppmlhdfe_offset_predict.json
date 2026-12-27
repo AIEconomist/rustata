@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2f_m4_ppmlhdfe_offset_predict",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(e_d1)": {
+        "kind": "float",
+        "value": -0.2776249210899153
+      },
+      "scalar(e_eta1)": {
+        "kind": "float",
+        "value": 1.0637895011664702
+      },
+      "scalar(e_mu1)": {
+        "kind": "float",
+        "value": 2.897329646306322
+      },
+      "scalar(e_mu_mean)": {
+        "kind": "float",
+        "value": 4.7400000000001175
+      },
+      "scalar(e_mu_sd)": {
+        "kind": "float",
+        "value": 2.5582101848627867
+      },
+      "scalar(e_res1)": {
+        "kind": "float",
+        "value": 0.10267035369367816
+      },
+      "scalar(e_res_sd)": {
+        "kind": "float",
+        "value": 0.2770224773871746
+      },
+      "scalar(e_xb1)": {
+        "kind": "float",
+        "value": 1.3414144222563855
+      },
+      "scalar(e_xb_mean)": {
+        "kind": "float",
+        "value": 1.479502976800125
+      },
+      "scalar(e_xb_sd)": {
+        "kind": "float",
+        "value": 0.49404631642875413
+      },
+      "scalar(e_xbd1)": {
+        "kind": "float",
+        "value": 1.0637895011664702
+      },
+      "scalar(lt_expo_t)": {
+        "kind": "float",
+        "value": 2.7951052844850226
+      },
+      "scalar(lt_na_t)": {
+        "kind": "float",
+        "value": -0.7250391229848823
+      },
+      "scalar(lt_off_t)": {
+        "kind": "float",
+        "value": 0.09855699026223111
+      },
+      "scalar(na_mu1)": {
+        "kind": "float",
+        "value": 3.907753318776612
+      },
+      "scalar(na_res1)": {
+        "kind": "float",
+        "value": -0.9077533187766118
+      },
+      "scalar(na_xb1)": {
+        "kind": "float",
+        "value": 1.3629626100737717
+      },
+      "scalar(o_eta1)": {
+        "kind": "float",
+        "value": 1.0644825160767697
+      },
+      "scalar(o_mu1)": {
+        "kind": "float",
+        "value": 2.8993382348617853
+      },
+      "scalar(o_res1)": {
+        "kind": "float",
+        "value": 0.10066176513821468
+      },
+      "scalar(o_xb1)": {
+        "kind": "float",
+        "value": 1.336584162452565
+      },
+      "scalar(rc_drop_off)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_e_nooff)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(sub_xb1_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sub_xb6)": {
+        "kind": "float",
+        "value": 1.3989132693254387
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 100.\n. ppmlhdfe y x1 x2, absorb(g) exposure(expo) d(fe_e)\nIteration 1:   deviance = 3.3357e+00  eps = .         iters = 1    tol = 1.0e-04  min(eta) =  -1.00  P   \nIteration 2:   deviance = 2.3228e+00  eps = 4.36e-01  iters = 1    tol = 1.0e-04  min(eta) =  -1.12      \nIteration 3:   deviance = 2.3217e+00  eps = 4.89e-04  iters = 1    tol = 1.0e-04  min(eta) =  -1.12      \nIteration 4:   deviance = 2.3217e+00  eps = 8.45e-10  iters = 1    tol = 1.0e-04  min(eta) =  -1.12      \nIteration 5:   deviance = 2.3217e+00  eps = 7.42e-16  iters = 1    tol = 1.0e-05  min(eta) =  -1.12   S O\n------------------------------------------------------------------------------------------------------------\n(legend: p: exact partial-out   s: exact solver   h: step-halving   o: epsilon below tolerance)\nConverged in 5 iterations and 5 HDFE sub-iterations (tol = 1.0e-08)\n\nHDFE PPML regression                              No. of obs      =        100\nAbsorbing 1 HDFE group                            Residual df     =         93\n                                                  Wald chi2(2)    =    2901.07\nDeviance             =  2.321687428               Prob > chi2     =     0.0000\nLog pseudolikelihood = -165.3896907               Pseudo R2       =     0.2878\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .4029815   .0095721    42.10   0.000     .3842206    .4217424\n          x2 |  -.3063641   .0085016   -36.04   0.000    -.3230269   -.2897013\n       _cons |   .9681023    .007088   136.58   0.000     .9542102    .9819945\n    ln(expo) |          1  (exposure)\n------------------------------------------------------------------------------\n\nAbsorbed degrees of freedom:\n-----------------------------------------------------+\n Absorbed FE | Categories  - Redundant  = Num. Coefs |\n-------------+---------------------------------------|\n           g |         5           0           5     |\n-----------------------------------------------------+\n. linktest, absorb(g) exposure(expo)\nIteration 1:   deviance = 2.9717e+01  eps = .         iters = 1    tol = 1.0e-04  min(eta) =  -0.64  P   \nIteration 2:   deviance = 2.7286e+01  eps = 8.91e-02  iters = 1    tol = 1.0e-04  min(eta) =  -0.89      \nIteration 3:   deviance = 2.7276e+01  eps = 3.57e-04  iters = 1    tol = 1.0e-04  min(eta) =  -0.92      \nIteration 4:   deviance = 2.7276e+01  eps = 1.74e-08  iters = 1    tol = 1.0e-04  min(eta) =  -0.92      \nIteration 5:   deviance = 2.7276e+01  eps = 1.68e-16  iters = 1    tol = 1.0e-05  min(eta) =  -0.92   S O\n------------------------------------------------------------------------------------------------------------\n(legend: p: exact partial-out   s: exact solver   h: step-halving   o: epsilon below tolerance)\nConverged in 5 iterations and 5 HDFE sub-iterations (tol = 1.0e-08)\n\nHDFE PPML regression                              No. of obs      =        100\nAbsorbing 1 HDFE group                            Residual df     =         93\n                                                  Wald chi2(2)    =     192.62\nDeviance             =   27.2760206               Prob > chi2     =     0.0000\nLog pseudolikelihood = -177.8668572               Pseudo R2       =     0.2340\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n        _hat |   .0292513   .2035674     0.14   0.886    -.3697334     .428236\n      _hatsq |   .1730265   .0619034     2.80   0.005     .0516981    .2943549\n       _cons |   .4818508   .1591809     3.03   0.002     .1698619    .7938396\n    ln(expo) |          1  (exposure)\n------------------------------------------------------------------------------\n\nAbsorbed degrees of freedom:\n-----------------------------------------------------+\n Absorbed FE | Categories  - Redundant  = Num. Coefs |\n-------------+---------------------------------------|\n           g |         5           0           5     |\n-----------------------------------------------------+\n. ppmlhdfe y x1 x2, absorb(g) offset(off) d(fe_o)\nIteration 1:   deviance = 5.3706e+00  eps = .         iters = 1    tol = 1.0e-04  min(eta) =  -0.86  P   \nIteration 2:   deviance = 4.6967e+00  eps = 1.43e-01  iters = 1    tol = 1.0e-04  min(eta) =  -0.96      \nIteration 3:   deviance = 4.6961e+00  eps = 1.09e-04  iters = 1    tol = 1.0e-04  min(eta) =  -0.96      \nIteration 4:   deviance = 4.6961e+00  eps = 8.34e-11  iters = 1    tol = 1.0e-04  min(eta) =  -0.96      \nIteration 5:   deviance = 4.6961e+00  eps = 8.55e-16  iters = 1    tol = 1.0e-05  min(eta) =  -0.96   S O\n------------------------------------------------------------------------------------------------------------\n(legend: p: exact partial-out   s: exact solver   h: step-halving   o: epsilon below tolerance)\nConverged in 5 iterations and 5 HDFE sub-iterations (tol = 1.0e-08)\n\nHDFE PPML regression                              No. of obs      =        100\nAbsorbing 1 HDFE group                            Residual df     =         93\n                                                  Wald chi2(2)    =    1483.92\nDeviance             =   4.69614561               Prob > chi2     =     0.0000\nLog pseudolikelihood = -166.5769198               Pseudo R2       =     0.2827\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .4020324   .0136687    29.41   0.000     .3752424    .4288225\n          x2 |  -.3009137   .0125154   -24.04   0.000    -.3254434    -.276384\n       _cons |   1.114158   .0095074   117.19   0.000     1.095524    1.132792\n         off |          1  (offset)\n------------------------------------------------------------------------------\n\nAbsorbed degrees of freedom:\n-----------------------------------------------------+\n Absorbed FE | Categories  - Redundant  = Num. Coefs |\n-------------+---------------------------------------|\n           g |         5           0           5     |\n-----------------------------------------------------+\nIteration 1:   deviance = 2.0918e+01  eps = .         iters = 1    tol = 1.0e-04  min(eta) =  -0.77  P   \nIteration 2:   deviance = 1.8810e+01  eps = 1.12e-01  iters = 1    tol = 1.0e-04  min(eta) =  -1.06      \nIteration 3:   deviance = 1.8801e+01  eps = 4.61e-04  iters = 1    tol = 1.0e-04  min(eta) =  -1.08      \nIteration 4:   deviance = 1.8801e+01  eps = 1.82e-08  iters = 1    tol = 1.0e-04  min(eta) =  -1.08      \nIteration 5:   deviance = 1.8801e+01  eps = 1.22e-16  iters = 1    tol = 1.0e-05  min(eta) =  -1.08   S O\n------------------------------------------------------------------------------------------------------------\n(legend: p: exact partial-out   s: exact solver   h: step-halving   o: epsilon below tolerance)\nConverged in 5 iterations and 5 HDFE sub-iterations (tol = 1.0e-08)\n\nHDFE PPML regression                              No. of obs      =        100\nAbsorbing 1 HDFE group                            Residual df     =         93\n                                                  Wald chi2(2)    =     305.01\nDeviance             =  18.80090838               Prob > chi2     =     0.0000\nLog pseudolikelihood = -173.6293011               Pseudo R2       =     0.2523\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n        _hat |   .6971236   .2293247     3.04   0.002     .2476555    1.146592\n      _hatsq |   .0067041    .068023     0.10   0.921    -.1266184    .1400267\n       _cons |   .0195947   .1814576     0.11   0.914    -.3360557     .375245\n         off |          1  (offset)\n------------------------------------------------------------------------------\n\nAbsorbed degrees of freedom:\n-----------------------------------------------------+\n Absorbed FE | Categories  - Redundant  = Num. Coefs |\n-------------+---------------------------------------|\n           g |         5           0           5     |\n-----------------------------------------------------+\n. ppmlhdfe y x1 x2, noabsorb exposure(expo)\nIteration 1:   deviance = 4.1850e+01  eps = .         iters = 1    tol = 1.0e-04  min(eta) =  -0.59  P   \nIteration 2:   deviance = 4.1017e+01  eps = 2.03e-02  iters = 1    tol = 1.0e-04  min(eta) =  -0.62      \nIteration 3:   deviance = 4.1016e+01  eps = 1.02e-05  iters = 1    tol = 1.0e-04  min(eta) =  -0.62      \nIteration 4:   deviance = 4.1016e+01  eps = 3.46e-12  iters = 1    tol = 1.0e-05  min(eta) =  -0.62      \nIteration 5:   deviance = 4.1016e+01  eps = 4.48e-16  iters = 1    tol = 1.0e-06  min(eta) =  -0.62   S O\n------------------------------------------------------------------------------------------------------------\n(legend: p: exact partial-out   s: exact solver   h: step-halving   o: epsilon below tolerance)\nConverged in 5 iterations and 5 HDFE sub-iterations (tol = 1.0e-08)\n\nPPML regression                                   No. of obs      =        100\n                                                  Residual df     =         97\n                                                  Wald chi2(2)    =     108.74\nDeviance             =   41.0162879               Prob > chi2     =     0.0000\nLog pseudolikelihood = -184.7369909               Pseudo R2       =     0.2044\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .4025465   .0436182     9.23   0.000     .3170564    .4880367\n          x2 |  -.2487481   .0431718    -5.76   0.000    -.3333633   -.1641329\n       _cons |    .935061   .0305236    30.63   0.000     .8752359    .9948861\n    ln(expo) |          1  (exposure)\n------------------------------------------------------------------------------\nIteration 1:   deviance = 7.0022e+01  eps = .         iters = 1    tol = 1.0e-04  min(eta) =  -0.45  P   \nIteration 2:   deviance = 6.7581e+01  eps = 3.61e-02  iters = 1    tol = 1.0e-04  min(eta) =  -0.70      \nIteration 3:   deviance = 6.7572e+01  eps = 1.25e-04  iters = 1    tol = 1.0e-04  min(eta) =  -0.72      \nIteration 4:   deviance = 6.7572e+01  eps = 5.25e-09  iters = 1    tol = 1.0e-04  min(eta) =  -0.72      \nIteration 5:   deviance = 6.7572e+01  eps = 1.36e-16  iters = 1    tol = 1.0e-05  min(eta) =  -0.72   S O\n------------------------------------------------------------------------------------------------------------\n(legend: p: exact partial-out   s: exact solver   h: step-halving   o: epsilon below tolerance)\nConverged in 5 iterations and 5 HDFE sub-iterations (tol = 1.0e-08)\n\nPPML regression                                   No. of obs      =        100\n                                                  Residual df     =         97\n                                                  Wald chi2(2)    =      47.71\nDeviance             =  67.57249291               Prob > chi2     =     0.0000\nLog pseudolikelihood = -198.0150934               Pseudo R2       =     0.1473\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n        _hat |   .7745841   .3748492     2.07   0.039     .0398931    1.509275\n      _hatsq |  -.0841826   .1161076    -0.73   0.468    -.3117494    .1433842\n       _cons |  -.0138126   .2834839    -0.05   0.961    -.5694309    .5418057\n    ln(expo) |          1  (exposure)\n------------------------------------------------------------------------------\n. ppmlhdfe y x1 x2 if _n > 5, absorb(g) exposure(expo) d(fe_sub)\nIteration 1:   deviance = 3.2643e+00  eps = .         iters = 1    tol = 1.0e-04  min(eta) =  -1.00  P   \nIteration 2:   deviance = 2.2664e+00  eps = 4.40e-01  iters = 1    tol = 1.0e-04  min(eta) =  -1.12      \nIteration 3:   deviance = 2.2652e+00  eps = 5.01e-04  iters = 1    tol = 1.0e-04  min(eta) =  -1.12      \nIteration 4:   deviance = 2.2652e+00  eps = 8.52e-10  iters = 1    tol = 1.0e-04  min(eta) =  -1.12      \nIteration 5:   deviance = 2.2652e+00  eps = 4.06e-15  iters = 1    tol = 1.0e-05  min(eta) =  -1.12   S O\n------------------------------------------------------------------------------------------------------------\n(legend: p: exact partial-out   s: exact solver   h: step-halving   o: epsilon below tolerance)\nConverged in 5 iterations and 5 HDFE sub-iterations (tol = 1.0e-08)\n\nHDFE PPML regression                              No. of obs      =         95\nAbsorbing 1 HDFE group                            Residual df     =         88\n                                                  Wald chi2(2)    =    2832.15\nDeviance             =  2.265229885               Prob > chi2     =     0.0000\nLog pseudolikelihood = -157.0703094               Pseudo R2       =     0.2887\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3998987   .0096753    41.33   0.000     .3809355    .4188618\n          x2 |  -.3096477   .0089565   -34.57   0.000    -.3272021   -.2920932\n       _cons |       .966   .0073133   132.09   0.000     .9516662    .9803337\n    ln(expo) |          1  (exposure)\n------------------------------------------------------------------------------\n\nAbsorbed degrees of freedom:\n-----------------------------------------------------+\n Absorbed FE | Categories  - Redundant  = Num. Coefs |\n-------------+---------------------------------------|\n           g |         5           0           5     |\n-----------------------------------------------------+\n(1 real change made)\n(1 missing value generated)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

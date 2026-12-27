@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "case_id": "ado_spine_parse",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(c1)": {
+        "kind": "string",
+        "value": "a b c"
+      },
+      "scalar(c1rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(e1)": {
+        "kind": "string",
+        "value": "2|y x1, robust|z x2||if x > 1|in 1/4|level(90) tight"
+      },
+      "scalar(e10)": {
+        "kind": "string",
+        "value": "2|y x1, a|z x2, b|||c"
+      },
+      "scalar(e2)": {
+        "kind": "string",
+        "value": "2|y x1|z x2|||common(level(90)) "
+      },
+      "scalar(e3)": {
+        "kind": "string",
+        "value": "2|y x1|z x2|||level(90) noconst"
+      },
+      "scalar(e4)": {
+        "kind": "string",
+        "value": "1|y x1 x2, robust|z x2|||"
+      },
+      "scalar(e5)": {
+        "kind": "string",
+        "value": "2|y x1 [fw=x]|z x2 if x > 2|||"
+      },
+      "scalar(e6)": {
+        "kind": "string",
+        "value": "2|y x1|[aw=x] (z x2)||||"
+      },
+      "scalar(e6rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(e7)": {
+        "kind": "string",
+        "value": "2|y x1|z x2|||gweight|[aw=x]"
+      },
+      "scalar(e7rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(e8rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(e9)": {
+        "kind": "string",
+        "value": "2|y x1|z x2|||level(90) noconst"
+      },
+      "scalar(p1)": {
+        "kind": "string",
+        "value": "[y x1 x2 if x > 2]|[, robust level(90)]"
+      },
+      "scalar(p2)": {
+        "kind": "string",
+        "value": "[y x1 x2]|[]"
+      },
+      "scalar(p3)": {
+        "kind": "string",
+        "value": "[y \"a,b\" (c, d)]|[, opt(1, 2)]"
+      },
+      "scalar(p4)": {
+        "kind": "string",
+        "value": "[]|[, only]"
+      },
+      "scalar(p5rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(p6rc)": {
+        "kind": "float",
+        "value": 197.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 5.\nparentheses do not balance\n_: invalid name\ninvalid syntax\n",
+    "output_files": {},
+    "completed": true
+  }
+}

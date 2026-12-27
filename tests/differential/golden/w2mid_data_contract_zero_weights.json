@@ -1,0 +1,241 @@
+{
+  "schema_version": 1,
+  "case_id": "w2mid_data_contract_zero_weights",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(a_f1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(a_f2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(a_g1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(a_g2)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(a_n)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(b_cf4)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(b_cp4)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(b_f1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(b_f2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(b_f3)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(b_f4)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(b_n)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(b_p1)": {
+        "kind": "float",
+        "value": 50.0
+      },
+      "scalar(c_f2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(c_g1_2)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(c_g2_2)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(c_n)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(d_f2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(d_g1_2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(d_g1_3)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(d_g2_2)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(d_n)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(e1_n)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(e1_rc)": {
+        "kind": "float",
+        "value": 102.0
+      },
+      "scalar(e_n)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(f_n)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(f_rc)": {
+        "kind": "float",
+        "value": 2000.0
+      },
+      "scalar(g_n)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(g_rc)": {
+        "kind": "float",
+        "value": 2000.0
+      },
+      "scalar(h_rc)": {
+        "kind": "float",
+        "value": 402.0
+      },
+      "scalar(i_rc)": {
+        "kind": "float",
+        "value": 401.0
+      },
+      "scalar(j_n)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(k_n)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(l_n)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(m_n)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(n_n)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(o_n)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(o_n2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(o_pc1)": {
+        "kind": "float",
+        "value": 50.0
+      },
+      "scalar(q_n)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(z_rc)": {
+        "kind": "float",
+        "value": 102.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 2,
+      "variables": [
+        {
+          "name": "grp",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "_freq",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": null,
+          "display_format": "%12.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [
+        "grp"
+      ],
+      "unordered_tie_keys": null
+    },
+    "stdout": "Number of observations (_N) was 0, now 4.\nNumber of observations (_N) was 0, now 3.\ntoo few variables specified\n(2 real changes made)\nno observations\nno observations\n(1 real change made)\n(1 real change made)\n(1 real change made)\nnegative weights encountered\n(1 real change made)\nmay not use noninteger frequency weights\n(1 real change made, 1 to missing)\n(1 real change made)\n(1 real change made, 1 to missing)\n(1 real change made)\nNumber of observations (_N) was 0, now 3.\ntoo few variables specified\n",
+    "output_files": {},
+    "completed": true
+  }
+}

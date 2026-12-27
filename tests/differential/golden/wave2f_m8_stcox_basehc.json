@@ -1,0 +1,536 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2f_m8_stcox_basehc",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(br_ch_m)": {
+        "kind": "float",
+        "value": 0.6614715978437514
+      },
+      "scalar(br_cs_m)": {
+        "kind": "float",
+        "value": 0.6666666666666667
+      },
+      "scalar(br_dv_m)": {
+        "kind": "float",
+        "value": 0.016404676357208194
+      },
+      "scalar(br_dv_sd)": {
+        "kind": "float",
+        "value": 0.9910030735361295
+      },
+      "scalar(br_hc_N)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(br_hc_m)": {
+        "kind": "float",
+        "value": 0.3024526357650757
+      },
+      "scalar(br_hc_sd)": {
+        "kind": "float",
+        "value": 0.19539040501833435
+      },
+      "scalar(br_lbls_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(br_macros_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(br_maxdiff_hc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(br_maxdiff_mg)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(br_mg_m)": {
+        "kind": "float",
+        "value": -4.4408920985006264e-17
+      },
+      "scalar(br_mg_sd)": {
+        "kind": "float",
+        "value": 0.689845995875087
+      },
+      "scalar(br_missdiff_hc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(br_s_m)": {
+        "kind": "float",
+        "value": 0.5320197311311472
+      },
+      "scalar(br_types_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(chg_basehc)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(chg_plain)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(drop_hc_N)": {
+        "kind": "float",
+        "value": 26.0
+      },
+      "scalar(drop_hc_m)": {
+        "kind": "float",
+        "value": 0.18493775335642007
+      },
+      "scalar(drop_mg_N)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "scalar(drop_mg_sd)": {
+        "kind": "float",
+        "value": 0.7176369876384608
+      },
+      "scalar(ef_ch_m)": {
+        "kind": "float",
+        "value": 0.7888384046091789
+      },
+      "scalar(ef_cs_m)": {
+        "kind": "float",
+        "value": 0.6666666666666666
+      },
+      "scalar(ef_dv_m)": {
+        "kind": "float",
+        "value": 0.07602403160481681
+      },
+      "scalar(ef_hc_N)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(ef_hc_m)": {
+        "kind": "float",
+        "value": 0.39089850509044605
+      },
+      "scalar(ef_hc_r1)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(ef_hc_r2)": {
+        "kind": "float",
+        "value": 0.39160697692376734
+      },
+      "scalar(ef_hc_r5)": {
+        "kind": "float",
+        "value": 0.17967891805719527
+      },
+      "scalar(ef_hc_sd)": {
+        "kind": "float",
+        "value": 0.3193533555412287
+      },
+      "scalar(ef_maxdiff_hc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(ef_maxdiff_mg)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(ef_mg_m)": {
+        "kind": "float",
+        "value": 9.25185853854297e-18
+      },
+      "scalar(ef_mg_sd)": {
+        "kind": "float",
+        "value": 0.7891513819283029
+      },
+      "scalar(ef_s_m)": {
+        "kind": "float",
+        "value": 0.5298653735049248
+      },
+      "scalar(ef_s_r10)": {
+        "kind": "float",
+        "value": 0.7220824859864667
+      },
+      "scalar(keep_ll_cross)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(keep_ll_exist)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(mrdv_br_N)": {
+        "kind": "float",
+        "value": 26.0
+      },
+      "scalar(mrdv_br_m)": {
+        "kind": "float",
+        "value": -0.0660522780018698
+      },
+      "scalar(mrdv_br_sd)": {
+        "kind": "float",
+        "value": 1.0720756941309608
+      },
+      "scalar(mrdv_brp_N)": {
+        "kind": "float",
+        "value": 60.0
+      },
+      "scalar(mrdv_brp_m)": {
+        "kind": "float",
+        "value": -0.01728203001454377
+      },
+      "scalar(mrdv_ef_N)": {
+        "kind": "float",
+        "value": 24.0
+      },
+      "scalar(mrdv_ef_m)": {
+        "kind": "float",
+        "value": -0.2708856424513212
+      },
+      "scalar(mrdv_ef_sd)": {
+        "kind": "float",
+        "value": 0.8845362799030693
+      },
+      "scalar(mrfw_cs_m)": {
+        "kind": "float",
+        "value": 0.8518077089496703
+      },
+      "scalar(mrfw_hc_N)": {
+        "kind": "float",
+        "value": 45.0
+      },
+      "scalar(mrfw_hc_m)": {
+        "kind": "float",
+        "value": 0.3563804586728414
+      },
+      "scalar(mrfw_mg_N)": {
+        "kind": "float",
+        "value": 45.0
+      },
+      "scalar(mrfw_mg_m)": {
+        "kind": "float",
+        "value": 0.14819229105032974
+      },
+      "scalar(mrfw_s_m)": {
+        "kind": "float",
+        "value": 0.4895523651264281
+      },
+      "scalar(mriw_hc_N)": {
+        "kind": "float",
+        "value": 45.0
+      },
+      "scalar(mriw_hc_m)": {
+        "kind": "float",
+        "value": 0.368343585729599
+      },
+      "scalar(mriw_mg_m)": {
+        "kind": "float",
+        "value": -0.004998694423388731
+      },
+      "scalar(mriw_s_m)": {
+        "kind": "float",
+        "value": 0.4322253406191749
+      },
+      "scalar(mrpw_ch_m)": {
+        "kind": "float",
+        "value": 1.0109415206907861
+      },
+      "scalar(mrpw_cs_m)": {
+        "kind": "float",
+        "value": 1.0418619731367467
+      },
+      "scalar(mrpw_dv_m)": {
+        "kind": "float",
+        "value": 0.20608570095327064
+      },
+      "scalar(mrpw_dvp_m)": {
+        "kind": "float",
+        "value": 0.0202493299039166
+      },
+      "scalar(mrpw_hc_N)": {
+        "kind": "float",
+        "value": 35.0
+      },
+      "scalar(mrpw_hc_m)": {
+        "kind": "float",
+        "value": 0.3889576699052538
+      },
+      "scalar(mrpw_hc_sd)": {
+        "kind": "float",
+        "value": 0.24471877884548324
+      },
+      "scalar(mrpw_if_N)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(mrpw_if_m)": {
+        "kind": "float",
+        "value": 0.39634004086256025
+      },
+      "scalar(mrpw_mg_N)": {
+        "kind": "float",
+        "value": 35.0
+      },
+      "scalar(mrpw_mg_m)": {
+        "kind": "float",
+        "value": -0.04186197313674662
+      },
+      "scalar(mrpw_mgdir_N)": {
+        "kind": "float",
+        "value": 47.0
+      },
+      "scalar(mrpw_mgdir_m)": {
+        "kind": "float",
+        "value": -0.031173809782683644
+      },
+      "scalar(mrpw_mgif_N)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(mrpw_mgif_m)": {
+        "kind": "float",
+        "value": -0.023337222874107114
+      },
+      "scalar(mrpw_mgp_N)": {
+        "kind": "float",
+        "value": 47.0
+      },
+      "scalar(mrpw_mgp_m)": {
+        "kind": "float",
+        "value": -0.031173809782683644
+      },
+      "scalar(mrpw_oos_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(mrpw_s_m)": {
+        "kind": "float",
+        "value": 0.4460483043194767
+      },
+      "scalar(pr_meta_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rc_crossdup)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(rc_dupopt)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_empty)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_exist)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(rc_failfit)": {
+        "kind": "float",
+        "value": 2000.0
+      },
+      "scalar(rc_m_short)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_mg_empty)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_mg_tvc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_mgdup)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(rc_multiname)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_noparen)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_pred_hr_part)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_pred_mg_nooff)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_pred_mg_par)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_pred_nooff)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_pred_tvc_hc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_pred_tvc_mg)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_replay)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_schdup)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(rc_shortabbr)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_stc_bs)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_stc_ch)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_stc_cs)": {
+        "kind": "float",
+        "value": 119.0
+      },
+      "scalar(rc_stc_dv)": {
+        "kind": "float",
+        "value": 119.0
+      },
+      "scalar(rc_stc_hc)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_stc_hr)": {
+        "kind": "float",
+        "value": 119.0
+      },
+      "scalar(rc_stc_mg)": {
+        "kind": "float",
+        "value": 119.0
+      },
+      "scalar(rc_stc_sch)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_stc_ssc)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_stc_stdp)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_stc_xb)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tvc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_tvc_empty)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_typed)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_vfail_absent)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rest_hc_N)": {
+        "kind": "float",
+        "value": 45.0
+      },
+      "scalar(rest_hc_m)": {
+        "kind": "float",
+        "value": 0.5432280116175352
+      },
+      "scalar(rest_mg_N)": {
+        "kind": "float",
+        "value": 45.0
+      },
+      "scalar(rest_mg_m)": {
+        "kind": "float",
+        "value": 4.3175339846533866e-18
+      },
+      "scalar(sort_bs_m)": {
+        "kind": "float",
+        "value": 0.5705458203233865
+      },
+      "scalar(sort_ch_m)": {
+        "kind": "float",
+        "value": 0.7755021328435949
+      },
+      "scalar(sort_dv_m)": {
+        "kind": "float",
+        "value": 0.09450269089159549
+      },
+      "scalar(sort_hc_N)": {
+        "kind": "float",
+        "value": 27.0
+      },
+      "scalar(sort_hc_m)": {
+        "kind": "float",
+        "value": 0.2275912592869122
+      },
+      "scalar(sort_mg_sd)": {
+        "kind": "float",
+        "value": 0.7575690777301511
+      },
+      "scalar(st_ch_m)": {
+        "kind": "float",
+        "value": 0.5792369763850075
+      },
+      "scalar(st_cs_m)": {
+        "kind": "float",
+        "value": 0.5333333333333333
+      },
+      "scalar(st_dv_m)": {
+        "kind": "float",
+        "value": 0.13467149848889845
+      },
+      "scalar(st_hc_N)": {
+        "kind": "float",
+        "value": 24.0
+      },
+      "scalar(st_hc_m)": {
+        "kind": "float",
+        "value": 0.3562217912533052
+      },
+      "scalar(st_hc_sd)": {
+        "kind": "float",
+        "value": 0.15144346590048818
+      },
+      "scalar(st_mg_m)": {
+        "kind": "float",
+        "value": -2.4980018054066023e-17
+      },
+      "scalar(st_s_m)": {
+        "kind": "float",
+        "value": 0.6358394293357944
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 90.\n. preserve\n(45 observations deleted)\n\nSurvival-time data settings\n\n         Failure event: fail!=0 & fail<.\nObserved time interval: (0, t1]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         45  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         45  observations remaining, representing\n         30  failures in single-record/single-failure data\n        270  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =         9\n\n        Failure _d: fail\n  Analysis time _t: t1\n\nIteration 0:  Log likelihood = -94.641688\nIteration 1:  Log likelihood = -94.634186\nIteration 2:  Log likelihood = -94.634186\nRefining estimates:\nIteration 0:  Log likelihood = -94.634186\n\nCox regression with Breslow method for ties\n\nNo. of subjects =  45                                   Number of obs =     45\nNo. of failures =  30\nTime at risk    = 270\n                                                        LR chi2(2)    =   0.02\nLog likelihood = -94.634186                             Prob > chi2   = 0.9925\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.001091   .2553159     0.00   0.997      .607275    1.650297\n          x2 |   .9696838   .2452167    -0.12   0.903     .5907118    1.591786\n------------------------------------------------------------------------------\n(15 missing values generated)\n(15 missing values generated)\n(15 missing values generated)\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n  diff_br_hc |         30           0           0          0          0\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n  diff_br_mg |         45           0           0          0          0\n  0\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n        b_hc |         30    .3024526    .1953904   .1323859   .6622225\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n        b_ch |         45    .6614716    .4927656   .1323267   1.509474\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n         b_s |         45    .5320197     .262975    .127428   .8676141\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n        p_mg |         45   -4.44e-17     .689846  -1.559417   .8684374\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n        p_cs |         45    .6666667    .4979042   .1315626   1.561232\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n        p_dv |         45    .0164047    .9910031  -1.766022   1.523046\n. stcox x1 x2, efron basehc(e_hc) basec(e_ch) bases(e_s) mg(e_mg)\n\n        Failure _d: fail\n  Analysis time _t: t1\n\nIteration 0:  Log likelihood =  -90.14933\nIteration 1:  Log likelihood = -90.146912\nIteration 2:  Log likelihood = -90.146912\nRefining estimates:\nIteration 0:  Log likelihood = -90.146912\n\nCox regression with Efron method for ties\n\nNo. of subjects =  45                                   Number of obs =     45\nNo. of failures =  30\nTime at risk    = 270\n                                                        LR chi2(2)    =   0.00\nLog likelihood = -90.146912                             Prob > chi2   = 0.9976\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .9898203   .2544835    -0.04   0.968     .5980146    1.638328\n          x2 |   .9851064   .2482486    -0.06   0.953     .6011444    1.614312\n------------------------------------------------------------------------------\n(15 missing values generated)\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n        e_hc |         30    .3908985    .3193534   .1414864   .9952595\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n        e_ch |         45    .7888384    .6514665   .1414849   1.954642\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n         e_s |         45    .5298654    .2635347   .1248539   .8665945\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n        e_mg |         45    9.25e-18    .7891514  -1.984787   .9201778\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n       pe_cs |         45    .6666667    .5585819   .0798222   1.984787\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n       pe_dv |         45     .076024    1.113575  -1.992379   1.793196\n(15 missing values generated)\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n  diff_ef_hc |         30           0           0          0          0\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n  diff_ef_mg |         45           0           0          0          0\n. gen byte fail_st = fail\n(6 real changes made)\n\nSurvival-time data settings\n\n         Failure event: fail_st!=0 & fail_st<.\nObserved time interval: (0, t1]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         45  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         45  observations remaining, representing\n         24  failures in single-record/single-failure data\n        270  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =         9\n\n        Failure _d: fail_st\n  Analysis time _t: t1\n\nIteration 0:  Log likelihood = -52.574728\nIteration 1:  Log likelihood = -52.515027\nIteration 2:  Log likelihood = -52.515025\nRefining estimates:\nIteration 0:  Log likelihood = -52.515025\n\nStratified Cox regression with Efron method for ties\nStrata variable: st\n\nNo. of subjects =  45                                   Number of obs =     45\nNo. of failures =  24\nTime at risk    = 270\n                                                        LR chi2(2)    =   0.12\nLog likelihood = -52.515025                             Prob > chi2   = 0.9420\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.011996   .3442944     0.04   0.972     .5195039    1.971373\n          x2 |    .904979   .2636542    -0.34   0.732     .5112716    1.601863\n         off |          1  (offset)\n------------------------------------------------------------------------------\n(21 missing values generated)\n(15 missing values generated)\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n       st_hc |         24    .3562218    .1514435   .2045464   .6022086\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n       st_ch |         45     .579237    .5807778          0   1.429064\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n        st_s |         45    .6358394    .3229513   .2120602          1\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n       st_mg |         45   -2.50e-17    .6967093  -1.781507   .8929676\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n      stp_cs |         45    .5333333      .57678          0   1.781507\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n      stp_dv |         30    .1346715    1.114644  -1.887595   1.638082\n. stset t1, failure(fail)\n\nSurvival-time data settings\n\n         Failure event: fail!=0 & fail<.\nObserved time interval: (0, t1]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         45  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         45  observations remaining, representing\n         30  failures in single-record/single-failure data\n        270  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =         9\n\n        Failure _d: fail\n  Analysis time _t: t1\n\nIteration 0:  Log likelihood = -94.641688\nIteration 1:  Log likelihood = -94.634186\nIteration 2:  Log likelihood = -94.634186\nRefining estimates:\nIteration 0:  Log likelihood = -94.634186\n\nCox regression with Breslow method for ties\n\nNo. of subjects =  45                                   Number of obs =     45\nNo. of failures =  30\nTime at risk    = 270\n                                                        LR chi2(2)    =   0.02\nLog likelihood = -94.634186                             Prob > chi2   = 0.9925\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.001091   .2553159     0.00   0.997      .607275    1.650297\n          x2 |   .9696838   .2452167    -0.12   0.903     .5907118    1.591786\n------------------------------------------------------------------------------\n\n        Failure _d: fail\n  Analysis time _t: t1\n\nIteration 0:  Log likelihood = -94.641688\nIteration 1:  Log likelihood = -94.640995\nIteration 2:  Log likelihood = -94.640995\nRefining estimates:\nIteration 0:  Log likelihood = -94.640995\n\nCox regression with Breslow method for ties\n\nNo. of subjects =  45                                   Number of obs =     45\nNo. of failures =  30\nTime at risk    = 270\n                                                        LR chi2(2)    =   0.00\nLog likelihood = -94.640995                             Prob > chi2   = 0.9993\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nmain         |\n          x1 |   1.004036   .2563242     0.02   0.987     .6087548    1.655982\n-------------+----------------------------------------------------------------\ntvc          |\n          x2 |   1.001359   .0390406     0.03   0.972     .9276911    1.080877\n------------------------------------------------------------------------------\nNote: Variables in tvc equation interacted with _t.\n\n        Failure _d: fail\n  Analysis time _t: t1\n\nIteration 0:  Log likelihood =  -94.90732\nIteration 1:  Log likelihood = -94.902681\nIteration 2:  Log likelihood = -94.902681\nRefining estimates:\nIteration 0:  Log likelihood = -94.902681\n\nCox regression with Breslow method for ties\n\nNo. of subjects =  45                                   Number of obs =     45\nNo. of failures =  30\nTime at risk    = 270\n                                                        LR chi2(2)    =   0.01\nLog likelihood = -94.902681                             Prob > chi2   = 0.9954\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .9784259   .2475056    -0.09   0.931     .5959439    1.606388\n          x2 |   .9878924   .2495912    -0.05   0.962     .6020789    1.620936\n         off |          1  (offset)\n------------------------------------------------------------------------------\n. stset t1 [pw=pw], id(sid) time0(t0) failure(fail)\n\nSurvival-time data settings\n\n           ID variable: sid\n         Failure event: fail!=0 & fail<.\nObserved time interval: (t0, t1]\n     Exit on or before: failure\n                Weight: [pweight=pw]\n\n--------------------------------------------------------------------------\n         90  total observations\n         30  observations begin on or after (first) failure\n--------------------------------------------------------------------------\n         60  observations remaining, representing\n         45  subjects\n         45  failures in single-failure-per-subject data\n        180  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =         9\n\n        Failure _d: fail\n  Analysis time _t: t1\n       ID variable: sid\n            Weight: [pweight=pw]\n\n(sum of wgt is 64.2)\nIteration 0:  Log pseudolikelihood = -95.729412\nIteration 1:  Log pseudolikelihood =  -94.38693\nIteration 2:  Log pseudolikelihood =  -94.38626\nRefining estimates:\nIteration 0:  Log pseudolikelihood =  -94.38626\n\nCox regression with Breslow method for ties\n\nNo. of subjects =    47                                 Number of obs =     47\nNo. of failures =    47\nTime at risk    = 191.2\n                                                        Wald chi2(2)  =   2.91\nLog pseudolikelihood = -94.38626                        Prob > chi2   = 0.2337\n\n                                   (Std. err. adjusted for 35 clusters in sid)\n------------------------------------------------------------------------------\n             |               Robust\n          _t | Haz. ratio   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .6884857   .1643764    -1.56   0.118     .4311913    1.099309\n          x2 |   .8106095   .1548597    -1.10   0.272     .5574388    1.178762\n------------------------------------------------------------------------------\n(55 missing values generated)\n(70 missing values generated)\n(55 missing values generated)\n(43 missing values generated)\n(55 missing values generated)\n(43 missing values generated)\n(55 missing values generated)\n(43 missing values generated)\n(70 missing values generated)\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n       pw_hc |         35    .3889577    .2447188   .1346914          1\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n       pw_ch |         47    1.010942    .9699161   .1363015   4.222973\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n        pw_s |         47    .4460483    .2859974          0   .8653086\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n   pwp_hc_if |         20      .39634    .2455631   .1346914          1\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n   pw_mg_dir |         47   -.0311738    .7112473  -2.372185   .9097857\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n      pwp_mg |         35    -.041862    .8740058   -3.22525   .9097857\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n    pwp_mg_p |         47   -.0311738    .7112473  -2.372185   .9097857\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n      pwp_cs |         35    1.041862    .8740058   .0902143    4.22525\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n      pwp_dv |         35    .2060857    .8839308  -1.889006   1.729613\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n    pwp_dv_p |         47    .0202493    .9194779  -1.882032   1.729613\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n   pwp_mg_if |         20   -.0233372    .9513587   -3.22525   .9097857\n\nSurvival-time data settings\n\n           ID variable: sid\n         Failure event: fail!=0 & fail<.\nObserved time interval: (t0, t1]\n     Exit on or before: failure\n                Weight: [fweight=fw]\n\n--------------------------------------------------------------------------\n         90  total observations\n         30  observations begin on or after (first) failure\n--------------------------------------------------------------------------\n         60  physical observations remaining, equal to\n        135  weighted observations, representing\n         90  subjects\n         90  failures in single-failure-per-subject data\n        405  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =         9\n\n        Failure _d: fail\n  Analysis time _t: t1\n       ID variable: sid\n            Weight: [fweight=fw]\n\nIteration 0:  Log likelihood =     -336.9\nIteration 1:  Log likelihood = -331.18067\nIteration 2:  Log likelihood = -331.16756\nRefining estimates:\nIteration 0:  Log likelihood = -331.16756\n\nCox regression with Breslow method for ties\n\nNo. of subjects =  90                                   Number of obs =    135\nNo. of failures =  90\nTime at risk    = 405\n                                                        LR chi2(2)    =  11.46\nLog likelihood = -331.16756                             Prob > chi2   = 0.0032\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .5724456    .094979    -3.36   0.001     .4135277    .7924354\n          x2 |   1.064466   .1522625     0.44   0.662     .8042197    1.408927\n------------------------------------------------------------------------------\n(45 missing values generated)\n(45 missing values generated)\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n       fw_hc |         45    .3563805    .2500958   .1041964          1\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n        fw_s |         60    .4895524    .2893458          0   .8958036\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n       fw_mg |         45    .1481923    .7176685   -1.99643   .9452687\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n       fw_cs |         45    .8518077    .7176685   .0547313    2.99643\n\nSurvival-time data settings\n\n           ID variable: sid\n         Failure event: fail!=0 & fail<.\nObserved time interval: (t0, t1]\n     Exit on or before: failure\n                Weight: [iweight=iw]\n\n--------------------------------------------------------------------------\n         90  total observations\n         30  observations begin on or after (first) failure\n--------------------------------------------------------------------------\n         60  observations remaining, representing\n         45  subjects\n         45  failures in single-failure-per-subject data\n        180  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =         9\n\n        Failure _d: fail\n  Analysis time _t: t1\n       ID variable: sid\n            Weight: [iweight=iw]\n\nIteration 0:  Log likelihood = -167.81611\nIteration 1:  Log likelihood = -167.26918\nIteration 2:  Log likelihood = -167.26908\nRefining estimates:\nIteration 0:  Log likelihood = -167.26908\n\nCox regression with Breslow method for ties\n\nNo. of subjects =  52                                   Number of obs =     70\nNo. of failures =  52\nTime at risk    = 205\n                                                        LR chi2(2)    =   1.09\nLog likelihood = -167.26908                             Prob > chi2   = 0.5787\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .8068021   .1656583    -1.05   0.296     .5395011     1.20654\n          x2 |   1.010882   .1922234     0.06   0.955     .6963716    1.467439\n------------------------------------------------------------------------------\n(45 missing values generated)\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n       iw_hc |         45    .3683436     .229915   .0734622          1\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n        iw_s |         60    .4322253    .2651584          0   .7854331\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n       iw_mg |         45   -.0049987    .7723082  -2.188129   .8299164\n\nSurvival-time data settings\n\n           ID variable: sid\n         Failure event: fail!=0 & fail<.\nObserved time interval: (t0, t1]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         90  total observations\n         30  observations begin on or after (first) failure\n--------------------------------------------------------------------------\n         60  observations remaining, representing\n         45  subjects\n         45  failures in single-failure-per-subject data\n        180  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =         9\n\n        Failure _d: fail\n  Analysis time _t: t1\n       ID variable: sid\n\nIteration 0:  Log likelihood = -129.12393\nIteration 1:  Log likelihood = -127.64678\nIteration 2:  Log likelihood = -127.64539\nRefining estimates:\nIteration 0:  Log likelihood = -127.64539\n\nCox regression with Efron method for ties\n\nNo. of subjects =  45                                   Number of obs =     60\nNo. of failures =  45\nTime at risk    = 180\n                                                        LR chi2(2)    =   2.96\nLog likelihood = -127.64539                             Prob > chi2   = 0.2280\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .6802732   .1532956    -1.71   0.087     .4373912    1.058027\n          x2 |   1.042329   .2087425     0.21   0.836     .7039447    1.543374\n------------------------------------------------------------------------------\n\n      Source |       SS           df       MS      Number of obs   =        90\n-------------+----------------------------------   F(1, 88)        =      0.41\n       Model |  .212978415         1  .212978415   Prob > F        =    0.5257\n    Residual |  46.1672525        88  .524627869   R-squared       =    0.0046\n-------------+----------------------------------   Adj R-squared   =   -0.0067\n       Total |  46.3802309        89   .52112619   Root MSE        =    .72431\n\n------------------------------------------------------------------------------\n          x1 | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x2 |  -.0685922   .1076546    -0.64   0.526    -.2825331    .1453487\n       _cons |   .2986381   .0786332     3.80   0.000      .142371    .4549051\n------------------------------------------------------------------------------\n(results cox_m are active now)\n(45 missing values generated)\n(45 missing values generated)\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n     rest_hc |         45     .543228    .4890389   .1475006   2.081467\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n     rest_mg |         45    4.32e-18    .8900915  -2.641556   .9461213\n(file m8_tmp_cox.dta not found)\nfile m8_tmp_cox.dta saved\n\n        Failure _d: fail\n  Analysis time _t: t1\n       ID variable: sid\n\nIteration 0:  Log likelihood = -136.63437\nIteration 1:  Log likelihood = -135.65097\nIteration 2:  Log likelihood = -135.65057\nRefining estimates:\nIteration 0:  Log likelihood = -135.65057\n\nCox regression with Breslow method for ties\n\nNo. of subjects =  45                                   Number of obs =     60\nNo. of failures =  45\nTime at risk    = 180\n                                                        LR chi2(2)    =   1.97\nLog likelihood = -135.65057                             Prob > chi2   = 0.3739\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .7312035   .1646373    -1.39   0.164     .4703079    1.136827\n          x2 |   1.039019   .2091816     0.19   0.849     .7002519    1.541674\n------------------------------------------------------------------------------\n\n        Failure _d: fail\n  Analysis time _t: t1\n       ID variable: sid\n\nIteration 0:  Log likelihood = -136.63437\nIteration 1:  Log likelihood = -135.65097\nIteration 2:  Log likelihood = -135.65057\nRefining estimates:\nIteration 0:  Log likelihood = -135.65057\n\nCox regression with Breslow method for ties\n\nNo. of subjects =  45                                   Number of obs =     60\nNo. of failures =  45\nTime at risk    = 180\n                                                        LR chi2(2)    =   1.97\nLog likelihood = -135.65057                             Prob > chi2   = 0.3739\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .7312035   .1646373    -1.39   0.164     .4703079    1.136827\n          x2 |   1.039019   .2091816     0.19   0.849     .7002519    1.541674\n------------------------------------------------------------------------------\n. preserve\nNumber of observations (_N) was 0, now 60.\n\nSurvival-time data settings\n\n         Failure event: fail!=0 & fail<.\nObserved time interval: (0, t1]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         60  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         60  observations remaining, representing\n         40  failures in single-record/single-failure data\n        416  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        13\n\n        Failure _d: fail\n  Analysis time _t: t1\n\nIteration 0:  Log likelihood = -75.933023\nIteration 1:  Log likelihood = -74.097962\nIteration 2:  Log likelihood = -74.097551\nRefining estimates:\nIteration 0:  Log likelihood = -74.097551\n\nCox regression with Efron method for ties\n\nNo. of subjects =  40                                   Number of obs =     40\nNo. of failures =  27\nTime at risk    = 281\n                                                        LR chi2(2)    =   3.67\nLog likelihood = -74.097551                             Prob > chi2   = 0.1595\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.734287   .5078777     1.88   0.060     .9769015     3.07887\n          x2 |   1.035376   .2779891     0.13   0.897     .6117273    1.752419\n------------------------------------------------------------------------------\n(33 missing values generated)\n(20 missing values generated)\n(20 missing values generated)\n(20 missing values generated)\n(20 missing values generated)\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n       s1_hc |         27    .2275913    .3129343   .0458598   1.200513\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n       s1_ch |         40    .7755021    .8592528   .0459522   3.233611\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n       s1_bs |         40    .5705458    .2858508   .0211541    .954666\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n       s1_mg |         40    5.55e-18    .7575691  -1.812501   .9717138\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n       s1_dv |         40    .0945027    1.113353  -1.903944   2.277573\nNumber of observations (_N) was 0, now 60.\n\nSurvival-time data settings\n\n         Failure event: fail!=0 & fail<.\nObserved time interval: (0, t1]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         60  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         60  observations remaining, representing\n         40  failures in single-record/single-failure data\n        416  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        13\n\n        Failure _d: fail\n  Analysis time _t: t1\n\nIteration 0:  Log likelihood = -73.971702\nIteration 1:  Log likelihood = -72.764423\nIteration 2:  Log likelihood = -72.762453\nIteration 3:  Log likelihood = -72.762453\nRefining estimates:\nIteration 0:  Log likelihood = -72.762453\n\nCox regression with Breslow method for ties\n\nNo. of subjects =  40                                   Number of obs =     40\nNo. of failures =  26\nTime at risk    = 278\n                                                        LR chi2(2)    =   2.42\nLog likelihood = -72.762453                             Prob > chi2   = 0.2984\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.558534   .4544823     1.52   0.128     .8800316    2.760159\n          x2 |   1.006825   .2767336     0.02   0.980     .5874819    1.725493\n------------------------------------------------------------------------------\n(20 observations deleted)\n(14 missing values generated)\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n       d2_hc |         26    .1849378    .2177214   .0472547   .8206375\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n       d2_mg |         40    2.08e-18     .717637  -1.691751   .9668991\n. preserve\nNumber of observations (_N) was 0, now 60.\n\nSurvival-time data settings\n\n           ID variable: sid\n         Failure event: fail!=0 & fail<.\nObserved time interval: (t0, t1]\n     Exit on or before: time .\n\n--------------------------------------------------------------------------\n         60  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         60  observations remaining, representing\n         30  subjects\n         40  failures in multiple-failure-per-subject data\n        180  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =         9\n\n         Failure _d: fail\n   Analysis time _t: t1\n  Exit on or before: time .\n        ID variable: sid\n\nIteration 0:  Log likelihood = -121.22396\nIteration 1:  Log likelihood = -121.21662\nIteration 2:  Log likelihood = -121.21662\nRefining estimates:\nIteration 0:  Log likelihood = -121.21662\n\nCox regression with Breslow method for ties\n\nNo. of subjects =  30                                   Number of obs =     60\nNo. of failures =  40\nTime at risk    = 180\n                                                        LR chi2(2)    =   0.01\nLog likelihood = -121.21662                             Prob > chi2   = 0.9927\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .9810995   .2168668    -0.09   0.931     .6361499    1.513096\n          x2 |   1.016168   .2216396     0.07   0.941     .6626851    1.558202\n------------------------------------------------------------------------------\n(34 missing values generated)\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n     mrdv_br |         26   -.0660523    1.072076  -1.593264   3.048166\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n    mrdv_brp |         60    -.017282    .9374421  -1.768825   1.528241\n\n         Failure _d: fail\n   Analysis time _t: t1\n  Exit on or before: time .\n        ID variable: sid\n\nIteration 0:  Log likelihood = -116.01505\nIteration 1:  Log likelihood = -116.00142\nIteration 2:  Log likelihood = -116.00142\nRefining estimates:\nIteration 0:  Log likelihood = -116.00142\n\nCox regression with Efron method for ties\n\nNo. of subjects =  30                                   Number of obs =     60\nNo. of failures =  40\nTime at risk    = 180\n                                                        LR chi2(2)    =   0.03\nLog likelihood = -116.00142                             Prob > chi2   = 0.9865\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .9701487   .2153868    -0.14   0.891     .6278552    1.499054\n          x2 |   1.016343   .2207246     0.07   0.940     .6640187    1.555608\n------------------------------------------------------------------------------\n(36 missing values generated)\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n     mrdv_ef |         24   -.2708856    .8845363  -1.831381   1.672748\n. preserve\nNumber of observations (_N) was 0, now 30.\n\nSurvival-time data settings\n\n         Failure event: fail!=0 & fail<.\nObserved time interval: (0, t1]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         30  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         30  observations remaining, representing\n         15  failures in single-record/single-failure data\n        123  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =         7\n\n        Failure _d: fail\n  Analysis time _t: t1\n\nIteration 0:  Log likelihood = -40.915012\nIteration 1:  Log likelihood = -40.914934\nRefining estimates:\nIteration 0:  Log likelihood = -40.914934\n\nCox regression with Breslow method for ties\n\nNo. of subjects =  30                                   Number of obs =     30\nNo. of failures =  15\nTime at risk    = 123\n                                                        LR chi2(1)    =   0.00\nLog likelihood = -40.914934                             Prob > chi2   = 0.9900\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .9952017   .3829732    -0.01   0.990     .4681144    2.115779\n------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

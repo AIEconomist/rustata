@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "case_id": "areg_data_change_rc459_and_refit",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(rc_in_d)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(rc_in_res)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(rc_in_xb)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_in_xbd)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(rc_mod_d)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(rc_mod_xb)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_negw)": {
+        "kind": "float",
+        "value": 402.0
+      },
+      "scalar(rc_oos_d)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_p_negw)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_p_unk)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_unk)": {
+        "kind": "float",
+        "value": 111.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 20.\n. gen byte g = cond(_n == 20, 99, mod(_n - 1, 4) + 1)\n. regress y x1\n\n      Source |       SS           df       MS      Number of obs   =        20\n-------------+----------------------------------   F(1, 18)        =    292.35\n       Model |  2007.61609         1  2007.61609   Prob > F        =    0.0000\n    Residual |  123.609406        18  6.86718922   R-squared       =    0.9420\n-------------+----------------------------------   Adj R-squared   =    0.9388\n       Total |   2131.2255        19  112.169763   Root MSE        =    2.6205\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.737519   .1016199    17.10   0.000     1.524023    1.951014\n       _cons |   3.752293   1.262093     2.97   0.008     1.100735    6.403852\n------------------------------------------------------------------------------\n(1 real change made)\n. areg y x1 if _n <= 18, absorb(g)\n\nLinear regression, absorbing indicators             Number of obs     =     18\nAbsorbed variable: g                                No. of categories =      4\n                                                    F(1, 13)          = 572.09\n                                                    Prob > F          = 0.0000\n                                                    R-squared         = 0.9788\n                                                    Adj R-squared     = 0.9722\n                                                    Root MSE          = 1.5591\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.702083   .0711619    23.92   0.000     1.548348    1.855819\n       _cons |   4.071389   .8009002     5.08   0.000     2.341149    5.801629\n------------------------------------------------------------------------------\nF test of absorbed indicators: F(3, 13) = 4.665               Prob > F = 0.020\n(1 observation deleted)\n(1 observation deleted)\n. areg y x1 if _n <= 15, absorb(g)\n\nLinear regression, absorbing indicators             Number of obs     =     15\nAbsorbed variable: g                                No. of categories =      4\n                                                    F(1, 10)          = 327.99\n                                                    Prob > F          = 0.0000\n                                                    R-squared         = 0.9708\n                                                    Adj R-squared     = 0.9591\n                                                    Root MSE          = 1.5773\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.732059   .0956389    18.11   0.000     1.518962    1.945156\n       _cons |   3.555441   .9956713     3.57   0.005     1.336947    5.773935\n------------------------------------------------------------------------------\nF test of absorbed indicators: F(3, 10) = 4.800               Prob > F = 0.025\n(1 real change made)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

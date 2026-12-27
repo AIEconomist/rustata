@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "case_id": "w3b_r3_01_pca_metric_conflict",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(f_cor)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "scalar(f_cov)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "scalar(rc_cor_cor)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_cor_cov)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_cov_cor)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_cov_cov)": {
+            "kind": "float",
+            "value": 198.0
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 20.\n\nPrincipal components/covariance                  Number of obs    =         20\n                                                 Number of comp.  =          2\n                                                 Trace            =   41.42222\n    Rotation: (unrotated = principal)            Rho              =     1.0000\n\n    --------------------------------------------------------------------------\n       Component |   Eigenvalue   Difference         Proportion   Cumulative\n    -------------+------------------------------------------------------------\n           Comp1 |      38.8296       36.237             0.9374       0.9374\n           Comp2 |      2.59262            .             0.0626       1.0000\n    --------------------------------------------------------------------------\n\nPrincipal components (eigenvectors) \n\n    ------------------------------------------------\n        Variable |    Comp1     Comp2 | Unexplained \n    -------------+--------------------+-------------\n               x |   0.9457   -0.3251 |           0 \n               y |   0.3251    0.9457 |           0 \n    ------------------------------------------------\n\nPrincipal components/correlation                 Number of obs    =         20\n                                                 Number of comp.  =          2\n                                                 Trace            =          2\n    Rotation: (unrotated = principal)            Rho              =     1.0000\n\n    --------------------------------------------------------------------------\n       Component |   Eigenvalue   Difference         Proportion   Cumulative\n    -------------+------------------------------------------------------------\n           Comp1 |      1.74306      1.48611             0.8715       0.8715\n           Comp2 |      .256943            .             0.1285       1.0000\n    --------------------------------------------------------------------------\n\nPrincipal components (eigenvectors) \n\n    ------------------------------------------------\n        Variable |    Comp1     Comp2 | Unexplained \n    -------------+--------------------+-------------\n               x |   0.7071    0.7071 |           0 \n               y |   0.7071   -0.7071 |           0 \n    ------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

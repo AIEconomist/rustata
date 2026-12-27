@@ -1,0 +1,214 @@
+{
+  "fixture_version": 1,
+  "protocol_version": "1.0",
+  "name": "estimation_card",
+  "description": "EstimationCard from a deterministic regress (y = 1 + 2x + mod(_n,3), x = 1..6): t statistics with e(df_r), two-sided p-values, 95% intervals, model statistics, and frozen LaTeX / Markdown / CSV exports. Coefficient values agree with an independent closed-form OLS computation (b = 33/17.5, a = 2.4, se(b) = 0.2321153829895988) to ~1e-15.",
+  "setup": {
+    "eval": [
+      "set obs 6",
+      "generate x = _n",
+      "generate y = 1 + 2*x + mod(_n, 3)",
+      "quietly regress y x"
+    ]
+  },
+  "steps": [
+    {
+      "name": "card",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "estimation.card"
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "protocol_version": "1.0",
+        "id": 1,
+        "result": {
+          "cmd": "regress",
+          "cmdline": "regress y x",
+          "title": "Linear regression",
+          "depvar": "y",
+          "vce": "ols",
+          "n_obs": 6,
+          "statistic": "t",
+          "df_r": 4,
+          "level": 95,
+          "coefficients": [
+            {
+              "equation": null,
+              "term": "x",
+              "estimate": 1.885714285714285,
+              "std_error": 0.23211538298959886,
+              "statistic": 8.124038404635957,
+              "p_value": 0.00124859290319768,
+              "ci_low": 1.2412586667717016,
+              "ci_high": 2.5301699046568684,
+              "omitted": false
+            },
+            {
+              "equation": null,
+              "term": "_cons",
+              "estimate": 2.400000000000002,
+              "std_error": 0.90395954397465,
+              "statistic": 2.654986073212261,
+              "p_value": 0.05668601074051969,
+              "ci_low": -0.10979405116524665,
+              "ci_high": 4.909794051165251,
+              "omitted": false
+            }
+          ],
+          "stats": [
+            {
+              "name": "N",
+              "label": "Observations",
+              "value": 6
+            },
+            {
+              "name": "r2",
+              "label": "R-squared",
+              "value": 0.9428571428571428
+            },
+            {
+              "name": "r2_a",
+              "label": "Adj. R-squared",
+              "value": 0.9285714285714286
+            },
+            {
+              "name": "F",
+              "label": "F statistic",
+              "value": 66
+            },
+            {
+              "name": "ll",
+              "label": "Log likelihood",
+              "value": -7.120714374834742
+            },
+            {
+              "name": "rmse",
+              "label": "Root MSE",
+              "value": 0.9710083124552245
+            }
+          ],
+          "estimation_generation": "$number"
+        }
+      }
+    },
+    {
+      "name": "latex",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "estimation.export",
+        "params": {
+          "format": "latex"
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "protocol_version": "1.0",
+        "id": 2,
+        "result": {
+          "format": "latex",
+          "content": "\\begin{tabular}{lc}\n\\hline\\hline\n & (1) \\\\\n & y \\\\\n\\hline\nx & 1.886$^{***}$ \\\\\n & (0.232) \\\\\n\\_cons & 2.400$^{*}$ \\\\\n & (0.904) \\\\\n\\hline\nObservations & 6 \\\\\nR-squared & 0.943 \\\\\nAdj. R-squared & 0.929 \\\\\nF statistic & 66.000 \\\\\nLog likelihood & -7.121 \\\\\nRoot MSE & 0.971 \\\\\n\\hline\\hline\n\\multicolumn{2}{l}{\\footnotesize Standard errors in parentheses} \\\\\n\\multicolumn{2}{l}{\\footnotesize $^{*}$ $p<0.1$, $^{**}$ $p<0.05$, $^{***}$ $p<0.01$} \\\\\n\\end{tabular}\n"
+        }
+      }
+    },
+    {
+      "name": "markdown",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "method": "estimation.export",
+        "params": {
+          "format": "markdown"
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "protocol_version": "1.0",
+        "id": 3,
+        "result": {
+          "format": "markdown",
+          "content": "**regress** — dependent variable: y\n\n| Term | Estimate | Std. err. | t | p | 95% CI |\n|:---|---:|---:|---:|---:|:---:|\n| x | 1.886\\*\\*\\* | 0.232 | 8.12 | 0.001 | [1.241, 2.530] |\n| \\_cons | 2.400\\* | 0.904 | 2.65 | 0.057 | [-0.110, 4.910] |\n\n| Statistic | Value |\n|:---|---:|\n| Observations | 6 |\n| R-squared | 0.943 |\n| Adj. R-squared | 0.929 |\n| F statistic | 66.000 |\n| Log likelihood | -7.121 |\n| Root MSE | 0.971 |\n\n\\* p<0.1, \\*\\* p<0.05, \\*\\*\\* p<0.01\n"
+        }
+      }
+    },
+    {
+      "name": "csv",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "method": "estimation.export",
+        "params": {
+          "format": "csv"
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "protocol_version": "1.0",
+        "id": 4,
+        "result": {
+          "format": "csv",
+          "content": "equation,term,estimate,std_error,statistic,p_value,ci_low,ci_high\r\n,x,1.885714285714285,0.23211538298959886,8.124038404635957,0.00124859290319768,1.2412586667717016,2.5301699046568684\r\n,_cons,2.400000000000002,0.90395954397465,2.654986073212261,0.05668601074051969,-0.10979405116524665,4.909794051165251\r\n"
+        }
+      }
+    },
+    {
+      "name": "level_90",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 5,
+        "method": "estimation.card",
+        "params": {
+          "level": 90
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "protocol_version": "1.0",
+        "id": 5,
+        "result": "$object"
+      }
+    },
+    {
+      "name": "bad_format",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 6,
+        "method": "estimation.export",
+        "params": {
+          "format": "docx"
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "protocol_version": "1.0",
+        "id": 6,
+        "error": {
+          "code": -32602,
+          "message": "params.format must be one of \"latex\", \"markdown\", \"csv\""
+        }
+      }
+    },
+    {
+      "name": "bad_level",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 7,
+        "method": "estimation.card",
+        "params": {
+          "level": 100
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "protocol_version": "1.0",
+        "id": 7,
+        "error": {
+          "code": -32602,
+          "message": "params.level must be an integer between 10 and 99"
+        }
+      }
+    }
+  ]
+}

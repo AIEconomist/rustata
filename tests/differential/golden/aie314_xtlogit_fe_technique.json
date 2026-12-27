@@ -1,0 +1,175 @@
+{
+  "schema_version": 1,
+  "case_id": "aie314_xtlogit_fe_technique",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(re)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(unknown)": {
+        "kind": "float",
+        "value": 198.0
+      }
+    },
+    "matrices": {
+      "fits": {
+        "rows": 5,
+        "cols": 5,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ],
+          [
+            "",
+            "c4"
+          ],
+          [
+            "",
+            "c5"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.6346885240517157
+          },
+          {
+            "kind": "finite",
+            "value": 0.17834328378569916
+          },
+          {
+            "kind": "finite",
+            "value": 156.71838907528928
+          },
+          {
+            "kind": "finite",
+            "value": 504.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.9634429402656524
+          },
+          {
+            "kind": "finite",
+            "value": 0.2512660391454398
+          },
+          {
+            "kind": "finite",
+            "value": 162.92588374801448
+          },
+          {
+            "kind": "finite",
+            "value": 395.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.8803408771112826
+          },
+          {
+            "kind": "finite",
+            "value": 0.14807014720863465
+          },
+          {
+            "kind": "finite",
+            "value": 394.8061693045161
+          },
+          {
+            "kind": "finite",
+            "value": 504.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.6346878068674215
+          },
+          {
+            "kind": "finite",
+            "value": 0.17834321759742194
+          },
+          {
+            "kind": "finite",
+            "value": 156.71838907527308
+          },
+          {
+            "kind": "finite",
+            "value": 504.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.8148718114364093
+          },
+          {
+            "kind": "finite",
+            "value": 0.1995350729838479
+          },
+          {
+            "kind": "finite",
+            "value": 193.11052186268572
+          },
+          {
+            "kind": "finite",
+            "value": 504.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 600.\n\nPanel variable: id (strongly balanced)\n Time variable: t, 1 to 6\n         Delta: 1 unit\nnote: multiple positive outcomes within groups encountered.\nnote: 16 groups (96 obs) omitted because of all positive or\n      all negative outcomes.\n\n(setting technique to nr)\nIteration 0:  Log likelihood =  -131.2703  \nIteration 1:  Log likelihood = -129.27303  \nIteration 2:  Log likelihood = -129.26777  \nIteration 3:  Log likelihood = -129.26777  \nIteration 4:  Log likelihood = -129.26777  \n\nConditional fixed-effects logistic regression        Number of obs    =    504\nGroup variable: id                                   Number of groups =     84\n\n                                                     Obs per group:\n                                                                  min =      6\n                                                                  avg =    6.0\n                                                                  max =      6\n\n                                                     LR chi2(1)       = 156.72\nLog likelihood = -129.26777                          Prob > chi2      = 0.0000\n\n------------------------------------------------------------------------------\n           b | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.634689   .1783433     9.17   0.000     1.285142    1.984235\n------------------------------------------------------------------------------\nnote: multiple positive outcomes within groups encountered.\nnote: 21 groups (105 obs) omitted because of all positive or\n      all negative outcomes.\n\n(setting technique to bhhh)\nIteration 0:  Log likelihood = -81.533004  \nIteration 1:  Log likelihood = -79.013601  \nIteration 2:  Log likelihood = -78.953835  \nIteration 3:  Log likelihood =  -78.95372  \nIteration 4:  Log likelihood = -78.953718  \n(switching technique to nr)\nIteration 5:  Log likelihood = -78.953718  \nIteration 6:  Log likelihood = -78.953718  \nIteration 7:  Log likelihood = -78.953718  \n\nConditional fixed-effects logistic regression        Number of obs    =    395\nGroup variable: id                                   Number of groups =     79\n\n                                                     Obs per group:\n                                                                  min =      5\n                                                                  avg =    5.0\n                                                                  max =      5\n\n                                                     LR chi2(2)       = 162.93\nLog likelihood = -78.953718                          Prob > chi2      = 0.0000\n\n------------------------------------------------------------------------------\n           b | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.963443    .251266     7.81   0.000     1.470971    2.455915\n          x2 |   .7615494   .1690198     4.51   0.000     .4302767    1.092822\n------------------------------------------------------------------------------\nnote: multiple positive outcomes within groups encountered.\nnote: 16 groups (96 obs) omitted because of all positive or\n      all negative outcomes.\n\n(setting technique to nr)\nIteration 0:  Log likelihood = -211.08578  \nIteration 1:  Log likelihood = -207.34318  \nIteration 2:  Log likelihood = -207.31875  \nIteration 3:  Log likelihood = -207.31874  \nIteration 4:  Log likelihood = -207.31874  \n\nConditional fixed-effects logistic regression        Number of obs    =    504\nGroup variable: id                                   Number of groups =     84\n\n                                                     Obs per group:\n                                                                  min =      6\n                                                                  avg =    6.0\n                                                                  max =      6\n\n                                                     LR chi2(2)       = 394.81\nLog likelihood = -207.31874                          Prob > chi2      = 0.0000\n\n------------------------------------------------------------------------------\n           b | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.880341   .1480701    12.70   0.000     1.590129    2.170553\n          x2 |   .7857735   .1053785     7.46   0.000     .5792354    .9923116\n------------------------------------------------------------------------------\nnote: multiple positive outcomes within groups encountered.\nnote: 16 groups (96 obs) omitted because of all positive or\n      all negative outcomes.\n\nIteration 0:  Log likelihood =  -131.2703  \nIteration 1:  Log likelihood = -129.27768  \nIteration 2:  Log likelihood = -129.26777  \nIteration 3:  Log likelihood = -129.26777  \nIteration 4:  Log likelihood = -129.26777  \n\nConditional fixed-effects logistic regression        Number of obs    =    504\nGroup variable: id                                   Number of groups =     84\n\n                                                     Obs per group:\n                                                                  min =      6\n                                                                  avg =    6.0\n                                                                  max =      6\n\n                                                     LR chi2(1)       = 156.72\nLog likelihood = -129.26777                          Prob > chi2      = 0.0000\n\n------------------------------------------------------------------------------\n           b | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.634688   .1783432     9.17   0.000     1.285142    1.984234\n------------------------------------------------------------------------------\nnote: multiple positive outcomes within groups encountered.\nnote: 16 groups (96 obs) omitted because of all positive or\n      all negative outcomes.\n\n(setting technique to bhhh)\nIteration 0:  Log likelihood = -114.02146  \nIteration 1:  Log likelihood = -111.12979  \nIteration 2:  Log likelihood = -111.07234  \nIteration 3:  Log likelihood = -111.07175  \nIteration 4:  Log likelihood = -111.07171  \n(switching technique to dfp)\nIteration 5:  Log likelihood =  -111.0717  \nIteration 6:  Log likelihood =  -111.0717  \nIteration 7:  Log likelihood =  -111.0717  \n\nConditional fixed-effects logistic regression        Number of obs    =    504\nGroup variable: id                                   Number of groups =     84\n\n                                                     Obs per group:\n                                                                  min =      6\n                                                                  avg =    6.0\n                                                                  max =      6\n\n                                                     LR chi2(4)       = 193.11\nLog likelihood = -111.0717                           Prob > chi2      = 0.0000\n\n------------------------------------------------------------------------------\n           b | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.814872   .1995351     9.10   0.000      1.42379    2.205953\n             |\n      w#c.x2 |\n          1  |   .8649929   .2497242     3.46   0.001     .3755425    1.354443\n          2  |    .684411   .2092258     3.27   0.001      .274336    1.094486\n          3  |   .8272007   .2769138     2.99   0.003     .2844596    1.369942\n------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

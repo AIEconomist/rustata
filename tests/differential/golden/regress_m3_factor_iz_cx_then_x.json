@@ -1,0 +1,274 @@
+{
+  "schema_version": 1,
+  "case_id": "regress_m3_factor_iz_cx_then_x",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "e(F)": {
+        "kind": "float",
+        "value": 15.670035946607609
+      },
+      "e(N)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "e(df_m)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "e(df_r)": {
+        "kind": "float",
+        "value": 8.0
+      },
+      "e(mss)": {
+        "kind": "float",
+        "value": 162.08385701736603
+      },
+      "e(r2)": {
+        "kind": "float",
+        "value": 0.854572181110893
+      },
+      "e(r2_a)": {
+        "kind": "float",
+        "value": 0.8000367490274778
+      },
+      "e(rank)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "e(rmse)": {
+        "kind": "float",
+        "value": 1.8568390361478777
+      },
+      "e(rss)": {
+        "kind": "float",
+        "value": 27.58280964930063
+      }
+    },
+    "matrices": {
+      "e(V)": {
+        "rows": 5,
+        "cols": 5,
+        "row_stripes": [
+          [
+            "",
+            "0b.z#co.x"
+          ],
+          [
+            "",
+            "1.z#c.x"
+          ],
+          [
+            "",
+            "2.z#c.x"
+          ],
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "0b.z#co.x"
+          ],
+          [
+            "",
+            "1.z#c.x"
+          ],
+          [
+            "",
+            "2.z#c.x"
+          ],
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.034150234033862165
+          },
+          {
+            "kind": "finite",
+            "value": 0.013065665200987417
+          },
+          {
+            "kind": "finite",
+            "value": -0.00960426794981303
+          },
+          {
+            "kind": "finite",
+            "value": -0.028489961990435343
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.013065665200987417
+          },
+          {
+            "kind": "finite",
+            "value": 0.02902470348885394
+          },
+          {
+            "kind": "finite",
+            "value": -0.011235118577770197
+          },
+          {
+            "kind": "finite",
+            "value": -0.01381230633882086
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.00960426794981303
+          },
+          {
+            "kind": "finite",
+            "value": -0.011235118577770197
+          },
+          {
+            "kind": "finite",
+            "value": 0.02919111681823732
+          },
+          {
+            "kind": "finite",
+            "value": -0.1477916778253833
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.028489961990435343
+          },
+          {
+            "kind": "finite",
+            "value": -0.01381230633882086
+          },
+          {
+            "kind": "finite",
+            "value": -0.1477916778253833
+          },
+          {
+            "kind": "finite",
+            "value": 1.3301251004284496
+          }
+        ]
+      },
+      "e(b)": {
+        "rows": 1,
+        "cols": 5,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "0b.z#co.x"
+          ],
+          [
+            "",
+            "1.z#c.x"
+          ],
+          [
+            "",
+            "2.z#c.x"
+          ],
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.17105885532806278
+          },
+          {
+            "kind": "finite",
+            "value": 0.24826001756875457
+          },
+          {
+            "kind": "finite",
+            "value": 0.9563821879856751
+          },
+          {
+            "kind": "finite",
+            "value": 3.3925603081289264
+          }
+        ]
+      }
+    },
+    "sample": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 12.\n\n      Source |       SS           df       MS      Number of obs   =        12\n-------------+----------------------------------   F(3, 8)         =     15.67\n       Model |  162.083857         3  54.0279523   Prob > F        =    0.0010\n    Residual |  27.5828096         8  3.44785121   R-squared       =    0.8546\n-------------+----------------------------------   Adj R-squared   =    0.8000\n       Total |  189.666667        11  17.2424242   Root MSE        =    1.8568\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       z#c.x |\n          1  |  -.1710589   .1847978    -0.93   0.382    -.5972034    .2550857\n          2  |     .24826   .1703664     1.46   0.183    -.1446056    .6411256\n             |\n           x |   .9563822   .1708541     5.60   0.001      .562392    1.350372\n       _cons |    3.39256    1.15331     2.94   0.019     .7330215    6.052099\n------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

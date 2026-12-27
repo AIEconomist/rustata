@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "case_id": "w3b_r2_12_tabstat_by_groups",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(first)": {
+            "kind": "string",
+            "value": "treated"
+          },
+          "scalar(n)": {
+            "kind": "float",
+            "value": 4.0
+          },
+          "scalar(second)": {
+            "kind": "string",
+            "value": "control"
+          },
+          "scalar(sumx)": {
+            "kind": "float",
+            "value": 10.0
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 5.\n(1 missing value generated)\n\nSummary for variables: x\nGroup variable: g \n\n      g |         N       Sum\n--------+--------------------\ntreated |         2         3\ncontrol |         2         7\n--------+--------------------\n  Total |         4        10\n-----------------------------\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

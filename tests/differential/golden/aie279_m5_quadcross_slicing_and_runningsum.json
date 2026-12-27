@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "case_id": "aie279_m5_quadcross_slicing_and_runningsum",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(m5_cm_sum)": {
+        "kind": "float",
+        "value": -2544637367.3812265
+      },
+      "scalar(m5_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m5_qm_sum)": {
+        "kind": "float",
+        "value": -2544637341.698295
+      },
+      "scalar(m5_qxy_sum)": {
+        "kind": "float",
+        "value": -409159560.74800193
+      },
+      "scalar(m5_r1_end)": {
+        "kind": "float",
+        "value": 0.37408533692359924
+      },
+      "scalar(m5_r2_end)": {
+        "kind": "float",
+        "value": 0.37408533692359924
+      },
+      "scalar(m5_r3_end)": {
+        "kind": "float",
+        "value": -199999999.8739633
+      },
+      "scalar(m5_r4_10_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m5_r4_9)": {
+        "kind": "float",
+        "value": -99999993.62369446
+      },
+      "scalar(m5_r4_end_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m5_s1_sum)": {
+        "kind": "float",
+        "value": -18.2973753763222
+      },
+      "scalar(m5_s2_sum)": {
+        "kind": "float",
+        "value": -40000004.45948667
+      },
+      "scalar(m5_s3_sum)": {
+        "kind": "float",
+        "value": -0.5976592383346981
+      },
+      "scalar(m5_s4_sum)": {
+        "kind": "float",
+        "value": 1.0991019416567038
+      },
+      "scalar(m5_w_sum)": {
+        "kind": "float",
+        "value": -70000007.0944194
+      },
+      "scalar(m5_xd_sum)": {
+        "kind": "float",
+        "value": -1602575157.0955946
+      },
+      "scalar(m5_xwz_sum)": {
+        "kind": "float",
+        "value": -1593092207.7974195
+      },
+      "scalar(m5_xx_sum)": {
+        "kind": "float",
+        "value": 3.919999994964452e+17
+      },
+      "scalar(m5_xx_sym)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m5_xz_sum)": {
+        "kind": "float",
+        "value": -97065000.6273664
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: mata clear\n\n: \n: real scalar m5_driver() {\n>     real matrix X, Z, XX, XZ, XwZ, Xd, Xm, Zm, QXy, Qm, S1, S2, S3, S4, W\n>     real colvector y, w, idx_c, idx_n, r1, r2, r3, r4\n>     real scalar n, i, j\n> \n>     n = 160\n>     X = J(n, 7, 0)\n>     Z = J(n, 9, 0)\n>     y = J(n, 1, 0)\n>     w = J(n, 1, 0)\n>     for (i = 1; i <= n; i++) {\n>         w[i] = 0.5 + mod(i, 7) * 0.25\n>         y[i] = sin(i * 0.31) + (mod(i, 2) == 0 ? 1e8 : -1e8)\n>         for (j = 1; j <= 7; j++) {\n>             X[i, j] = cos(i * 0.17 + j * 0.29) + (mod(i, 4) == 0 ? 1e7 : (mod(i, 4) == 2 ? -1e7 : 0))\n>         }\n>         for (j = 1; j <= 9; j++) {\n>             Z[i, j] = sin(i * 0.23 - j * 0.19)\n>         }\n>     }\n>     Xm = mean(X)\n>     Zm = mean(Z)\n> \n>     // 1. quadcross / quadcrossdev: symmetric, asymmetric, weighted, constant, single-col, dev\n>     XX = quadcross(X, 1, X, 1)\n>     XZ = quadcross(X, Z)\n>     XwZ = quadcross(X, 1, w, Z, 1)\n>     Xd = quadcrossdev(X, 1, Xm, w, Z, 1, Zm)\n>     QXy = quadcross(X, 1, y, 0)\n> \n>     // Partial-missing quadcross + cross\n>     Xm_dat = X\n>     Xm_dat[5, 2] = .\n>     Xm_dat[131, 7] = .a\n>     w_m = w\n>     w_m[40] = .\n>     Qm = quadcross(Xm_dat, 1, w_m, Z, 0)\n>     Cm = cross(Xm_dat, w_m, Z)\n> \n>     st_numscalar(\"m5_xx_sym\", issymmetric(XX))\n>     st_numscalar(\"m5_xx_sum\", sum(XX))\n>     st_numscalar(\"m5_xz_sum\", sum(XZ))\n>     st_numscalar(\"m5_xwz_sum\", sum(XwZ))\n>     st_numscalar(\"m5_xd_sum\", sum(Xd))\n>     st_numscalar(\"m5_qxy_sum\", sum(QXy))\n>     st_numscalar(\"m5_qm_sum\", sum(Qm))\n>     st_numscalar(\"m5_cm_sum\", sum(Cm))\n> \n>     // 2. DimSel contiguous & non-contiguous slicing + list-indexed assignment\n>     idx_c = (15::95)\n>     idx_n = (10 \\ 1 \\ 140 \\ 10 \\ 55 \\ 3 \\ 129)\n>     S1 = X[idx_c, .]\n>     S2 = X[idx_n, (7, 2, 2, 1)]\n>     S3 = Z[idx_c, 4]\n>     S4 = Z[idx_n, 2..6]\n>     W = J(rows(idx_n), 7, 0)\n>     W[., 1..7] = X[idx_n, .]\n>     W[(7 \\ 1 \\ 3), 2..4] = S2[(1 \\ 2 \\ 3), (1, 2, 4)]\n> \n>     st_numscalar(\"m5_s1_sum\", sum(S1))\n>     st_numscalar(\"m5_s2_sum\", sum(S2))\n>     st_numscalar(\"m5_s3_sum\", sum(S3))\n>     st_numscalar(\"m5_s4_sum\", sum(S4))\n>     st_numscalar(\"m5_w_sum\", sum(W))\n> \n>     // 3. runningsum / quadrunningsum: missing-free, missing-skip, missing-propagate\n>     r1 = runningsum(y)\n>     r2 = quadrunningsum(y)\n>     y[10] = .\n>     y[50] = .b\n>     r3 = runningsum(y)\n>     r4 = quadrunningsum(y, 1)\n> \n>     st_numscalar(\"m5_r1_end\", r1[n])\n>     st_numscalar(\"m5_r2_end\", r2[n])\n>     st_numscalar(\"m5_r3_end\", r3[n])\n>     st_numscalar(\"m5_r4_9\", r4[9])\n>     st_numscalar(\"m5_r4_10_miss\", missing(r4[10]))\n>     st_numscalar(\"m5_r4_end_miss\", missing(r4[n]))\n>     return(1)\n> }\n\n: st_numscalar(\"m5_ok\", m5_driver())\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

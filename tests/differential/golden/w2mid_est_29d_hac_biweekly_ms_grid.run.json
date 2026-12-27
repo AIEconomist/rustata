@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "case_id": "w2mid_est_29d_hac_biweekly_ms_grid",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(iv_rc)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(newey_rc)": {
+            "kind": "float",
+            "value": 2001.0
+          },
+          "scalar(se_x)": {
+            "kind": "float",
+            "value": 7.433034373659283
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 4.\n\nTime variable: t, 0 to 5.443e+09, but with gaps\n        Delta: 1.21e+09 units\ninsufficient observations\n\nInstrumental-variables 2SLS regression            Number of obs   =          4\n                                                  Wald chi2(1)    =       1.81\n                                                  Prob > chi2     =     0.1785\n                                                  R-squared       =     0.5435\n                                                  Root MSE        =     4.5826\n\n------------------------------------------------------------------------------\n             |                 HAC\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |         10   7.433034     1.35   0.179     -4.56848    24.56848\n       _cons |        -15   17.07337    -0.88   0.380    -48.46319    18.46319\n------------------------------------------------------------------------------\nEndogenous: x\nExogenous:  z\nHAC VCE:    Bartlett kernel with 1 lag\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

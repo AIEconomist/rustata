@@ -1,0 +1,218 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2f_m19_statsby_saving",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {
+      "k": {
+        "rows": 5,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ],
+          [
+            "",
+            "r3"
+          ],
+          [
+            "",
+            "r4"
+          ],
+          [
+            "",
+            "r5"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "k"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          }
+        ]
+      },
+      "kept": {
+        "rows": 5,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ],
+          [
+            "",
+            "r3"
+          ],
+          [
+            "",
+            "r4"
+          ],
+          [
+            "",
+            "r5"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "ext"
+          ],
+          [
+            "",
+            "exu"
+          ],
+          [
+            "",
+            "b"
+          ],
+          [
+            "",
+            "n"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.6715471744537354
+          },
+          {
+            "kind": "finite",
+            "value": 15.0
+          },
+          {
+            "kind": "finite",
+            "value": 2.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.467152863740921
+          },
+          {
+            "kind": "finite",
+            "value": 15.0
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 0.5221763849258423
+          },
+          {
+            "kind": "finite",
+            "value": 60.0
+          },
+          {
+            "kind": "missing",
+            "value": ".a"
+          },
+          {
+            "kind": "missing",
+            "value": ".a"
+          },
+          {
+            "kind": "finite",
+            "value": 0.32964298129081726
+          },
+          {
+            "kind": "finite",
+            "value": 15.0
+          },
+          {
+            "kind": "missing",
+            "value": ".b"
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.5668875575065613
+          },
+          {
+            "kind": "finite",
+            "value": 15.0
+          }
+        ]
+      },
+      "order": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 2.0
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n\nTime variable: t, 1 to 60\n        Delta: 1 unit\n(59 real changes made)\n(4 missing values generated)\n(5 missing values generated)\n(file base.dta not found)\nfile base.dta saved\n(10 missing values generated)\n(10 missing values generated)\n(10 missing values generated)\n(10 missing values generated)\n(25 missing values generated)\n(20 missing values generated)\n(30 missing values generated)\n(15 missing values generated)\nfile base.dta saved\n.     gettoken tag 0 : 0\n  2.     gettoken data 0 : 0, parse(\"|\")\n  3.     gettoken bar 0 : 0, parse(\"|\")\n  4.     quietly use base, clear\n  5.     quietly `data'\n  6.     capture statsby `0'\n  7.     local rc = _rc\n  8.     mat `tag' = `rc'\n  9.     if `rc' exit\n 10.     local order : sortedby\n 11.     capture drop letter lead\n 12.     mkmat _all, matrix(`tag')\n 13.     mat `tag' = (J(rowsof(`tag'), 1, `: list sizeof order'), `tag')\n 14. end\n(running regress on estimation sample)\n\n      Command: regress y x\n            b: _b[x]\n            n: e(N)\n           By: ext exu\n(file kept.dta not found)\n\nStatsby groups:\n(30 missing values generated)\n....\n(statsby: regress)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

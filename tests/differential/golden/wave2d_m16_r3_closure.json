@@ -1,0 +1,144 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2d_m16_r3_closure",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(r3_ca1_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r3_ca1_v1)": {
+        "kind": "float",
+        "value": 1.8853105306625366
+      },
+      "scalar(r3_ca1_v2)": {
+        "kind": "float",
+        "value": 0.009475366212427616
+      },
+      "scalar(r3_ca2_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r3_ca2_v1)": {
+        "kind": "float",
+        "value": 1.8853105306625366
+      },
+      "scalar(r3_ca2_v2)": {
+        "kind": "float",
+        "value": 0.009475366212427616
+      },
+      "scalar(r3_ca3_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r3_ca3_v1)": {
+        "kind": "float",
+        "value": 1.8853105306625366
+      },
+      "scalar(r3_ca3_v2)": {
+        "kind": "float",
+        "value": 0.009475366212427616
+      },
+      "scalar(r3_ca4_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r3_ca4_v1)": {
+        "kind": "float",
+        "value": 1.8853105306625366
+      },
+      "scalar(r3_ca5_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r3_ca5_v1)": {
+        "kind": "float",
+        "value": 0.10000000149011612
+      },
+      "scalar(r3_ca5_v2)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(r3_ca6_no_aux)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_ca6_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r3_ca7_no_aux)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_ca7_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r3_dict_emp_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_dict_emp_use_rc)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(r3_dict_if0_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_dict_if0_use_rc)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(r3_ed_q1_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_ed_q2_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_ed_q3_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_ed_q4_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_free_emp_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_free_emp_use_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r3_sys_dotsub_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_sys_slash_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_sys_sub_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_sys_sub_save_ok)": {
+        "kind": "float",
+        "value": 1.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": ". * 1. [P1-R2-1] 0-observation dictionary infile preserves schema & sets c(changed)==1\n. * ============================================================================\n. clear\nNumber of observations (_N) was 0, now 2.\n(file m16r3_ref.dta not found)\nfile m16r3_ref.dta saved\n(file m16r3_empty.raw not found)\n(file m16r3_two.raw not found)\n(file m16r3_d_empty.dct not found)\n(file m16r3_d_two.dct not found)\n\ndictionary using \"m16r3_empty.raw\" {\n  int a \"label a\"\n  double b \"label b\"\n}\n\n(0 observations read)\n\ndictionary using \"m16r3_two.raw\" {\n  int a \"label a\"\n  double b \"label b\"\n}\n\n(0 observations read)\n. clear\n(0 observations read)\n. * 2. [P1-R2-2] sysuse via relative adopath + <subdir> records relative path & save, replace works\n. * ============================================================================\n. capture mkdir \"m16r3_sub\"\nNumber of observations (_N) was 0, now 2.\n(file m16r3_sub/s1.dta not found)\nfile m16r3_sub/s1.dta saved\n(file m16r3_sub2/s1b.dta not found)\nfile m16r3_sub2/s1b.dta saved\n(file m16r3_sub3/s1c.dta not found)\nfile m16r3_sub3/s1c.dta saved\n  [1]  (BASE)      \"/usr/local/stata19/ado/base/\"\n  [2]  (SITE)      \"/usr/local/ado/\"\n  [3]              \".\"\n  [4]  (PERSONAL)  \"~/ado/personal/\"\n  [5]  (PLUS)      \"~/ado/plus/\"\n  [6]  (OLDPLACE)  \"~/ado/\"\n  [7]              \"m16r3_sub\"\n(1 real change made)\nfile m16r3_sub/s1.dta saved\n  [1]  (BASE)      \"/usr/local/stata19/ado/base/\"\n  [2]  (SITE)      \"/usr/local/ado/\"\n  [3]              \".\"\n  [4]  (PERSONAL)  \"~/ado/personal/\"\n  [5]  (PLUS)      \"~/ado/plus/\"\n  [6]  (OLDPLACE)  \"~/ado/\"\n  [7]              \"m16r3_sub\"\n  [8]              \"./m16r3_sub2\"\n  [1]  (BASE)      \"/usr/local/stata19/ado/base/\"\n  [2]  (SITE)      \"/usr/local/ado/\"\n  [3]              \".\"\n  [4]  (PERSONAL)  \"~/ado/personal/\"\n  [5]  (PLUS)      \"~/ado/plus/\"\n  [6]  (OLDPLACE)  \"~/ado/\"\n  [7]              \"m16r3_sub\"\n  [8]              \"./m16r3_sub2\"\n  [9]              \"m16r3_sub3/\"\n. * 3. [P2-R2-2] export delimited never quotes non-string cells (%t*/%d*/datafmt) even with delimiter\n. * ============================================================================\n. clear\nNumber of observations (_N) was 0, now 1.\n(file m16r3_q1.csv not found)\nfile m16r3_q1.csv saved\n(file m16r3_q2.csv not found)\nfile m16r3_q2.csv saved\n(file m16r3_q3.csv not found)\nfile m16r3_q3.csv saved\n(file m16r3_q4.csv not found)\nfile m16r3_q4.csv saved\n. * 4. [P2-R2-3] coefplot aux() single-quoted multi-token lists and empty-string aux(\"\")\n. * ============================================================================\n. clear\nNumber of observations (_N) was 0, now 30.\n",
+    "output_files": {},
+    "completed": true
+  }
+}

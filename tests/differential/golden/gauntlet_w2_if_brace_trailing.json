@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "case_id": "gauntlet_w2_if_brace_trailing",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(probe_text)": {
+        "kind": "string",
+        "value": "f1:rc=0,s=9 f2:rc=0,s=4 f3:rc=198,s=-1 f4:rc=198,s=-1 f5:rc=198,s=-1 f6:rc=0,s=4 f7:rc=198,s=-1 f9:rc=0,s=4 f11:rc=0,s=4 f12:rc=0,s=4|"
+      },
+      "scalar(s1)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(s11)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(s12)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(s2)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(s3)": {
+        "kind": "float",
+        "value": -1.0
+      },
+      "scalar(s4)": {
+        "kind": "float",
+        "value": -1.0
+      },
+      "scalar(s5)": {
+        "kind": "float",
+        "value": -1.0
+      },
+      "scalar(s6)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(s7)": {
+        "kind": "float",
+        "value": -1.0
+      },
+      "scalar(s9)": {
+        "kind": "float",
+        "value": 4.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "(file __probe.txt not found)\n.     tempname zzin\n.     file open `zzin' using \"__probe.txt\", read text\n.     file read `zzin' zzline\n.     while r(eof) == 0 {\n  2.         local zzall `\"`macval(zzall)'`macval(zzline)'|\"'\n  3.         file read `zzin' zzline\n  4.     }\n.     file close `zzin'\n. }\n",
+    "output_files": {},
+    "completed": true
+  }
+}

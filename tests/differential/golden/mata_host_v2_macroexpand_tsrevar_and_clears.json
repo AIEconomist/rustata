@@ -1,0 +1,421 @@
+{
+  "schema_version": 1,
+  "case_id": "mata_host_v2_macroexpand_tsrevar_and_clears",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(eN_after)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(eN_before)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(ecmd_after)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(me_absent)": {
+        "kind": "string",
+        "value": "z"
+      },
+      "scalar(me_empty)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(me_expr)": {
+        "kind": "string",
+        "value": "3"
+      },
+      "scalar(me_fn)": {
+        "kind": "string",
+        "value": "b"
+      },
+      "scalar(me_global)": {
+        "kind": "string",
+        "value": "gbar x"
+      },
+      "scalar(me_lead)": {
+        "kind": "string",
+        "value": "lead"
+      },
+      "scalar(me_local)": {
+        "kind": "string",
+        "value": "hello world"
+      },
+      "scalar(me_nested)": {
+        "kind": "string",
+        "value": "hello"
+      },
+      "scalar(me_plain)": {
+        "kind": "string",
+        "value": "plain"
+      },
+      "scalar(me_quote)": {
+        "kind": "string",
+        "value": "\"a b\""
+      },
+      "scalar(me_trail)": {
+        "kind": "string",
+        "value": "trail  "
+      },
+      "scalar(me_u_out)": {
+        "kind": "string",
+        "value": "hello!"
+      },
+      "scalar(me_u_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rN_after)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(rN_before)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(rc_me_type)": {
+        "kind": "float",
+        "value": 3254.0
+      },
+      "scalar(rc_tr_absent)": {
+        "kind": "float",
+        "value": 3598.0
+      },
+      "scalar(s_after)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(s_before)": {
+        "kind": "string",
+        "value": "bar"
+      },
+      "scalar(tr_cols)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(tr_empty)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(tr_plain)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(tr_rN)": {
+        "kind": "float",
+        "value": 6.0
+      }
+    },
+    "matrices": {
+      "tr_diff": {
+        "rows": 6,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ],
+          [
+            "",
+            "r3"
+          ],
+          [
+            "",
+            "r4"
+          ],
+          [
+            "",
+            "r5"
+          ],
+          [
+            "",
+            "r6"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 3.0
+          },
+          {
+            "kind": "finite",
+            "value": 5.0
+          },
+          {
+            "kind": "finite",
+            "value": 7.0
+          },
+          {
+            "kind": "finite",
+            "value": 9.0
+          },
+          {
+            "kind": "finite",
+            "value": 11.0
+          }
+        ]
+      },
+      "tr_lag": {
+        "rows": 6,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ],
+          [
+            "",
+            "r3"
+          ],
+          [
+            "",
+            "r4"
+          ],
+          [
+            "",
+            "r5"
+          ],
+          [
+            "",
+            "r6"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 4.0
+          },
+          {
+            "kind": "finite",
+            "value": 9.0
+          },
+          {
+            "kind": "finite",
+            "value": 16.0
+          },
+          {
+            "kind": "finite",
+            "value": 25.0
+          }
+        ]
+      },
+      "tr_lagdiff": {
+        "rows": 6,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ],
+          [
+            "",
+            "r3"
+          ],
+          [
+            "",
+            "r4"
+          ],
+          [
+            "",
+            "r5"
+          ],
+          [
+            "",
+            "r6"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 3.0
+          },
+          {
+            "kind": "finite",
+            "value": 5.0
+          },
+          {
+            "kind": "finite",
+            "value": 7.0
+          }
+        ]
+      },
+      "tr_lead2": {
+        "rows": 6,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ],
+          [
+            "",
+            "r3"
+          ],
+          [
+            "",
+            "r4"
+          ],
+          [
+            "",
+            "r5"
+          ],
+          [
+            "",
+            "r6"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 9.0
+          },
+          {
+            "kind": "finite",
+            "value": 16.0
+          },
+          {
+            "kind": "finite",
+            "value": 25.0
+          },
+          {
+            "kind": "finite",
+            "value": 36.0
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          }
+        ]
+      },
+      "tr_u_absent": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "missing",
+            "value": "."
+          }
+        ]
+      },
+      "tr_u_mixed": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 2.0
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 6.\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: st_strscalar(\"me_local\", st_macroexpand(char(96) + \"myloc\" + char(39) + \" world\"))\n\n: st_strscalar(\"me_global\", st_macroexpand(char(36) + \"myglob x\"))\n\n: st_strscalar(\"me_plain\", st_macroexpand(\"plain\"))\n\n: st_strscalar(\"me_absent\", st_macroexpand(char(96) + \"nosuch\" + char(39) + \"z\"))\n\n: st_strscalar(\"me_expr\", st_macroexpand(char(96) + \"=1+2\" + char(39)))\n\n: st_strscalar(\"me_fn\", st_macroexpand(char(96) + \":word 2 of a b c\" + char(39)))\n\n: st_strscalar(\"me_nested\", st_macroexpand(char(96) + char(96) + \"q\" + char(39) + char(39)))\n\n: st_strscalar(\"me_quote\", st_macroexpand(char(34) + \"a b\" + char(34)))\n\n: st_strscalar(\"me_lead\", st_macroexpand(\"  lead\"))\n\n: st_strscalar(\"me_trail\", st_macroexpand(\"trail  \"))\n\n: st_strscalar(\"me_empty\", st_macroexpand(\"\"))\n\n: meout = \"unset\"\n\n: st_numscalar(\"me_u_rc\", _st_macroexpand(meout, char(96) + \"myloc\" + char(39) + \"!\"))\n\n: st_strscalar(\"me_u_out\", meout)\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n\nTime variable: x, 1 to 6\n        Delta: 1 unit\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           x |          6         3.5    1.870829          1          6\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: v = st_tsrevar(\"L.y\")\n\n: st_matrix(\"tr_lag\", st_data(., v))\n\n: st_numscalar(\"tr_rN\", st_numscalar(\"r(N)\"))\n\n: st_numscalar(\"tr_plain\", st_tsrevar(\"y\"))\n\n: st_numscalar(\"tr_cols\", cols(st_tsrevar((\"y\", \"L.y\", \"D.y\"))))\n\n: st_matrix(\"tr_diff\", st_data(., st_tsrevar(\"D.y\")))\n\n: st_matrix(\"tr_lead2\", st_data(., st_tsrevar(\"F2.y\")))\n\n: st_matrix(\"tr_lagdiff\", st_data(., st_tsrevar(\"L2D.y\")))\n\n: st_matrix(\"tr_u_absent\", _st_tsrevar(\"nosuch\"))\n\n: st_matrix(\"tr_u_mixed\", _st_tsrevar((\"y\", \"nosuch\")))\n\n: st_numscalar(\"tr_empty\", cols(st_tsrevar(J(1, 0, \"\"))))\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           x |          6         3.5    1.870829          1          6\n\n      Source |       SS           df       MS      Number of obs   =         6\n-------------+----------------------------------   F(1, 4)         =     91.88\n       Model |       857.5         1       857.5   Prob > F        =    0.0007\n    Residual |  37.3333333         4  9.33333333   R-squared       =    0.9583\n-------------+----------------------------------   Adj R-squared   =    0.9478\n       Total |  894.833333         5  178.966667   Root MSE        =    3.0551\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |          7   .7302967     9.59   0.001     4.972371    9.027629\n       _cons |  -9.333333   2.844097    -3.28   0.030    -17.22981   -1.436854\n------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

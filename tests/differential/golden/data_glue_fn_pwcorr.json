@@ -1,0 +1,375 @@
+{
+  "schema_version": 1,
+  "case_id": "data_glue_fn_pwcorr",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(a_N)": {
+        "kind": "float",
+        "value": 19.0
+      },
+      "scalar(a_rho)": {
+        "kind": "float",
+        "value": -0.9999058087363629
+      },
+      "scalar(c_N)": {
+        "kind": "float",
+        "value": 19.0
+      },
+      "scalar(c_rho)": {
+        "kind": "float",
+        "value": -0.9999127889765437
+      },
+      "scalar(d_N)": {
+        "kind": "float",
+        "value": 38.0
+      },
+      "scalar(d_rho)": {
+        "kind": "float",
+        "value": -0.9999127889765438
+      },
+      "scalar(e_rho)": {
+        "kind": "float",
+        "value": -0.9999349539643017
+      },
+      "scalar(rc_iw)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(rc_one)": {
+        "kind": "float",
+        "value": 102.0
+      }
+    },
+    "matrices": {
+      "a_C": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "y"
+          ],
+          [
+            "",
+            "w"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "y"
+          ],
+          [
+            "",
+            "w"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.0000000000000002
+          },
+          {
+            "kind": "finite",
+            "value": -0.9999058087363629
+          },
+          {
+            "kind": "finite",
+            "value": -0.01952840565225706
+          },
+          {
+            "kind": "finite",
+            "value": -0.9999058087363629
+          },
+          {
+            "kind": "finite",
+            "value": 1.0000000000000002
+          },
+          {
+            "kind": "finite",
+            "value": -0.023990693416081784
+          },
+          {
+            "kind": "finite",
+            "value": -0.01952840565225706
+          },
+          {
+            "kind": "finite",
+            "value": -0.023990693416081784
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          }
+        ]
+      },
+      "a_Nobs": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "y"
+          ],
+          [
+            "",
+            "w"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "y"
+          ],
+          [
+            "",
+            "w"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 19.0
+          },
+          {
+            "kind": "finite",
+            "value": 19.0
+          },
+          {
+            "kind": "finite",
+            "value": 19.0
+          },
+          {
+            "kind": "finite",
+            "value": 19.0
+          },
+          {
+            "kind": "finite",
+            "value": 20.0
+          },
+          {
+            "kind": "finite",
+            "value": 20.0
+          },
+          {
+            "kind": "finite",
+            "value": 19.0
+          },
+          {
+            "kind": "finite",
+            "value": 20.0
+          },
+          {
+            "kind": "finite",
+            "value": 20.0
+          }
+        ]
+      },
+      "a_sig": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "y"
+          ],
+          [
+            "",
+            "w"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "y"
+          ],
+          [
+            "",
+            "w"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 4.1499282757e-33
+          },
+          {
+            "kind": "finite",
+            "value": 0.9367538126473396
+          },
+          {
+            "kind": "finite",
+            "value": 4.1499282757e-33
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 0.9200305565467207
+          },
+          {
+            "kind": "finite",
+            "value": 0.9367538126473396
+          },
+          {
+            "kind": "finite",
+            "value": 0.9200305565467207
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          }
+        ]
+      },
+      "b_C": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y"
+          ],
+          [
+            "",
+            "w"
+          ],
+          [
+            "",
+            "x"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "y"
+          ],
+          [
+            "",
+            "w"
+          ],
+          [
+            "",
+            "x"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.0000000000000002
+          },
+          {
+            "kind": "finite",
+            "value": -0.023990693416081784
+          },
+          {
+            "kind": "finite",
+            "value": -0.9999058087363629
+          },
+          {
+            "kind": "finite",
+            "value": -0.023990693416081784
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.01952840565225706
+          },
+          {
+            "kind": "finite",
+            "value": -0.9999058087363629
+          },
+          {
+            "kind": "finite",
+            "value": -0.01952840565225706
+          },
+          {
+            "kind": "finite",
+            "value": 1.0000000000000002
+          }
+        ]
+      },
+      "c_sig": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "y"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "y"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 2.15683648464e-33
+          },
+          {
+            "kind": "finite",
+            "value": 2.15683648464e-33
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 20.\n(1 real change made, 1 to missing)\n\n             |        x        y        w\n-------------+---------------------------\n           x |   1.0000 \n             |\n             |       19\n             |\n           y |  -0.9999   1.0000 \n             |   0.0000\n             |       19       20\n             |\n           w |  -0.0195  -0.0240   1.0000 \n             |   0.9368   0.9200\n             |       19       20       20\n             |\n\n             |        y        w        x\n-------------+---------------------------\n           y |   1.0000 \n           w |  -0.0240   1.0000 \n           x |  -0.9999  -0.0195   1.0000 \n\n             |        x        y\n-------------+------------------\n           x |   1.0000 \n             |\n             |\n           y |  -0.9999   1.0000 \n             |   0.0000\n             |\n\n             |        x        y\n-------------+------------------\n           x |   1.0000 \n           y |  -0.9999   1.0000 \n\n             |        x        y\n-------------+------------------\n           x |   1.0000 \n           y |  -0.9999   1.0000 \niweights not allowed\ntoo few variables specified\n",
+    "output_files": {},
+    "completed": true
+  }
+}

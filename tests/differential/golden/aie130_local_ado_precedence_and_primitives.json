@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "case_id": "aie130_local_ado_precedence_and_primitives",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(ev_prod)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(ev_sum)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(legacy_b)": {
+        "kind": "float",
+        "value": 2.1989573057969407
+      },
+      "scalar(legacy_disp_lvl)": {
+        "kind": "float",
+        "value": 95.0
+      },
+      "scalar(legacy_flag)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(legacy_flag_only)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(legacy_se)": {
+        "kind": "float",
+        "value": 0.08606393006057772
+      },
+      "scalar(legacy_sumlen)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(legacy_v0)": {
+        "kind": "float",
+        "value": 0.007084108277393488
+      },
+      "scalar(list_inter_n)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(list_sub_n)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(list_uni_n)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(mc1_1)": {
+        "kind": "float",
+        "value": 25.0
+      },
+      "scalar(mc1_2)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(mcw_1)": {
+        "kind": "float",
+        "value": 35.0
+      },
+      "scalar(mcw_2)": {
+        "kind": "float",
+        "value": 42.0
+      },
+      "scalar(p_chi)": {
+        "kind": "float",
+        "value": 0.24066188520961562
+      },
+      "scalar(p_f)": {
+        "kind": "float",
+        "value": 0.0746733243537519
+      },
+      "scalar(p_norm)": {
+        "kind": "float",
+        "value": 0.8943502263331448
+      },
+      "scalar(p_t)": {
+        "kind": "float",
+        "value": 0.05305525615204276
+      },
+      "scalar(piece1_len)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(piece2_len)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(sv1)": {
+        "kind": "float",
+        "value": 2.5000000001
+      },
+      "scalar(sv2)": {
+        "kind": "float",
+        "value": 1.4999999999
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n. local A \"a b c\"\n. break scalar p_chi = chiprob(3, 4.2)\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: Z = (1, 2 \\ 3, 4 \\ 5, 6 \\ 7, 8 \\ 9, 10)\n\n: w = (1 \\ 2 \\ 1 \\ 2 \\ 1)\n\n: st_matrix(\"MC1\", cross(1, Z))\n\n: st_matrix(\"MCW\", cross(1, w, Z))\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

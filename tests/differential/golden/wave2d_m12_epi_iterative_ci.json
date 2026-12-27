@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2d_m12_epi_iterative_ci",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(cci_cf_lb)": {
+        "kind": "float",
+        "value": 0.2765487916512558
+      },
+      "scalar(cci_cf_ub)": {
+        "kind": "float",
+        "value": 1.612500447578643
+      },
+      "scalar(cci_ex_lb)": {
+        "kind": "float",
+        "value": 0.24205629259715616
+      },
+      "scalar(cci_ex_ub)": {
+        "kind": "float",
+        "value": 1.76423308116905
+      },
+      "scalar(cci_lb)": {
+        "kind": "float",
+        "value": 0.24205629259715616
+      },
+      "scalar(cci_risk_lb90)": {
+        "kind": "float",
+        "value": 2.588526298243234
+      },
+      "scalar(cci_risk_ub90)": {
+        "kind": "float",
+        "value": 14.02958032083857
+      },
+      "scalar(cci_ub)": {
+        "kind": "float",
+        "value": 1.76423308116905
+      },
+      "scalar(cci_z1_ub)": {
+        "kind": "float",
+        "value": 0.6118797017134262
+      },
+      "scalar(cci_z23_lba)": {
+        "kind": "float",
+        "value": 0.9877608907034321
+      },
+      "scalar(cci_z2_lb)": {
+        "kind": "float",
+        "value": 3.663873204454814
+      },
+      "scalar(cci_z2_lba)": {
+        "kind": "float",
+        "value": 0.7270647906744905
+      },
+      "scalar(cci_z3_lb)": {
+        "kind": "float",
+        "value": 3.663873204454814
+      },
+      "scalar(cci_z4_ub)": {
+        "kind": "float",
+        "value": 0.0701222472916688
+      },
+      "scalar(csi_or_lb)": {
+        "kind": "float",
+        "value": 0.2765487916512558
+      },
+      "scalar(csi_or_ub)": {
+        "kind": "float",
+        "value": 1.612500447578643
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "                                                         Proportion\n                 |   Exposed   Unexposed  |      Total      exposed\n-----------------+------------------------+------------------------\n           Cases |        10          20  |         30       0.3333\n        Controls |        30          40  |         70       0.4286\n-----------------+------------------------+------------------------\n           Total |        40          60  |        100       0.4000\n                 |                        |\n                 |      Point estimate    |    [95% conf. interval]\n                 |------------------------+------------------------\n      Odds ratio |         .6666667       |    .2420563    1.764233 (exact)\n Prev. frac. ex. |         .3333333       |   -.7642331    .7579437 (exact)\n Prev. frac. pop |         .1428571       |\n                 +-------------------------------------------------\n                               chi2(1) =     0.79  Pr>chi2 = 0.3730\n                                                         Proportion\n                 |   Exposed   Unexposed  |      Total      exposed\n-----------------+------------------------+------------------------\n           Cases |        10          20  |         30       0.3333\n        Controls |        30          40  |         70       0.4286\n-----------------+------------------------+------------------------\n           Total |        40          60  |        100       0.4000\n                 |                        |\n                 |      Point estimate    |    [95% conf. interval]\n                 |------------------------+------------------------\n      Odds ratio |         .6666667       |    .2420563    1.764233 (exact)\n Prev. frac. ex. |         .3333333       |   -.7642331    .7579437 (exact)\n Prev. frac. pop |         .1428571       |\n                 +-------------------------------------------------\n                                  1-sided Fisher's exact P = 0.2533\n                                  2-sided Fisher's exact P = 0.5045\n\n                                                         Proportion\n                 |   Exposed   Unexposed  |      Total      exposed\n-----------------+------------------------+------------------------\n           Cases |        10          20  |         30       0.3333\n        Controls |        30          40  |         70       0.4286\n-----------------+------------------------+------------------------\n           Total |        40          60  |        100       0.4000\n                 |                        |\n                 |      Point estimate    |    [95% conf. interval]\n                 |------------------------+------------------------\n      Odds ratio |         .6666667       |    .2765488      1.6125 (Cornfield)\n Prev. frac. ex. |         .3333333       |   -.6125004    .7234512 (Cornfield)\n Prev. frac. pop |         .1428571       |\n                 +-------------------------------------------------\n                               chi2(1) =     0.79  Pr>chi2 = 0.3730\n                                                         Proportion\n                 |   Exposed   Unexposed  |      Total      exposed\n-----------------+------------------------+------------------------\n           Cases |        40          10  |         50       0.8000\n        Controls |        20          30  |         50       0.4000\n-----------------+------------------------+------------------------\n           Total |        60          40  |        100       0.6000\n                 |                        |\n                 |      Point estimate    |    [90% conf. interval]\n                 |------------------------+------------------------\n      Odds ratio |                6       |    2.588526    14.02958 (exact)\n Attr. frac. ex. |         .8333333       |    .6136798     .928722 (exact)\n Attr. frac. pop |         .6666667       |\n                 +-------------------------------------------------\n                               chi2(1) =    16.67  Pr>chi2 = 0.0000\n\n                                                         Proportion\n                 |   Exposed   Unexposed  |      Total      exposed\n-----------------+------------------------+------------------------\n           Cases |         0          10  |         10       0.0000\n        Controls |        20          30  |         50       0.4000\n-----------------+------------------------+------------------------\n           Total |        20          40  |         60       0.3333\n                 |                        |\n                 |      Point estimate    |    [95% conf. interval]\n                 |------------------------+------------------------\n      Odds ratio |                0       |           0    .6118797 (Cornfield)\n Prev. frac. ex. |                1       |    .3881203           1 (Cornfield)\n Prev. frac. pop |                .       |\n                 +-------------------------------------------------\n                               chi2(1) =     6.00  Pr>chi2 = 0.0143\n\n Note: Exact confidence levels not possible with zero count cells.\n\n                                                         Proportion\n                 |   Exposed   Unexposed  |      Total      exposed\n-----------------+------------------------+------------------------\n           Cases |        10           0  |         10       1.0000\n        Controls |        20          30  |         50       0.4000\n-----------------+------------------------+------------------------\n           Total |        30          30  |         60       0.5000\n                 |                        |\n                 |      Point estimate    |    [95% conf. interval]\n                 |------------------------+------------------------\n      Odds ratio |                .       |    3.663873           . (Cornfield)\n Attr. frac. ex. |                .       |    .7270648           . (Cornfield)\n Attr. frac. pop |                .       |\n                 +-------------------------------------------------\n                               chi2(1) =    12.00  Pr>chi2 = 0.0005\n\n Note: Exact confidence levels not possible with zero count cells.\n\n                                                         Proportion\n                 |   Exposed   Unexposed  |      Total      exposed\n-----------------+------------------------+------------------------\n           Cases |        10           0  |         10       1.0000\n        Controls |         0          30  |         30       0.0000\n-----------------+------------------------+------------------------\n           Total |        10          30  |         40       0.2500\n                 |                        |\n                 |      Point estimate    |    [95% conf. interval]\n                 |------------------------+------------------------\n      Odds ratio |                .       |    81.70529           . (Cornfield)\n Attr. frac. ex. |                .       |    .9877609           . (Cornfield)\n Attr. frac. pop |                .       |\n                 +-------------------------------------------------\n                               chi2(1) =    40.00  Pr>chi2 = 0.0000\n\n Note: Exact confidence levels not possible with zero count cells.\n\n                                                         Proportion\n                 |   Exposed   Unexposed  |      Total      exposed\n-----------------+------------------------+------------------------\n           Cases |        10          20  |         30       0.3333\n        Controls |         0          30  |         30       0.0000\n-----------------+------------------------+------------------------\n           Total |        10          50  |         60       0.1667\n                 |                        |\n                 |      Point estimate    |    [95% conf. interval]\n                 |------------------------+------------------------\n      Odds ratio |                .       |    3.663873           . (Cornfield)\n Attr. frac. ex. |                1       |    .7270648           . (Cornfield)\n Attr. frac. pop |         .3333333       |\n                 +-------------------------------------------------\n                               chi2(1) =    12.00  Pr>chi2 = 0.0005\n\n Note: Exact confidence levels not possible with zero count cells.\n\n                                                         Proportion\n                 |   Exposed   Unexposed  |      Total      exposed\n-----------------+------------------------+------------------------\n           Cases |        10          20  |         30       0.3333\n        Controls |        30           0  |         30       1.0000\n-----------------+------------------------+------------------------\n           Total |        40          20  |         60       0.6667\n                 |                        |\n                 |      Point estimate    |    [95% conf. interval]\n                 |------------------------+------------------------\n      Odds ratio |                0       |           0    .0701222 (Cornfield)\n Prev. frac. ex. |                1       |    .9298778           1 (Cornfield)\n Prev. frac. pop |                1       |\n                 +-------------------------------------------------\n                               chi2(1) =    30.00  Pr>chi2 = 0.0000\n\n Note: Exact confidence levels not possible with zero count cells.\n\n                 |   Exposed   Unexposed  |      Total\n-----------------+------------------------+-----------\n           Cases |        10          20  |         30\n        Noncases |        30          40  |         70\n-----------------+------------------------+-----------\n           Total |        40          60  |        100\n                 |                        |\n            Risk |       .25    .3333333  |         .3\n                 |                        |\n                 |      Point estimate    |    [95% conf. interval]\n                 |------------------------+------------------------\n Risk difference |        -.0833333       |   -.2628729    .0962063 \n      Risk ratio |              .75       |    .3934563    1.429638 \n Prev. frac. ex. |              .25       |   -.4296377    .6065437 \n Prev. frac. pop |               .1       |\n      Odds ratio |         .6666667       |    .2765488      1.6125 (Cornfield)\n                 +-------------------------------------------------\n                               chi2(1) =     0.79  Pr>chi2 = 0.3730\n",
+    "output_files": {},
+    "completed": true
+  }
+}

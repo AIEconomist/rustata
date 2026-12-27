@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2e_m19_crossed_bracket_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(crb_0)": {
+        "kind": "string",
+        "value": "133|"
+      },
+      "scalar(crb_1)": {
+        "kind": "string",
+        "value": "303|"
+      },
+      "scalar(crb_10)": {
+        "kind": "string",
+        "value": "132|"
+      },
+      "scalar(crb_11)": {
+        "kind": "string",
+        "value": "133|"
+      },
+      "scalar(crb_12)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(crb_13)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(crb_14)": {
+        "kind": "string",
+        "value": "132|"
+      },
+      "scalar(crb_15)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(crb_2)": {
+        "kind": "string",
+        "value": "0|if ([x>1])||"
+      },
+      "scalar(crb_3)": {
+        "kind": "string",
+        "value": "132|"
+      },
+      "scalar(crb_4)": {
+        "kind": "string",
+        "value": "132|"
+      },
+      "scalar(crb_5)": {
+        "kind": "string",
+        "value": "133|"
+      },
+      "scalar(crb_6)": {
+        "kind": "string",
+        "value": "133|"
+      },
+      "scalar(crb_7)": {
+        "kind": "string",
+        "value": "303|"
+      },
+      "scalar(crb_8)": {
+        "kind": "string",
+        "value": "133|"
+      },
+      "scalar(crb_9)": {
+        "kind": "string",
+        "value": "133|"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n(5 missing values generated)\n. program define m19_ri, rclass\n  1.     return add\n  2.     matrix X = return(b)\n  3.     return scalar inner = X[1, 2] + return(s)\n  4. end\n",
+    "output_files": {},
+    "completed": true
+  }
+}

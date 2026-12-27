@@ -1,0 +1,248 @@
+{
+  "schema_version": 1,
+  "case_id": "crater_m3b_r6_data_file_guards_addplot_and_power_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(pw_om_eff_d)": {
+        "kind": "float",
+        "value": 0.529459659811468
+      },
+      "scalar(pw_om_eff_pa)": {
+        "kind": "float",
+        "value": 0.6999999999999998
+      },
+      "scalar(pw_op_1s01_N)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(pw_op_1s_N)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pw_op_1s_pa)": {
+        "kind": "float",
+        "value": 0.2061100007053034
+      },
+      "scalar(pw_op_eff_d)": {
+        "kind": "float",
+        "value": 0.36785215459419507
+      },
+      "scalar(pw_op_eff_pa)": {
+        "kind": "float",
+        "value": 0.8999999999999997
+      },
+      "scalar(pw_tm_2_n)": {
+        "kind": "float",
+        "value": 23.884514913169635
+      },
+      "scalar(pw_tm_2_n1)": {
+        "kind": "float",
+        "value": 2.3884514913169634
+      },
+      "scalar(pw_tp_1s01_N)": {
+        "kind": "float",
+        "value": 46.0
+      },
+      "scalar(pw_tp_1s_N)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(pw_tp_1s_pa)": {
+        "kind": "float",
+        "value": 0.10307030925565619
+      },
+      "scalar(rc_ap_bin_neg)": {
+        "kind": "float",
+        "value": 125.0
+      },
+      "scalar(rc_ap_fn_miss)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_ap_fw_frac)": {
+        "kind": "float",
+        "value": 401.0
+      },
+      "scalar(rc_ap_hist_2v)": {
+        "kind": "float",
+        "value": 103.0
+      },
+      "scalar(rc_ap_kd_2v)": {
+        "kind": "float",
+        "value": 103.0
+      },
+      "scalar(rc_ap_mlab_miss)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_ap_scat_bin)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_ap_str_var)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(rc_ed_dup_nl)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_ed_uc_nl)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_ed_uc_rep)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_ge_dupff)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_ge_mag_frac)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_ge_noff)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_ge_pp_png)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_ge_pp_svg)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_pw_tm_smalln)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(rc_pw_tm_smalln1)": {
+        "kind": "float",
+        "value": 498.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 45.\n. file open fh using \"r6_csv_rep.csv\", write replace text\n(file r6_csv_rep.csv not found)\n(file r6_csv_nl.csv not found)\n(file r6_csv_dup.csv not found)\n. quietly scatter y x, name(R6Plot, replace)\n(file r6_ge_mag.pdf not found)\n(file r6_ge_noff.svg not found)\n(file r6_ge_dupff.svg not found)\n(file r6_ge_pp.png not found)\n. quietly stset t, failure(d)\n. capture power twomeans 0 4, nratio(9) nfractional\n\nPerforming iteration ...\n\nEstimated sample sizes for a two-sample means test\nt test assuming sd1 = sd2 = sd\nH0: m2 = m1  versus  Ha: m2 != m1\n\nStudy parameters:\n\n        alpha =    0.0500\n        power =    0.8000\n        delta =    2.0000\n           m1 =    0.0000\n           m2 =    2.0000\n           sd =    1.0000\n        N2/N1 =    9.0000\n\nEstimated sample sizes:\n\n            N =   23.8845\n           N1 =    2.3885\n           N2 =   21.4961\n\nEstimated sample sizes for a two-sample proportions test\nPearson's chi-squared test \nH0: p2 = p1  versus  Ha: p2 > p1\n\nStudy parameters:\n\n        alpha =    0.0500\n        power =    0.0500\n        delta =    0.3000  (difference)\n           p1 =    0.2000\n           p2 =    0.5000\n\nEstimated sample sizes:\n\n            N =         2\n  N per group =         1\n\nEstimated sample size for a one-sample proportion test\nScore z test\nH0: p = p0  versus  Ha: p > p0\n\nStudy parameters:\n\n        alpha =    0.0500\n        power =    0.0600\n        delta =    0.2500\n           p0 =    0.2000\n           pa =    0.4500\n\nEstimated sample size:\n\n            N =         1\n\nEstimated sample size for a one-sample proportion test\nScore z test\nH0: p = p0  versus  Ha: p > p0\n\nStudy parameters:\n\n        alpha =    0.0500\n        power =    0.0100\n        delta =    0.1000\n           p0 =    0.5000\n           pa =    0.6000\n\nEstimated sample size:\n\n            N =        11\n\nEstimated sample sizes for a two-sample proportions test\nPearson's chi-squared test \nH0: p2 = p1  versus  Ha: p2 > p1\n\nStudy parameters:\n\n        alpha =    0.0500\n        power =    0.0100\n        delta =    0.1000  (difference)\n           p1 =    0.5000\n           p2 =    0.6000\n\nEstimated sample sizes:\n\n            N =        46\n  N per group =        23\n\nPerforming iteration ...\n\nEstimated target mean for a one-sample mean test\nt test\nH0: m = m0  versus  Ha: m != m0; ma > m0\n\nStudy parameters:\n\n        alpha =    0.0500\n        power =    0.7000\n            N =        24\n           m0 =    0.0000\n           sd =    1.0000\n\nEstimated effect size and target mean:\n\n        delta =    0.5295\n           ma =    0.5295\n\nPerforming iteration ...\n\nEstimated target proportion for a one-sample proportion test\nScore z test\nH0: p = p0  versus  Ha: p != p0; pa > p0\n\nStudy parameters:\n\n        alpha =    0.0500\n        power =    0.9000\n            N =        16\n           p0 =    0.2500\n\nEstimated effect size and target proportion:\n\n        delta =    0.3679\n           pa =    0.6179\n",
+    "output_files": {
+      "r6_csv_dup.csv": [
+        82,
+        54,
+        95,
+        67,
+        83,
+        86,
+        95,
+        68,
+        85,
+        80,
+        95,
+        75,
+        69,
+        69,
+        80,
+        10
+      ],
+      "r6_csv_nl.csv": [
+        82,
+        54,
+        95,
+        67,
+        83,
+        86,
+        95,
+        78,
+        76,
+        95,
+        75,
+        69,
+        69,
+        80,
+        10
+      ],
+      "r6_csv_rep.csv": [
+        82,
+        54,
+        95,
+        67,
+        83,
+        86,
+        95,
+        82,
+        69,
+        80,
+        95,
+        75,
+        69,
+        69,
+        80,
+        10
+      ],
+      "r6_ge_dupff.svg": [
+        82,
+        54,
+        95,
+        68,
+        85,
+        80,
+        70,
+        70,
+        95,
+        75,
+        69,
+        69,
+        80,
+        10
+      ],
+      "r6_ge_mag.pdf": [
+        82,
+        54,
+        95,
+        77,
+        65,
+        71,
+        95,
+        75,
+        69,
+        69,
+        80,
+        10
+      ],
+      "r6_ge_noff.svg": [
+        82,
+        54,
+        95,
+        78,
+        79,
+        70,
+        70,
+        95,
+        75,
+        69,
+        69,
+        80,
+        10
+      ],
+      "r6_ge_pp.png": [
+        82,
+        54,
+        95,
+        80,
+        80,
+        95,
+        75,
+        69,
+        69,
+        80,
+        10
+      ]
+    },
+    "completed": true
+  }
+}

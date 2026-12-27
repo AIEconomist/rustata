@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "case_id": "control_flow_prefix_blocks_display_stdout",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "start\nq-noisy\nrc=7\ncn-shown\nqn-shown\nv1\nv2\n.33333333\n1.235e+08\n12345678\n-.25\n1.000e+10\n.00001234\n.a\na.25b\n     3.14|\n2.2   |\n   42   2.2\nx\ny\np   q\nc   d\nababab\nt5\nAB\n     right|left    |\nabbrev\n\nend\n",
+    "output_files": {},
+    "completed": true
+  }
+}

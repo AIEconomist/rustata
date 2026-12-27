@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "case_id": "stepner_vam",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(vam_max)": {
+            "kind": "float",
+            "value": 1.375801682472229
+          },
+          "scalar(vam_mean)": {
+            "kind": "float",
+            "value": -0.0021875014528632162
+          },
+          "scalar(vam_min)": {
+            "kind": "float",
+            "value": -1.9595602750778198
+          },
+          "scalar(vam_n)": {
+            "kind": "float",
+            "value": 600.0
+          },
+          "scalar(vam_sd)": {
+            "kind": "float",
+            "value": 0.8031491532878051
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 600.\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\nStandard deviations: total, classes, students, teachers same year\n1.3073248 .86693372 .97853153 .\nCovariances (left), correlations (middle), observations (right).  Row i indicates the relation between year t and t+i:\n                 1             2             3\n    +-------------------------------------------+\n  1 |   .705708121   .8519703951            40  |\n  2 |  .7232030212   .7898536655            20  |\n    +-------------------------------------------+\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

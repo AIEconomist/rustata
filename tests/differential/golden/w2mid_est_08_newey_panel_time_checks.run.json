@@ -1,0 +1,129 @@
+{
+  "schema_version": 1,
+  "case_id": "w2mid_est_08_newey_panel_time_checks",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(n_b)": {
+            "kind": "float",
+            "value": 60.0
+          },
+          "scalar(n_c)": {
+            "kind": "float",
+            "value": 10.0
+          },
+          "scalar(rc_a)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_b)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_c)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_d)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_e)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_f)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_g)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_h)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_i)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_j)": {
+            "kind": "float",
+            "value": 111.0
+          },
+          "scalar(rc_k)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_l)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_m)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_n)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_o)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_p)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_q)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(se_b)": {
+            "kind": "float",
+            "value": 0.08733174668085664
+          },
+          "scalar(se_c)": {
+            "kind": "float",
+            "value": 0.14708389369937658
+          },
+          "scalar(se_d)": {
+            "kind": "float",
+            "value": 0.09374811944185206
+          },
+          "scalar(se_g)": {
+            "kind": "float",
+            "value": 0.1663317980350856
+          },
+          "scalar(se_i)": {
+            "kind": "float",
+            "value": 0.08733174668085664
+          },
+          "scalar(se_k)": {
+            "kind": "float",
+            "value": 0.08694450694726395
+          },
+          "scalar(se_n)": {
+            "kind": "float",
+            "value": 0.11747925863139051
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 60.\n\nPanel variable: g (strongly balanced)\n Time variable: t, 1 to 10\n         Delta: 1 unit\nt is not regularly spaced\n\nRegression with Newey–West standard errors      Number of obs     =         60\nMaximum lag = 2                                 F(  1,        58) =     508.62\n                                                Prob > F          =     0.0000\n\n------------------------------------------------------------------------------\n             |             Newey–West\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.969556   .0873317    22.55   0.000     1.794743     2.14437\n       _cons |   2.090316   .2942508     7.10   0.000     1.501309    2.679323\n------------------------------------------------------------------------------\n\nRegression with Newey–West standard errors      Number of obs     =         10\nMaximum lag = 2                                 F(  1,         8) =     146.77\n                                                Prob > F          =     0.0000\n\n------------------------------------------------------------------------------\n             |             Newey–West\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.781931   .1470839    12.12   0.000     1.442755    2.121108\n       _cons |   2.588785   .4929894     5.25   0.001     1.451949    3.725621\n------------------------------------------------------------------------------\n\nRegression with Newey–West standard errors      Number of obs     =         60\nMaximum lag = 0                                 F(  1,        58) =     441.38\n                                                Prob > F          =     0.0000\n\n------------------------------------------------------------------------------\n             |             Newey–West\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.969556   .0937481    21.01   0.000     1.781899    2.157214\n       _cons |   2.090316   .3248248     6.44   0.000     1.440109    2.740523\n------------------------------------------------------------------------------\nt is not regularly spaced\nt is not regularly spaced\n\nRegression with Newey–West standard errors      Number of obs     =          9\nMaximum lag = 2                                 F(  1,         7) =     118.80\n                                                Prob > F          =     0.0000\n\n------------------------------------------------------------------------------\n             |             Newey–West\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |    1.81295   .1663318    10.90   0.000     1.419637    2.206262\n       _cons |    2.94964   .7940496     3.71   0.008     1.072011    4.827269\n------------------------------------------------------------------------------\n\nRegression with Newey–West standard errors      Number of obs     =          9\nMaximum lag = 0                                 F(  1,         7) =      70.25\n                                                Prob > F          =     0.0001\n\n------------------------------------------------------------------------------\n             |             Newey–West\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.927966   .2300257     8.38   0.000     1.384042     2.47189\n       _cons |   2.398305   .6136012     3.91   0.006     .9473688    3.849241\n------------------------------------------------------------------------------\n\nPanel variable: g (weakly balanced)\n Time variable: tt, 1 to 60\n         Delta: 1 unit\n\nRegression with Newey–West standard errors      Number of obs     =         60\nMaximum lag = 2                                 F(  1,        58) =     508.62\n                                                Prob > F          =     0.0000\n\n------------------------------------------------------------------------------\n             |             Newey–West\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.969556   .0873317    22.55   0.000     1.794743     2.14437\n       _cons |   2.090316   .2942508     7.10   0.000     1.501309    2.679323\n------------------------------------------------------------------------------\n\nPanel variable: g (balanced)\ntime variable not set, use -tsset varname ...-\n\nTime variable: tt, 1 to 60\n        Delta: 1 unit\n\nRegression with Newey–West standard errors      Number of obs     =         60\nMaximum lag = 2                                 F(  1,        58) =     513.16\n                                                Prob > F          =     0.0000\n\n------------------------------------------------------------------------------\n             |             Newey–West\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.969556   .0869445    22.65   0.000     1.795518    2.143595\n       _cons |   2.090316   .2935702     7.12   0.000     1.502672    2.677961\n------------------------------------------------------------------------------\ntt is not regularly spaced\n\nRegression with Newey–West standard errors      Number of obs     =         59\nMaximum lag = 0                                 F(  1,        57) =     446.32\n                                                Prob > F          =     0.0000\n\n------------------------------------------------------------------------------\n             |             Newey–West\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |    1.98731   .0940684    21.13   0.000     1.798942    2.175679\n       _cons |   2.071107   .3250762     6.37   0.000     1.420153    2.722061\n------------------------------------------------------------------------------\n\nPanel variable: g (weakly balanced)\n Time variable: t2, 1 to 20\n         Delta: 1 unit\n\nRegression with Newey–West standard errors      Number of obs     =         20\nMaximum lag = 2                                 F(  1,        18) =     263.25\n                                                Prob > F          =     0.0000\n\n------------------------------------------------------------------------------\n             |             Newey–West\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.906103   .1174793    16.23   0.000     1.659289    2.152918\n       _cons |   2.295775   .4454368     5.15   0.000     1.359947    3.231603\n------------------------------------------------------------------------------\n\nPanel variable: g (weakly balanced)\n Time variable: t3, 1 to 30\n         Delta: 1 unit\nt3 is not regularly spaced\n\nPanel variable: g (weakly balanced)\n Time variable: t4, 1 to 19\n         Delta: 1 unit\nt4 is not regularly spaced\n\nPanel variable: g (weakly balanced)\n Time variable: t5, 1 to 20\n         Delta: 1 unit\n\nRegression with Newey–West standard errors      Number of obs     =         20\nMaximum lag = 2                                 F(  1,        18) =     263.25\n                                                Prob > F          =     0.0000\n\n------------------------------------------------------------------------------\n             |             Newey–West\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.906103   .1174793    16.23   0.000     1.659289    2.152918\n       _cons |   2.295775   .4454368     5.15   0.000     1.359947    3.231603\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

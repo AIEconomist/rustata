@@ -1,0 +1,121 @@
+{
+  "schema_version": 1,
+  "case_id": "wrangle_merge_uniqueness_rc459",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(rc_11_master)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(rc_11_using)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(rc_1m_master)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(rc_1m_ok)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_m1)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(rc_mm)": {
+        "kind": "float",
+        "value": 0.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 3,
+      "variables": [
+        {
+          "name": "id",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "_merge",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": "Matching result from merge",
+          "display_format": "%23.0g",
+          "value_label_name": "_merge",
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            }
+          ]
+        }
+      ],
+      "value_labels": {
+        "_merge": {
+          "1": "Master only (1)",
+          "2": "Using only (2)",
+          "3": "Matched (3)",
+          "4": "Missing updated (4)",
+          "5": "Nonmissing conflict (5)"
+        }
+      },
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "Number of observations (_N) was 0, now 3.\n(file u.dta not found)\nfile u.dta saved\nNumber of observations (_N) was 0, now 3.\n",
+    "output_files": {},
+    "completed": true
+  }
+}

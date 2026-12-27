@@ -1,0 +1,222 @@
+{
+  "schema_version": 1,
+  "case_id": "reghdfe_varying_slope_only",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "e(F)": {
+        "kind": "float",
+        "value": 821.4334494088873
+      },
+      "e(N)": {
+        "kind": "float",
+        "value": 34.0
+      },
+      "e(N_full)": {
+        "kind": "float",
+        "value": 36.0
+      },
+      "e(df_a)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "e(df_m)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "e(df_r)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "e(mss)": {
+        "kind": "float",
+        "value": 5811.231021433108
+      },
+      "e(num_singletons)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "e(r2)": {
+        "kind": "float",
+        "value": 0.9901281508296378
+      },
+      "e(r2_a)": {
+        "kind": "float",
+        "value": 0.983711448868902
+      },
+      "e(r2_a_within)": {
+        "kind": "float",
+        "value": 0.9867698370713608
+      },
+      "e(r2_within)": {
+        "kind": "float",
+        "value": 0.9879725791557825
+      },
+      "e(rank)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "e(rmse)": {
+        "kind": "float",
+        "value": 1.7020512154777492
+      },
+      "e(rss)": {
+        "kind": "float",
+        "value": 57.939566802185674
+      }
+    },
+    "matrices": {
+      "e(V)": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0037331878369752454
+          },
+          {
+            "kind": "finite",
+            "value": 0.0006841317118722547
+          },
+          {
+            "kind": "finite",
+            "value": -0.044194356011251074
+          },
+          {
+            "kind": "finite",
+            "value": 0.0006841317118722547
+          },
+          {
+            "kind": "finite",
+            "value": 0.011555121538057654
+          },
+          {
+            "kind": "finite",
+            "value": -0.008098912177311249
+          },
+          {
+            "kind": "finite",
+            "value": -0.044194356011251074
+          },
+          {
+            "kind": "finite",
+            "value": -0.008098912177311249
+          },
+          {
+            "kind": "finite",
+            "value": 0.6083884304305248
+          }
+        ]
+      },
+      "e(b)": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 2.3346109974927023
+          },
+          {
+            "kind": "finite",
+            "value": -1.0179410342951791
+          },
+          {
+            "kind": "finite",
+            "value": 1.4917374561525618
+          }
+        ]
+      }
+    },
+    "sample": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false
+    ],
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 36.\n. replace firm = 99 in 35\n(1 real change made)\n(1 real change made)\n\nPanel variable: firm (unbalanced)\n Time variable: year, 1 to 99, but with a gap\n         Delta: 1 unit\n(dropped 2 singleton observations)\n(MWFE estimator converged in 3 iterations)\n\nHDFE Linear regression                            Number of obs   =         34\nAbsorbing 2 HDFE groups                           F(   2,     20) =     821.43\n                                                  Prob > F        =     0.0000\n                                                  R-squared       =     0.9901\n                                                  Adj R-squared   =     0.9837\n                                                  Within R-sq.    =     0.9880\n                                                  Root MSE        =     1.7021\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   2.334611   .0610998    38.21   0.000     2.207159    2.462063\n          x2 |  -1.017941   .1074948    -9.47   0.000    -1.242171   -.7937109\n       _cons |   1.491737   .7799926     1.91   0.070    -.1352986    3.118773\n------------------------------------------------------------------------------\n\nAbsorbed degrees of freedom:\n-----------------------------------------------------+\n Absorbed FE | Categories  - Redundant  = Num. Coefs |\n-------------+---------------------------------------|\n    firm#c.t |         6           0           6    ?|\n        year |         6           0           6     |\n-----------------------------------------------------+\n? = number of redundant parameters may be higher\n\n. local __rustata_obs_rc = 0\n\n. qui noi di \"__RSE_02bba09b__\"\n",
+    "output_files": {},
+    "completed": true
+  }
+}

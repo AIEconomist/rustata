@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "case_id": "control_flow_while_continue_break",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(count_tri)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(k_break)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(m_final)": {
+        "kind": "float",
+        "value": -2.0
+      },
+      "scalar(n_final)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(s_nested_break)": {
+        "kind": "string",
+        "value": " 11 12 21 22"
+      },
+      "scalar(s_nested_continue)": {
+        "kind": "string",
+        "value": " 11 13 21 23 31 33"
+      },
+      "scalar(s_while)": {
+        "kind": "string",
+        "value": "1345"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "",
+    "output_files": {},
+    "completed": true
+  }
+}

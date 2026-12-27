@@ -1,0 +1,144 @@
+{
+  "schema_version": 1,
+  "case_id": "control_flow_preserve_restore",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(n_after_do_pres)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(n_after_p)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(n_after_pchanged)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(n_after_perr)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(n_after_prc)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(n_final)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(n_in)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(n_inside)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(n_nested_ok)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(n_not)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(n_out)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(n_rp)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(n_rp2)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(rc_after_not)": {
+        "kind": "float",
+        "value": 622.0
+      },
+      "scalar(rc_do_pres)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_p_err)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(rc_p_restore_caller)": {
+        "kind": "float",
+        "value": 622.0
+      },
+      "scalar(rc_pchanged)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_pres2)": {
+        "kind": "float",
+        "value": 621.0
+      },
+      "scalar(rc_restore_none)": {
+        "kind": "float",
+        "value": 622.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 4,
+      "variables": [
+        {
+          "name": "x",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 5.0
+              }
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "Number of observations (_N) was 0, now 5.\n(3 observations deleted)\n(1 observation deleted)\n(1 observation deleted)\n(4 observations deleted)\nNumber of observations (_N) was 0, now 5.\n(4 observations deleted)\n(4 observations deleted)\n(1 observation deleted)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

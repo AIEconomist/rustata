@@ -1,0 +1,372 @@
+{
+  "schema_version": 1,
+  "case_id": "ado_spine_constraint_equations",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(a1c)": {
+        "kind": "string",
+        "value": "0b.g 1.g 2.g x1 _cons _r"
+      },
+      "scalar(a1r)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(a1v)": {
+        "kind": "string",
+        "value": "1 0 0 0 0 0"
+      },
+      "scalar(a1w)": {
+        "kind": "string",
+        "value": "0 0 1 0 0 1"
+      },
+      "scalar(a2r)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(a2v)": {
+        "kind": "string",
+        "value": "1 0 0 0 0"
+      },
+      "scalar(a2w)": {
+        "kind": "string",
+        "value": "1 0 -1 0 0"
+      },
+      "scalar(a3r)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(a4c)": {
+        "kind": "string",
+        "value": "x1 x2 x3 _cons _r"
+      },
+      "scalar(a4r)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(a5c)": {
+        "kind": "string",
+        "value": "eq1:x1 eq1:x2 eq2:x1 _Cns:_r"
+      },
+      "scalar(a5v)": {
+        "kind": "string",
+        "value": "1 0 -1 0 | 0 0 1 4"
+      },
+      "scalar(c10_0)": {
+        "kind": "string",
+        "value": "1"
+      },
+      "scalar(c10_1)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(c10_2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(c10_3)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(c10_4)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(c10_5)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(c11_0)": {
+        "kind": "string",
+        "value": "8"
+      },
+      "scalar(c11_1)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(c11_2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(c11_3)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(c11_4)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(c11_5)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(c1_0)": {
+        "kind": "string",
+        "value": "1 2"
+      },
+      "scalar(c1_1)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(c1_2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(c1_3)": {
+        "kind": "string",
+        "value": "x1 - x2 = 0"
+      },
+      "scalar(c1_4)": {
+        "kind": "string",
+        "value": "x3 = .5"
+      },
+      "scalar(c1_5)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(c2_0)": {
+        "kind": "string",
+        "value": "1 2"
+      },
+      "scalar(c2_1)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(c2_2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(c2_3)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(c2_4)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(c2_5)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(c3_0)": {
+        "kind": "string",
+        "value": "2000"
+      },
+      "scalar(c3_1)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(c3_2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(c3_3)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(c3_4)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(c3_5)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(c4_0)": {
+        "kind": "string",
+        "value": "3"
+      },
+      "scalar(c4_1)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(c4_2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(c4_3)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(c4_4)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(c4_5)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(c5_0)": {
+        "kind": "string",
+        "value": "3"
+      },
+      "scalar(c5_1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(c5_2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(c5_3)": {
+        "kind": "string",
+        "value": "2.g = 1"
+      },
+      "scalar(c5_4)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(c5_5)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(c6_0)": {
+        "kind": "string",
+        "value": "1"
+      },
+      "scalar(c6_1)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(c6_2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(c6_3)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(c6_4)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(c6_5)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(c7_0)": {
+        "kind": "string",
+        "value": "4"
+      },
+      "scalar(c7_1)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(c7_2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(c7_3)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(c7_4)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(c7_5)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(c8_0)": {
+        "kind": "string",
+        "value": "1 2"
+      },
+      "scalar(c8_1)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(c8_2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(c8_3)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(c8_4)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(c8_5)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(c9_0)": {
+        "kind": "string",
+        "value": "6 7"
+      },
+      "scalar(c9_1)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(c9_2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(c9_3)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(c9_4)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(c9_5)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(rc1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc10)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc11)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc3)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc4)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc5)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc6)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc7)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc8)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc9)": {
+        "kind": "float",
+        "value": 0.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 30.\n",
+    "output_files": {},
+    "completed": true
+  }
+}

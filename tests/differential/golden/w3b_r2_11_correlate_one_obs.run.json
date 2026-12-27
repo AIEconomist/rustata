@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "case_id": "w3b_r2_11_correlate_one_obs",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(N1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(N2)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(N5)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(N8)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "scalar(c6)": {
+            "kind": "float",
+            "value": -0.2773500981126145
+          },
+          "scalar(cell)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(matrc)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc1)": {
+            "kind": "float",
+            "value": 2001.0
+          },
+          "scalar(rc2)": {
+            "kind": "float",
+            "value": 2001.0
+          },
+          "scalar(rc3)": {
+            "kind": "float",
+            "value": 2001.0
+          },
+          "scalar(rc4)": {
+            "kind": "float",
+            "value": 2001.0
+          },
+          "scalar(rc5)": {
+            "kind": "float",
+            "value": 2000.0
+          },
+          "scalar(rc6)": {
+            "kind": "float",
+            "value": 2001.0
+          },
+          "scalar(rc7)": {
+            "kind": "float",
+            "value": 2001.0
+          },
+          "scalar(rc7m)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rho2)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(rho8)": {
+            "kind": "float",
+            "value": 0.9999999999999998
+          },
+          "scalar(v1)": {
+            "kind": "missing",
+            "value": "."
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 5.\n(obs=5)\n\n             |        x        z\n-------------+------------------\n           x |   1.0000\n           z |  -0.2774   1.0000\n\n\n    Variable |      Mean\n-------------+----------\n           x |         3\n------------------------\n(obs=2)\n\n             |        x        z\n-------------+------------------\n           x |   1.0000\n           z |   1.0000   1.0000\n\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

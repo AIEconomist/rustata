@@ -1,0 +1,744 @@
+{
+  "schema_version": 1,
+  "case_id": "aie279_m19_domain_edges",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(m19_blind)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m19_blind_b)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m19_blind_ll)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m19_blind_v)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m19_both0_bfgs)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m19_both0_bfgs2nr2)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m19_both0_bfgs2nr2_b)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m19_both0_bfgs2nr2_ll)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m19_both0_bfgs2nr2_n)": {
+        "kind": "float",
+        "value": 141.0
+      },
+      "scalar(m19_both0_bfgs2nr2_v)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m19_both0_bfgs_b)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m19_both0_bfgs_ll)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m19_both0_bfgs_n)": {
+        "kind": "float",
+        "value": 733.0
+      },
+      "scalar(m19_both0_bfgs_v)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m19_both0_c)": {
+        "kind": "float",
+        "value": 1400.0
+      },
+      "scalar(m19_both0_c_b)": {
+        "kind": "float",
+        "value": 1400.0
+      },
+      "scalar(m19_both0_c_ll)": {
+        "kind": "float",
+        "value": 1400.0
+      },
+      "scalar(m19_both0_c_n)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(m19_both0_c_v)": {
+        "kind": "float",
+        "value": 1400.0
+      },
+      "scalar(m19_both0_nr)": {
+        "kind": "float",
+        "value": 1400.0
+      },
+      "scalar(m19_both0_nr_b)": {
+        "kind": "float",
+        "value": 1400.0
+      },
+      "scalar(m19_both0_nr_ll)": {
+        "kind": "float",
+        "value": 1400.0
+      },
+      "scalar(m19_both0_nr_n)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(m19_both0_nr_v)": {
+        "kind": "float",
+        "value": 1400.0
+      },
+      "scalar(m19_both1_bfgs)": {
+        "kind": "float",
+        "value": 2032.0
+      },
+      "scalar(m19_both1_bfgs2nr2)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m19_both1_bfgs2nr2_b)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m19_both1_bfgs2nr2_ll)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m19_both1_bfgs2nr2_n)": {
+        "kind": "float",
+        "value": 48.0
+      },
+      "scalar(m19_both1_bfgs2nr2_v)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m19_both1_bfgs_b)": {
+        "kind": "float",
+        "value": 0.9999999999999991
+      },
+      "scalar(m19_both1_bfgs_ll)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(m19_both1_bfgs_n)": {
+        "kind": "float",
+        "value": 60.0
+      },
+      "scalar(m19_both1_bfgs_v)": {
+        "kind": "float",
+        "value": 0.024999999998197714
+      },
+      "scalar(m19_both1_bhhh)": {
+        "kind": "float",
+        "value": 2052.0
+      },
+      "scalar(m19_both1_bhhh_b)": {
+        "kind": "float",
+        "value": 1.000001461068738
+      },
+      "scalar(m19_both1_bhhh_ll)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(m19_both1_bhhh_v)": {
+        "kind": "float",
+        "value": 1.599999999781405
+      },
+      "scalar(m19_both1_c)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m19_both1_c_b)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m19_both1_c_ll)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m19_both1_c_n)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "scalar(m19_both1_c_v)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m19_both1_nr)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m19_both1_nr_b)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m19_both1_nr_ll)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m19_both1_nr_n)": {
+        "kind": "float",
+        "value": 69.0
+      },
+      "scalar(m19_both1_nr_v)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m19_down0_bfgs)": {
+        "kind": "float",
+        "value": 2052.0
+      },
+      "scalar(m19_down0_bfgs_b)": {
+        "kind": "float",
+        "value": 10.499974287293663
+      },
+      "scalar(m19_down0_bfgs_ll)": {
+        "kind": "float",
+        "value": -100.00000000077102
+      },
+      "scalar(m19_down0_bfgs_v)": {
+        "kind": "float",
+        "value": 0.5333333333335393
+      },
+      "scalar(m19_down0_nr)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m19_down0_nr1bfgs2)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m19_down0_nr1bfgs2_b)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m19_down0_nr1bfgs2_ll)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m19_down0_nr1bfgs2_v)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m19_down0_nr_b)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m19_down0_nr_ll)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m19_down0_nr_v)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m19_down1_bfgs)": {
+        "kind": "float",
+        "value": 2052.0
+      },
+      "scalar(m19_down1_bfgs_b)": {
+        "kind": "float",
+        "value": 10.499974287293663
+      },
+      "scalar(m19_down1_bfgs_ll)": {
+        "kind": "float",
+        "value": -100.00000000077102
+      },
+      "scalar(m19_down1_bfgs_v)": {
+        "kind": "float",
+        "value": 0.5333333333335393
+      },
+      "scalar(m19_down1_nr)": {
+        "kind": "float",
+        "value": 2021.0
+      },
+      "scalar(m19_down1_nr1bfgs2)": {
+        "kind": "float",
+        "value": 2021.0
+      },
+      "scalar(m19_down1_nr1bfgs2_b)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(m19_down1_nr1bfgs2_ll)": {
+        "kind": "float",
+        "value": -100.234375
+      },
+      "scalar(m19_down1_nr1bfgs2_v)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m19_down1_nr_b)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(m19_down1_nr_ll)": {
+        "kind": "float",
+        "value": -100.234375
+      },
+      "scalar(m19_down1_nr_v)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m19_downd0_bfgs)": {
+        "kind": "float",
+        "value": 2052.0
+      },
+      "scalar(m19_downd0_bfgs_b)": {
+        "kind": "float",
+        "value": 10.499974287293588
+      },
+      "scalar(m19_downd0_bfgs_ll)": {
+        "kind": "float",
+        "value": -100.00000000077102
+      },
+      "scalar(m19_downd0_bfgs_v)": {
+        "kind": "float",
+        "value": 0.5333333338369229
+      },
+      "scalar(m19_downd0_nr)": {
+        "kind": "float",
+        "value": 2022.0
+      },
+      "scalar(m19_downd0_nr1bfgs2)": {
+        "kind": "float",
+        "value": 2022.0
+      },
+      "scalar(m19_downd0_nr1bfgs2_b)": {
+        "kind": "float",
+        "value": 10.499999951774832
+      },
+      "scalar(m19_downd0_nr1bfgs2_ll)": {
+        "kind": "float",
+        "value": -100.0
+      },
+      "scalar(m19_downd0_nr1bfgs2_v)": {
+        "kind": "float",
+        "value": 0.5333333342779163
+      },
+      "scalar(m19_downd0_nr_b)": {
+        "kind": "float",
+        "value": 10.499999999997883
+      },
+      "scalar(m19_downd0_nr_ll)": {
+        "kind": "float",
+        "value": -100.0
+      },
+      "scalar(m19_downd0_nr_v)": {
+        "kind": "float",
+        "value": 0.5333333342011377
+      },
+      "scalar(m19_downlf1_bfgs)": {
+        "kind": "float",
+        "value": 2032.0
+      },
+      "scalar(m19_downlf1_bfgs_b)": {
+        "kind": "float",
+        "value": 11.999999999999993
+      },
+      "scalar(m19_downlf1_bfgs_ll)": {
+        "kind": "float",
+        "value": 50.0
+      },
+      "scalar(m19_downlf1_bfgs_v)": {
+        "kind": "float",
+        "value": 0.02666666666667141
+      },
+      "scalar(m19_downlf1_nr)": {
+        "kind": "float",
+        "value": 2021.0
+      },
+      "scalar(m19_downlf1_nr1bfgs2)": {
+        "kind": "float",
+        "value": 2021.0
+      },
+      "scalar(m19_downlf1_nr1bfgs2_b)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(m19_downlf1_nr1bfgs2_ll)": {
+        "kind": "float",
+        "value": -25.0
+      },
+      "scalar(m19_downlf1_nr1bfgs2_v)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m19_downlf1_nr_b)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(m19_downlf1_nr_ll)": {
+        "kind": "float",
+        "value": -25.0
+      },
+      "scalar(m19_downlf1_nr_v)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m19_sigma_bfgs)": {
+        "kind": "float",
+        "value": 2133.0
+      },
+      "scalar(m19_sigma_bfgs_b)": {
+        "kind": "float",
+        "value": 0.47166622750108333
+      },
+      "scalar(m19_sigma_bfgs_ll)": {
+        "kind": "float",
+        "value": -10.15365186397098
+      },
+      "scalar(m19_sigma_bfgs_n)": {
+        "kind": "float",
+        "value": 136.0
+      },
+      "scalar(m19_sigma_bfgs_v)": {
+        "kind": "float",
+        "value": 0.0040747283939470465
+      },
+      "scalar(m19_sigma_bhhh)": {
+        "kind": "float",
+        "value": 2103.0
+      },
+      "scalar(m19_sigma_bhhh_b)": {
+        "kind": "float",
+        "value": 0.4716625713605971
+      },
+      "scalar(m19_sigma_bhhh_ll)": {
+        "kind": "float",
+        "value": -10.153652789018622
+      },
+      "scalar(m19_sigma_bhhh_n)": {
+        "kind": "float",
+        "value": 93.0
+      },
+      "scalar(m19_sigma_bhhh_v)": {
+        "kind": "float",
+        "value": 0.004148671866844504
+      },
+      "scalar(m19_sigma_dfp)": {
+        "kind": "float",
+        "value": 2113.0
+      },
+      "scalar(m19_sigma_dfp_b)": {
+        "kind": "float",
+        "value": 0.4716666711843354
+      },
+      "scalar(m19_sigma_dfp_ll)": {
+        "kind": "float",
+        "value": -10.15365186315442
+      },
+      "scalar(m19_sigma_dfp_n)": {
+        "kind": "float",
+        "value": 118.0
+      },
+      "scalar(m19_sigma_dfp_v)": {
+        "kind": "float",
+        "value": 0.004074723072133694
+      },
+      "scalar(m19_sigma_nr)": {
+        "kind": "float",
+        "value": 2063.0
+      },
+      "scalar(m19_sigma_nr_b)": {
+        "kind": "float",
+        "value": 0.4716666666663921
+      },
+      "scalar(m19_sigma_nr_ll)": {
+        "kind": "float",
+        "value": -10.153651863153605
+      },
+      "scalar(m19_sigma_nr_v)": {
+        "kind": "float",
+        "value": 0.004074722308942902
+      },
+      "scalar(m19_sigmaw_bfgs)": {
+        "kind": "float",
+        "value": 2113.0
+      },
+      "scalar(m19_sigmaw_bfgs_b)": {
+        "kind": "float",
+        "value": 0.4615891270645784
+      },
+      "scalar(m19_sigmaw_bfgs_ll)": {
+        "kind": "float",
+        "value": -10.54525000557664
+      },
+      "scalar(m19_sigmaw_bfgs_n)": {
+        "kind": "float",
+        "value": 129.0
+      },
+      "scalar(m19_sigmaw_bfgs_v)": {
+        "kind": "float",
+        "value": 0.004161553719991313
+      },
+      "scalar(m19_sigmaw_bhhh)": {
+        "kind": "float",
+        "value": 2103.0
+      },
+      "scalar(m19_sigmaw_bhhh_b)": {
+        "kind": "float",
+        "value": 0.4615800943510586
+      },
+      "scalar(m19_sigmaw_bhhh_ll)": {
+        "kind": "float",
+        "value": -10.545250089862071
+      },
+      "scalar(m19_sigmaw_bhhh_n)": {
+        "kind": "float",
+        "value": 102.0
+      },
+      "scalar(m19_sigmaw_bhhh_v)": {
+        "kind": "float",
+        "value": 0.0033595242095966838
+      },
+      "scalar(m19_sigmaw_dfp)": {
+        "kind": "float",
+        "value": 2103.0
+      },
+      "scalar(m19_sigmaw_dfp_b)": {
+        "kind": "float",
+        "value": 0.461592686217018
+      },
+      "scalar(m19_sigmaw_dfp_ll)": {
+        "kind": "float",
+        "value": -10.545250009102041
+      },
+      "scalar(m19_sigmaw_dfp_n)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(m19_sigmaw_dfp_v)": {
+        "kind": "float",
+        "value": 0.0041615502278077015
+      },
+      "scalar(m19_sigmaw_nr)": {
+        "kind": "float",
+        "value": 2063.0
+      },
+      "scalar(m19_sigmaw_nr_b)": {
+        "kind": "float",
+        "value": 0.46158821564218594
+      },
+      "scalar(m19_sigmaw_nr_ll)": {
+        "kind": "float",
+        "value": -10.545250005230823
+      },
+      "scalar(m19_sigmaw_nr_v)": {
+        "kind": "float",
+        "value": 0.004161533414567045
+      },
+      "scalar(m19_up0_bfgs)": {
+        "kind": "float",
+        "value": 2062.0
+      },
+      "scalar(m19_up0_bfgs_b)": {
+        "kind": "float",
+        "value": 9.500001204059442
+      },
+      "scalar(m19_up0_bfgs_ll)": {
+        "kind": "float",
+        "value": -100.00000000000136
+      },
+      "scalar(m19_up0_bfgs_v)": {
+        "kind": "float",
+        "value": 0.5333333333336339
+      },
+      "scalar(m19_up0_nr)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m19_up0_nr1bfgs2)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m19_up0_nr1bfgs2_b)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m19_up0_nr1bfgs2_ll)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m19_up0_nr1bfgs2_v)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m19_up0_nr_b)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m19_up0_nr_ll)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m19_up0_nr_v)": {
+        "kind": "float",
+        "value": 430.0
+      },
+      "scalar(m19_up1_bfgs)": {
+        "kind": "float",
+        "value": 2062.0
+      },
+      "scalar(m19_up1_bfgs_b)": {
+        "kind": "float",
+        "value": 9.500001204059442
+      },
+      "scalar(m19_up1_bfgs_ll)": {
+        "kind": "float",
+        "value": -100.00000000000136
+      },
+      "scalar(m19_up1_bfgs_v)": {
+        "kind": "float",
+        "value": 0.5333333333336339
+      },
+      "scalar(m19_up1_nr)": {
+        "kind": "float",
+        "value": 2032.0
+      },
+      "scalar(m19_up1_nr1bfgs2)": {
+        "kind": "float",
+        "value": 2052.0
+      },
+      "scalar(m19_up1_nr1bfgs2_b)": {
+        "kind": "float",
+        "value": 9.5
+      },
+      "scalar(m19_up1_nr1bfgs2_ll)": {
+        "kind": "float",
+        "value": -100.0
+      },
+      "scalar(m19_up1_nr1bfgs2_v)": {
+        "kind": "float",
+        "value": 0.5333333333331146
+      },
+      "scalar(m19_up1_nr_b)": {
+        "kind": "float",
+        "value": 9.5
+      },
+      "scalar(m19_up1_nr_ll)": {
+        "kind": "float",
+        "value": -100.0
+      },
+      "scalar(m19_up1_nr_v)": {
+        "kind": "float",
+        "value": 0.5333333333331146
+      },
+      "scalar(m19_upd0_bfgs)": {
+        "kind": "float",
+        "value": 2062.0
+      },
+      "scalar(m19_upd0_bfgs_b)": {
+        "kind": "float",
+        "value": 9.50000120406023
+      },
+      "scalar(m19_upd0_bfgs_ll)": {
+        "kind": "float",
+        "value": -100.00000000000136
+      },
+      "scalar(m19_upd0_bfgs_v)": {
+        "kind": "float",
+        "value": 0.5333333332924672
+      },
+      "scalar(m19_upd0_nr)": {
+        "kind": "float",
+        "value": 2022.0
+      },
+      "scalar(m19_upd0_nr1bfgs2)": {
+        "kind": "float",
+        "value": 2022.0
+      },
+      "scalar(m19_upd0_nr1bfgs2_b)": {
+        "kind": "float",
+        "value": 9.500000000250411
+      },
+      "scalar(m19_upd0_nr1bfgs2_ll)": {
+        "kind": "float",
+        "value": -100.0
+      },
+      "scalar(m19_upd0_nr1bfgs2_v)": {
+        "kind": "float",
+        "value": 0.5333333359078192
+      },
+      "scalar(m19_upd0_nr_b)": {
+        "kind": "float",
+        "value": 9.499999999999147
+      },
+      "scalar(m19_upd0_nr_ll)": {
+        "kind": "float",
+        "value": -100.0
+      },
+      "scalar(m19_upd0_nr_v)": {
+        "kind": "float",
+        "value": 0.5333333314573925
+      },
+      "scalar(m19_uplf1_bfgs)": {
+        "kind": "float",
+        "value": 2052.0
+      },
+      "scalar(m19_uplf1_bfgs_b)": {
+        "kind": "float",
+        "value": 9.866666666249795
+      },
+      "scalar(m19_uplf1_bfgs_ll)": {
+        "kind": "float",
+        "value": 15.33333333333335
+      },
+      "scalar(m19_uplf1_bfgs_v)": {
+        "kind": "float",
+        "value": 0.026666666666684397
+      },
+      "scalar(m19_uplf1_nr)": {
+        "kind": "float",
+        "value": 2021.0
+      },
+      "scalar(m19_uplf1_nr1bfgs2)": {
+        "kind": "float",
+        "value": 2021.0
+      },
+      "scalar(m19_uplf1_nr1bfgs2_b)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(m19_uplf1_nr1bfgs2_ll)": {
+        "kind": "float",
+        "value": 15.0
+      },
+      "scalar(m19_uplf1_nr1bfgs2_v)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m19_uplf1_nr_b)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(m19_uplf1_nr_ll)": {
+        "kind": "float",
+        "value": 15.0
+      },
+      "scalar(m19_uplf1_nr_v)": {
+        "kind": "float",
+        "value": 0.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": ". program define m19_cut\n  1.     args todo b lnf g\n  2.     tempname u v\n  3.     scalar `u' = `b'[1, 1] - 10 + 0.5 * $side\n  4.     scalar `v' = `b'[1, 2] - 1\n  5.     scalar `lnf' = -100 - `u'^2 - `v'^2 - 0.5 * `u' * `v'\n  6.     local out = $side * (`b'[1, 1] - 10) > 0.0005\n  7.     if `out' scalar `lnf' = .\n  8.     if `todo' == 0 | `out' & $leave exit\n  9.     matrix `g' = (-2 * `u' - 0.5 * `v', -2 * `v' - 0.5 * `u')\n 10.     if `out' matrix `g' = J(1, 2, .)\n 11. end\n. gen double z = mod(5 * _n, 11) / 4 + x / 2\n",
+    "output_files": {},
+    "completed": true
+  }
+}

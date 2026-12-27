@@ -1,0 +1,516 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2e_m24_serset_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(ss_0)": {
+        "kind": "string",
+        "value": "0|0|2 8 1    |2 8 1|8 0 []|y double %8.2f  9.75 . 9.25 . 8.5 8.25 . 7.75"
+      },
+      "scalar(ss_1)": {
+        "kind": "string",
+        "value": "0|0|2 9 1    |2 9 1|9 0 []|z int %8.0g  1 .a 3 4 .a 6 .a 8 9"
+      },
+      "scalar(ss_10)": {
+        "kind": "string",
+        "value": "0|0|2 6 1    |2 6 1|6 0 []|y double %8.2f  9.75 . 8.5 8.25 . 7.75"
+      },
+      "scalar(ss_100)": {
+        "kind": "string",
+        "value": "0|198| 9  5 9  |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_101)": {
+        "kind": "string",
+        "value": "0|198| 9  5 9  |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_102)": {
+        "kind": "string",
+        "value": "0|0 0|1 9 1    |1 9 1|9 0 []|x float %9.0g  1 2 3 4 5 6 7 8 9"
+      },
+      "scalar(ss_103)": {
+        "kind": "string",
+        "value": "0|0 0 0 0 0|0 9 1    |0 9 1|9 0 []|x float %9.0g  1 2 3 4 5 6 7 8 9"
+      },
+      "scalar(ss_104)": {
+        "kind": "string",
+        "value": "0|0 198| 9  5 9  |-1  |9 1 []|x float %9.0g  1 2 3 4 5 6 7 8 9|y double %8.2f a label 9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g zz 1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9|s str2 %9s  s1 s2 s3 s4 s5 s6 s7 s8 s9|x1 float %9.0g  47 44 41 38 35 32 29 26 23"
+      },
+      "scalar(ss_105)": {
+        "kind": "string",
+        "value": "0|4|      |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_106)": {
+        "kind": "string",
+        "value": "0|0|      y z w|1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_107)": {
+        "kind": "string",
+        "value": "0|198|      |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_108)": {
+        "kind": "string",
+        "value": "0|101|      |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_109)": {
+        "kind": "string",
+        "value": "0|198|      |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_11)": {
+        "kind": "string",
+        "value": "0|0|2 8 1    |2 8 1|8 0 []|y double %8.2f  7.75 . 8.25 8.5 . 9.25 . 9.75"
+      },
+      "scalar(ss_110)": {
+        "kind": "string",
+        "value": "111|"
+      },
+      "scalar(ss_111)": {
+        "kind": "string",
+        "value": "0|0 0|      x y|0 3 2|3 0 []|x float %9.0g  1 2 3|y double %8.2f  9.75 . 9.25"
+      },
+      "scalar(ss_112)": {
+        "kind": "string",
+        "value": "0|199| 9  5 9  |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_113)": {
+        "kind": "string",
+        "value": "0|0| 9  5 9  |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_114)": {
+        "kind": "string",
+        "value": "0|199| 9  5 9  |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_115)": {
+        "kind": "string",
+        "value": "0|198| 9  5 9  |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_116)": {
+        "kind": "string",
+        "value": "0|198| 9  5 9  |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_117)": {
+        "kind": "string",
+        "value": "111|"
+      },
+      "scalar(ss_118)": {
+        "kind": "string",
+        "value": "0|0 0| 9  35 47  |2 9 4|9 0 []|x float %9.0g  1 2 3 4 5 6 7 8 9|x1 float %9.0g  1 2 3 4 5 6 7 8 9|x11 float %9.0g  47 44 41 38 35 32 29 26 23|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75"
+      },
+      "scalar(ss_119)": {
+        "kind": "string",
+        "value": "0|0 0| 9  5 9  |2 9 4|9 0 []|x float %9.0g  9 8 7 6 5 4 3 2 1|x1 float %9.0g  9 8 7 6 5 4 3 2 1|x11 float %9.0g  23 26 29 32 35 38 41 44 47|y double %8.2f  7.75 . 8.25 8.5 . . 9.25 . 9.75"
+      },
+      "scalar(ss_12)": {
+        "kind": "string",
+        "value": "0|0|2 8 1    |2 8 1|8 0 []|y double %8.2f  7.75 8.25 8.5 9.25 9.75 . . ."
+      },
+      "scalar(ss_120)": {
+        "kind": "string",
+        "value": "0|0 111| 9  5 9  |2 9 2|9 0 []|x float %9.0g  1 2 3 4 5 6 7 8 9|x1 float %9.0g  1 2 3 4 5 6 7 8 9"
+      },
+      "scalar(ss_121)": {
+        "kind": "string",
+        "value": "0|0 0| 9  5 9  |2 9 3|9 0 []|x float %9.0g  1 2 3 4 5 6 7 8 9|x1 float %9.0g  1 2 3 4 5 6 7 8 9|x11 float %9.0g  47 44 41 38 35 32 29 26 23"
+      },
+      "scalar(ss_122)": {
+        "kind": "string",
+        "value": "0|0 0| 3  -6 -5  |2 5 1|5 0 []|w float %9.0g  -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_123)": {
+        "kind": "string",
+        "value": "0|0 111| 9  5 9  |2 9 2|9 0 []|x float %9.0g  1 2 3 4 5 6 7 8 9|x1 float %9.0g  1 2 3 4 5 6 7 8 9"
+      },
+      "scalar(ss_124)": {
+        "kind": "string",
+        "value": "0|0 0| 1  7 7 7 |2 3 1|3 0 []|x float %9.0g  7 8 9"
+      },
+      "scalar(ss_13)": {
+        "kind": "string",
+        "value": "0|0|2 7 2    |2 7 2|7 0 []|y double %8.2f  7.75 . 8.25 8.5 . 9.25 9.75|z int %8.0g  9 8 .a 6 4 3 1"
+      },
+      "scalar(ss_14)": {
+        "kind": "string",
+        "value": "0|0|2 9 2    |2 9 2|9 0 []|y double %8.2f  7.75 . 8.25 8.5 . . 9.25 . 9.75|z int %8.0g  9 8 .a 6 .a 4 3 .a 1"
+      },
+      "scalar(ss_15)": {
+        "kind": "string",
+        "value": "0|198|      |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_16)": {
+        "kind": "string",
+        "value": "0|0|2 9 1    |2 9 1|9 0 []|x float %9.0g  1 2 3 4 5 6 7 8 9"
+      },
+      "scalar(ss_17)": {
+        "kind": "string",
+        "value": "0|198|      |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_18)": {
+        "kind": "string",
+        "value": "0|0|2 9 3    |2 9 3|9 0 []|x float %9.0g  1 2 3 4 5 6 7 8 9|x1 float %9.0g  1 2 3 4 5 6 7 8 9|x2 float %9.0g  1 2 3 4 5 6 7 8 9"
+      },
+      "scalar(ss_19)": {
+        "kind": "string",
+        "value": "0|0|2 9 3    |2 9 3|9 0 []|x float %9.0g  1 2 3 4 5 6 7 8 9|x1 float %9.0g  1 2 3 4 5 6 7 8 9|x11 float %9.0g  47 44 41 38 35 32 29 26 23"
+      },
+      "scalar(ss_2)": {
+        "kind": "string",
+        "value": "0|0|2 9 2    |2 9 2|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9"
+      },
+      "scalar(ss_20)": {
+        "kind": "string",
+        "value": "0|0|2 9 6    |2 9 6|9 0 []|x float %9.0g  1 2 3 4 5 6 7 8 9|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9|s str2 %9s  s1 s2 s3 s4 s5 s6 s7 s8 s9|x1 float %9.0g  47 44 41 38 35 32 29 26 23"
+      },
+      "scalar(ss_21)": {
+        "kind": "string",
+        "value": "0|0|2 9 2    |2 9 2|9 0 []|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9|s str2 %9s  s1 s2 s3 s4 s5 s6 s7 s8 s9"
+      },
+      "scalar(ss_22)": {
+        "kind": "string",
+        "value": "0|0|2 9 2    |2 9 2|9 0 []|x float %9.0g  1 2 3 4 5 6 7 8 9|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75"
+      },
+      "scalar(ss_23)": {
+        "kind": "string",
+        "value": "0|0|2 9 1    |2 9 1|9 0 []|x float %9.0g  1 2 3 4 5 6 7 8 9"
+      },
+      "scalar(ss_24)": {
+        "kind": "string",
+        "value": "0|0|2 9 1    |2 9 1|9 0 []|x float %9.0g  1 2 3 4 5 6 7 8 9"
+      },
+      "scalar(ss_25)": {
+        "kind": "string",
+        "value": "0|199| 9  5 9  |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_26)": {
+        "kind": "string",
+        "value": "0|100|      |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_27)": {
+        "kind": "string",
+        "value": "0|100|      |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_28)": {
+        "kind": "string",
+        "value": "0|111|      |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_29)": {
+        "kind": "string",
+        "value": "0|101|      |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_3)": {
+        "kind": "string",
+        "value": "0|0|2 8 2    |2 8 2|8 0 []|y double %8.2f  9.75 . 9.25 . 8.5 8.25 . 7.75|s str2 %9s  s1 s2 s3 s4 s6 s7 s8 s9"
+      },
+      "scalar(ss_30)": {
+        "kind": "string",
+        "value": "0|101|      |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_31)": {
+        "kind": "string",
+        "value": "0|0|2 1 2    |2 1 2|1 0 []|x float %9.0g  3|y double %8.2f  9.25"
+      },
+      "scalar(ss_32)": {
+        "kind": "string",
+        "value": "0|0|2 2 2    |2 2 2|2 0 []|x float %9.0g  8 9|y double %8.2f  . 7.75"
+      },
+      "scalar(ss_33)": {
+        "kind": "string",
+        "value": "0|0|2 1 1    |2 1 1|1 0 []|x float %9.0g  3"
+      },
+      "scalar(ss_34)": {
+        "kind": "string",
+        "value": "0|0|2 0 1    |2 0 1|0 0 []|x float %9.0g "
+      },
+      "scalar(ss_35)": {
+        "kind": "string",
+        "value": "0|198|      |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_36)": {
+        "kind": "string",
+        "value": "0|198|      |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_37)": {
+        "kind": "string",
+        "value": "0|198|      |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_38)": {
+        "kind": "string",
+        "value": "0|198|      |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_39)": {
+        "kind": "string",
+        "value": "0|198|      |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_4)": {
+        "kind": "string",
+        "value": "0|0|2 1 1    |2 1 1|1 0 []|s str2 %9s  s1"
+      },
+      "scalar(ss_40)": {
+        "kind": "string",
+        "value": "0|0|2 9 1    |2 9 1|9 0 []|x float %9.0g  1 2 3 4 5 6 7 8 9"
+      },
+      "scalar(ss_41)": {
+        "kind": "string",
+        "value": "0|||1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_42)": {
+        "kind": "string",
+        "value": "0|0|0 3 2    |0 3 2|3 0 []|x float %9.0g  1 2 3|y double %8.2f  9.75 . 9.25"
+      },
+      "scalar(ss_43)": {
+        "kind": "string",
+        "value": "0|0|1 9 3    |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_44)": {
+        "kind": "string",
+        "value": "0|0|0 3 2    |0 3 2|3 0 []|x float %9.0g  1 2 3|y double %8.2f  9.75 . 9.25"
+      },
+      "scalar(ss_45)": {
+        "kind": "string",
+        "value": "0|111|      |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_46)": {
+        "kind": "string",
+        "value": "0|199| 9  5 9  |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_47)": {
+        "kind": "string",
+        "value": "0|198|      |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_48)": {
+        "kind": "string",
+        "value": "0|198|      |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_49)": {
+        "kind": "string",
+        "value": "0|0|0 3 2    |0 3 2|3 0 []|x float %9.0g  1 2 3|y double %8.2f  9.75 . 9.25"
+      },
+      "scalar(ss_5)": {
+        "kind": "string",
+        "value": "0|0|2 9 1    |2 9 1|9 0 []|s str2 %9s  s1 s2 s3 s4 s5 s6 s7 s8 s9"
+      },
+      "scalar(ss_50)": {
+        "kind": "string",
+        "value": "0|198|      |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_51)": {
+        "kind": "string",
+        "value": "0|111|      |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_52)": {
+        "kind": "string",
+        "value": "0|198|      |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_53)": {
+        "kind": "string",
+        "value": "0|198|      |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_54)": {
+        "kind": "string",
+        "value": "0|198|      |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_55)": {
+        "kind": "string",
+        "value": "0|199| 9  5 9  |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_56)": {
+        "kind": "string",
+        "value": "0|199| 9  5 9  |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_57)": {
+        "kind": "string",
+        "value": "0|199| 9  5 9  |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_58)": {
+        "kind": "string",
+        "value": "0|0| 9  5 9  |1 9 3|9 0 []|y double %8.2f  7.75 . 8.25 8.5 . . 9.25 . 9.75|z int %8.0g  9 8 .a 6 .a 4 3 .a 1|w float %9.0g  -9 -8 -7 -6 -5 -4 -3 -2 -1"
+      },
+      "scalar(ss_59)": {
+        "kind": "string",
+        "value": "0|0| 9  5 9  |1 9 3|9 0 []|y double %8.2f  7.75 8.25 8.5 9.25 9.75 . . . .|z int %8.0g  9 .a 6 3 1 8 .a 4 .a|w float %9.0g  -9 -7 -6 -3 -1 -8 -5 -4 -2"
+      },
+      "scalar(ss_6)": {
+        "kind": "string",
+        "value": "0|0|2 4 2    |2 4 2|4 0 []|y double %8.2f  9.75 9.25 8.5 7.75|z int %8.0g  1 3 6 9"
+      },
+      "scalar(ss_60)": {
+        "kind": "string",
+        "value": "0|0 0 0|1 9 3    |1 9 3|9 0 []|y double %8.2f  7.75 . 8.25 8.5 . . 9.25 . 9.75|z int %8.0g  9 8 .a 6 .a 4 3 .a 1|w float %9.0g  -9 -8 -7 -6 -5 -4 -3 -2 -1"
+      },
+      "scalar(ss_61)": {
+        "kind": "string",
+        "value": "0|0| 9  5 9  |1 9 3|9 0 []|y double %8.2f  7.75 . 8.25 8.5 . . 9.25 . 9.75|z int %8.0g  9 8 .a 6 .a 4 3 .a 1|w float %9.0g  -9 -8 -7 -6 -5 -4 -3 -2 -1"
+      },
+      "scalar(ss_62)": {
+        "kind": "string",
+        "value": "0|0| 9  5 9  |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_63)": {
+        "kind": "string",
+        "value": "0|111| 9  5 9  |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_64)": {
+        "kind": "string",
+        "value": "0|199| 9  5 9  |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_65)": {
+        "kind": "string",
+        "value": "0|111| 9  5 9  |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_66)": {
+        "kind": "string",
+        "value": "0|0| 5  8.699999999999999 9.75  |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_67)": {
+        "kind": "string",
+        "value": "0|0| 6  5.166666666666667 9  |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_68)": {
+        "kind": "string",
+        "value": "0|199| 9  5 9  |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_69)": {
+        "kind": "string",
+        "value": "0|0| 5  8.699999999999999 9.75 8.5 |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_7)": {
+        "kind": "string",
+        "value": "0|0|2 7 2    |2 7 2|7 0 []|y double %8.2f  9.75 9.25 . 8.5 8.25 . 7.75|z int %8.0g  1 3 4 6 .a 8 9"
+      },
+      "scalar(ss_70)": {
+        "kind": "string",
+        "value": "0|0| 3  -7.333333333333333 -6  |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_71)": {
+        "kind": "string",
+        "value": "0|101| 9  5 9  |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_72)": {
+        "kind": "string",
+        "value": "0|101| 9  5 9  |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_73)": {
+        "kind": "string",
+        "value": "0|111| 9  5 9  |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_74)": {
+        "kind": "string",
+        "value": "0|111| 9  5 9  |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_75)": {
+        "kind": "string",
+        "value": "0|198| 9  5 9  |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_76)": {
+        "kind": "string",
+        "value": "0|198| 9  5 9  |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_77)": {
+        "kind": "string",
+        "value": "0|0| 6  5.166666666666667 9  |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_78)": {
+        "kind": "string",
+        "value": "0|111| 9  5 9  |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_79)": {
+        "kind": "string",
+        "value": "0|0| 9  5 9  |-1  |9 1 []|x float %9.0g  1 2 3 4 5 6 7 8 9|y double %8.2f a label 9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g zz 1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9|s str2 %9s  s1 s2 s3 s4 s5 s6 s7 s8 s9|x1 float %9.0g  47 44 41 38 35 32 29 26 23"
+      },
+      "scalar(ss_8)": {
+        "kind": "string",
+        "value": "0|0|2 9 2    |2 9 2|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9"
+      },
+      "scalar(ss_80)": {
+        "kind": "string",
+        "value": "0|0 198| 9  5 9  |-1  |9 1 []|x float %9.0g  1 2 3 4 5 6 7 8 9|y double %8.2f a label 9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g zz 1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9|s str2 %9s  s1 s2 s3 s4 s5 s6 s7 s8 s9|x1 float %9.0g  47 44 41 38 35 32 29 26 23"
+      },
+      "scalar(ss_81)": {
+        "kind": "string",
+        "value": "0|0| 9  5 9  |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_82)": {
+        "kind": "string",
+        "value": "0|0| 9  5 9  |-1  |9 1 []|x float %9.0g  1 2 3 4 5 6 7 8 9|y double %8.2f a label 9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g zz 1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9|s str2 %9s  s1 s2 s3 s4 s5 s6 s7 s8 s9|x1 float %9.0g  47 44 41 38 35 32 29 26 23"
+      },
+      "scalar(ss_83)": {
+        "kind": "string",
+        "value": "0|0| 9  5 9  |-1  |9 1 []|x float %9.0g  1 2 3 4 5 6 7 8 9|y double %8.2f a label 9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g zz 1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9|s str2 %9s  s1 s2 s3 s4 s5 s6 s7 s8 s9|x1 float %9.0g  47 44 41 38 35 32 29 26 23"
+      },
+      "scalar(ss_84)": {
+        "kind": "string",
+        "value": "0|0| 9  5 9  |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_85)": {
+        "kind": "string",
+        "value": "0|0| 9  5 9  |-1  |9 1 []|x float %9.0g  1 2 3 4 5 6 7 8 9|y double %8.2f a label 9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g zz 1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9|s str2 %9s  s1 s2 s3 s4 s5 s6 s7 s8 s9|x1 float %9.0g  47 44 41 38 35 32 29 26 23"
+      },
+      "scalar(ss_86)": {
+        "kind": "string",
+        "value": "0|198| 9  5 9  |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_87)": {
+        "kind": "string",
+        "value": "0|0 0|1 9 1    |1 9 1|9 0 []|x float %9.0g  1 2 3 4 5 6 7 8 9"
+      },
+      "scalar(ss_88)": {
+        "kind": "string",
+        "value": "0|0 0|0 9 1    |0 9 1|9 0 []|x float %9.0g  1 2 3 4 5 6 7 8 9"
+      },
+      "scalar(ss_89)": {
+        "kind": "string",
+        "value": "0|0 198| 9  5 9  |-1  |9 1 []|x float %9.0g  1 2 3 4 5 6 7 8 9|y double %8.2f a label 9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g zz 1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9|s str2 %9s  s1 s2 s3 s4 s5 s6 s7 s8 s9|x1 float %9.0g  47 44 41 38 35 32 29 26 23"
+      },
+      "scalar(ss_9)": {
+        "kind": "string",
+        "value": "0|0|2 9 2    |2 9 2|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9"
+      },
+      "scalar(ss_90)": {
+        "kind": "string",
+        "value": "0|0 198| 9  5 9  |-1  |9 1 []|x float %9.0g  1 2 3 4 5 6 7 8 9|y double %8.2f a label 9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g zz 1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9|s str2 %9s  s1 s2 s3 s4 s5 s6 s7 s8 s9|x1 float %9.0g  47 44 41 38 35 32 29 26 23"
+      },
+      "scalar(ss_91)": {
+        "kind": "string",
+        "value": "0|0 198|      |-1  |9 1 []|x float %9.0g  1 2 3 4 5 6 7 8 9|y double %8.2f a label 9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g zz 1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9|s str2 %9s  s1 s2 s3 s4 s5 s6 s7 s8 s9|x1 float %9.0g  47 44 41 38 35 32 29 26 23"
+      },
+      "scalar(ss_92)": {
+        "kind": "string",
+        "value": "0|0| 9  5 9  |-1  |9 1 []|x float %9.0g  1 2 3 4 5 6 7 8 9|y double %8.2f a label 9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g zz 1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9|s str2 %9s  s1 s2 s3 s4 s5 s6 s7 s8 s9|x1 float %9.0g  47 44 41 38 35 32 29 26 23"
+      },
+      "scalar(ss_93)": {
+        "kind": "string",
+        "value": "0|198| 9  5 9  |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_94)": {
+        "kind": "string",
+        "value": "0|198| 9  5 9  |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_95)": {
+        "kind": "string",
+        "value": "0|199| 9  5 9  |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_96)": {
+        "kind": "string",
+        "value": "0|0 0|0 9 1    |0 9 1|9 0 []|x float %9.0g  1 2 3 4 5 6 7 8 9"
+      },
+      "scalar(ss_97)": {
+        "kind": "string",
+        "value": "0|0| 9  5 9  |7 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_98)": {
+        "kind": "string",
+        "value": "0|0| 9  5 9  |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      },
+      "scalar(ss_99)": {
+        "kind": "string",
+        "value": "0|111| 9  5 9  |1 9 3|9 0 []|y double %8.2f  9.75 . 9.25 . . 8.5 8.25 . 7.75|z int %8.0g  1 .a 3 4 .a 6 .a 8 9|w float %9.0g  -1 -2 -3 -4 -5 -6 -7 -8 -9"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n(5 missing values generated)\n. program define m19_ri, rclass\n  1.     return add\n  2.     matrix X = return(b)\n  3.     return scalar inner = X[1, 2] + return(s)\n  4. end\nNumber of observations (_N) was 0, now 9.\n(4 missing values generated)\n(3 missing values generated)\n. program define m24_ss\n  1.     preserve\n  2.     serset clear\n  3.     quietly serset create x y in 1/3\n  4.     quietly serset create y z w\n  5.     local rest `\"`macval(0)'\"'\n  6.     while `\"`macval(rest)'\"' != \"\" {\n  7.         gettoken line rest : rest, parse(\"|\")\n  8.         if `\"`macval(line)'\"' == \"|\" continue\n  9.         quietly summarize x\n 10.         capture serset `macval(line)'\n 11.         local codes `codes' `=_rc'\n 12.         local kept \"`r(id)' `r(N)' `r(k)' `r(mean)' `r(max)' `r(p50)' `r(varnames)'\"\n 13.     }\n 14.     quietly serset\n 15.     local now \"`r(id)' `r(N)' `r(k)'\"\n 16.     capture serset use, clear\n 17.     quietly m24_look\n 18.     c_local out `\"`codes'|`kept'|`now'|`out'\"'\n 19. end\n",
+    "output_files": {},
+    "completed": true
+  }
+}

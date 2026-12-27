@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "case_id": "gauntlet_w2_continuation_comment",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(probe_text)": {
+        "kind": "string",
+        "value": "f1:rc=198,s=-1 f2:rc=0,s=5 f3:rc=198,s=-1 f4:rc=0,s=5 f5:rc=198,s=-1 f6:rc=198,s=-1 f7:rc=198,s=-1 f8:rc=198,s=-1|"
+      },
+      "scalar(s1)": {
+        "kind": "float",
+        "value": -1.0
+      },
+      "scalar(s2)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(s3)": {
+        "kind": "float",
+        "value": -1.0
+      },
+      "scalar(s4)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(s5)": {
+        "kind": "float",
+        "value": -1.0
+      },
+      "scalar(s6)": {
+        "kind": "float",
+        "value": -1.0
+      },
+      "scalar(s7)": {
+        "kind": "float",
+        "value": -1.0
+      },
+      "scalar(s8)": {
+        "kind": "float",
+        "value": -1.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "(file __probe.txt not found)\n.     tempname zzin\n.     file open `zzin' using \"__probe.txt\", read text\n.     file read `zzin' zzline\n.     while r(eof) == 0 {\n  2.         local zzall `\"`macval(zzall)'`macval(zzline)'|\"'\n  3.         file read `zzin' zzline\n  4.     }\n.     file close `zzin'\n. }\n",
+    "output_files": {},
+    "completed": true
+  }
+}

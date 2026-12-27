@@ -1,0 +1,1074 @@
+{
+  "schema_version": 1,
+  "case_id": "community_11_did_multiplegt_dyn",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(m1_Av_tot_effect)": {
+            "kind": "float",
+            "value": 3.076646327972412
+          },
+          "scalar(m1_Effect_1)": {
+            "kind": "float",
+            "value": 1.9231740236282349
+          },
+          "scalar(m1_Effect_2)": {
+            "kind": "float",
+            "value": 3.363259792327881
+          },
+          "scalar(m1_Effect_3)": {
+            "kind": "float",
+            "value": 4.616949081420898
+          },
+          "scalar(m1_N_avg_total_effect)": {
+            "kind": "float",
+            "value": 270.0
+          },
+          "scalar(m1_N_effect_1)": {
+            "kind": "float",
+            "value": 200.0
+          },
+          "scalar(m1_N_effect_2)": {
+            "kind": "float",
+            "value": 140.0
+          },
+          "scalar(m1_N_effect_3)": {
+            "kind": "float",
+            "value": 90.0
+          },
+          "scalar(m1_N_placebo_1)": {
+            "kind": "float",
+            "value": 200.0
+          },
+          "scalar(m1_N_placebo_2)": {
+            "kind": "float",
+            "value": 90.0
+          },
+          "scalar(m1_N_switchers_effect_1)": {
+            "kind": "float",
+            "value": 50.0
+          },
+          "scalar(m1_N_switchers_effect_2)": {
+            "kind": "float",
+            "value": 40.0
+          },
+          "scalar(m1_N_switchers_effect_3)": {
+            "kind": "float",
+            "value": 30.0
+          },
+          "scalar(m1_N_switchers_effect_average)": {
+            "kind": "float",
+            "value": 120.0
+          },
+          "scalar(m1_N_switchers_placebo_1)": {
+            "kind": "float",
+            "value": 50.0
+          },
+          "scalar(m1_N_switchers_placebo_2)": {
+            "kind": "float",
+            "value": 30.0
+          },
+          "scalar(m1_Placebo_1)": {
+            "kind": "float",
+            "value": 0.5577908158302307
+          },
+          "scalar(m1_Placebo_2)": {
+            "kind": "float",
+            "value": 0.8042901754379272
+          },
+          "scalar(m1_p_jointplacebo)": {
+            "kind": "float",
+            "value": 0.004732270079114365
+          },
+          "scalar(m1_se_avg_total_effect)": {
+            "kind": "float",
+            "value": 0.23701420422514086
+          },
+          "scalar(m1_se_effect_1)": {
+            "kind": "float",
+            "value": 0.24247109248612123
+          },
+          "scalar(m1_se_effect_2)": {
+            "kind": "float",
+            "value": 0.33073778155501554
+          },
+          "scalar(m1_se_effect_3)": {
+            "kind": "float",
+            "value": 0.3613112110782876
+          },
+          "scalar(m1_se_placebo_1)": {
+            "kind": "float",
+            "value": 0.27726217066484576
+          },
+          "scalar(m1_se_placebo_2)": {
+            "kind": "float",
+            "value": 0.2705805925030917
+          },
+          "scalar(m2_Av_tot_effect)": {
+            "kind": "float",
+            "value": 3.076646327972412
+          },
+          "scalar(m2_Effect_1)": {
+            "kind": "float",
+            "value": 1.9231740236282349
+          },
+          "scalar(m2_Effect_2)": {
+            "kind": "float",
+            "value": 3.363259792327881
+          },
+          "scalar(m2_Effect_3)": {
+            "kind": "float",
+            "value": 4.616949081420898
+          },
+          "scalar(m2_N_avg_total_effect)": {
+            "kind": "float",
+            "value": 270.0
+          },
+          "scalar(m2_N_effect_1)": {
+            "kind": "float",
+            "value": 200.0
+          },
+          "scalar(m2_N_effect_2)": {
+            "kind": "float",
+            "value": 140.0
+          },
+          "scalar(m2_N_effect_3)": {
+            "kind": "float",
+            "value": 90.0
+          },
+          "scalar(m2_N_placebo_1)": {
+            "kind": "float",
+            "value": 200.0
+          },
+          "scalar(m2_N_placebo_2)": {
+            "kind": "float",
+            "value": 90.0
+          },
+          "scalar(m2_N_switchers_effect_1)": {
+            "kind": "float",
+            "value": 50.0
+          },
+          "scalar(m2_N_switchers_effect_2)": {
+            "kind": "float",
+            "value": 40.0
+          },
+          "scalar(m2_N_switchers_effect_3)": {
+            "kind": "float",
+            "value": 30.0
+          },
+          "scalar(m2_N_switchers_effect_average)": {
+            "kind": "float",
+            "value": 120.0
+          },
+          "scalar(m2_N_switchers_placebo_1)": {
+            "kind": "float",
+            "value": 50.0
+          },
+          "scalar(m2_N_switchers_placebo_2)": {
+            "kind": "float",
+            "value": 30.0
+          },
+          "scalar(m2_Placebo_1)": {
+            "kind": "float",
+            "value": 0.5577908158302307
+          },
+          "scalar(m2_Placebo_2)": {
+            "kind": "float",
+            "value": 0.8042901754379272
+          },
+          "scalar(m2_p_equality_effects)": {
+            "kind": "float",
+            "value": 8.426553677054471e-9
+          },
+          "scalar(m2_p_jointplacebo)": {
+            "kind": "float",
+            "value": 0.013223929464481143
+          },
+          "scalar(m2_se_avg_total_effect)": {
+            "kind": "float",
+            "value": 0.2742896897251834
+          },
+          "scalar(m2_se_effect_1)": {
+            "kind": "float",
+            "value": 0.2791504348769824
+          },
+          "scalar(m2_se_effect_2)": {
+            "kind": "float",
+            "value": 0.3764199545936761
+          },
+          "scalar(m2_se_effect_3)": {
+            "kind": "float",
+            "value": 0.4129501041886331
+          },
+          "scalar(m2_se_placebo_1)": {
+            "kind": "float",
+            "value": 0.31515194903352417
+          },
+          "scalar(m2_se_placebo_2)": {
+            "kind": "float",
+            "value": 0.2877041871381877
+          },
+          "scalar(m3_Av_tot_effect)": {
+            "kind": "float",
+            "value": 2.5517828464508057
+          },
+          "scalar(m3_Effect_1)": {
+            "kind": "float",
+            "value": 1.8667874753502192
+          },
+          "scalar(m3_Effect_2)": {
+            "kind": "float",
+            "value": 1.7040135606525308
+          },
+          "scalar(m3_N_avg_total_effect)": {
+            "kind": "float",
+            "value": 240.0
+          },
+          "scalar(m3_N_effect_1)": {
+            "kind": "float",
+            "value": 200.0
+          },
+          "scalar(m3_N_effect_2)": {
+            "kind": "float",
+            "value": 140.0
+          },
+          "scalar(m3_N_placebo_1)": {
+            "kind": "float",
+            "value": 200.0
+          },
+          "scalar(m3_N_switchers_effect_1)": {
+            "kind": "float",
+            "value": 50.0
+          },
+          "scalar(m3_N_switchers_effect_2)": {
+            "kind": "float",
+            "value": 40.0
+          },
+          "scalar(m3_N_switchers_effect_average)": {
+            "kind": "float",
+            "value": 90.0
+          },
+          "scalar(m3_N_switchers_placebo_1)": {
+            "kind": "float",
+            "value": 50.0
+          },
+          "scalar(m3_Placebo_1)": {
+            "kind": "float",
+            "value": 0.5612279898202716
+          },
+          "scalar(m3_se_avg_total_effect)": {
+            "kind": "float",
+            "value": 0.18447147634541236
+          },
+          "scalar(m3_se_effect_1)": {
+            "kind": "float",
+            "value": 0.18616466426470824
+          },
+          "scalar(m3_se_effect_2)": {
+            "kind": "float",
+            "value": 0.13976077827488245
+          },
+          "scalar(m3_se_placebo_1)": {
+            "kind": "float",
+            "value": 0.21808215400474884
+          }
+        },
+        "matrices": {
+          "m1_VP": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ],
+              [
+                "",
+                "r2"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "c1"
+              ],
+              [
+                "",
+                "c2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.07687431128178206
+              },
+              {
+                "kind": "finite",
+                "value": 0.017166621690282935
+              },
+              {
+                "kind": "finite",
+                "value": 0.017166621690282935
+              },
+              {
+                "kind": "finite",
+                "value": 0.07321385703932416
+              }
+            ]
+          },
+          "m1_res": {
+            "rows": 6,
+            "cols": 7,
+            "row_stripes": [
+              [
+                "",
+                "Effect_1"
+              ],
+              [
+                "",
+                "Effect_2"
+              ],
+              [
+                "",
+                "Effect_3"
+              ],
+              [
+                "",
+                "Av_tot_eff"
+              ],
+              [
+                "",
+                "Placebo_1"
+              ],
+              [
+                "",
+                "Placebo_2"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "Estimate"
+              ],
+              [
+                "",
+                "SE"
+              ],
+              [
+                "",
+                "LB CI"
+              ],
+              [
+                "",
+                "UB CI"
+              ],
+              [
+                "",
+                "N"
+              ],
+              [
+                "",
+                "Switchers"
+              ],
+              [
+                "",
+                "time_to_treat"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 1.9231740236282349
+              },
+              {
+                "kind": "finite",
+                "value": 0.24247109248612123
+              },
+              {
+                "kind": "finite",
+                "value": 1.4479306823554372
+              },
+              {
+                "kind": "finite",
+                "value": 2.3984173649010323
+              },
+              {
+                "kind": "finite",
+                "value": 200.0
+              },
+              {
+                "kind": "finite",
+                "value": 50.0
+              },
+              {
+                "kind": "finite",
+                "value": 1.0
+              },
+              {
+                "kind": "finite",
+                "value": 3.363259792327881
+              },
+              {
+                "kind": "finite",
+                "value": 0.33073778155501554
+              },
+              {
+                "kind": "finite",
+                "value": 2.7150137404800505
+              },
+              {
+                "kind": "finite",
+                "value": 4.011505844175711
+              },
+              {
+                "kind": "finite",
+                "value": 140.0
+              },
+              {
+                "kind": "finite",
+                "value": 40.0
+              },
+              {
+                "kind": "finite",
+                "value": 2.0
+              },
+              {
+                "kind": "finite",
+                "value": 4.616949081420898
+              },
+              {
+                "kind": "finite",
+                "value": 0.3613112110782876
+              },
+              {
+                "kind": "finite",
+                "value": 3.9087791077074545
+              },
+              {
+                "kind": "finite",
+                "value": 5.325119055134342
+              },
+              {
+                "kind": "finite",
+                "value": 90.0
+              },
+              {
+                "kind": "finite",
+                "value": 30.0
+              },
+              {
+                "kind": "finite",
+                "value": 3.0
+              },
+              {
+                "kind": "finite",
+                "value": 3.076646327972412
+              },
+              {
+                "kind": "finite",
+                "value": 0.23701420422514086
+              },
+              {
+                "kind": "finite",
+                "value": 2.612098487691136
+              },
+              {
+                "kind": "finite",
+                "value": 3.5411941682536883
+              },
+              {
+                "kind": "finite",
+                "value": 270.0
+              },
+              {
+                "kind": "finite",
+                "value": 120.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.5577908158302307
+              },
+              {
+                "kind": "finite",
+                "value": 0.27726217066484576
+              },
+              {
+                "kind": "finite",
+                "value": 0.014356961327133044
+              },
+              {
+                "kind": "finite",
+                "value": 1.1012246703333284
+              },
+              {
+                "kind": "finite",
+                "value": 200.0
+              },
+              {
+                "kind": "finite",
+                "value": 50.0
+              },
+              {
+                "kind": "finite",
+                "value": -1.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.8042901754379272
+              },
+              {
+                "kind": "finite",
+                "value": 0.2705805925030917
+              },
+              {
+                "kind": "finite",
+                "value": 0.27395221413186754
+              },
+              {
+                "kind": "finite",
+                "value": 1.334628136743987
+              },
+              {
+                "kind": "finite",
+                "value": 90.0
+              },
+              {
+                "kind": "finite",
+                "value": 30.0
+              },
+              {
+                "kind": "finite",
+                "value": -2.0
+              }
+            ]
+          },
+          "m2_VE": {
+            "rows": 3,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ],
+              [
+                "",
+                "r2"
+              ],
+              [
+                "",
+                "r3"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "c1"
+              ],
+              [
+                "",
+                "c2"
+              ],
+              [
+                "",
+                "c3"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.07792496529200837
+              },
+              {
+                "kind": "finite",
+                "value": 0.044471962814633226
+              },
+              {
+                "kind": "finite",
+                "value": 0.026247393967609667
+              },
+              {
+                "kind": "finite",
+                "value": 0.044471962814633226
+              },
+              {
+                "kind": "finite",
+                "value": 0.1416919822163052
+              },
+              {
+                "kind": "finite",
+                "value": 0.10489874682609099
+              },
+              {
+                "kind": "finite",
+                "value": 0.026247393967609667
+              },
+              {
+                "kind": "finite",
+                "value": 0.10489874682609099
+              },
+              {
+                "kind": "finite",
+                "value": 0.17052778854940293
+              }
+            ]
+          },
+          "m2_VP": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ],
+              [
+                "",
+                "r2"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "c1"
+              ],
+              [
+                "",
+                "c2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.09932075097962902
+              },
+              {
+                "kind": "finite",
+                "value": 0.029338869577622988
+              },
+              {
+                "kind": "finite",
+                "value": 0.029338869577622988
+              },
+              {
+                "kind": "finite",
+                "value": 0.08277369929684532
+              }
+            ]
+          },
+          "m2_res": {
+            "rows": 6,
+            "cols": 7,
+            "row_stripes": [
+              [
+                "",
+                "Effect_1"
+              ],
+              [
+                "",
+                "Effect_2"
+              ],
+              [
+                "",
+                "Effect_3"
+              ],
+              [
+                "",
+                "Av_tot_eff"
+              ],
+              [
+                "",
+                "Placebo_1"
+              ],
+              [
+                "",
+                "Placebo_2"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "Estimate"
+              ],
+              [
+                "",
+                "SE"
+              ],
+              [
+                "",
+                "LB CI"
+              ],
+              [
+                "",
+                "UB CI"
+              ],
+              [
+                "",
+                "N"
+              ],
+              [
+                "",
+                "Switchers"
+              ],
+              [
+                "",
+                "time_to_treat"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 1.9231740236282349
+              },
+              {
+                "kind": "finite",
+                "value": 0.2791504348769824
+              },
+              {
+                "kind": "finite",
+                "value": 1.3760391712693494
+              },
+              {
+                "kind": "finite",
+                "value": 2.4703088759871203
+              },
+              {
+                "kind": "finite",
+                "value": 200.0
+              },
+              {
+                "kind": "finite",
+                "value": 50.0
+              },
+              {
+                "kind": "finite",
+                "value": 1.0
+              },
+              {
+                "kind": "finite",
+                "value": 3.363259792327881
+              },
+              {
+                "kind": "finite",
+                "value": 0.3764199545936761
+              },
+              {
+                "kind": "finite",
+                "value": 2.6254766813242756
+              },
+              {
+                "kind": "finite",
+                "value": 4.101042903331486
+              },
+              {
+                "kind": "finite",
+                "value": 140.0
+              },
+              {
+                "kind": "finite",
+                "value": 40.0
+              },
+              {
+                "kind": "finite",
+                "value": 2.0
+              },
+              {
+                "kind": "finite",
+                "value": 4.616949081420898
+              },
+              {
+                "kind": "finite",
+                "value": 0.4129501041886331
+              },
+              {
+                "kind": "finite",
+                "value": 3.8075668772111775
+              },
+              {
+                "kind": "finite",
+                "value": 5.426331285630619
+              },
+              {
+                "kind": "finite",
+                "value": 90.0
+              },
+              {
+                "kind": "finite",
+                "value": 30.0
+              },
+              {
+                "kind": "finite",
+                "value": 3.0
+              },
+              {
+                "kind": "finite",
+                "value": 3.076646327972412
+              },
+              {
+                "kind": "finite",
+                "value": 0.2742896897251834
+              },
+              {
+                "kind": "finite",
+                "value": 2.5390385361110526
+              },
+              {
+                "kind": "finite",
+                "value": 3.6142541198337717
+              },
+              {
+                "kind": "finite",
+                "value": 270.0
+              },
+              {
+                "kind": "finite",
+                "value": 120.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.5577908158302307
+              },
+              {
+                "kind": "finite",
+                "value": 0.31515194903352417
+              },
+              {
+                "kind": "finite",
+                "value": -0.05990700427547668
+              },
+              {
+                "kind": "finite",
+                "value": 1.1754886359359382
+              },
+              {
+                "kind": "finite",
+                "value": 200.0
+              },
+              {
+                "kind": "finite",
+                "value": 50.0
+              },
+              {
+                "kind": "finite",
+                "value": -1.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.8042901754379272
+              },
+              {
+                "kind": "finite",
+                "value": 0.2877041871381877
+              },
+              {
+                "kind": "finite",
+                "value": 0.2403899686470794
+              },
+              {
+                "kind": "finite",
+                "value": 1.368190382228775
+              },
+              {
+                "kind": "finite",
+                "value": 90.0
+              },
+              {
+                "kind": "finite",
+                "value": 30.0
+              },
+              {
+                "kind": "finite",
+                "value": -2.0
+              }
+            ]
+          },
+          "m3_res": {
+            "rows": 4,
+            "cols": 7,
+            "row_stripes": [
+              [
+                "",
+                "Effect_1"
+              ],
+              [
+                "",
+                "Effect_2"
+              ],
+              [
+                "",
+                "Av_tot_eff"
+              ],
+              [
+                "",
+                "Placebo_1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "Estimate"
+              ],
+              [
+                "",
+                "SE"
+              ],
+              [
+                "",
+                "LB CI"
+              ],
+              [
+                "",
+                "UB CI"
+              ],
+              [
+                "",
+                "N"
+              ],
+              [
+                "",
+                "Switchers"
+              ],
+              [
+                "",
+                "time_to_treat"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 1.8667874753502192
+              },
+              {
+                "kind": "finite",
+                "value": 0.18616466426470824
+              },
+              {
+                "kind": "finite",
+                "value": 1.501904733391391
+              },
+              {
+                "kind": "finite",
+                "value": 2.2316702173090475
+              },
+              {
+                "kind": "finite",
+                "value": 200.0
+              },
+              {
+                "kind": "finite",
+                "value": 50.0
+              },
+              {
+                "kind": "finite",
+                "value": 1.0
+              },
+              {
+                "kind": "finite",
+                "value": 1.7040135606525308
+              },
+              {
+                "kind": "finite",
+                "value": 0.13976077827488245
+              },
+              {
+                "kind": "finite",
+                "value": 1.430082435233761
+              },
+              {
+                "kind": "finite",
+                "value": 1.9779446860713006
+              },
+              {
+                "kind": "finite",
+                "value": 140.0
+              },
+              {
+                "kind": "finite",
+                "value": 40.0
+              },
+              {
+                "kind": "finite",
+                "value": 2.0
+              },
+              {
+                "kind": "finite",
+                "value": 2.5517828464508057
+              },
+              {
+                "kind": "finite",
+                "value": 0.18447147634541236
+              },
+              {
+                "kind": "finite",
+                "value": 2.1902187528137973
+              },
+              {
+                "kind": "finite",
+                "value": 2.913346940087814
+              },
+              {
+                "kind": "finite",
+                "value": 240.0
+              },
+              {
+                "kind": "finite",
+                "value": 90.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.5612279898202716
+              },
+              {
+                "kind": "finite",
+                "value": 0.21808215400474884
+              },
+              {
+                "kind": "finite",
+                "value": 0.13378696797096384
+              },
+              {
+                "kind": "finite",
+                "value": 0.9886690116695793
+              },
+              {
+                "kind": "finite",
+                "value": 200.0
+              },
+              {
+                "kind": "finite",
+                "value": 50.0
+              },
+              {
+                "kind": "finite",
+                "value": -1.0
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 80.\n(20 missing values generated)\n(720 observations created)\n(200 missing values generated)\n--------------------------------------------------------------------------------\n             Estimation of treatment effects: Event-study effects\n--------------------------------------------------------------------------------\n--------------------------------------------------------------------------------\n--------------------------------------------------------------------------------\n    Estimation of treatment effects: Average total effect per treatment unit\n--------------------------------------------------------------------------------\n--------------------------------------------------------------------------------\n--------------------------------------------------------------------------------\n          Testing the parallel trends and no anticipation assumptions\n--------------------------------------------------------------------------------\n--------------------------------------------------------------------------------\n--------------------------------------------------------------------------------\n             Estimation of treatment effects: Event-study effects\n--------------------------------------------------------------------------------\n--------------------------------------------------------------------------------\n--------------------------------------------------------------------------------\n    Estimation of treatment effects: Average total effect per treatment unit\n--------------------------------------------------------------------------------\n--------------------------------------------------------------------------------\n--------------------------------------------------------------------------------\n          Testing the parallel trends and no anticipation assumptions\n--------------------------------------------------------------------------------\n--------------------------------------------------------------------------------\n--------------------------------------------------------------------------------\n             Estimation of treatment effects: Event-study effects\n--------------------------------------------------------------------------------\n--------------------------------------------------------------------------------\n--------------------------------------------------------------------------------\n    Estimation of treatment effects: Average total effect per treatment unit\n--------------------------------------------------------------------------------\n--------------------------------------------------------------------------------\n--------------------------------------------------------------------------------\n          Testing the parallel trends and no anticipation assumptions\n--------------------------------------------------------------------------------\n--------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

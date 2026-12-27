@@ -1,0 +1,732 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2d_m5_confirm_recast_ops_psych",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(alpha_if_k)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(alpha_if_val)": {
+        "kind": "float",
+        "value": 0.9986025846269185
+      },
+      "scalar(alpha_in_val)": {
+        "kind": "float",
+        "value": 0.997686936918646
+      },
+      "scalar(blk_ne)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(blk_te)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(fac_if_f)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(fac_if_n)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(n_op_ge)": {
+        "kind": "float",
+        "value": 14.0
+      },
+      "scalar(n_op_gt_mix)": {
+        "kind": "float",
+        "value": 14.0
+      },
+      "scalar(n_op_le)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(n_op_lt_mix)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(n_op_ne)": {
+        "kind": "float",
+        "value": 17.0
+      },
+      "scalar(n_op_nosp1)": {
+        "kind": "float",
+        "value": 17.0
+      },
+      "scalar(n_op_nosp2)": {
+        "kind": "float",
+        "value": 17.0
+      },
+      "scalar(n_op_paren_eq)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(n_op_te)": {
+        "kind": "float",
+        "value": 17.0
+      },
+      "scalar(n_syn_exp_if_ne)": {
+        "kind": "float",
+        "value": 17.0
+      },
+      "scalar(n_syn_exp_if_te)": {
+        "kind": "float",
+        "value": 17.0
+      },
+      "scalar(pred_if_n)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(rc_c_abbrev_ok)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_c_d_att_ex)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_c_d_byte_ex)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_c_d_new_ex)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_c_d_new_noc)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(rc_c_d_noc)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(rc_c_d_num_ex)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_c_d_num_noc)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(rc_c_d_sp_ex)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_c_d_str4_ex)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_c_d_strL_ex)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_c_d_str_ex)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_c_d_strh_ex)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_c_d_v_ex)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_c_d_var_ex)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_c_date_var)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_c_empty_att_c)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_c_empty_att_ex)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_c_empty_new_ex)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_c_empty_noc)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(rc_c_empty_sp_c)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_c_empty_sp_ex)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_c_ex_ab_only)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_c_ex_abbrev)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_c_ex_b)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_c_ex_dash)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_c_ex_nomatch_star)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_c_ex_nosuch_num)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_c_ex_num)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_c_ex_num_nosuch)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_c_ex_q)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_c_ex_star)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_c_ex_wild_nosuch)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_c_ex_wild_num)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_c_ex_x)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_c_ex_xy)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_c_int_var)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_c_new_badopt)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_c_new_dup)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(rc_c_new_inv)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_c_opt_bad)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_c_opt_dblc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_c_opt_dup)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_c_opt_e)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_c_opt_ex)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_c_opt_exa)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_c_opt_exac)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_c_opt_mixed)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_c_opt_upper)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_c_str0)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_c_str04_s)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_c_str2046)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_c_str4_s)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_c_str5_s)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(rc_c_strL_s)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(rc_c_strL_sl)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_c_str_s)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_c_str_sl)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_c_strh_num)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(rc_c_strh_s)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_c_strh_sl)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(rc_c_stri_s)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_c_string_sl)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_c_strl_lower)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_op_bang_eqeq)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_op_ge)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_op_gt_eqeq)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_op_gt_mix)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_op_le)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_op_lt_eqeq)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_op_lt_mix)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_op_ne)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_op_ne_eq)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_op_nosp1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_op_nosp2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_op_paren_eq)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_op_rev_ge)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_op_rev_le)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_op_rev_ne)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_op_sp_eqeq)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_op_str_ne)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_op_tab)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_op_te)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_op_tilde_eqeq)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_psy_alpha_bad)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_psy_alpha_if)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_psy_alpha_in)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_psy_fac_if)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_psy_pred_if)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_psy_rot_bad)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(rc_psy_rot_noest)": {
+        "kind": "float",
+        "value": 301.0
+      },
+      "scalar(rc_syn_exp_if_ne)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_syn_exp_if_te)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_att_dblc_z)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_att_quote_err)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_tw_att_scheme_err)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_tw_bar_recl_h)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_tw_dot_h)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_empty_sp_if)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_fn_recc_h)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_fn_recl_h)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_fn_recs_h)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_if_sp_scheme)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_kd_recc_h)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_kd_recl_h)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_kd_recs_h)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_lfit_recl_h)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_tw_line_badcont)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_tw_line_varcont)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_line_varcont_if)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_paren_sp_leg)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_pci_arr)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_pci_empty_opt)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_tw_pci_h)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_pci_lineh)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_pci_rarea)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_pci_recsc_h)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_pipe_sp_title)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_sc_dblc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_sc_doth)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_sc_empty_opt)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_tw_sc_postif)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_sc_sp_scheme)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_sc_trplc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_tw_sci_4seg_rec)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_sci_area)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_sci_areah)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_sci_att_dblc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_sci_bar)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_sci_barh)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_sci_comma)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_sci_conn)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_sci_dot)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_sci_doth)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_sci_drop)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_sci_droph)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_sci_empty_opt)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_tw_sci_h)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_tw_sci_lbl)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_sci_line)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_sci_lineh)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_tw_sci_recsi_h)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_sci_sc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_sci_sp_title)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_sci_spike)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_sci_spikeh)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_sp3_plotopt)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_sp4_plotopt_err)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_tw_sp_dup_if_err)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_tw_sp_if_att_title)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_tw_sp_if_opt)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_sp_if_sp_title)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_sp_in_opt)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_sp_opt_if_opt)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_sp_plotopt_err)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_tw_sp_scheme)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tw_sp_var_err)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_tw_standalone_sp)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(sc_op_str_ne)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(sc_op_tab)": {
+        "kind": "float",
+        "value": 1.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": ". * 1. `confirm [type] variable [varlist] [, ex[act]]`\n. * ============================================================================\n. clear\nNumber of observations (_N) was 0, now 20.\n(3 real changes made, 3 to missing)\n. capture confirm variable , ex\n. capture confirm variable ab\n. capture confirm str variable s\n. * 2. `twoway scatteri` / `pci` with `recast(...)` & post-option qualifiers\n. * ============================================================================\n. capture twoway (scatteri 1 2 4 6, recast(line)), nodraw\n. capture twoway line y x, lcolor(red) , scheme(s1mono) nodraw\n. capture twoway (function y = x, recast(line) horizontal), nodraw\n. * 3. Spaced two-char comparison operators (`! =`, `~ =`, `< =`, `> =`)\n. * ============================================================================\n. capture gen byte _m5_ne = 1 if x ! = .\n. capture scalar sc_op_tab = 1 !  = 2\n. scalar blk_ne = 0\n.     scalar blk_ne = 1\n. }\n.     scalar blk_te = 9\n. }\n.     scalar blk_te = 2\n. }\n. * 4. Psychometrics post-option comma qualifiers (`alpha`, `factor`, `predict`, `rotate`)\n. * ============================================================================\n. replace x = _n in 1/3\n(3 real changes made)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

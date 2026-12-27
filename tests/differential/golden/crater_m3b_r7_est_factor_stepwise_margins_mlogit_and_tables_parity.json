@@ -1,0 +1,600 @@
+{
+  "schema_version": 1,
+  "case_id": "crater_m3b_r7_est_factor_stepwise_margins_mlogit_and_tables_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(f_ib112_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(f_ib112_rank)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(f_ib112_rss)": {
+        "kind": "float",
+        "value": 644.2159006139578
+      },
+      "scalar(f_ib22_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(f_ib22_rank)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(f_ib22_rss)": {
+        "kind": "float",
+        "value": 2151.280036777256
+      },
+      "scalar(m_e12_b2)": {
+        "kind": "float",
+        "value": 0.6680325364096666
+      },
+      "scalar(m_e12_b3)": {
+        "kind": "float",
+        "value": 1.0604940356418227
+      },
+      "scalar(m_e12_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m_ib2_b1)": {
+        "kind": "float",
+        "value": -4.487159438897461
+      },
+      "scalar(m_ib2_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m_lone_b)": {
+        "kind": "float",
+        "value": 3.5001802515328246
+      },
+      "scalar(m_lone_ey)": {
+        "kind": "float",
+        "value": 0.800104361707618
+      },
+      "scalar(m_lone_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m_lone_v)": {
+        "kind": "float",
+        "value": 0.005504334817192466
+      },
+      "scalar(m_ord_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m_pois_b)": {
+        "kind": "float",
+        "value": 0.6682380415072299
+      },
+      "scalar(rc_eo_abbr)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_eo_num)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(rc_eo_res)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(rc_et_33)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(rc_et_nof)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_m_asb_aso)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_m_at_bare)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_m_dup_lvl)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_m_dup_ncr)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_m_mlog_lbl)": {
+        "kind": "float",
+        "value": 303.0
+      },
+      "scalar(rc_m_nohdr)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_m_noleg)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_m_nose_vce)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_m_vce_uc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_v10_arg)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_v10_dup)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_v10_dup_v)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_v10_uc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_v19_dup)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_v19_dup_v)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_v19_uc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(sa_at1_N)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sa_at1_at_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sa_at1_opt_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sa_base_N)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sa_base_m)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(sa_lone_N)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sa_lone_m)": {
+        "kind": "float",
+        "value": 3.5001802515328246
+      },
+      "scalar(sw_c12_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sw_c12_rank)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(sw_c12_rss)": {
+        "kind": "float",
+        "value": 143.39254373949984
+      },
+      "scalar(sw_dup_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sw_dup_rank)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(sw_dup_rss)": {
+        "kind": "float",
+        "value": 248.42347735222233
+      },
+      "scalar(sw_g4_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sw_g4_rank)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(sw_g4_rss)": {
+        "kind": "float",
+        "value": 2097.9758890470794
+      },
+      "scalar(sw_int_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sw_int_rss)": {
+        "kind": "float",
+        "value": 1900.276438844902
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 150.\n. quietly regress y i.g x\n(file r7_eo_res.txt not found)\n(file r7_et_33.tex not found)\n(file r7_eo_num.txt not found)\n(file r7_eo_ps.txt not found)\n(output written to r7_eo_ps.txt)\n(file r7_eo_starn.txt not found)\n(output written to r7_eo_starn.txt)\n(file r7_eo_starq.txt not found)\n(output written to r7_eo_starq.txt)\n. quietly regress y ib1.g 1.g 2.g x\n. quietly stepwise, pr(.99): regress y x 1.g 2.g\n. quietly regress y i.g x\n(file r7_m_bare.dta not found)\n(file r7_m_conf.dta not found)\n(file r7_m_vce.dta not found)\n. quietly regress a 1.g x\n. quietly regress y ib2.g x\n. quietly regress y i.g x\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n. quietly version 10: mlogit ym x, base(5)\n",
+    "output_files": {
+      "r7_eo_num.txt": [
+        82,
+        55,
+        95,
+        69,
+        79,
+        95,
+        78,
+        85,
+        77,
+        95,
+        75,
+        69,
+        69,
+        80,
+        10
+      ],
+      "r7_eo_ps.txt": [
+        9,
+        46,
+        10,
+        9,
+        98,
+        10,
+        48,
+        46,
+        103,
+        9,
+        48,
+        10,
+        49,
+        46,
+        103,
+        9,
+        52,
+        46,
+        52,
+        55,
+        53,
+        56,
+        51,
+        50,
+        10,
+        50,
+        46,
+        103,
+        9,
+        56,
+        46,
+        57,
+        54,
+        50,
+        57,
+        57,
+        49,
+        10,
+        120,
+        9,
+        49,
+        46,
+        49,
+        55,
+        56,
+        57,
+        56,
+        54,
+        10,
+        95,
+        99,
+        111,
+        110,
+        115,
+        9,
+        52,
+        46,
+        52,
+        56,
+        54,
+        53,
+        48,
+        55,
+        10,
+        65,
+        65,
+        79,
+        98,
+        115,
+        66,
+        66,
+        9,
+        49,
+        53,
+        48,
+        10,
+        65,
+        65,
+        114,
+        50,
+        66,
+        66,
+        9,
+        46,
+        57,
+        52,
+        49,
+        53,
+        50,
+        51,
+        56,
+        10
+      ],
+      "r7_eo_res.txt": [
+        82,
+        55,
+        95,
+        69,
+        79,
+        95,
+        82,
+        69,
+        83,
+        95,
+        75,
+        69,
+        69,
+        80,
+        10
+      ],
+      "r7_eo_starn.txt": [
+        9,
+        46,
+        10,
+        9,
+        98,
+        10,
+        48,
+        46,
+        103,
+        9,
+        48,
+        10,
+        49,
+        46,
+        103,
+        9,
+        52,
+        46,
+        52,
+        55,
+        53,
+        56,
+        51,
+        50,
+        10,
+        50,
+        46,
+        103,
+        9,
+        56,
+        46,
+        57,
+        54,
+        50,
+        57,
+        57,
+        49,
+        10,
+        120,
+        9,
+        49,
+        46,
+        49,
+        55,
+        56,
+        57,
+        56,
+        54,
+        10,
+        95,
+        99,
+        111,
+        110,
+        115,
+        9,
+        52,
+        46,
+        52,
+        56,
+        54,
+        53,
+        48,
+        55,
+        10,
+        78,
+        9,
+        49,
+        53,
+        48,
+        42,
+        42,
+        42,
+        10
+      ],
+      "r7_eo_starq.txt": [
+        9,
+        46,
+        10,
+        9,
+        98,
+        10,
+        48,
+        46,
+        103,
+        9,
+        48,
+        10,
+        49,
+        46,
+        103,
+        9,
+        52,
+        46,
+        52,
+        55,
+        53,
+        56,
+        51,
+        50,
+        10,
+        50,
+        46,
+        103,
+        9,
+        56,
+        46,
+        57,
+        54,
+        50,
+        57,
+        57,
+        49,
+        10,
+        120,
+        9,
+        49,
+        46,
+        49,
+        55,
+        56,
+        57,
+        56,
+        54,
+        10,
+        95,
+        99,
+        111,
+        110,
+        115,
+        9,
+        52,
+        46,
+        52,
+        56,
+        54,
+        53,
+        48,
+        55,
+        10,
+        78,
+        9,
+        49,
+        53,
+        48,
+        42,
+        42,
+        42,
+        10,
+        114,
+        50,
+        9,
+        46,
+        57,
+        52,
+        49,
+        53,
+        50,
+        51,
+        56,
+        42,
+        42,
+        42,
+        10
+      ],
+      "r7_et_33.tex": [
+        82,
+        55,
+        95,
+        69,
+        84,
+        95,
+        51,
+        51,
+        95,
+        75,
+        69,
+        69,
+        80,
+        10
+      ],
+      "r7_m_bare.dta": [
+        82,
+        55,
+        95,
+        77,
+        95,
+        66,
+        65,
+        82,
+        69,
+        95,
+        75,
+        69,
+        69,
+        80,
+        10
+      ],
+      "r7_m_conf.dta": [
+        82,
+        55,
+        95,
+        77,
+        95,
+        67,
+        79,
+        78,
+        70,
+        95,
+        75,
+        69,
+        69,
+        80,
+        10
+      ],
+      "r7_m_vce.dta": [
+        82,
+        55,
+        95,
+        77,
+        95,
+        86,
+        67,
+        69,
+        95,
+        75,
+        69,
+        69,
+        80,
+        10
+      ]
+    },
+    "completed": true
+  }
+}

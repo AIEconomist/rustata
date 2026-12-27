@@ -1,0 +1,167 @@
+{
+  "schema_version": 1,
+  "case_id": "fuzz_s4_import_header_only_auto",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(k_empty)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(k_hdr_crlf)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(k_hdr_nonl)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(k_hdr_only)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(k_v2_eof)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(n_blank_v3)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(n_empty)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(n_hdr_1u2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(n_hdr_crlf)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(n_hdr_mixed)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(n_hdr_nonames)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(n_hdr_nonl)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(n_hdr_only)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(n_hdr_res)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(n_hdr_under)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(n_one_1dash2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(n_one_dot)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(n_one_empty)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(n_one_ext)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(n_one_if_in)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(n_one_nan)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(n_one_num)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(n_one_punct)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(n_one_spaces)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(n_str_1num)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(n_str_spaces)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(n_two_str)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(n_v2_eof)": {
+        "kind": "float",
+        "value": 0.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 0,
+      "variables": [
+        {
+          "name": "stcol",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": "1st col",
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": []
+        },
+        {
+          "name": "ab",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": "a-b",
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": []
+        },
+        {
+          "name": "v3",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": "2020",
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": []
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "(encoding automatically selected: ISO-8859-9)\n(3 vars, 0 obs)\n(encoding automatically selected: ISO-8859-9)\n(3 vars, 0 obs)\n(encoding automatically selected: ISO-8859-9)\n(3 vars, 0 obs)\n(encoding automatically selected: ISO-8859-9)\n(3 vars, 1 obs)\n(encoding automatically selected: UTF-8)\n(3 vars, 0 obs)\n(encoding automatically selected: ISO-8859-1)\n(4 vars, 0 obs)\n(encoding automatically selected: UTF-8)\n(2 vars, 0 obs)\n(encoding automatically selected: UTF-8)\n(2 vars, 0 obs)\n(encoding automatically selected: UTF-8)\n(3 vars, 1 obs)\n(encoding automatically selected: UTF-8)\n(3 vars, 1 obs)\n(encoding automatically selected: ISO-8859-9)\n(2 vars, 1 obs)\n(encoding automatically selected: UTF-8)\n(3 vars, 1 obs)\n(encoding automatically selected: UTF-8)\n(2 vars, 1 obs)\n(encoding automatically selected: UTF-8)\n(2 vars, 1 obs)\n(encoding automatically selected: UTF-8)\n(2 vars, 1 obs)\n(encoding automatically selected: ISO-8859-1)\n(2 vars, 1 obs)\n(encoding automatically selected: ISO-8859-9)\n(2 vars, 1 obs)\n(encoding automatically selected: ISO-8859-2)\n(2 vars, 2 obs)\n(encoding automatically selected: ISO-8859-9)\n(2 vars, 2 obs)\n(encoding automatically selected: ISO-8859-9)\n(2 vars, 2 obs)\n(encoding automatically selected: ISO-8859-9)\n(2 vars, 1 obs)\n(encoding automatically selected: ISO-8859-9)\n(0 vars, 0 obs)\n(encoding automatically selected: UTF-8)\n(0 vars, 0 obs)\n. import delimited using \"hdr_only_bom.csv\", clear\n(encoding automatically selected: UTF-8)\n(3 vars, 0 obs)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

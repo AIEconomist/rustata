@@ -1,0 +1,214 @@
+{
+  "schema_version": 1,
+  "case_id": "aie314_xttest0_negative_ratio",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {
+      "R": {
+        "rows": 7,
+        "cols": 5,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ],
+          [
+            "",
+            "r3"
+          ],
+          [
+            "",
+            "r4"
+          ],
+          [
+            "",
+            "r5"
+          ],
+          [
+            "",
+            "r6"
+          ],
+          [
+            "",
+            "r7"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ],
+          [
+            "",
+            "c4"
+          ],
+          [
+            "",
+            "c5"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.5
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 8.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0031137772228580257
+          },
+          {
+            "kind": "finite",
+            "value": 0.47775007770366557
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 60.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.005948996158934944
+          },
+          {
+            "kind": "finite",
+            "value": 0.46926016881623345
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 36.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.05572421445234835
+          },
+          {
+            "kind": "finite",
+            "value": 0.40669314579974547
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 48.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.03240901178648923
+          },
+          {
+            "kind": "finite",
+            "value": 0.4285664586657483
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 36.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0002106305975804973
+          },
+          {
+            "kind": "finite",
+            "value": 0.4942103068097294
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 48.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 60.0
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "\n             g          t       zero          x\n  1. 1 1 1 2\n  2. 1 2 1 0\n  3. 2 1 -1 1\n  4. 2 2 -1 3\n  5. 3 1 1 1\n  6. 3 2 -1 2\n  7. 4 1 -1 0\n  8. 4 2 1 1\n  9. end\n\nPanel variable: g (strongly balanced)\n Time variable: t, 1 to 2\n         Delta: 1 unit\n\nBreusch and Pagan Lagrangian multiplier test for random effects\n\n        zero[g,t] = Xb + u[g] + e[g,t]\n\n        Estimated results:\n                         |       Var     SD = sqrt(Var)\n                ---------+-----------------------------\n                    zero |   1.142857       1.069045\n                       e |          1              1\n                       u |   .1666667       .4082483\n\n        Test: Var(u) = 0\n                             chibar2(01) =     0.00\n                          Prob > chibar2 =   0.5000\nNumber of observations (_N) was 0, now 60.\n\nPanel variable: g (strongly balanced)\n Time variable: t, 1 to 6\n         Delta: 1 unit\n(60 missing values generated)\n\nBreusch and Pagan Lagrangian multiplier test for random effects\n\n        y[g,t] = Xb + u[g] + e[g,t]\n\n        Estimated results:\n                         |       Var     SD = sqrt(Var)\n                ---------+-----------------------------\n                       y |   21.89237       4.678929\n                       e |   16.31098       4.038686\n                       u |   .1621427       .4026695\n\n        Test: Var(u) = 0\n                             chibar2(01) =     0.00\n                          Prob > chibar2 =   0.4778\n\nBreusch and Pagan Lagrangian multiplier test for random effects\n\n        y[g,t] = Xb + u[g] + e[g,t]\n\n        Estimated results:\n                         |       Var     SD = sqrt(Var)\n                ---------+-----------------------------\n                       y |   19.22143       4.384225\n                       e |   19.66014       4.433975\n                       u |   .4162758       .6451944\n\n        Test: Var(u) = 0\n                             chibar2(01) =     0.01\n                          Prob > chibar2 =   0.4693\n\nBreusch and Pagan Lagrangian multiplier test for random effects\n\n        y[g,t] = Xb + u[g] + e[g,t]\n\n        Estimated results:\n                         |       Var     SD = sqrt(Var)\n                ---------+-----------------------------\n                       y |   32.06383       5.662493\n                       e |   32.67097       5.715853\n                       u |   .4050912       .6364677\n\n        Test: Var(u) = 0\n                             chibar2(01) =     0.06\n                          Prob > chibar2 =   0.4067\n\nBreusch and Pagan Lagrangian multiplier test for random effects\n\n        y[g,t] = Xb + u[g] + e[g,t]\n\n        Estimated results:\n                         |       Var     SD = sqrt(Var)\n                ---------+-----------------------------\n                       y |   37.04444       6.086415\n                       e |   31.16607       5.582658\n                       u |   1.029798        1.01479\n\n        Test: Var(u) = 0\n                             chibar2(01) =     0.03\n                          Prob > chibar2 =   0.4286\n\nBreusch and Pagan Lagrangian multiplier test for random effects\n\n        y[g,t] = Xb + u[g] + e[g,t]\n\n        Estimated results:\n                         |       Var     SD = sqrt(Var)\n                ---------+-----------------------------\n                       y |    34.8719       5.905243\n                       e |   29.04148       5.389014\n                       u |   .9220915        .960256\n\n        Test: Var(u) = 0\n                             chibar2(01) =     0.00\n                          Prob > chibar2 =   0.4942\n\nBreusch and Pagan Lagrangian multiplier test for random effects\n\n        y[g,t] = Xb + u[g] + e[g,t]\n\n        Estimated results:\n                         |       Var     SD = sqrt(Var)\n                ---------+-----------------------------\n                       y |   3.897175       1.974126\n                       e |   4.521744       2.126439\n                       u |          0              0\n\n        Test: Var(u) = 0\n                             chibar2(01) =     0.00\n                          Prob > chibar2 =   1.0000\n",
+    "output_files": {},
+    "completed": true
+  }
+}

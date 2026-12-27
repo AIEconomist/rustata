@@ -1,0 +1,341 @@
+{
+  "schema_version": 1,
+  "case_id": "graphics_w2_return_codes",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(lpcn_n)": {
+            "kind": "float",
+            "value": 6.0
+          },
+          "scalar(rc_comb1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_comb10)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_comb2)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_comb3)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_comb4)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_comb5)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_comb6)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_comb7)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_comb7again)": {
+            "kind": "float",
+            "value": 110.0
+          },
+          "scalar(rc_comb8)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_comb8f)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_comb9)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_ex_as)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_ex_as2)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_ex_bad)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_ex_emf)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_ex_eps)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_ex_gif)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_ex_pdf)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_ex_pdf_again)": {
+            "kind": "float",
+            "value": 602.0
+          },
+          "scalar(rc_ex_png)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_ex_pngw)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_ex_ps)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_ex_svg)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_ex_tif)": {
+            "kind": "float",
+            "value": 111.0
+          },
+          "scalar(rc_exf_as)": {
+            "kind": "float",
+            "value": 601.0
+          },
+          "scalar(rc_exf_as_bare)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_exf_eps)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_exf_gif)": {
+            "kind": "float",
+            "value": 601.0
+          },
+          "scalar(rc_exf_pdf)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_exf_png)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_exf_ps)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_exf_svg)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_exf_tif)": {
+            "kind": "float",
+            "value": 601.0
+          },
+          "scalar(rc_gb1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_gb2)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_gb3)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_gb4)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_gb5)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_gb6)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_kd1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_kd2)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_lpat)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_lpcn)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_lpn)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_lw1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_mp0)": {
+            "kind": "float",
+            "value": 301.0
+          },
+          "scalar(rc_qf1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_rcs1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_sav1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_sav1again)": {
+            "kind": "float",
+            "value": 602.0
+          },
+          "scalar(rc_sav1f)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_sav1rep)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_sav2)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_sav2f)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_sav3)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_sav3f)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_sav4)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_sav4f)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_save1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_save1again)": {
+            "kind": "float",
+            "value": 602.0
+          },
+          "scalar(rc_save1f)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_save1rep)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_save2)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_save2f)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_savenosuch)": {
+            "kind": "float",
+            "value": 111.0
+          },
+          "scalar(rc_sc1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_sc2)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_sc3)": {
+            "kind": "float",
+            "value": 110.0
+          },
+          "scalar(rc_sc4)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_use1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_use2)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_use2again)": {
+            "kind": "float",
+            "value": 110.0
+          },
+          "scalar(rc_use2rep)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_usenosuch)": {
+            "kind": "float",
+            "value": 601.0
+          },
+          "scalar(rc_xl1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_ya1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_ya2)": {
+            "kind": "float",
+            "value": 0.0
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 20.\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

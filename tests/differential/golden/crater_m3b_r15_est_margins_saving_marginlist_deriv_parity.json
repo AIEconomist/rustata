@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "case_id": "crater_m3b_r15_est_margins_saving_marginlist_deriv_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(s15_log_a_m2)": {
+        "kind": "float",
+        "value": 0.40922100841999054
+      },
+      "scalar(s15_log_a_n2)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(s15_log_b_m3)": {
+        "kind": "float",
+        "value": 0.09446312487125397
+      },
+      "scalar(s15_log_b_n3)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(s15_ml_a_m2)": {
+        "kind": "float",
+        "value": -0.3952367305755615
+      },
+      "scalar(s15_ml_a_n2)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(s15_ol_a_m2)": {
+        "kind": "float",
+        "value": -0.3954991896947225
+      },
+      "scalar(s15_ol_a_n2)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(s15_reg_a_m2)": {
+        "kind": "float",
+        "value": 1.2107752362887065
+      },
+      "scalar(s15_reg_a_n2)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(s15_reg_b_m3)": {
+        "kind": "float",
+        "value": 0.1436752825975418
+      },
+      "scalar(s15_reg_b_m6)": {
+        "kind": "float",
+        "value": 1.2107752362887065
+      },
+      "scalar(s15_reg_b_n3)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(s15_reg_b_n6)": {
+        "kind": "float",
+        "value": 3.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 240.\n. quietly regress y x i.g##i.treat\n\nAverage marginal effects                                   Number of obs = 240\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\ndy/dx wrt:  1.treat\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n0.treat      |  (base outcome)\n-------------+----------------------------------------------------------------\n1.treat      |\n           g |\n          1  |   .9049502   .0639714    14.15   0.000     .7789139    1.030986\n          2  |    1.18755   .0639714    18.56   0.000     1.061514    1.313586\n          3  |   1.539826   .0639902    24.06   0.000     1.413752    1.665899\n------------------------------------------------------------------------------\nNote: dy/dx for factor levels is the discrete change from the base level.\n(file r15_reg_a.dta not found)\n(Created by command margins; also see char list)\n\nAverage marginal effects                                   Number of obs = 240\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\ndy/dx wrt:  x 2.g 3.g 1.treat\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nx            |\n           g |\n          1  |   .9970111   .0277572    35.92   0.000     .9423238    1.051698\n          2  |   .9970111   .0277572    35.92   0.000     .9423238    1.051698\n          3  |   .9970111   .0277572    35.92   0.000     .9423238    1.051698\n-------------+----------------------------------------------------------------\n1.g          |  (base outcome)\n-------------+----------------------------------------------------------------\n2.g          |\n           g |\n          1  |   .1436753   .0452387     3.18   0.002      .054546    .2328045\n          2  |   .1436753   .0452387     3.18   0.002      .054546    .2328045\n          3  |   .1436753   .0452387     3.18   0.002      .054546    .2328045\n-------------+----------------------------------------------------------------\n3.g          |\n           g |\n          1  |   .2999626   .0452348     6.63   0.000     .2108412     .389084\n          2  |   .2999626   .0452348     6.63   0.000     .2108412     .389084\n          3  |   .2999626   .0452348     6.63   0.000     .2108412     .389084\n-------------+----------------------------------------------------------------\n0.treat      |  (base outcome)\n-------------+----------------------------------------------------------------\n1.treat      |\n           g |\n          1  |   .9049502   .0639714    14.15   0.000     .7789139    1.030986\n          2  |    1.18755   .0639714    18.56   0.000     1.061514    1.313586\n          3  |   1.539826   .0639902    24.06   0.000     1.413752    1.665899\n------------------------------------------------------------------------------\nNote: dy/dx for factor levels is the discrete change from the base level.\n(file r15_reg_b.dta not found)\n(Created by command margins; also see char list)\n. quietly logit yb x i.g##i.treat\n\nAverage marginal effects                                   Number of obs = 200\nModel VCE: OIM\n\nExpression: Pr(yb), predict()\ndy/dx wrt:  1.treat\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n0.treat      |  (base outcome)\n-------------+----------------------------------------------------------------\n1.treat      |\n           g |\n          1  |    .404682   .0540346     7.49   0.000     .2987762    .5105878\n          2  |     .41376    .048659     8.50   0.000     .3183901    .5091298\n          3  |          .  (not estimable)\n------------------------------------------------------------------------------\nNote: dy/dx for factor levels is the discrete change from the base level.\n(file r15_log_a.dta not found)\n(Created by command margins; also see char list)\n\nAverage marginal effects                                   Number of obs = 200\nModel VCE: OIM\n\nExpression: Pr(yb), predict()\ndy/dx wrt:  x 2.g 3.g 1.treat\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nx            |\n           g |\n          1  |   .4068722    .005439    74.81   0.000     .3962121    .4175324\n          2  |   .3561719   .0443404     8.03   0.000     .2692663    .4430775\n          3  |          .  (not estimable)\n-------------+----------------------------------------------------------------\n1.g          |  (base outcome)\n-------------+----------------------------------------------------------------\n2.g          |\n           g |\n          1  |   .0944631   .0377873     2.50   0.012     .0204014    .1685248\n          2  |   .0944631   .0377873     2.50   0.012     .0204014    .1685248\n          3  |   .0944631   .0377873     2.50   0.012     .0204014    .1685248\n-------------+----------------------------------------------------------------\n3.g          |\n           g |\n          1  |          .  (not estimable)\n          2  |          .  (not estimable)\n          3  |          .  (not estimable)\n-------------+----------------------------------------------------------------\n0.treat      |  (base outcome)\n-------------+----------------------------------------------------------------\n1.treat      |\n           g |\n          1  |    .404682   .0540346     7.49   0.000     .2987762    .5105878\n          2  |     .41376    .048659     8.50   0.000     .3183901    .5091298\n          3  |          .  (not estimable)\n------------------------------------------------------------------------------\nNote: dy/dx for factor levels is the discrete change from the base level.\n(file r15_log_b.dta not found)\n(Created by command margins; also see char list)\n. quietly ologit yo x i.g##i.treat\n\nAverage marginal effects                                   Number of obs = 240\nModel VCE: OIM\n\nExpression: Pr(yo==1), predict(pr outcome(1))\ndy/dx wrt:  1.treat\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n0.treat      |  (base outcome)\n-------------+----------------------------------------------------------------\n1.treat      |\n           g |\n          1  |  -.3755449   .0327414   -11.47   0.000    -.4397168    -.311373\n          2  |  -.3966044   .0310252   -12.78   0.000    -.4574128    -.335796\n          3  |  -.4143483   .0313221   -13.23   0.000    -.4757386    -.352958\n------------------------------------------------------------------------------\nNote: dy/dx for factor levels is the discrete change from the base level.\n(file r15_ol_a.dta not found)\n(Created by command margins; also see char list)\n\nAverage marginal effects                                   Number of obs = 240\nModel VCE: OIM\n\nExpression: Pr(yo==1), predict(pr outcome(1))\ndy/dx wrt:  1.treat\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n0.treat      |  (base outcome)\n-------------+----------------------------------------------------------------\n1.treat      |\n           g |\n          1  |  -.3842825   .0515139    -7.46   0.000    -.4852478   -.2833172\n          2  |  -.4135907   .0431025    -9.60   0.000    -.4980701   -.3291114\n          3  |   -.387837     .04335    -8.95   0.000    -.4728013   -.3028726\n------------------------------------------------------------------------------\nNote: dy/dx for factor levels is the discrete change from the base level.\n(file r15_ml_a.dta not found)\n(Created by command margins; also see char list)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

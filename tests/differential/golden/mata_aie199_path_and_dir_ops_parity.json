@@ -1,0 +1,356 @@
+{
+  "schema_version": 1,
+  "case_id": "mata_aie199_path_and_dir_ops_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(abs_n)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(abs_y)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(asc_do)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(asc_dta)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(ch_bad)": {
+        "kind": "float",
+        "value": 170.0
+      },
+      "scalar(ch_sub_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(mk_dup)": {
+        "kind": "float",
+        "value": 693.0
+      },
+      "scalar(mk_ex1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(mk_ex2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(mk_nest)": {
+        "kind": "float",
+        "value": 693.0
+      },
+      "scalar(mk_pub)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(pb_1)": {
+        "kind": "string",
+        "value": "c.txt"
+      },
+      "scalar(pb_2)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(pb_3)": {
+        "kind": "string",
+        "value": "abc.txt"
+      },
+      "scalar(pb_4)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(pl_1)": {
+        "kind": "string",
+        "value": "a|b|c"
+      },
+      "scalar(pl_2)": {
+        "kind": "string",
+        "value": "a|b"
+      },
+      "scalar(pl_emp_c)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(pr_1)": {
+        "kind": "string",
+        "value": "/a/b/c/d"
+      },
+      "scalar(pr_2)": {
+        "kind": "string",
+        "value": "/a/c"
+      },
+      "scalar(pr_3)": {
+        "kind": "string",
+        "value": "/x/y"
+      },
+      "scalar(pr_4)": {
+        "kind": "string",
+        "value": "a/c"
+      },
+      "scalar(pr_5)": {
+        "kind": "string",
+        "value": "a/b/c"
+      },
+      "scalar(ps_3sl)": {
+        "kind": "string",
+        "value": "/|"
+      },
+      "scalar(ps_abc)": {
+        "kind": "string",
+        "value": "a/b|c.txt"
+      },
+      "scalar(ps_bare)": {
+        "kind": "string",
+        "value": "|abc.txt"
+      },
+      "scalar(ps_bs)": {
+        "kind": "string",
+        "value": "a\\b|c.txt"
+      },
+      "scalar(ps_dbl)": {
+        "kind": "string",
+        "value": "a/b/|c.txt"
+      },
+      "scalar(ps_emp)": {
+        "kind": "string",
+        "value": "|"
+      },
+      "scalar(ps_ra)": {
+        "kind": "string",
+        "value": "/|a"
+      },
+      "scalar(ps_root)": {
+        "kind": "string",
+        "value": "|/"
+      },
+      "scalar(ps_tr)": {
+        "kind": "string",
+        "value": "a|b"
+      },
+      "scalar(r2_abs_bare_t)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r2_abs_tilde)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_abs_url)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_asc_bits)": {
+        "kind": "string",
+        "value": "11111111101011001000011011110100000"
+      },
+      "scalar(r2_pl_sp)": {
+        "kind": "string",
+        "value": "a |b |c  "
+      },
+      "scalar(r2_pr_bs)": {
+        "kind": "string",
+        "value": "a/b/x/y"
+      },
+      "scalar(r2_ps_alias)": {
+        "kind": "string",
+        "value": "dir"
+      },
+      "scalar(r2_ps_drv1)": {
+        "kind": "string",
+        "value": "C:/|a"
+      },
+      "scalar(r2_ps_drv2)": {
+        "kind": "string",
+        "value": "|C:/"
+      },
+      "scalar(r2_ps_url1)": {
+        "kind": "string",
+        "value": "|http://www.x.com"
+      },
+      "scalar(r2_ps_url2)": {
+        "kind": "string",
+        "value": "|http://www.x.com"
+      },
+      "scalar(r2_ps_url3)": {
+        "kind": "string",
+        "value": "http://www.x.com/a|b"
+      },
+      "scalar(r2_pss_emp_c)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r2_pss_emp_r)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_pss_pl_eq)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_pss_pl_r)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_pss_pref)": {
+        "kind": "string",
+        "value": "PLUS/x"
+      },
+      "scalar(r2_pss_sl)": {
+        "kind": "string",
+        "value": "PLUS/"
+      },
+      "scalar(r2_pss_upd_ch)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_rm_dot)": {
+        "kind": "float",
+        "value": 693.0
+      },
+      "scalar(r2_rm_emp)": {
+        "kind": "float",
+        "value": 693.0
+      },
+      "scalar(r2_rm_kept)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_sta_bits)": {
+        "kind": "string",
+        "value": "11001011101011011111101011110010000"
+      },
+      "scalar(r2_url_dash)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_url_file)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_url_plus)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r2_url_sftp)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rc_ch_bad)": {
+        "kind": "float",
+        "value": 170.0
+      },
+      "scalar(rc_mk_nest)": {
+        "kind": "float",
+        "value": 693.0
+      },
+      "scalar(rc_ps_num)": {
+        "kind": "float",
+        "value": 3254.0
+      },
+      "scalar(rc_ps_vec)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_pss_col)": {
+        "kind": "float",
+        "value": 3202.0
+      },
+      "scalar(rc_rm_bad)": {
+        "kind": "float",
+        "value": 693.0
+      },
+      "scalar(rm_1)": {
+        "kind": "string",
+        "value": "a/b/c"
+      },
+      "scalar(rm_2)": {
+        "kind": "string",
+        "value": "a.b/c"
+      },
+      "scalar(rm_3)": {
+        "kind": "string",
+        "value": ".hidden"
+      },
+      "scalar(rm_4)": {
+        "kind": "string",
+        "value": "a/b/"
+      },
+      "scalar(rm_5)": {
+        "kind": "string",
+        "value": "a/b/c.tar"
+      },
+      "scalar(rm_bad)": {
+        "kind": "float",
+        "value": 693.0
+      },
+      "scalar(rm_gone)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rm_ok)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(sf_1)": {
+        "kind": "string",
+        "value": ".txt"
+      },
+      "scalar(sf_2)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(sf_3)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(sf_4)": {
+        "kind": "string",
+        "value": ".hidden"
+      },
+      "scalar(sf_5)": {
+        "kind": "string",
+        "value": ".gz"
+      },
+      "scalar(sf_6)": {
+        "kind": "string",
+        "value": "."
+      },
+      "scalar(st_ado)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(st_do)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(st_mlib)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(url_h)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(url_n)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(url_s)": {
+        "kind": "float",
+        "value": 1.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: p1 = \"\"; p2 = \"\"\n\n: pathsplit(\"a/b/c.txt\", p1, p2)\n\n: st_strscalar(\"ps_abc\", p1 + \"|\" + p2)\n\n: pathsplit(\"a/b/\", p1, p2)\n\n: st_strscalar(\"ps_tr\", p1 + \"|\" + p2)\n\n: pathsplit(\"/a\", p1, p2)\n\n: st_strscalar(\"ps_ra\", p1 + \"|\" + p2)\n\n: pathsplit(\"/\", p1, p2)\n\n: st_strscalar(\"ps_root\", p1 + \"|\" + p2)\n\n: pathsplit(\"///\", p1, p2)\n\n: st_strscalar(\"ps_3sl\", p1 + \"|\" + p2)\n\n: pathsplit(\"abc.txt\", p1, p2)\n\n: st_strscalar(\"ps_bare\", p1 + \"|\" + p2)\n\n: pathsplit(\"\", p1, p2)\n\n: st_strscalar(\"ps_emp\", p1 + \"|\" + p2)\n\n: pathsplit(\"a/b//c.txt\", p1, p2)\n\n: st_strscalar(\"ps_dbl\", p1 + \"|\" + p2)\n\n: pathsplit(\"a\" + char(92) + \"b\" + char(92) + \"c.txt\", p1, p2)\n\n: st_strscalar(\"ps_bs\", p1 + \"|\" + p2)\n\n: pathsplit(\"a/b\", 1, 2)\n\n: \n: st_strscalar(\"pb_1\", pathbasename(\"a/b/c.txt\"))\n\n: st_strscalar(\"pb_2\", pathbasename(\"a/b/\"))\n\n: st_strscalar(\"pb_3\", pathbasename(\"abc.txt\"))\n\n: st_strscalar(\"pb_4\", pathbasename(\"/\"))\n\n: \n: st_strscalar(\"sf_1\", pathsuffix(\"a/b/c.txt\"))\n\n: st_strscalar(\"sf_2\", pathsuffix(\"a.b/c\"))\n\n: st_strscalar(\"sf_3\", pathsuffix(\".hidden\"))\n\n: st_strscalar(\"sf_4\", pathsuffix(\"a/b/.hidden\"))\n\n: st_strscalar(\"sf_5\", pathsuffix(\"a/b/c.tar.gz\"))\n\n: st_strscalar(\"sf_6\", pathsuffix(\"a/b/c.\"))\n\n: st_strscalar(\"rm_1\", pathrmsuffix(\"a/b/c.txt\"))\n\n: st_strscalar(\"rm_2\", pathrmsuffix(\"a.b/c\"))\n\n: st_strscalar(\"rm_3\", pathrmsuffix(\".hidden\"))\n\n: st_strscalar(\"rm_4\", pathrmsuffix(\"a/b/.hidden\"))\n\n: st_strscalar(\"rm_5\", pathrmsuffix(\"a/b/c.tar.gz\"))\n\n: \n: st_numscalar(\"abs_y\", pathisabs(\"/a/b\"))\n\n: st_numscalar(\"abs_n\", pathisabs(\"a/b\"))\n\n: st_numscalar(\"url_h\", pathisurl(\"http://example.com\"))\n\n: st_numscalar(\"url_s\", pathisurl(\"https://example.com\"))\n\n: st_numscalar(\"url_n\", pathisurl(\"a/b\"))\n\n: \n: st_strscalar(\"pl_1\", invtokens(pathlist(\"a;b;c\"), \"|\"))\n\n: st_strscalar(\"pl_2\", invtokens(pathlist(\"a;;b\"), \"|\"))\n\n: st_numscalar(\"pl_emp_c\", cols(pathlist(\"\")))\n\n: st_strscalar(\"pr_1\", pathresolve(\"/a/b\", \"c/d\"))\n\n: st_strscalar(\"pr_2\", pathresolve(\"/a/b\", \"../c\"))\n\n: st_strscalar(\"pr_3\", pathresolve(\"/a/b\", \"/x/y\"))\n\n: st_strscalar(\"pr_4\", pathresolve(\"a/b\", \"../c\"))\n\n: st_strscalar(\"pr_5\", pathresolve(\"a/b\", \"./c\"))\n\n: \n: st_numscalar(\"asc_do\", pathasciisuffix(\"a.do\"))\n\n: st_numscalar(\"asc_dta\", pathasciisuffix(\"a.dta\"))\n\n: st_numscalar(\"st_ado\", pathstatasuffix(\"a.ado\"))\n\n: st_numscalar(\"st_mlib\", pathstatasuffix(\"a.mlib\"))\n\n: st_numscalar(\"st_do\", pathstatasuffix(\"a.do\"))\n\n: \n: // mkdir / _mkdir / rmdir / _rmdir / chdir / _chdir\n: mkdir(\"aie199_d1\")\n\n: st_numscalar(\"mk_ex1\", direxists(\"aie199_d1\"))\n\n: st_numscalar(\"mk_dup\", _mkdir(\"aie199_d1\"))\n\n: st_numscalar(\"mk_nest\", _mkdir(\"aie199_no/nest\"))\n\n: mk_pub_rc = _mkdir(\"aie199_d2\", 1)\n\n: st_numscalar(\"mk_pub\", mk_pub_rc)\n\n: st_numscalar(\"mk_ex2\", direxists(\"aie199_d2\"))\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: rmdir(\"aie199_d2\")\n\n: st_numscalar(\"rm_gone\", direxists(\"aie199_d2\"))\n\n: st_numscalar(\"rm_bad\", _rmdir(\"aie199_nosuch\"))\n\n: st_numscalar(\"rm_ok\", _rmdir(\"aie199_d1\"))\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. // URL/drive/alias pathsplit, pathisurl/pathisabs/pathlist/pathresolve, and _rmdir(\".\")/\"\"\n. mata:\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: sufs = (\"ado\", \"class\", \"csv\", \"dct\", \"dlg\", \"do\", \"hlp\", \"idlg\", \"ihlp\", \"json\", \"key\", \"log\", \"maint\", \"mata\", \"md\", \"mlib\", \"mnu\", \"mo\", \"plugin\", \"png\", \"py\", \"raw\", \"scheme\", \"smcl\", \"stbcal\", \"sthlp\", \"stjson\", \"style\", \"tex\", \"txt\", \"xml\", \"dta\",\n>  \"DO\", \"ADO\", \"MATA\")\n\n: asc_bits = \"\"; sta_bits = \"\"\n\n: for (i = 1; i <= cols(sufs); i++) {\n>     asc_bits = asc_bits + strofreal(pathasciisuffix(\"x.\" + sufs[i]))\n>     sta_bits = sta_bits + strofreal(pathstatasuffix(\"x.\" + sufs[i]))\n> }\n\n: st_strscalar(\"r2_asc_bits\", asc_bits)\n\n: st_strscalar(\"r2_sta_bits\", sta_bits)\n\n: \n: pathsplit(\"http://www.x.com\", p1, p2)\n\n: st_strscalar(\"r2_ps_url1\", p1 + \"|\" + p2)\n\n: pathsplit(\"http://www.x.com/\", p1, p2)\n\n: st_strscalar(\"r2_ps_url2\", p1 + \"|\" + p2)\n\n: pathsplit(\"http://www.x.com/a/b\", p1, p2)\n\n: st_strscalar(\"r2_ps_url3\", p1 + \"|\" + p2)\n\n: pathsplit(\"C:/a\", p1, p2)\n\n: st_strscalar(\"r2_ps_drv1\", p1 + \"|\" + p2)\n\n: pathsplit(\"C:/\", p1, p2)\n\n: st_strscalar(\"r2_ps_drv2\", p1 + \"|\" + p2)\n\n: p_al = \"init\"\n\n: pathsplit(\"dir/file\", p_al, p_al)\n\n: st_strscalar(\"r2_ps_alias\", p_al)\n\n: \n: st_numscalar(\"r2_url_file\", pathisurl(\"file://a\"))\n\n: st_numscalar(\"r2_url_sftp\", pathisurl(\"sftp://a\"))\n\n: st_numscalar(\"r2_url_dash\", pathisurl(\"a-b://c\"))\n\n: st_numscalar(\"r2_url_plus\", pathisurl(\"a+b://c\"))\n\n: st_numscalar(\"r2_abs_tilde\", pathisabs(\"~/a\"))\n\n: st_numscalar(\"r2_abs_url\", pathisabs(\"http://a\"))\n\n: st_numscalar(\"r2_abs_bare_t\", pathisabs(\"~\"))\n\n: st_strscalar(\"r2_pl_sp\", invtokens(pathlist(\"  a ;  b ; c  \"), \"|\"))\n\n: st_strscalar(\"r2_pr_bs\", pathresolve(\"a/b\", \"x\" + char(92) + \"y\"))\n\n: \n: st_strscalar(\"r2_pss_pref\", pathsubsysdir(\"PLUS/x\"))\n\n: st_strscalar(\"r2_pss_sl\", pathsubsysdir(\"PLUS/\"))\n\n: st_numscalar(\"r2_pss_upd_ch\", pathsubsysdir(\"UPDATES\") != \"UPDATES\")\n\n: st_numscalar(\"r2_pss_emp_r\", rows(pathsubsysdir(J(1, 0, \"\"))))\n\n: st_numscalar(\"r2_pss_emp_c\", cols(pathsubsysdir(J(1, 0, \"\"))))\n\n: pss_pl = pathsubsysdir(pathlist())\n\n: st_numscalar(\"r2_pss_pl_r\", rows(pss_pl))\n\n: st_numscalar(\"r2_pss_pl_eq\", cols(pss_pl) == cols(pathlist()))\n\n: \n: mkdir(\"aie199_r2_empty\")\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

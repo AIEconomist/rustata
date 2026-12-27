@@ -1,0 +1,656 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2d_m13_eststo_marginsplot_epi_cii",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(m13_by_2v_cnt)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(m13_by_2v_hdr_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m13_by_allm_cnt)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m13_by_clear_rc)": {
+        "kind": "float",
+        "value": 190.0
+      },
+      "scalar(m13_by_cu_hdr_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m13_by_gf_hdr_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m13_by_gp_hdr_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m13_by_lbl_hdr_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m13_by_missy_cnt)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m13_by_named_cnt)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m13_by_neg_hdr_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m13_by_nm_hdr_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m13_by_nocolon_rc)": {
+        "kind": "float",
+        "value": 190.0
+      },
+      "scalar(m13_by_notitle_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m13_by_num_cnt)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(m13_by_num_hdr_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m13_by_so_hdr_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m13_by_str_cnt)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(m13_by_str_hdr_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m13_by_ws_hdr_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m13_cc_nc_afp_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m13_cc_nc_cr_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m13_cc_nc_df)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m13_cc_nc_lbcr_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m13_cc_no_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m13_cc_noc_cr_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m13_cc_noh_df_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m13_cc_t_dft)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m13_cc_ta_dft)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m13_cci_b_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m13_cci_cr_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m13_cci_no_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m13_cci_noc_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m13_cci_noh_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m13_cci_t_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m13_cf_bigb_lb)": {
+        "kind": "float",
+        "value": 6.57208303406
+      },
+      "scalar(m13_cf_bigb_ub)": {
+        "kind": "float",
+        "value": 3.4266545541099998
+      },
+      "scalar(m13_cf_bigc_lb)": {
+        "kind": "float",
+        "value": 6.57208303406
+      },
+      "scalar(m13_cf_bigc_ub)": {
+        "kind": "float",
+        "value": 3.42665455411
+      },
+      "scalar(m13_cf_bigd_lb)": {
+        "kind": "float",
+        "value": 7.32450573142
+      },
+      "scalar(m13_cf_bigd_ub)": {
+        "kind": "float",
+        "value": 3.8062381049100003
+      },
+      "scalar(m13_cii_2meth_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m13_cii_bon_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m13_cii_by_rc)": {
+        "kind": "float",
+        "value": 190.0
+      },
+      "scalar(m13_cii_dup_ex_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m13_cii_dup_l_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m13_cii_dup_p_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m13_cii_dup_sd_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m13_cii_ex_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m13_cii_fail_r_clear)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m13_cii_jf0_ub)": {
+        "kind": "float",
+        "value": 0.02474527001526991
+      },
+      "scalar(m13_cii_jf100_lb)": {
+        "kind": "float",
+        "value": 0.9752547299847318
+      },
+      "scalar(m13_cii_lvl9_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m13_cii_m1_lb_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m13_cii_m1_se)": {
+        "kind": "float",
+        "value": 2.1
+      },
+      "scalar(m13_cii_m1_ub_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m13_cii_m90_lb)": {
+        "kind": "float",
+        "value": 5.151317857236432
+      },
+      "scalar(m13_cii_m90_lvl)": {
+        "kind": "float",
+        "value": 90.0
+      },
+      "scalar(m13_cii_m90_ub)": {
+        "kind": "float",
+        "value": 5.848682142763568
+      },
+      "scalar(m13_cii_m_lb)": {
+        "kind": "float",
+        "value": 5.083314440166852
+      },
+      "scalar(m13_cii_m_lvl)": {
+        "kind": "float",
+        "value": 95.0
+      },
+      "scalar(m13_cii_m_mean)": {
+        "kind": "float",
+        "value": 5.5
+      },
+      "scalar(m13_cii_m_n)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(m13_cii_m_se)": {
+        "kind": "float",
+        "value": 0.21000000000000002
+      },
+      "scalar(m13_cii_m_ub)": {
+        "kind": "float",
+        "value": 5.916685559833148
+      },
+      "scalar(m13_cii_mea_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m13_cii_nfrac_rc)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(m13_cii_norm_lb)": {
+        "kind": "float",
+        "value": 5.083314440166852
+      },
+      "scalar(m13_cii_nosub_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m13_cii_np_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m13_cii_p0_lb)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m13_cii_p0_ub)": {
+        "kind": "float",
+        "value": 0.184443972705697
+      },
+      "scalar(m13_cii_p_lb)": {
+        "kind": "float",
+        "value": 0.12216519585404136
+      },
+      "scalar(m13_cii_p_mean)": {
+        "kind": "float",
+        "value": 0.2
+      },
+      "scalar(m13_cii_p_n)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(m13_cii_p_se)": {
+        "kind": "float",
+        "value": 0.044721359549995794
+      },
+      "scalar(m13_cii_p_ub)": {
+        "kind": "float",
+        "value": 0.3088837790267457
+      },
+      "scalar(m13_cii_pf_lb)": {
+        "kind": "float",
+        "value": 0.1215574088099914
+      },
+      "scalar(m13_cii_pf_n)": {
+        "kind": "float",
+        "value": 100.5
+      },
+      "scalar(m13_cii_pf_ub)": {
+        "kind": "float",
+        "value": 0.30734704380770717
+      },
+      "scalar(m13_cii_pr0_lb)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m13_cii_pr0_ub)": {
+        "kind": "float",
+        "value": 0.03621669264517646
+      },
+      "scalar(m13_cii_pr100_lb)": {
+        "kind": "float",
+        "value": 0.9637833073548235
+      },
+      "scalar(m13_cii_pr100_ub)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m13_cii_pr10_ub)": {
+        "kind": "float",
+        "value": 0.975
+      },
+      "scalar(m13_cii_pr11_lb)": {
+        "kind": "float",
+        "value": 0.025
+      },
+      "scalar(m13_cii_pr1_wa_lb)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m13_cii_pr99_ag_ub)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m13_cii_pr_10_p)": {
+        "kind": "float",
+        "value": 0.01
+      },
+      "scalar(m13_cii_pr_ag_lb)": {
+        "kind": "float",
+        "value": 0.17496206704190032
+      },
+      "scalar(m13_cii_pr_ag_ub)": {
+        "kind": "float",
+        "value": 0.34353468206159243
+      },
+      "scalar(m13_cii_pr_dec1_p)": {
+        "kind": "float",
+        "value": 0.25
+      },
+      "scalar(m13_cii_pr_dec2_p)": {
+        "kind": "float",
+        "value": 0.26
+      },
+      "scalar(m13_cii_pr_ex_lb)": {
+        "kind": "float",
+        "value": 0.16877973809934166
+      },
+      "scalar(m13_cii_pr_ex_ub)": {
+        "kind": "float",
+        "value": 0.34655249575880864
+      },
+      "scalar(m13_cii_pr_exa_lb)": {
+        "kind": "float",
+        "value": 0.16877973809934166
+      },
+      "scalar(m13_cii_pr_jf_lb)": {
+        "kind": "float",
+        "value": 0.1730797899134886
+      },
+      "scalar(m13_cii_pr_jf_ub)": {
+        "kind": "float",
+        "value": 0.341151311112847
+      },
+      "scalar(m13_cii_pr_mean)": {
+        "kind": "float",
+        "value": 0.25
+      },
+      "scalar(m13_cii_pr_prop)": {
+        "kind": "float",
+        "value": 0.25
+      },
+      "scalar(m13_cii_pr_se)": {
+        "kind": "float",
+        "value": 0.04330127018922193
+      },
+      "scalar(m13_cii_pr_wa_lb)": {
+        "kind": "float",
+        "value": 0.16513106994428714
+      },
+      "scalar(m13_cii_pr_wa_ub)": {
+        "kind": "float",
+        "value": 0.33486893005571283
+      },
+      "scalar(m13_cii_pr_wi_lb)": {
+        "kind": "float",
+        "value": 0.17545211362287677
+      },
+      "scalar(m13_cii_pr_wi_ub)": {
+        "kind": "float",
+        "value": 0.343044635480616
+      },
+      "scalar(m13_cii_pro_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m13_cii_s_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m13_cii_sd0_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m13_cii_setl_lb)": {
+        "kind": "float",
+        "value": 5.151317857236432
+      },
+      "scalar(m13_cii_setl_lvl)": {
+        "kind": "float",
+        "value": 90.0
+      },
+      "scalar(m13_cii_sfrac_rc)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(m13_cii_shadow)": {
+        "kind": "float",
+        "value": 77.0
+      },
+      "scalar(m13_cii_sover_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m13_cii_upper_rc)": {
+        "kind": "float",
+        "value": 199.0
+      },
+      "scalar(m13_cii_v13_b_lb)": {
+        "kind": "float",
+        "value": 0.16877973809934166
+      },
+      "scalar(m13_cii_v13_b_mean)": {
+        "kind": "float",
+        "value": 0.25
+      },
+      "scalar(m13_cii_v13_b_prop_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m13_cii_v13_bp_lb)": {
+        "kind": "float",
+        "value": 0.1617868184782936
+      },
+      "scalar(m13_cii_v13_lvl_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m13_cii_v13_m_lb)": {
+        "kind": "float",
+        "value": 5.083314440166852
+      },
+      "scalar(m13_cii_v13_p_lb)": {
+        "kind": "float",
+        "value": 0.1617868184782936
+      },
+      "scalar(m13_cii_v13_w_lb)": {
+        "kind": "float",
+        "value": 0.16513106994428714
+      },
+      "scalar(m13_cii_v13_wal_lb)": {
+        "kind": "float",
+        "value": 0.16513106994428714
+      },
+      "scalar(m13_cii_v13_wil_lb)": {
+        "kind": "float",
+        "value": 0.17545211362287677
+      },
+      "scalar(m13_cii_v1_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m13_cii_v_lb)": {
+        "kind": "float",
+        "value": 1.524232359352653
+      },
+      "scalar(m13_cii_v_n)": {
+        "kind": "float",
+        "value": 25.0
+      },
+      "scalar(m13_cii_v_sd_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m13_cii_v_ub)": {
+        "kind": "float",
+        "value": 4.838260882897723
+      },
+      "scalar(m13_cii_v_var)": {
+        "kind": "float",
+        "value": 2.5
+      },
+      "scalar(m13_cii_va_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m13_cii_vsd_lb)": {
+        "kind": "float",
+        "value": 2.0295759241413434
+      },
+      "scalar(m13_cii_vsd_sd)": {
+        "kind": "float",
+        "value": 2.5
+      },
+      "scalar(m13_cii_vsd_ub)": {
+        "kind": "float",
+        "value": 3.2911330322419015
+      },
+      "scalar(m13_cii_vsd_var)": {
+        "kind": "float",
+        "value": 6.25
+      },
+      "scalar(m13_cii_wal_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m13_cs_nc_afp_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m13_cs_nc_cr_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m13_cs_nc_df)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m13_cs_nh_c2_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m13_cs_nh_df_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m13_cs_noc_cr_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m13_cs_noh_df_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m13_csor_nc_afp_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m13_csor_nc_cr_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m13_csor_nh_c2_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m13_csor_nh_df_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m13_mp_ag_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m13_mp_arg_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m13_mp_atcon_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m13_mp_con_post_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m13_mp_con_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m13_mp_plain_con_rc)": {
+        "kind": "float",
+        "value": 301.0
+      },
+      "scalar(m13_mp_plain_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m13_mp_pw_post_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m13_mp_pw_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m13_mp_rg_dydx_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m13_mp_rg_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m13_mp_rg_xdim_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m13_unab_cii_ok)": {
+        "kind": "float",
+        "value": 1.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": ". * 1. bysort: eststo: e(_estimates_title) & missing-group / error parity\n. * ============================================================================\n. clear\nNumber of observations (_N) was 0, now 40.\n(20 missing values generated)\n(20 missing values generated)\n(20 missing values generated)\n(10 missing values generated)\n(40 missing values generated)\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> 1\n(est1 stored)\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> 2\n(est2 stored)\n(file _m13_t_num.txt not found)\n(output written to _m13_t_num.txt)\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> Group One\n(est1 stored)\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> Group Two\n(est2 stored)\n(file _m13_t_lbl.txt not found)\n(output written to _m13_t_lbl.txt)\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> One\n(est1 stored)\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> Two\n(est2 stored)\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> 3\n(est3 stored)\n(file _m13_t_gp.txt not found)\n(output written to _m13_t_gp.txt)\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> hi\n(est1 stored)\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> lo\n(est2 stored)\n(file _m13_t_str.txt not found)\n(output written to _m13_t_str.txt)\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> 1 0\n(est1 stored)\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> 1 1\n(est2 stored)\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> 2 0\n(est3 stored)\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> 2 1\n(est4 stored)\n(file _m13_t_2v.txt not found)\n(output written to _m13_t_2v.txt)\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> 1.5\n(est1 stored)\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> 2.25\n(est2 stored)\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> 3\n(est3 stored)\n(file _m13_t_gf.txt not found)\n(output written to _m13_t_gf.txt)\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> Group One\n(est1 stored)\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> Group Two\n(est2 stored)\n(file _m13_t_so.txt not found)\n(output written to _m13_t_so.txt)\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> Group One\n(est1 stored)\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> Group Two\n(est2 stored)\n(file _m13_t_cu.txt not found)\n(output written to _m13_t_cu.txt)\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> Group One\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> Group Two\n(file _m13_t_nm.txt not found)\n(output written to _m13_t_nm.txt)\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> 1\n(est1 stored)\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> 2\nno observations\nno observations\nno observations\nNumber of observations (_N) was 0, now 30.\n(10 missing values generated)\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> 1\n(est1 stored)\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> a\n(est2 stored)\n(file _m13_t_ws.txt not found)\n(output written to _m13_t_ws.txt)\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> Neg Two\n(est1 stored)\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> 100000000\n(est2 stored)\n(file _m13_t_neg.txt not found)\n(output written to _m13_t_neg.txt)\n. * 2. marginsplot accepting cmd == \"margins\" || cmd2 == \"margins\" (contrast / pwcompare / post)\n. * ============================================================================\n. clear\nNumber of observations (_N) was 0, now 60.\n. * 3. Carbon R4 P2/P3 epi polish: nohom/nocrude suppression, min-abbrevs, huge b/c/d Cornfield\n. * ============================================================================\n. clear\nNumber of observations (_N) was 0, now 40.\n\n               g | Odds ratio     [95% conf. interval]   M–H weight\n-----------------+-------------------------------------------------\n               1 |          1      .0967915     10.331         1.05 (exact)\n               2 |   .6428571      .0665943   5.787325          1.4 (exact)\n-----------------+-------------------------------------------------\n    M–H combined |   .7959184      .2113219    2.99773              \n-------------------------------------------------------------------\nTest of homogeneity (M–H)      chi2(1) =     0.11  Pr>chi2 = 0.7450\n\n                 Test that combined odds ratio = 1:\n                                Mantel–Haenszel chi2(1) =      0.11\n                                                Pr>chi2 =    0.7418\n\n               g | Odds ratio     [95% conf. interval]   M–H weight\n-----------------+-------------------------------------------------\n               1 |          1      .0967915     10.331         1.05 (exact)\n               2 |   .6428571      .0665943   5.787325          1.4 (exact)\n-----------------+-------------------------------------------------\n    M–H combined |   .7959184      .2113219    2.99773              \n-------------------------------------------------------------------\nTest of homogeneity (M–H)      chi2(1) =     0.11  Pr>chi2 = 0.7450\n\n                 Test that combined odds ratio = 1:\n                                Mantel–Haenszel chi2(1) =      0.11\n                                                Pr>chi2 =    0.7418\n\n               g | Odds ratio     [95% conf. interval]   M–H weight\n-----------------+-------------------------------------------------\n               1 |          1      .0967915     10.331         1.05 (exact)\n               2 |   .6428571      .0665943   5.787325          1.4 (exact)\n-----------------+-------------------------------------------------\n           Crude |   .7959184      .1707919   3.641605              (exact)\n    M–H combined |   .7959184      .2113219    2.99773              \n-------------------------------------------------------------------\nTest of homogeneity (M–H)      chi2(1) =     0.11  Pr>chi2 = 0.7450\nTest of homogeneity (Tarone)   chi2(1) =     0.11  Pr>chi2 = 0.7448\n\n                 Test that combined odds ratio = 1:\n                                Mantel–Haenszel chi2(1) =      0.11\n                                                Pr>chi2 =    0.7418\n\n               g | Odds ratio     [95% conf. interval]   M–H weight\n-----------------+-------------------------------------------------\n               1 |          1      .0967915     10.331         1.05 (exact)\n               2 |   .6428571      .0665943   5.787325          1.4 (exact)\n-----------------+-------------------------------------------------\n           Crude |   .7959184      .1707919   3.641605              (exact)\n    M–H combined |   .7959184      .2113219    2.99773              \n-------------------------------------------------------------------\nTest of homogeneity (M–H)      chi2(1) =     0.11  Pr>chi2 = 0.7450\nTest of homogeneity (Tarone)   chi2(1) =     0.11  Pr>chi2 = 0.7448\n\n                 Test that combined odds ratio = 1:\n                                Mantel–Haenszel chi2(1) =      0.11\n                                                Pr>chi2 =    0.7418\n\n               g | Odds ratio     [95% conf. interval]   M–H weight\n-----------------+-------------------------------------------------\n               1 |          1      .0967915     10.331         1.05 (exact)\n               2 |   .6428571      .0665943   5.787325          1.4 (exact)\n-----------------+-------------------------------------------------\n           Crude |   .7959184      .1707919   3.641605              (exact)\n    M–H combined |   .7959184      .2113219    2.99773              \n\n                 Test that combined odds ratio = 1:\n                                Mantel–Haenszel chi2(1) =      0.11\n                                                Pr>chi2 =    0.7418\n\n               g |  Risk ratio    [95% conf. interval]   M–H weight\n-----------------+-------------------------------------------------\n               1 |           1     .2621312   3.814884          1.5 \n               2 |         .75     .2228687   2.523908            2 \n-----------------+-------------------------------------------------\n           Crude |    .8571429     .3494831    2.10223              \n    M–H combined |    .8571429     .3494831    2.10223\n\n               g |  Risk ratio    [95% conf. interval]   M–H weight\n-----------------+-------------------------------------------------\n               1 |           1     .2621312   3.814884          1.5 \n               2 |         .75     .2228687   2.523908            2 \n-----------------+-------------------------------------------------\n           Crude |    .8571429     .3494831    2.10223              \n    M–H combined |    .8571429     .3494831    2.10223\n\n               g |  Risk ratio    [95% conf. interval]   M–H weight\n-----------------+-------------------------------------------------\n               1 |           1     .2621312   3.814884          1.5 \n               2 |         .75     .2228687   2.523908            2 \n-----------------+-------------------------------------------------\n    M–H combined |    .8571429     .3494831    2.10223\n-------------------------------------------------------------------\nTest of homogeneity (M–H)      chi2(1) =    0.097  Pr>chi2 = 0.7549\n\n               g |  Risk ratio    [95% conf. interval]   M–H weight\n-----------------+-------------------------------------------------\n               1 |           1     .2621312   3.814884          1.5 \n               2 |         .75     .2228687   2.523908            2 \n-----------------+-------------------------------------------------\n    M–H combined |    .8571429     .3494831    2.10223\n-------------------------------------------------------------------\nTest of homogeneity (M–H)      chi2(1) =    0.097  Pr>chi2 = 0.7549\n\n               g |  Odds ratio    [95% conf. interval]   M–H weight\n-----------------+-------------------------------------------------\n               1 |           1     .1640355    6.09624         1.05 (Cornfield)\n               2 |    .6428571     .1102502   3.790693          1.4 (Cornfield)\n-----------------+-------------------------------------------------\n           Crude |    .7959184      .218653   2.903524              \n    M–H combined |    .7959184     .2113219    2.99773\n\n                 Test that combined odds ratio = 1:\n                                Mantel–Haenszel chi2(1) =      0.11\n                                                Pr>chi2 =    0.7418\n\n               g |  Odds ratio    [95% conf. interval]   M–H weight\n-----------------+-------------------------------------------------\n               1 |           1     .1640355    6.09624         1.05 (Cornfield)\n               2 |    .6428571     .1102502   3.790693          1.4 (Cornfield)\n-----------------+-------------------------------------------------\n    M–H combined |    .7959184     .2113219    2.99773\n-------------------------------------------------------------------\nTest of homogeneity (M–H)      chi2(1) =    0.106  Pr>chi2 = 0.7450\n\n                 Test that combined odds ratio = 1:\n                                Mantel–Haenszel chi2(1) =      0.11\n                                                Pr>chi2 =    0.7418\n\n                                                         Proportion\n                 |   Exposed   Unexposed  |      Total      exposed\n-----------------+------------------------+------------------------\n           Cases |        10    1.00e+21  |   1.00e+21       0.0000\n        Controls |        20          30  |         50       0.4000\n-----------------+------------------------+------------------------\n           Total |        30    1.00e+21  |   1.00e+21       0.0000\n                 |                        |\n                 |      Point estimate    |    [95% conf. interval]\n                 |------------------------+------------------------\n      Odds ratio |         1.50e-20       |    6.57e-21    3.43e-20 (Cornfield)\n Prev. frac. ex. |                1       |           1           1 (Cornfield)\n Prev. frac. pop |               .4       |\n                 +-------------------------------------------------\n                               chi2(1) = 2.67e+20  Pr>chi2 = 0.0000\n\n                                                         Proportion\n                 |   Exposed   Unexposed  |      Total      exposed\n-----------------+------------------------+------------------------\n           Cases |        10          20  |         30       0.3333\n        Controls |  1.00e+16          30  |   1.00e+16       1.0000\n-----------------+------------------------+------------------------\n           Total |  1.00e+16          50  |   1.00e+16       1.0000\n                 |                        |\n                 |      Point estimate    |    [95% conf. interval]\n                 |------------------------+------------------------\n      Odds ratio |         1.50e-15       |    6.57e-16    3.43e-15 (Cornfield)\n Prev. frac. ex. |                1       |           1           1 (Cornfield)\n Prev. frac. pop |                1       |\n                 +-------------------------------------------------\n                               chi2(1) = 2.67e+15  Pr>chi2 = 0.0000\n\n                                                         Proportion\n                 |   Exposed   Unexposed  |      Total      exposed\n-----------------+------------------------+------------------------\n           Cases |        10          20  |         30       0.3333\n        Controls |        30    1.00e+21  |   1.00e+21       0.0000\n-----------------+------------------------+------------------------\n           Total |        40    1.00e+21  |   1.00e+21       0.0000\n                 |                        |\n                 |      Point estimate    |    [95% conf. interval]\n                 |------------------------+------------------------\n      Odds ratio |         1.67e+19       |    7.32e+18    3.81e+19 (Cornfield)\n Attr. frac. ex. |                1       |           1           1 (Cornfield)\n Attr. frac. pop |         .3333333       |\n                 +-------------------------------------------------\n                               chi2(1) = 8.33e+19  Pr>chi2 = 0.0000\n. * 4. Official `cii` (`means`, `proportions`, `variances`, legacy v13, errors)\n. * ============================================================================\n. cii means 100 5.5 2.1\n\n    Variable |        Obs        Mean    Std. err.       [95% conf. interval]\n-------------+---------------------------------------------------------------\n             |        100         5.5         .21        5.083314    5.916686\n\n    Variable |        Obs        Mean    Std. err.       [90% conf. interval]\n-------------+---------------------------------------------------------------\n             |        100         5.5         .21        5.151318    5.848682\n\n    Variable |        Obs        Mean    Std. err.       [90% conf. interval]\n-------------+---------------------------------------------------------------\n             |        100         5.5         .21        5.151318    5.848682\n\n    Variable |        Obs        Mean    Std. err.       [95% conf. interval]\n-------------+---------------------------------------------------------------\n             |          1         5.5         2.1               .           .\n\n                                                            Poisson exact    \n    Variable |   Exposure        Mean    Std. err.       [95% conf. interval]\n-------------+---------------------------------------------------------------\n             |        100          .2    .0447214        .1221652    .3088838\n\n                                                            Poisson exact    \n    Variable |   Exposure        Mean    Std. err.       [95% conf. interval]\n-------------+---------------------------------------------------------------\n             |      100.5     .199005    .0444989        .1215574     .307347\n\n                                                            Poisson exact    \n    Variable |   Exposure        Mean    Std. err.       [95% conf. interval]\n-------------+---------------------------------------------------------------\n             |         20           0           0               0     .184444*\n\n(*) one-sided, 97.5% confidence interval\n\n                                                            Binomial exact   \n    Variable |        Obs  Proportion    Std. err.       [95% conf. interval]\n-------------+---------------------------------------------------------------\n             |        100         .25    .0433013        .1687797    .3465525\n\n                                                            Binomial exact   \n    Variable |        Obs  Proportion    Std. err.       [95% conf. interval]\n-------------+---------------------------------------------------------------\n             |        100         .25    .0433013        .1687797    .3465525\n\n                                                            Binomial Wald    \n    Variable |        Obs  Proportion    Std. err.       [95% conf. interval]\n-------------+---------------------------------------------------------------\n             |        100         .25    .0433013        .1651311    .3348689\n\n                                                                Wilson       \n    Variable |        Obs  Proportion    Std. err.       [95% conf. interval]\n-------------+---------------------------------------------------------------\n             |        100         .25    .0433013        .1754521    .3430446\n\n                                                            Agresti–Coull    \n    Variable |        Obs  Proportion    Std. err.       [95% conf. interval]\n-------------+---------------------------------------------------------------\n             |        100         .25    .0433013        .1749621    .3435347\n\n                                                               Jeffreys      \n    Variable |        Obs  Proportion    Std. err.       [95% conf. interval]\n-------------+---------------------------------------------------------------\n             |        100         .25    .0433013        .1730798    .3411513\n\n                                                            Binomial exact   \n    Variable |        Obs  Proportion    Std. err.       [95% conf. interval]\n-------------+---------------------------------------------------------------\n             |        100           0           0               0    .0362167*\n\n(*) one-sided, 97.5% confidence interval\n\n                                                            Binomial exact   \n    Variable |        Obs  Proportion    Std. err.       [95% conf. interval]\n-------------+---------------------------------------------------------------\n             |        100           1           0        .9637833           1*\n\n(*) one-sided, 97.5% confidence interval\n\n                                                            Binomial Wald    \n    Variable |        Obs  Proportion    Std. err.       [95% conf. interval]\n-------------+---------------------------------------------------------------\n             |        100         .01    .0099499               0    .0295014\n\nNote: The Wald CI was truncated at 0 at the lower endpoint.\n\n                                                            Agresti–Coull    \n    Variable |        Obs  Proportion    Std. err.       [95% conf. interval]\n-------------+---------------------------------------------------------------\n             |        100         .99    .0099499        .9400731           1\n\nNote: The Agresti–Coull CI was truncated at 1 at the upper endpoint.\n\n                                                            Binomial exact   \n    Variable |        Obs  Proportion    Std. err.       [95% conf. interval]\n-------------+---------------------------------------------------------------\n             |        100         .25    .0433013        .1687797    .3465525\n\n                                                            Binomial exact   \n    Variable |        Obs  Proportion    Std. err.       [95% conf. interval]\n-------------+---------------------------------------------------------------\n             |        100         .26    .0438634        .1773944    .3573121\n\n                                                            Binomial exact   \n    Variable |        Obs  Proportion    Std. err.       [95% conf. interval]\n-------------+---------------------------------------------------------------\n             |        100         .01    .0099499        .0002531    .0544594\n\n                                                            Binomial exact   \n    Variable |        Obs  Proportion    Std. err.       [95% conf. interval]\n-------------+---------------------------------------------------------------\n             |          1           1           0            .025           1*\n\n(*) one-sided, 97.5% confidence interval\n\n                                                            Binomial exact   \n    Variable |        Obs  Proportion    Std. err.       [95% conf. interval]\n-------------+---------------------------------------------------------------\n             |          1           0           0               0        .975*\n\n(*) one-sided, 97.5% confidence interval\n\n    Variable |        Obs      Variance       [95% conf. interval]\n-------------+----------------------------------------------------\n             |         25           2.5       1.524232    4.838261\n\n    Variable |        Obs      Std. dev.      [90% conf. interval]\n-------------+----------------------------------------------------\n             |         25           2.5       2.029576    3.291133\n\n    Variable |        Obs        Mean    Std. err.       [95% conf. interval]\n-------------+---------------------------------------------------------------\n             |        100         5.5         .21        5.083314    5.916686\n\n                                                            Binomial exact   \n    Variable |        Obs        Mean    Std. err.       [95% conf. interval]\n-------------+---------------------------------------------------------------\n             |        100         .25    .0433013        .1687797    .3465525\n\n                                                            Binomial Wald    \n    Variable |        Obs        Mean    Std. err.       [95% conf. interval]\n-------------+---------------------------------------------------------------\n             |        100         .25    .0433013        .1651311    .3348689\n\n                                                            Poisson exact    \n    Variable |   Exposure        Mean    Std. err.       [95% conf. interval]\n-------------+---------------------------------------------------------------\n             |        100         .25         .05        .1617868    .3690493\n\n                                                                Wilson       \n    Variable |        Obs        Mean    Std. err.       [95% conf. interval]\n-------------+---------------------------------------------------------------\n             |        100         .25    .0433013        .1754521    .3430446\n\n                                                            Binomial Wald    \n    Variable |        Obs        Mean    Std. err.       [95% conf. interval]\n-------------+---------------------------------------------------------------\n             |        100         .25    .0433013        .1651311    .3348689\n\n                                                            Poisson exact    \n    Variable |   Exposure        Mean    Std. err.       [95% conf. interval]\n-------------+---------------------------------------------------------------\n             |        100         .25         .05        .1617868    .3690493\n\n    Variable |        Obs        Mean    Std. err.       [95% conf. interval]\n-------------+---------------------------------------------------------------\n             |        100         5.5         .21        5.083314    5.916686\n\n                                                               Jeffreys      \n    Variable |        Obs  Proportion    Std. err.       [95% conf. interval]\n-------------+---------------------------------------------------------------\n             |        100           0           0               0    .0247453\n\n                                                               Jeffreys      \n    Variable |        Obs  Proportion    Std. err.       [95% conf. interval]\n-------------+---------------------------------------------------------------\n             |        100           1           0        .9752547           1\n. cii means 100 5.5 2.1\n\n    Variable |        Obs        Mean    Std. err.       [95% conf. interval]\n-------------+---------------------------------------------------------------\n             |        100         5.5         .21        5.083314    5.916686\n",
+    "output_files": {},
+    "completed": true
+  }
+}

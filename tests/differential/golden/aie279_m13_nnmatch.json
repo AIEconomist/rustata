@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "case_id": "aie279_m13_nnmatch",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(m13_b1_b)": {
+        "kind": "float",
+        "value": 0.8809918747895317
+      },
+      "scalar(m13_b1_s)": {
+        "kind": "float",
+        "value": 0.011441569203667793
+      },
+      "scalar(m13_b1_t)": {
+        "kind": "float",
+        "value": 3.0599335695636114
+      },
+      "scalar(m13_b2_b)": {
+        "kind": "float",
+        "value": 0.7054778890759221
+      },
+      "scalar(m13_b2_s)": {
+        "kind": "float",
+        "value": 0.033155082968949756
+      },
+      "scalar(m13_b3_b)": {
+        "kind": "float",
+        "value": 0.8886610093959534
+      },
+      "scalar(m13_b3_s)": {
+        "kind": "float",
+        "value": 0.02020544990746122
+      },
+      "scalar(m13_b3_x)": {
+        "kind": "float",
+        "value": 23.0
+      },
+      "scalar(m13_b4_b)": {
+        "kind": "float",
+        "value": 0.6514521593800667
+      },
+      "scalar(m13_b4_s)": {
+        "kind": "float",
+        "value": 0.030316486682197517
+      },
+      "scalar(m13_b4_t)": {
+        "kind": "float",
+        "value": 2.0049707325780863
+      },
+      "scalar(m13_b5_b)": {
+        "kind": "float",
+        "value": 0.7815007919182165
+      },
+      "scalar(m13_b5_s)": {
+        "kind": "float",
+        "value": 0.01599628992648842
+      },
+      "scalar(m13_b6_b)": {
+        "kind": "float",
+        "value": 0.8818562355249666
+      },
+      "scalar(m13_b6_s)": {
+        "kind": "float",
+        "value": 0.018789884763508295
+      },
+      "scalar(m13_b7_b)": {
+        "kind": "float",
+        "value": 0.9814586271249144
+      },
+      "scalar(m13_b7_s)": {
+        "kind": "float",
+        "value": 0.15183165054796186
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 900.\n. gen byte trt = (0.5 * x1 - 0.4 * x2 + 0.9 * e) > 0.2\n(refitting the model using the generate() option)\n\nCovariate balance summary\n\n                         Raw      Matched\n-----------------------------------------\nNumber of obs =          900        1,800\nTreated obs   =          355          900\nControl obs   =          545          900\n-----------------------------------------\n\n-----------------------------------------------------------------\n                |Standardized differences          Variance ratio\n                |        Raw     Matched           Raw    Matched\n----------------+------------------------------------------------\n             x1 |   .7460908    .5045908      .8830834   .9848252\n             x2 |   -.606075   -.4893652      1.274853   1.021202\n             x3 |   .9532947    .5893941      2.039725   1.178024\n             u4 |   1.950523    1.083114      .5987786   .7454181\n                |\n              f |\n             2  |   .0991042           0      1.157396          1\n             3  |   .0876425           0      1.138403          1\n             4  |  -.0538611           0      .9218142          1\n             5  |  -.1130115           0      .8397134          1\n-----------------------------------------------------------------\n(refitting the model using the generate() option)\n\nCovariate balance summary\n\n                         Raw      Matched\n-----------------------------------------\nNumber of obs =          900        1,800\nTreated obs   =          355          900\nControl obs   =          545          900\n-----------------------------------------\n\n-----------------------------------------------------------------\n                |Standardized differences          Variance ratio\n                |        Raw     Matched           Raw    Matched\n----------------+------------------------------------------------\n             x1 |   .7460908    .0027239      .8830834   1.037229\n             x2 |   -.606075   -.0391386      1.274853   1.001123\n-----------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "case_id": "mata_aie199_more_setmore_and_version_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(cv_init)": {
+        "kind": "float",
+        "value": 19.5
+      },
+      "scalar(cv_p12)": {
+        "kind": "float",
+        "value": 12.1
+      },
+      "scalar(cv_v14)": {
+        "kind": "float",
+        "value": 14.2
+      },
+      "scalar(more_c)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(more_r)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(more_t)": {
+        "kind": "string",
+        "value": "real"
+      },
+      "scalar(rc_cv_arg)": {
+        "kind": "float",
+        "value": 3000.0
+      },
+      "scalar(rc_more_arg)": {
+        "kind": "float",
+        "value": 3000.0
+      },
+      "scalar(rc_sm_2arg)": {
+        "kind": "float",
+        "value": 3000.0
+      },
+      "scalar(rc_sm_str)": {
+        "kind": "float",
+        "value": 3253.0
+      },
+      "scalar(rc_sm_vec)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_sv_arg)": {
+        "kind": "float",
+        "value": 3000.0
+      },
+      "scalar(sm_after0)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(sm_after1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sm_after5)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sm_after_dot)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sm_after_neg)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sm_final)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(sm_init)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(sm_ret_c)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(sm_ret_r)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(sv_init)": {
+        "kind": "float",
+        "value": 1950.0
+      },
+      "scalar(sv_p12)": {
+        "kind": "float",
+        "value": 1950.0
+      },
+      "scalar(sv_v14)": {
+        "kind": "float",
+        "value": 1950.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: st_numscalar(\"sv_init\", stataversion())\n\n: st_numscalar(\"cv_init\", callersversion())\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: st_numscalar(\"sv_v14\", stataversion())\n\n: st_numscalar(\"cv_v14\", callersversion())\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: st_numscalar(\"sm_init\", setmore())\n\n: more()\n\n: xm = more()\n\n: st_numscalar(\"more_r\", rows(xm))\n\n: st_numscalar(\"more_c\", cols(xm))\n\n: st_strscalar(\"more_t\", eltype(xm))\n\n: \n: xs = setmore(1)\n\n: st_numscalar(\"sm_after1\", setmore())\n\n: st_numscalar(\"sm_ret_r\", rows(xs))\n\n: st_numscalar(\"sm_ret_c\", cols(xs))\n\n: setmore(0)\n\n: st_numscalar(\"sm_after0\", setmore())\n\n: setmore(5)\n\n: st_numscalar(\"sm_after5\", setmore())\n\n: setmore(0)\n\n: setmore(.)\n\n: st_numscalar(\"sm_after_dot\", setmore())\n\n: setmore(0)\n\n: setmore(-1)\n\n: st_numscalar(\"sm_after_neg\", setmore())\n\n: setmore(0)\n\n: st_numscalar(\"sm_final\", setmore())\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -1,0 +1,211 @@
+{
+  "schema_version": 1,
+  "case_id": "aie314_mata_regex_ignore_case_flag",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(back)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(bad)": {
+        "kind": "float",
+        "value": -10.0
+      },
+      "scalar(byte_fold)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(digit)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(slash)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(uni_fold)": {
+        "kind": "float",
+        "value": 1.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 4,
+      "variables": [
+        {
+          "name": "s",
+          "storage_type": {
+            "kind": "str",
+            "width": 8
+          },
+          "label": null,
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "foobar"
+            },
+            {
+              "kind": "str",
+              "value": "FooBar"
+            },
+            {
+              "kind": "str",
+              "value": "xyz"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            }
+          ]
+        },
+        {
+          "name": "hit",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": null,
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "uhit",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": null,
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "one",
+          "storage_type": {
+            "kind": "str",
+            "width": 12
+          },
+          "label": null,
+          "display_format": "%12s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "f0bar"
+            },
+            {
+              "kind": "str",
+              "value": "F0Bar"
+            },
+            {
+              "kind": "str",
+              "value": "xyz"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            }
+          ]
+        },
+        {
+          "name": "all",
+          "storage_type": {
+            "kind": "str",
+            "width": 12
+          },
+          "label": null,
+          "display_format": "%12s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "f__b_r"
+            },
+            {
+              "kind": "str",
+              "value": "F__B_r"
+            },
+            {
+              "kind": "str",
+              "value": "xyz"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "\n             s\n  1. \"foobar\"\n  2. \"FooBar\"\n  3. \"xyz\"\n  4. \"\"\n  5. end\n(4 missing values generated)\n(4 missing values generated)\n(4 missing values generated)\n(4 missing values generated)\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: s = st_sdata(., \"s\")\n\n: st_store(., \"hit\", regexm(s, \"(?i)^FOO|b\"))\n\n: st_store(., \"uhit\", ustrregexm(s, \"(?i)fo{2}[A-C]\"))\n\n: st_sstore(., \"one\", regexr(s, \"(?i)O+\", \"0\"))\n\n: st_sstore(., \"all\", ustrregexra(s, \"(?i)[oa]\", \"_\"))\n\n: st_numscalar(\"byte_fold\", regexm(\"é\", \"(?i)É\") + 10*regexm(\"é\", \"(?i)é\"))\n\n: st_numscalar(\"uni_fold\", ustrregexm(\"é\", \"(?i)É\", 0))\n\n: st_numscalar(\"back\", regexm(\"aA\", \"(?i)(a)\\1\"))\n\n: st_numscalar(\"digit\", regexm(\"7\", \"^[\\d]$\") + 10*regexm(\"d\", \"^[\\d]$\") + 100*regexm(\"]\", \"^[\\]x]$\"))\n\n: st_numscalar(\"bad\", 10*ustrregexm(\"a\", \"(?z)a\") + regexm(\"a\", \"(?z)a\"))\n\n: st_numscalar(\"slash\", regexm(\"a\\b\", \"[/\\]\") + 10*regexm(\"a\\b\", \"[/\\\\]\") + 100*regexm(\"y\", \"\\y\"))\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

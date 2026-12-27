@@ -1,0 +1,133 @@
+{
+  "schema_version": 1,
+  "case_id": "fuzz_s5_p1_5_lpoly_rank",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(cos_bw)": {
+            "kind": "float",
+            "value": 1.0343210596405936
+          },
+          "scalar(cos_ng)": {
+            "kind": "float",
+            "value": 10.0
+          },
+          "scalar(cos_y1)": {
+            "kind": "float",
+            "value": 0.5294255386042029
+          },
+          "scalar(cos_y10)": {
+            "kind": "float",
+            "value": 4.041075725336861
+          },
+          "scalar(cos_y5)": {
+            "kind": "float",
+            "value": 1.848472144103956
+          },
+          "scalar(d2_16_1)": {
+            "kind": "float",
+            "value": 3.764654065244218
+          },
+          "scalar(d2_16_3)": {
+            "kind": "float",
+            "value": 3.700873819734648
+          },
+          "scalar(d2_16_5)": {
+            "kind": "float",
+            "value": -54.19061568121728
+          },
+          "scalar(d3_16_1)": {
+            "kind": "float",
+            "value": 3.4261526174503674
+          },
+          "scalar(d3_16_3)": {
+            "kind": "float",
+            "value": 3.290158729744776
+          },
+          "scalar(d3_16_5)": {
+            "kind": "float",
+            "value": -52.419310209144776
+          },
+          "scalar(d4_16_1)": {
+            "kind": "float",
+            "value": 3.4600027622297524
+          },
+          "scalar(d4_16_3)": {
+            "kind": "float",
+            "value": 3.4848483503243908
+          },
+          "scalar(d4_16_5)": {
+            "kind": "float",
+            "value": -51.88791856752303
+          },
+          "scalar(d4_26_1)": {
+            "kind": "float",
+            "value": 3.800250385444488
+          },
+          "scalar(d4_26_3)": {
+            "kind": "float",
+            "value": 3.400502030603178
+          },
+          "scalar(d4_26_5)": {
+            "kind": "float",
+            "value": -52.95227303099935
+          },
+          "scalar(d5_16_1)": {
+            "kind": "float",
+            "value": 3.4261526174503674
+          },
+          "scalar(d5_16_3)": {
+            "kind": "float",
+            "value": 3.3792630204544434
+          },
+          "scalar(d5_16_5)": {
+            "kind": "float",
+            "value": -51.716643575595356
+          },
+          "scalar(d5_26_1)": {
+            "kind": "float",
+            "value": 3.4261526174503656
+          },
+          "scalar(d5_26_3)": {
+            "kind": "float",
+            "value": 3.4502829894022913
+          },
+          "scalar(d5_26_5)": {
+            "kind": "float",
+            "value": -52.68171239822405
+          },
+          "scalar(prz_y1)": {
+            "kind": "float",
+            "value": 0.1670448868565284
+          },
+          "scalar(prz_y10)": {
+            "kind": "float",
+            "value": 0.7624770033356209
+          },
+          "scalar(prz_y2)": {
+            "kind": "float",
+            "value": 0.510165167003878
+          },
+          "scalar(prz_y5)": {
+            "kind": "float",
+            "value": 1.2007199331764924
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 10.\n(10 missing values generated)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n. lpoly y x, degree(2) kernel(rectangle) bwidth(1.6) at(atx) gen(d2_16) nograph\n. clear\nNumber of observations (_N) was 0, now 10.\n(n() set to 10)\nNumber of observations (_N) was 0, now 20.\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

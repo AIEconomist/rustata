@@ -1,0 +1,62 @@
+//! Clean-room, pure-Rust Mata for Rustata.
+//!
+//! Dependency direction is strictly `rustata-kernel -> rustata-mata`: this crate never depends
+//! on the kernel. The kernel implements [`MataHost`] for its `StataSession`, and the Mata VM
+//! reaches the live Stata session (dataset, matrices, scalars, macros, re-entrant `stata()`)
+//! only through short-lived calls on that trait, never through long-lived Rust borrows.
+//!
+//! Module map (Spec W3):
+//!
+//! - [`value`]: the Mata value model: tagged-missing reals, complex and string cells,
+//!   shape-checked matrices (including `0×n`, `m×0`, and `0×0`), pointers, structs,
+//!   associative arrays, dataset [`ViewHandle`]s, and the pass-by-reference [`SlotStore`].
+//! - [`host`]: the [`MataHost`] bridge trait and its typed observation/variable specs.
+//! - [`error`]: [`MataError`] with exact Stata return-code mapping ([`MataError::stata_rc`]).
+//! - [`lexer`], [`parser`], [`ast`]: Mata source front end.
+//! - [`vm`], [`linalg`], [`stdlib`]: evaluator, `faer` linear algebra, and built-in
+//!   functions.
+
+#[forbid(unsafe_code)]
+mod assoc_class;
+pub mod ast;
+#[forbid(unsafe_code)]
+pub(crate) mod bytecode;
+pub(crate) mod effects;
+mod eigen;
+pub mod error;
+mod fast_ir;
+pub mod host;
+pub mod lexer;
+#[forbid(unsafe_code)]
+pub mod linalg;
+pub mod opt_core;
+pub mod opt_numderiv;
+#[forbid(unsafe_code)]
+pub(crate) mod parallel;
+pub mod parser;
+#[forbid(unsafe_code)]
+pub(crate) mod scratch_pool;
+#[forbid(unsafe_code)]
+mod shortcuts;
+#[forbid(unsafe_code)]
+mod simd_kernels;
+pub mod stdlib;
+#[forbid(unsafe_code)]
+mod tiny_linalg;
+pub mod value;
+pub mod vm;
+#[forbid(unsafe_code)]
+pub mod vmath;
+
+pub use error::{MataError, MataResult};
+pub use host::{
+    AddVarType, ExecStataOptions, MataHost, MatrixStripe, ObsSpec, SelectVar, TimerOp, VarRef,
+    VarSpec,
+};
+pub use value::{
+    AssocArray, AssocKey, AssocKeyAtom, AssocKeyType, ComplexMatrix, MAX_MATA_DOUBLE, MataComplex,
+    MataPointer, MataReal, MataString, MataStruct, MataValue, Matrix, MissingState, MissingTag,
+    PathStep, PointerMatrix, RealMatrix, RealMatrixBuilder, SlotStore, StringMatrix, StructLayout,
+    StructMatrix, VarSlotId, ViewHandle, ViewKind, ViewRows, ViewVirtualAtom, ViewVirtualCol,
+};
+pub use vm::{MataEngineMode, MataExecCounters};

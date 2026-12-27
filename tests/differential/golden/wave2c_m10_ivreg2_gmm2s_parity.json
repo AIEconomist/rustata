@@ -1,0 +1,684 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2c_m10_ivreg2_gmm2s_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(g10_F)": {
+        "kind": "float",
+        "value": 37.56529738112795
+      },
+      "scalar(g10_b1)": {
+        "kind": "float",
+        "value": 0.8649031555535758
+      },
+      "scalar(g10_j)": {
+        "kind": "float",
+        "value": 5.1306136763954076
+      },
+      "scalar(g10_se1)": {
+        "kind": "float",
+        "value": 0.1736589498577376
+      },
+      "scalar(g11_F)": {
+        "kind": "float",
+        "value": 37.56529738112795
+      },
+      "scalar(g11_b1)": {
+        "kind": "float",
+        "value": 0.8649031555535758
+      },
+      "scalar(g11_se1)": {
+        "kind": "float",
+        "value": 0.17952869348517478
+      },
+      "scalar(g12_b1)": {
+        "kind": "float",
+        "value": 0.7365899835543551
+      },
+      "scalar(g12_j)": {
+        "kind": "float",
+        "value": 1.329735480837275
+      },
+      "scalar(g12_rS)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(g12_se1)": {
+        "kind": "float",
+        "value": 0.17707623031500652
+      },
+      "scalar(g13_b1)": {
+        "kind": "float",
+        "value": 0.849255104786239
+      },
+      "scalar(g13_j)": {
+        "kind": "float",
+        "value": 10.142012788667055
+      },
+      "scalar(g13_sar)": {
+        "kind": "float",
+        "value": 10.142012788667055
+      },
+      "scalar(g13_se1)": {
+        "kind": "float",
+        "value": 0.18666817947080988
+      },
+      "scalar(g14_F)": {
+        "kind": "float",
+        "value": 22.51941160822125
+      },
+      "scalar(g14_b1)": {
+        "kind": "float",
+        "value": 0.889259071295013
+      },
+      "scalar(g14_j)": {
+        "kind": "float",
+        "value": 8.93353230582928
+      },
+      "scalar(g14_se1)": {
+        "kind": "float",
+        "value": 0.18906228548024007
+      },
+      "scalar(g15_b1)": {
+        "kind": "float",
+        "value": 0.8861118243435313
+      },
+      "scalar(g15_j)": {
+        "kind": "float",
+        "value": 8.932103760969344
+      },
+      "scalar(g15_se1)": {
+        "kind": "float",
+        "value": 0.19136220017425082
+      },
+      "scalar(g16_F)": {
+        "kind": "float",
+        "value": 55.06484519580067
+      },
+      "scalar(g16_b1)": {
+        "kind": "float",
+        "value": 0.911015521215475
+      },
+      "scalar(g16_j)": {
+        "kind": "float",
+        "value": 4.7629003610379295
+      },
+      "scalar(g16_se1)": {
+        "kind": "float",
+        "value": 0.19443006743097782
+      },
+      "scalar(g17_F)": {
+        "kind": "float",
+        "value": 55.064845195800665
+      },
+      "scalar(g17_b1)": {
+        "kind": "float",
+        "value": 0.911015521215475
+      },
+      "scalar(g17_se1)": {
+        "kind": "float",
+        "value": 0.20100188333922836
+      },
+      "scalar(g18_N)": {
+        "kind": "float",
+        "value": 401.0
+      },
+      "scalar(g18_b1)": {
+        "kind": "float",
+        "value": 0.922725260002209
+      },
+      "scalar(g18_j)": {
+        "kind": "float",
+        "value": 12.859080344770712
+      },
+      "scalar(g18_se1)": {
+        "kind": "float",
+        "value": 0.1280236833681243
+      },
+      "scalar(g19_b1)": {
+        "kind": "float",
+        "value": 0.9938644614445861
+      },
+      "scalar(g19_j)": {
+        "kind": "float",
+        "value": 7.01227678882471
+      },
+      "scalar(g19_se1)": {
+        "kind": "float",
+        "value": 0.1649492975916217
+      },
+      "scalar(g1_F)": {
+        "kind": "float",
+        "value": 22.53344243183976
+      },
+      "scalar(g1_Fp)": {
+        "kind": "float",
+        "value": 1.4087837227529686e-12
+      },
+      "scalar(g1_b1)": {
+        "kind": "float",
+        "value": 0.8473508163765275
+      },
+      "scalar(g1_j)": {
+        "kind": "float",
+        "value": 10.216246584633865
+      },
+      "scalar(g1_jp)": {
+        "kind": "float",
+        "value": 0.0013920886894390864
+      },
+      "scalar(g1_ll)": {
+        "kind": "float",
+        "value": -392.5878674108955
+      },
+      "scalar(g1_mod_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(g1_r2)": {
+        "kind": "float",
+        "value": 0.6676077524039111
+      },
+      "scalar(g1_r2a)": {
+        "kind": "float",
+        "value": 0.6625201159611138
+      },
+      "scalar(g1_r2c)": {
+        "kind": "float",
+        "value": 0.6676077524039111
+      },
+      "scalar(g1_r2u)": {
+        "kind": "float",
+        "value": 0.6971563842555325
+      },
+      "scalar(g1_rmse)": {
+        "kind": "float",
+        "value": 1.7228860209519221
+      },
+      "scalar(g1_rss)": {
+        "kind": "float",
+        "value": 593.6672482383094
+      },
+      "scalar(g1_s11)": {
+        "kind": "float",
+        "value": 2.5507221241442095
+      },
+      "scalar(g1_sar)": {
+        "kind": "float",
+        "value": 10.216246584633865
+      },
+      "scalar(g1_se1)": {
+        "kind": "float",
+        "value": 0.18757694891105536
+      },
+      "scalar(g1_tit_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(g1_w11)": {
+        "kind": "float",
+        "value": 0.410044918014472
+      },
+      "scalar(g20_b1)": {
+        "kind": "float",
+        "value": 1.0166555758830753
+      },
+      "scalar(g20_j)": {
+        "kind": "float",
+        "value": 9.461701079759335
+      },
+      "scalar(g20_se1)": {
+        "kind": "float",
+        "value": 0.1741552135298426
+      },
+      "scalar(g21_b1)": {
+        "kind": "float",
+        "value": 0.8191154781519817
+      },
+      "scalar(g21_j)": {
+        "kind": "float",
+        "value": 8.171285270064377
+      },
+      "scalar(g21_se1)": {
+        "kind": "float",
+        "value": 0.21686451638521193
+      },
+      "scalar(g22_b1)": {
+        "kind": "float",
+        "value": 0.8335669050943104
+      },
+      "scalar(g22_b2g)": {
+        "kind": "float",
+        "value": -0.2686154752059438
+      },
+      "scalar(g22_j)": {
+        "kind": "float",
+        "value": 8.726921667614292
+      },
+      "scalar(g22_se1)": {
+        "kind": "float",
+        "value": 0.21544501569276214
+      },
+      "scalar(g23_F)": {
+        "kind": "float",
+        "value": 7.788801403012459
+      },
+      "scalar(g23_b1)": {
+        "kind": "float",
+        "value": 0.9402262485882085
+      },
+      "scalar(g23_j)": {
+        "kind": "float",
+        "value": 10.875260048471127
+      },
+      "scalar(g23_jdf)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(g23_se1)": {
+        "kind": "float",
+        "value": 0.2437108180597123
+      },
+      "scalar(g24_b1)": {
+        "kind": "float",
+        "value": 0.6307252207232785
+      },
+      "scalar(g24_j)": {
+        "kind": "float",
+        "value": 0.009667553343520659
+      },
+      "scalar(g24_se1)": {
+        "kind": "float",
+        "value": 0.21246165883152826
+      },
+      "scalar(g25_F)": {
+        "kind": "float",
+        "value": 30.398796135472832
+      },
+      "scalar(g25_b1)": {
+        "kind": "float",
+        "value": 0.8910174813793593
+      },
+      "scalar(g25_j)": {
+        "kind": "float",
+        "value": 9.409010851202398
+      },
+      "scalar(g25_r2)": {
+        "kind": "float",
+        "value": 0.6829387374789198
+      },
+      "scalar(g25_r2a)": {
+        "kind": "float",
+        "value": 0.6764680994682855
+      },
+      "scalar(g25_se1)": {
+        "kind": "float",
+        "value": 0.19215103886235807
+      },
+      "scalar(g26_F)": {
+        "kind": "float",
+        "value": 46.18602558815881
+      },
+      "scalar(g26_b1)": {
+        "kind": "float",
+        "value": 0.9303932650959464
+      },
+      "scalar(g26_j)": {
+        "kind": "float",
+        "value": 6.811546330551875
+      },
+      "scalar(g26_se1)": {
+        "kind": "float",
+        "value": 0.19424060532543697
+      },
+      "scalar(g27_F)": {
+        "kind": "float",
+        "value": 18.24300501512617
+      },
+      "scalar(g27_b1)": {
+        "kind": "float",
+        "value": 0.6368804898073135
+      },
+      "scalar(g27_j)": {
+        "kind": "float",
+        "value": 6.501305844248722
+      },
+      "scalar(g27_se1)": {
+        "kind": "float",
+        "value": 0.22923050280150598
+      },
+      "scalar(g28_b1)": {
+        "kind": "float",
+        "value": 0.8910174813793599
+      },
+      "scalar(g28_cstat)": {
+        "kind": "float",
+        "value": 9.409010851202401
+      },
+      "scalar(g28_estat)": {
+        "kind": "float",
+        "value": 11.900537672622528
+      },
+      "scalar(g29_F)": {
+        "kind": "float",
+        "value": 12.862422458344902
+      },
+      "scalar(g29_b1)": {
+        "kind": "float",
+        "value": 0.6387250474785899
+      },
+      "scalar(g29_j)": {
+        "kind": "float",
+        "value": 7.214734219847577
+      },
+      "scalar(g29_r2)": {
+        "kind": "float",
+        "value": 0.5339549797265679
+      },
+      "scalar(g29_r2a)": {
+        "kind": "float",
+        "value": 0.46121962974169695
+      },
+      "scalar(g29_rmse)": {
+        "kind": "float",
+        "value": 2.0603366238397984
+      },
+      "scalar(g29_se1)": {
+        "kind": "float",
+        "value": 0.24347680595216625
+      },
+      "scalar(g2_F)": {
+        "kind": "float",
+        "value": 22.533442431839756
+      },
+      "scalar(g2_b1)": {
+        "kind": "float",
+        "value": 0.8473508163765275
+      },
+      "scalar(g2_rmse)": {
+        "kind": "float",
+        "value": 1.7403776980380177
+      },
+      "scalar(g2_se1)": {
+        "kind": "float",
+        "value": 0.18948133224184263
+      },
+      "scalar(g30_F)": {
+        "kind": "float",
+        "value": 15.784404716850903
+      },
+      "scalar(g30_b1)": {
+        "kind": "float",
+        "value": 0.7649085959152983
+      },
+      "scalar(g30_femean)": {
+        "kind": "float",
+        "value": 0.95984834434289
+      },
+      "scalar(g30_fesd)": {
+        "kind": "float",
+        "value": 0.6014501743082856
+      },
+      "scalar(g30_j)": {
+        "kind": "float",
+        "value": 6.5590062009615515
+      },
+      "scalar(g30_r2a)": {
+        "kind": "float",
+        "value": 0.534929358083279
+      },
+      "scalar(g30_rsd)": {
+        "kind": "float",
+        "value": 1.7847947350951403
+      },
+      "scalar(g30_se1)": {
+        "kind": "float",
+        "value": 0.23439785139883298
+      },
+      "scalar(g31_F)": {
+        "kind": "float",
+        "value": 20.03457347476514
+      },
+      "scalar(g31_b1)": {
+        "kind": "float",
+        "value": 0.7169170958220005
+      },
+      "scalar(g31_j)": {
+        "kind": "float",
+        "value": 4.681124202991203
+      },
+      "scalar(g31_rmse)": {
+        "kind": "float",
+        "value": 1.8441452916833885
+      },
+      "scalar(g31_se1)": {
+        "kind": "float",
+        "value": 0.2415751372719762
+      },
+      "scalar(g32_F)": {
+        "kind": "float",
+        "value": 38.988771873763994
+      },
+      "scalar(g32_b1)": {
+        "kind": "float",
+        "value": 0.6836286546582017
+      },
+      "scalar(g32_j)": {
+        "kind": "float",
+        "value": 3.991320522092613
+      },
+      "scalar(g32_se1)": {
+        "kind": "float",
+        "value": 0.23975745678873625
+      },
+      "scalar(g33_b1)": {
+        "kind": "float",
+        "value": 0.8191154781519817
+      },
+      "scalar(g33_j)": {
+        "kind": "float",
+        "value": 8.171285270064377
+      },
+      "scalar(g33_se1)": {
+        "kind": "float",
+        "value": 0.21686451638521193
+      },
+      "scalar(g3_F)": {
+        "kind": "float",
+        "value": 21.516032122771065
+      },
+      "scalar(g3_Fp)": {
+        "kind": "float",
+        "value": 4.338271534301606e-12
+      },
+      "scalar(g3_b1)": {
+        "kind": "float",
+        "value": 0.8910174813793599
+      },
+      "scalar(g3_bx1)": {
+        "kind": "float",
+        "value": 0.4201524762923753
+      },
+      "scalar(g3_j)": {
+        "kind": "float",
+        "value": 9.409010851202401
+      },
+      "scalar(g3_jp)": {
+        "kind": "float",
+        "value": 0.0021592167707988833
+      },
+      "scalar(g3_ll)": {
+        "kind": "float",
+        "value": -387.56164797703946
+      },
+      "scalar(g3_no_sar)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(g3_pres1)": {
+        "kind": "float",
+        "value": -0.41374933003287095
+      },
+      "scalar(g3_pxb1)": {
+        "kind": "float",
+        "value": 0.5988761518511303
+      },
+      "scalar(g3_r2)": {
+        "kind": "float",
+        "value": 0.6839016036867942
+      },
+      "scalar(g3_r2a)": {
+        "kind": "float",
+        "value": 0.6790633629268982
+      },
+      "scalar(g3_rmse)": {
+        "kind": "float",
+        "value": 1.6801275391266945
+      },
+      "scalar(g3_se1)": {
+        "kind": "float",
+        "value": 0.19021982362825857
+      },
+      "scalar(g3_sex1)": {
+        "kind": "float",
+        "value": 0.1801921010064419
+      },
+      "scalar(g3_w11)": {
+        "kind": "float",
+        "value": 0.39847470720669725
+      },
+      "scalar(g3_w12)": {
+        "kind": "float",
+        "value": -0.03189559239697896
+      },
+      "scalar(g4_F)": {
+        "kind": "float",
+        "value": 21.51603212277107
+      },
+      "scalar(g4_b1)": {
+        "kind": "float",
+        "value": 0.8910174813793599
+      },
+      "scalar(g4_rmse)": {
+        "kind": "float",
+        "value": 1.6971851088210745
+      },
+      "scalar(g4_se1)": {
+        "kind": "float",
+        "value": 0.19215103886235813
+      },
+      "scalar(g5_F)": {
+        "kind": "float",
+        "value": 12.487840215317354
+      },
+      "scalar(g5_b1)": {
+        "kind": "float",
+        "value": 0.6368804898073137
+      },
+      "scalar(g5_j)": {
+        "kind": "float",
+        "value": 6.501305844248723
+      },
+      "scalar(g5_r2)": {
+        "kind": "float",
+        "value": 0.5150521430293544
+      },
+      "scalar(g5_r2a)": {
+        "kind": "float",
+        "value": 0.5076671502836085
+      },
+      "scalar(g5_r2c)": {
+        "kind": "float",
+        "value": 0.46773549196628805
+      },
+      "scalar(g5_r2u)": {
+        "kind": "float",
+        "value": 0.5150521430293544
+      },
+      "scalar(g5_se1)": {
+        "kind": "float",
+        "value": 0.22923050280150598
+      },
+      "scalar(g6_b1)": {
+        "kind": "float",
+        "value": 0.21224688805917877
+      },
+      "scalar(g6_j)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(g6_jdf)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(g6_no_jp)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(g6_se1)": {
+        "kind": "float",
+        "value": 0.41645092398157496
+      },
+      "scalar(g7_b1)": {
+        "kind": "float",
+        "value": 0.5604352139525337
+      },
+      "scalar(g7_b2)": {
+        "kind": "float",
+        "value": -0.9047050196791961
+      },
+      "scalar(g7_j)": {
+        "kind": "float",
+        "value": 0.01137931663115742
+      },
+      "scalar(g7_jp)": {
+        "kind": "float",
+        "value": 0.9150477052438849
+      },
+      "scalar(g7_se1)": {
+        "kind": "float",
+        "value": 0.32131058645493216
+      },
+      "scalar(g7_se2)": {
+        "kind": "float",
+        "value": 0.3424175093255498
+      },
+      "scalar(g8_F)": {
+        "kind": "float",
+        "value": 39.51248472453951
+      },
+      "scalar(g8_b1)": {
+        "kind": "float",
+        "value": 0.9303932650959461
+      },
+      "scalar(g8_j)": {
+        "kind": "float",
+        "value": 6.811546330551873
+      },
+      "scalar(g8_se1)": {
+        "kind": "float",
+        "value": 0.18887615660702026
+      },
+      "scalar(g9_F)": {
+        "kind": "float",
+        "value": 39.512484724539505
+      },
+      "scalar(g9_b1)": {
+        "kind": "float",
+        "value": 0.9303932650959461
+      },
+      "scalar(g9_se1)": {
+        "kind": "float",
+        "value": 0.1942406053254371
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 200.\n. ivreg2 y x1 x2 (d1 = z1 z2), gmm2s\n\n2-Step GMM estimation\n---------------------\n\nEstimates efficient for homoskedasticity only\nStatistics consistent for homoskedasticity only\n\n                                                      Number of obs =      200\n                                                      F(  3,   196) =    22.53\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  1786.044207                Centered R2   =   0.6676\nTotal (uncentered) SS   =  1960.309603                Uncentered R2 =   0.6972\nResidual SS             =  593.6672482                Root MSE      =    1.723\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          d1 |   .8473508   .1875769     4.52   0.000     .4797068    1.214995\n          x1 |   .5208009   .1405568     3.71   0.000     .2453147    .7962871\n          x2 |  -.4797976   .1229047    -3.90   0.000    -.7206864   -.2389088\n       _cons |   .9605723   .1239231     7.75   0.000     .7176875    1.203457\n------------------------------------------------------------------------------\nUnderidentification test (Anderson canon. corr. LM statistic):          28.916\n                                                   Chi-sq(2) P-val =    0.0000\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               16.479\nStock-Yogo weak ID test critical values: 10% maximal IV size             19.93\n                                         15% maximal IV size             11.59\n                                         20% maximal IV size              8.75\n                                         25% maximal IV size              7.25\nSource: Stock-Yogo (2005).  Reproduced by permission.\n------------------------------------------------------------------------------\nSargan statistic (overidentification test of all instruments):          10.216\n                                                   Chi-sq(1) P-val =    0.0014\n------------------------------------------------------------------------------\nInstrumented:         d1\nIncluded instruments: x1 x2\nExcluded instruments: z1 z2\n------------------------------------------------------------------------------\n\n2-Step GMM estimation\n---------------------\n\nEstimates efficient for homoskedasticity only\nStatistics consistent for homoskedasticity only\n\n                                                      Number of obs =      200\n                                                      F(  3,   196) =    22.53\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  1786.044207                Centered R2   =   0.6676\nTotal (uncentered) SS   =  1960.309603                Uncentered R2 =   0.6972\nResidual SS             =  593.6672482                Root MSE      =     1.74\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          d1 |   .8473508   .1894813     4.47   0.000     .4736669    1.221035\n          x1 |   .5208009   .1419838     3.67   0.000     .2407888     .800813\n          x2 |  -.4797976   .1241525    -3.86   0.000    -.7246438   -.2349513\n       _cons |   .9605723   .1251812     7.67   0.000     .7136972    1.207447\n------------------------------------------------------------------------------\nUnderidentification test (Anderson canon. corr. LM statistic):          28.916\n                                                   Chi-sq(2) P-val =    0.0000\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               16.479\nStock-Yogo weak ID test critical values: 10% maximal IV size             19.93\n                                         15% maximal IV size             11.59\n                                         20% maximal IV size              8.75\n                                         25% maximal IV size              7.25\nSource: Stock-Yogo (2005).  Reproduced by permission.\n------------------------------------------------------------------------------\nSargan statistic (overidentification test of all instruments):          10.216\n                                                   Chi-sq(1) P-val =    0.0014\n------------------------------------------------------------------------------\nInstrumented:         d1\nIncluded instruments: x1 x2\nExcluded instruments: z1 z2\n------------------------------------------------------------------------------\n. ivreg2 y x1 x2 (d1 = z1 z2), gmm2s robust\n\n2-Step GMM estimation\n---------------------\n\nEstimates efficient for arbitrary heteroskedasticity\nStatistics robust to heteroskedasticity\n\n                                                      Number of obs =      200\n                                                      F(  3,   196) =    21.52\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  1786.044207                Centered R2   =   0.6839\nTotal (uncentered) SS   =  1960.309603                Uncentered R2 =   0.7120\nResidual SS             =  564.5657095                Root MSE      =     1.68\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          d1 |   .8910175   .1902198     4.68   0.000     .5181935    1.263841\n          x1 |   .4201525   .1801921     2.33   0.020     .0669824    .7733225\n          x2 |  -.4523693   .1062647    -4.26   0.000    -.6606443   -.2440943\n       _cons |   .9100022   .1216451     7.48   0.000     .6715821    1.148422\n------------------------------------------------------------------------------\nUnderidentification test (Kleibergen-Paap rk LM statistic):             26.295\n                                                   Chi-sq(2) P-val =    0.0000\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               16.479\n                         (Kleibergen-Paap rk Wald F statistic):         20.326\nStock-Yogo weak ID test critical values: 10% maximal IV size             19.93\n                                         15% maximal IV size             11.59\n                                         20% maximal IV size              8.75\n                                         25% maximal IV size              7.25\nSource: Stock-Yogo (2005).  Reproduced by permission.\nNB: Critical values are for Cragg-Donald F statistic and i.i.d. errors.\n------------------------------------------------------------------------------\nHansen J statistic (overidentification test of all instruments):         9.409\n                                                   Chi-sq(1) P-val =    0.0022\n------------------------------------------------------------------------------\nInstrumented:         d1\nIncluded instruments: x1 x2\nExcluded instruments: z1 z2\n------------------------------------------------------------------------------\n\n2-Step GMM estimation\n---------------------\n\nEstimates efficient for arbitrary heteroskedasticity\nStatistics robust to heteroskedasticity\n\n                                                      Number of obs =      200\n                                                      F(  3,   196) =    21.52\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  1786.044207                Centered R2   =   0.6839\nTotal (uncentered) SS   =  1960.309603                Uncentered R2 =   0.7120\nResidual SS             =  564.5657095                Root MSE      =    1.697\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          d1 |   .8910175    .192151     4.64   0.000     .5120685    1.269966\n          x1 |   .4201525   .1820215     2.31   0.022     .0611804    .7791246\n          x2 |  -.4523693   .1073436    -4.21   0.000     -.664066   -.2406726\n       _cons |   .9100022   .1228801     7.41   0.000     .6676652    1.152339\n------------------------------------------------------------------------------\nUnderidentification test (Kleibergen-Paap rk LM statistic):             26.295\n                                                   Chi-sq(2) P-val =    0.0000\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               16.479\n                         (Kleibergen-Paap rk Wald F statistic):         20.326\nStock-Yogo weak ID test critical values: 10% maximal IV size             19.93\n                                         15% maximal IV size             11.59\n                                         20% maximal IV size              8.75\n                                         25% maximal IV size              7.25\nSource: Stock-Yogo (2005).  Reproduced by permission.\nNB: Critical values are for Cragg-Donald F statistic and i.i.d. errors.\n------------------------------------------------------------------------------\nHansen J statistic (overidentification test of all instruments):         9.409\n                                                   Chi-sq(1) P-val =    0.0022\n------------------------------------------------------------------------------\nInstrumented:         d1\nIncluded instruments: x1 x2\nExcluded instruments: z1 z2\n------------------------------------------------------------------------------\n\n2-Step GMM estimation\n---------------------\n\nEstimates efficient for arbitrary heteroskedasticity\nStatistics robust to heteroskedasticity\n\n                                                      Number of obs =      200\n                                                      F(  3,   197) =    12.49\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  1786.044207                Centered R2   =   0.4677\nTotal (uncentered) SS   =  1960.309603                Uncentered R2 =   0.5151\nResidual SS             =  950.6479411                Root MSE      =     2.18\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          d1 |   .6368805   .2292305     2.78   0.005      .187597    1.086164\n          x1 |   .6482201   .2165189     2.99   0.003     .2238509    1.072589\n          x2 |  -.4913136   .1382113    -3.55   0.000    -.7622028   -.2204245\n------------------------------------------------------------------------------\nUnderidentification test (Kleibergen-Paap rk LM statistic):             27.238\n                                                   Chi-sq(2) P-val =    0.0000\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               17.000\n                         (Kleibergen-Paap rk Wald F statistic):         20.741\nStock-Yogo weak ID test critical values: 10% maximal IV size             19.93\n                                         15% maximal IV size             11.59\n                                         20% maximal IV size              8.75\n                                         25% maximal IV size              7.25\nSource: Stock-Yogo (2005).  Reproduced by permission.\nNB: Critical values are for Cragg-Donald F statistic and i.i.d. errors.\n------------------------------------------------------------------------------\nHansen J statistic (overidentification test of all instruments):         6.501\n                                                   Chi-sq(1) P-val =    0.0108\n------------------------------------------------------------------------------\nInstrumented:         d1\nIncluded instruments: x1 x2\nExcluded instruments: z1 z2\n------------------------------------------------------------------------------\n\n2-Step GMM estimation\n---------------------\n\nEstimates efficient for arbitrary heteroskedasticity\nStatistics robust to heteroskedasticity\n\n                                                      Number of obs =      200\n                                                      F(  3,   196) =     5.70\n                                                      Prob > F      =   0.0009\nTotal (centered) SS     =  1786.044207                Centered R2   =   0.2718\nTotal (uncentered) SS   =  1960.309603                Uncentered R2 =   0.3365\nResidual SS             =   1300.65095                Root MSE      =     2.55\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          d1 |   .2122469   .4164509     0.51   0.610    -.6039819    1.028476\n          x1 |   .7532495   .2958086     2.55   0.011     .1734753    1.333024\n          x2 |  -.5064823   .1615574    -3.13   0.002     -.823129   -.1898357\n       _cons |   .8932416   .1775412     5.03   0.000     .5452672    1.241216\n------------------------------------------------------------------------------\nUnderidentification test (Kleibergen-Paap rk LM statistic):             12.538\n                                                   Chi-sq(1) P-val =    0.0004\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               14.330\n                         (Kleibergen-Paap rk Wald F statistic):         13.667\nStock-Yogo weak ID test critical values: 10% maximal IV size             16.38\n                                         15% maximal IV size              8.96\n                                         20% maximal IV size              6.66\n                                         25% maximal IV size              5.53\nSource: Stock-Yogo (2005).  Reproduced by permission.\nNB: Critical values are for Cragg-Donald F statistic and i.i.d. errors.\n------------------------------------------------------------------------------\nHansen J statistic (overidentification test of all instruments):         0.000\n                                                 (equation exactly identified)\n------------------------------------------------------------------------------\nInstrumented:         d1\nIncluded instruments: x1 x2\nExcluded instruments: z1\n------------------------------------------------------------------------------\n\n2-Step GMM estimation\n---------------------\n\nEstimates efficient for arbitrary heteroskedasticity\nStatistics robust to heteroskedasticity\n\n                                                      Number of obs =      200\n                                                      F(  4,   195) =     7.75\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  1786.044207                Centered R2   =   0.0842\nTotal (uncentered) SS   =  1960.309603                Uncentered R2 =   0.1656\nResidual SS             =  1635.611098                Root MSE      =     2.86\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          d1 |   .5604352   .3213106     1.74   0.081     -.069322    1.190192\n          d2 |   -.904705   .3424175    -2.64   0.008    -1.575831    -.233579\n          x1 |   .8712476   .3140362     2.77   0.006     .2557479    1.486747\n          x2 |  -.5703081   .1843992    -3.09   0.002     -.931724   -.2088922\n       _cons |   .9604256   .1986562     4.83   0.000     .5710666    1.349785\n------------------------------------------------------------------------------\nUnderidentification test (Kleibergen-Paap rk LM statistic):             16.241\n                                                   Chi-sq(2) P-val =    0.0003\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):                5.577\n                         (Kleibergen-Paap rk Wald F statistic):          5.495\nStock-Yogo weak ID test critical values: 10% maximal IV size             13.43\n                                         15% maximal IV size              8.18\n                                         20% maximal IV size              6.40\n                                         25% maximal IV size              5.45\nSource: Stock-Yogo (2005).  Reproduced by permission.\nNB: Critical values are for Cragg-Donald F statistic and i.i.d. errors.\n------------------------------------------------------------------------------\nHansen J statistic (overidentification test of all instruments):         0.011\n                                                   Chi-sq(1) P-val =    0.9150\n------------------------------------------------------------------------------\nInstrumented:         d1 d2\nIncluded instruments: x1 x2\nExcluded instruments: z1 z2 z3\n------------------------------------------------------------------------------\n. ivreg2 y x1 x2 (d1 = z1 z2), gmm2s cluster(cl1)\n\n2-Step GMM estimation\n---------------------\n\nEstimates efficient for arbitrary heteroskedasticity and clustering on cl1\nStatistics robust to heteroskedasticity and clustering on cl1\n\nNumber of clusters (cl1) =          25                Number of obs =      200\n                                                      F(  3,    24) =    39.51\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  1786.044207                Centered R2   =   0.6994\nTotal (uncentered) SS   =  1960.309603                Uncentered R2 =   0.7261\nResidual SS             =  536.9521096                Root MSE      =    1.639\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          d1 |   .9303933   .1888762     4.93   0.000     .5602028    1.300584\n          x1 |   .5170847   .1798157     2.88   0.004     .1646524    .8695169\n          x2 |  -.5299202   .0784649    -6.75   0.000    -.6837086   -.3761317\n       _cons |   .9266045   .1128318     8.21   0.000     .7054582    1.147751\n------------------------------------------------------------------------------\nUnderidentification test (Kleibergen-Paap rk LM statistic):             15.494\n                                                   Chi-sq(2) P-val =    0.0004\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               16.479\n                         (Kleibergen-Paap rk Wald F statistic):         22.952\nStock-Yogo weak ID test critical values: 10% maximal IV size             19.93\n                                         15% maximal IV size             11.59\n                                         20% maximal IV size              8.75\n                                         25% maximal IV size              7.25\nSource: Stock-Yogo (2005).  Reproduced by permission.\nNB: Critical values are for Cragg-Donald F statistic and i.i.d. errors.\n------------------------------------------------------------------------------\nHansen J statistic (overidentification test of all instruments):         6.812\n                                                   Chi-sq(1) P-val =    0.0091\n------------------------------------------------------------------------------\nInstrumented:         d1\nIncluded instruments: x1 x2\nExcluded instruments: z1 z2\n------------------------------------------------------------------------------\n\n2-Step GMM estimation\n---------------------\n\nEstimates efficient for arbitrary heteroskedasticity and clustering on cl1\nStatistics robust to heteroskedasticity and clustering on cl1\n\nNumber of clusters (cl1) =          25                Number of obs =      200\n                                                      F(  3,    24) =    39.51\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  1786.044207                Centered R2   =   0.6994\nTotal (uncentered) SS   =  1960.309603                Uncentered R2 =   0.7261\nResidual SS             =  536.9521096                Root MSE      =    1.655\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          d1 |   .9303933   .1942406     4.79   0.000     .5295004    1.331286\n          x1 |   .5170847   .1849228     2.80   0.010     .1354228    .8987466\n          x2 |  -.5299202   .0806935    -6.57   0.000    -.6964633    -.363377\n       _cons |   .9266045   .1160365     7.99   0.000      .687117    1.166092\n------------------------------------------------------------------------------\nUnderidentification test (Kleibergen-Paap rk LM statistic):             15.494\n                                                   Chi-sq(2) P-val =    0.0004\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               16.479\n                         (Kleibergen-Paap rk Wald F statistic):         22.952\nStock-Yogo weak ID test critical values: 10% maximal IV size             19.93\n                                         15% maximal IV size             11.59\n                                         20% maximal IV size              8.75\n                                         25% maximal IV size              7.25\nSource: Stock-Yogo (2005).  Reproduced by permission.\nNB: Critical values are for Cragg-Donald F statistic and i.i.d. errors.\n------------------------------------------------------------------------------\nHansen J statistic (overidentification test of all instruments):         6.812\n                                                   Chi-sq(1) P-val =    0.0091\n------------------------------------------------------------------------------\nInstrumented:         d1\nIncluded instruments: x1 x2\nExcluded instruments: z1 z2\n------------------------------------------------------------------------------\n\n2-Step GMM estimation\n---------------------\n\nEstimates efficient for arbitrary heteroskedasticity and clustering on cl1 and cl2\nStatistics robust to heteroskedasticity and clustering on cl1 and cl2\n\nNumber of clusters (cl1) =          25                Number of obs =      200\nNumber of clusters (cl2) =          20                F(  3,    19) =    37.57\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  1786.044207                Centered R2   =   0.6746\nTotal (uncentered) SS   =  1960.309603                Uncentered R2 =   0.7035\nResidual SS             =  581.2525051                Root MSE      =    1.705\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          d1 |   .8649032   .1736589     4.98   0.000     .5245379    1.205268\n          x1 |    .468374   .1559017     3.00   0.003     .1628122    .7739358\n          x2 |   -.469568   .0637106    -7.37   0.000    -.5944384   -.3446976\n       _cons |   .9708671   .1056998     9.19   0.000     .7636993    1.178035\n------------------------------------------------------------------------------\nUnderidentification test (Kleibergen-Paap rk LM statistic):              8.993\n                                                   Chi-sq(2) P-val =    0.0111\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               16.479\n                         (Kleibergen-Paap rk Wald F statistic):         28.724\nStock-Yogo weak ID test critical values: 10% maximal IV size             19.93\n                                         15% maximal IV size             11.59\n                                         20% maximal IV size              8.75\n                                         25% maximal IV size              7.25\nSource: Stock-Yogo (2005).  Reproduced by permission.\nNB: Critical values are for Cragg-Donald F statistic and i.i.d. errors.\n------------------------------------------------------------------------------\nHansen J statistic (overidentification test of all instruments):         5.131\n                                                   Chi-sq(1) P-val =    0.0235\n------------------------------------------------------------------------------\nInstrumented:         d1\nIncluded instruments: x1 x2\nExcluded instruments: z1 z2\n------------------------------------------------------------------------------\n\n2-Step GMM estimation\n---------------------\n\nEstimates efficient for arbitrary heteroskedasticity and clustering on cl1 and cl2\nStatistics robust to heteroskedasticity and clustering on cl1 and cl2\n\nNumber of clusters (cl1) =          25                Number of obs =      200\nNumber of clusters (cl2) =          20                F(  3,    19) =    37.57\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  1786.044207                Centered R2   =   0.6746\nTotal (uncentered) SS   =  1960.309603                Uncentered R2 =   0.7035\nResidual SS             =  581.2525051                Root MSE      =    1.722\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          d1 |   .8649032   .1795287     4.82   0.000     .4891453    1.240661\n          x1 |    .468374   .1611713     2.91   0.009     .1310387    .8057094\n          x2 |   -.469568    .065864    -7.13   0.000     -.607423    -.331713\n       _cons |   .9708671   .1092725     8.88   0.000     .7421572    1.199577\n------------------------------------------------------------------------------\nUnderidentification test (Kleibergen-Paap rk LM statistic):              8.993\n                                                   Chi-sq(2) P-val =    0.0111\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               16.479\n                         (Kleibergen-Paap rk Wald F statistic):         28.724\nStock-Yogo weak ID test critical values: 10% maximal IV size             19.93\n                                         15% maximal IV size             11.59\n                                         20% maximal IV size              8.75\n                                         25% maximal IV size              7.25\nSource: Stock-Yogo (2005).  Reproduced by permission.\nNB: Critical values are for Cragg-Donald F statistic and i.i.d. errors.\n------------------------------------------------------------------------------\nHansen J statistic (overidentification test of all instruments):         5.131\n                                                   Chi-sq(1) P-val =    0.0235\n------------------------------------------------------------------------------\nInstrumented:         d1\nIncluded instruments: x1 x2\nExcluded instruments: z1 z2\n------------------------------------------------------------------------------\n\n2-Step GMM estimation\n---------------------\n\nEstimates efficient for arbitrary heteroskedasticity and clustering on ca and cb\nStatistics robust to heteroskedasticity and clustering on ca and cb\n\nNumber of clusters (ca) =            2                Number of obs =      200\nNumber of clusters (cb) =            2                F(  2,     1) =    37.51\n                                                      Prob > F      =   0.1147\nTotal (centered) SS     =  1786.044207                Centered R2   =   0.5916\nTotal (uncentered) SS   =  1960.309603                Uncentered R2 =   0.6279\nResidual SS             =  729.3941576                Root MSE      =     1.91\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          d1 |     .73659   .1770762     4.16   0.000     .3895269    1.083653\n          x1 |   .3732614   .1753599     2.13   0.033     .0295623    .7169605\n       _cons |   .9461009    .071136    13.30   0.000      .806677    1.085525\n------------------------------------------------------------------------------\nUnderidentification test (Kleibergen-Paap rk LM statistic):              1.322\n                                                   Chi-sq(2) P-val =    0.5163\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               15.747\n                         (Kleibergen-Paap rk Wald F statistic):         58.527\nStock-Yogo weak ID test critical values: 10% maximal IV size             19.93\n                                         15% maximal IV size             11.59\n                                         20% maximal IV size              8.75\n                                         25% maximal IV size              7.25\nSource: Stock-Yogo (2005).  Reproduced by permission.\nNB: Critical values are for Cragg-Donald F statistic and i.i.d. errors.\n------------------------------------------------------------------------------\nHansen J statistic (overidentification test of all instruments):         1.330\n                                                   Chi-sq(1) P-val =    0.2489\n------------------------------------------------------------------------------\nInstrumented:         d1\nIncluded instruments: x1\nExcluded instruments: z1 z2\n------------------------------------------------------------------------------\n. tsset t\n\nTime variable: t, 1 to 200\n        Delta: 1 unit\n\n2-Step GMM estimation\n---------------------\n\nEstimates efficient for arbitrary autocorrelation\nStatistics robust to autocorrelation\n  kernel=Bartlett; bandwidth=3\n  time variable (t):  t\n\n                                                      Number of obs =      200\n                                                      F(  3,   196) =    22.65\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  1786.044207                Centered R2   =   0.6684\nTotal (uncentered) SS   =  1960.309603                Uncentered R2 =   0.6979\nResidual SS             =  592.2566817                Root MSE      =    1.721\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          d1 |   .8492551   .1866682     4.55   0.000     .4833922    1.215118\n          x1 |   .5186322   .1396653     3.71   0.000     .2448933     .792371\n          x2 |  -.4811902   .1220741    -3.94   0.000     -.720451   -.2419294\n       _cons |   .9610388   .1176382     8.17   0.000     .7304721    1.191605\n------------------------------------------------------------------------------\nUnderidentification test (Kleibergen-Paap rk LM statistic):             29.011\n                                                   Chi-sq(2) P-val =    0.0000\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               16.479\n                         (Kleibergen-Paap rk Wald F statistic):         16.577\nStock-Yogo weak ID test critical values: 10% maximal IV size             19.93\n                                         15% maximal IV size             11.59\n                                         20% maximal IV size              8.75\n                                         25% maximal IV size              7.25\nSource: Stock-Yogo (2005).  Reproduced by permission.\nNB: Critical values are for Cragg-Donald F statistic and i.i.d. errors.\n------------------------------------------------------------------------------\nSargan statistic (overidentification test of all instruments):          10.142\n                                                   Chi-sq(1) P-val =    0.0014\n------------------------------------------------------------------------------\nInstrumented:         d1\nIncluded instruments: x1 x2\nExcluded instruments: z1 z2\n------------------------------------------------------------------------------\n\n2-Step GMM estimation\n---------------------\n\nEstimates efficient for arbitrary heteroskedasticity and autocorrelation\nStatistics robust to heteroskedasticity and autocorrelation\n  kernel=Bartlett; bandwidth=3\n  time variable (t):  t\n\n                                                      Number of obs =      200\n                                                      F(  3,   196) =    22.52\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  1786.044207                Centered R2   =   0.6828\nTotal (uncentered) SS   =  1960.309603                Uncentered R2 =   0.7110\nResidual SS             =  566.4840766                Root MSE      =    1.683\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          d1 |   .8892591   .1890623     4.70   0.000     .5187038    1.259814\n          x1 |   .4046328   .1740082     2.33   0.020      .063583    .7456826\n          x2 |  -.4359829   .0955744    -4.56   0.000    -.6233052   -.2486605\n       _cons |   .9060467   .1148831     7.89   0.000     .6808799    1.131213\n------------------------------------------------------------------------------\nUnderidentification test (Kleibergen-Paap rk LM statistic):             20.012\n                                                   Chi-sq(2) P-val =    0.0000\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               16.479\n                         (Kleibergen-Paap rk Wald F statistic):         19.171\nStock-Yogo weak ID test critical values: 10% maximal IV size             19.93\n                                         15% maximal IV size             11.59\n                                         20% maximal IV size              8.75\n                                         25% maximal IV size              7.25\nSource: Stock-Yogo (2005).  Reproduced by permission.\nNB: Critical values are for Cragg-Donald F statistic and i.i.d. errors.\n------------------------------------------------------------------------------\nHansen J statistic (overidentification test of all instruments):         8.934\n                                                   Chi-sq(1) P-val =    0.0028\n------------------------------------------------------------------------------\nInstrumented:         d1\nIncluded instruments: x1 x2\nExcluded instruments: z1 z2\n------------------------------------------------------------------------------\n\n2-Step GMM estimation\n---------------------\n\nEstimates efficient for arbitrary heteroskedasticity and autocorrelation\nStatistics robust to heteroskedasticity and autocorrelation\n  kernel=Parzen; bandwidth=3\n  time variable (t):  t\n\n                                                      Number of obs =      200\n                                                      F(  3,   196) =    22.63\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  1786.044207                Centered R2   =   0.6811\nTotal (uncentered) SS   =  1960.309603                Uncentered R2 =   0.7095\nResidual SS             =  569.4916184                Root MSE      =    1.705\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          d1 |   .8861118   .1913622     4.63   0.000     .5087185    1.263505\n          x1 |   .4005065    .176192     2.27   0.024     .0530309    .7479821\n          x2 |  -.4408604   .0998487    -4.42   0.000    -.6377761   -.2439447\n       _cons |   .8869803   .1153085     7.69   0.000     .6595756    1.114385\n------------------------------------------------------------------------------\nUnderidentification test (Kleibergen-Paap rk LM statistic):             20.012\n                                                   Chi-sq(2) P-val =    0.0000\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               16.479\n                         (Kleibergen-Paap rk Wald F statistic):         19.171\nStock-Yogo weak ID test critical values: 10% maximal IV size             19.93\n                                         15% maximal IV size             11.59\n                                         20% maximal IV size              8.75\n                                         25% maximal IV size              7.25\nSource: Stock-Yogo (2005).  Reproduced by permission.\nNB: Critical values are for Cragg-Donald F statistic and i.i.d. errors.\n------------------------------------------------------------------------------\nHansen J statistic (overidentification test of all instruments):         8.932\n                                                   Chi-sq(1) P-val =    0.0028\n------------------------------------------------------------------------------\nInstrumented:         d1\nIncluded instruments: x1 x2\nExcluded instruments: z1 z2\n------------------------------------------------------------------------------\n\nPanel variable: pid (strongly balanced)\n Time variable: tid, 1 to 20\n         Delta: 1 unit\n\n2-Step GMM estimation\n---------------------\n\nEstimates efficient for arbitrary heteroskedasticity and clustering on tid\nStatistics robust to heteroskedasticity and clustering on tid\nand kernel-robust to common correlated disturbances (Driscoll-Kraay)\n  kernel=Bartlett; bandwidth=3\n  time variable (t):  tid\n  group variable (i): pid\n\nNumber of clusters (tid) =          20                Number of obs =      200\n                                                      F(  3,    19) =    55.06\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  1786.044207                Centered R2   =   0.6926\nTotal (uncentered) SS   =  1960.309603                Uncentered R2 =   0.7199\nResidual SS             =  549.0870078                Root MSE      =    1.657\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          d1 |   .9110155   .1944301     4.69   0.000     .5299396    1.292091\n          x1 |   .5358876    .212206     2.53   0.012     .1199714    .9518038\n          x2 |  -.4808446   .1149255    -4.18   0.000    -.7060945   -.2555948\n       _cons |   .9569432   .1188136     8.05   0.000     .7240728    1.189814\n------------------------------------------------------------------------------\nUnderidentification test (Kleibergen-Paap rk LM statistic):              6.153\n                                                   Chi-sq(2) P-val =    0.0461\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               16.479\n                         (Kleibergen-Paap rk Wald F statistic):         21.822\nStock-Yogo weak ID test critical values: 10% maximal IV size             19.93\n                                         15% maximal IV size             11.59\n                                         20% maximal IV size              8.75\n                                         25% maximal IV size              7.25\nSource: Stock-Yogo (2005).  Reproduced by permission.\nNB: Critical values are for Cragg-Donald F statistic and i.i.d. errors.\n------------------------------------------------------------------------------\nHansen J statistic (overidentification test of all instruments):         4.763\n                                                   Chi-sq(1) P-val =    0.0291\n------------------------------------------------------------------------------\nInstrumented:         d1\nIncluded instruments: x1 x2\nExcluded instruments: z1 z2\n------------------------------------------------------------------------------\n\n2-Step GMM estimation\n---------------------\n\nEstimates efficient for arbitrary heteroskedasticity and clustering on tid\nStatistics robust to heteroskedasticity and clustering on tid\nand kernel-robust to common correlated disturbances (Driscoll-Kraay)\n  kernel=Bartlett; bandwidth=3\n  time variable (t):  tid\n  group variable (i): pid\n\nNumber of clusters (tid) =          20                Number of obs =      200\n                                                      F(  3,    19) =    55.06\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  1786.044207                Centered R2   =   0.6926\nTotal (uncentered) SS   =  1960.309603                Uncentered R2 =   0.7199\nResidual SS             =  549.0870078                Root MSE      =    1.674\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          d1 |   .9110155   .2010019     4.53   0.000     .4903137    1.331717\n          x1 |   .5358876   .2193787     2.44   0.025     .0767227    .9950525\n          x2 |  -.4808446     .11881    -4.05   0.001    -.7295169   -.2321724\n       _cons |   .9569432   .1228296     7.79   0.000     .6998579    1.214028\n------------------------------------------------------------------------------\nUnderidentification test (Kleibergen-Paap rk LM statistic):              6.153\n                                                   Chi-sq(2) P-val =    0.0461\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               16.479\n                         (Kleibergen-Paap rk Wald F statistic):         21.822\nStock-Yogo weak ID test critical values: 10% maximal IV size             19.93\n                                         15% maximal IV size             11.59\n                                         20% maximal IV size              8.75\n                                         25% maximal IV size              7.25\nSource: Stock-Yogo (2005).  Reproduced by permission.\nNB: Critical values are for Cragg-Donald F statistic and i.i.d. errors.\n------------------------------------------------------------------------------\nHansen J statistic (overidentification test of all instruments):         4.763\n                                                   Chi-sq(1) P-val =    0.0291\n------------------------------------------------------------------------------\nInstrumented:         d1\nIncluded instruments: x1 x2\nExcluded instruments: z1 z2\n------------------------------------------------------------------------------\n. ivreg2 y x1 x2 (d1 = z1 z2) [fw=fw], gmm2s robust small\n(sum of wgt is     4.0100e+02)\n\n2-Step GMM estimation\n---------------------\n\nEstimates efficient for arbitrary heteroskedasticity\nStatistics robust to heteroskedasticity\n\n                                                      Number of obs =      401\n                                                      F(  3,   397) =    57.80\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  3865.989464                Centered R2   =   0.7079\nTotal (uncentered) SS   =  4201.680562                Uncentered R2 =   0.7312\nResidual SS             =  1129.352297                Root MSE      =    1.687\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          d1 |   .9227253   .1280237     7.21   0.000     .6710361    1.174414\n          x1 |    .480801   .1386036     3.47   0.001     .2083122    .7532898\n          x2 |  -.5161465   .0781488    -6.60   0.000    -.6697837   -.3625094\n       _cons |   .8605923   .0867814     9.92   0.000     .6899838    1.031201\n------------------------------------------------------------------------------\nUnderidentification test (Kleibergen-Paap rk LM statistic):             60.222\n                                                   Chi-sq(2) P-val =    0.0000\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               39.516\n                         (Kleibergen-Paap rk Wald F statistic):         44.768\nStock-Yogo weak ID test critical values: 10% maximal IV size             19.93\n                                         15% maximal IV size             11.59\n                                         20% maximal IV size              8.75\n                                         25% maximal IV size              7.25\nSource: Stock-Yogo (2005).  Reproduced by permission.\nNB: Critical values are for Cragg-Donald F statistic and i.i.d. errors.\n------------------------------------------------------------------------------\nHansen J statistic (overidentification test of all instruments):        12.859\n                                                   Chi-sq(1) P-val =    0.0003\n------------------------------------------------------------------------------\nInstrumented:         d1\nIncluded instruments: x1 x2\nExcluded instruments: z1 z2\n------------------------------------------------------------------------------\n(sum of wgt is     2.6000e+02)\n\n2-Step GMM estimation\n---------------------\n\nEstimates efficient for arbitrary heteroskedasticity and clustering on cl1\nStatistics robust to heteroskedasticity and clustering on cl1\n\nNumber of clusters (cl1) =          25                Number of obs =      200\n                                                      F(  3,    24) =    39.66\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  1812.039131                Centered R2   =   0.7298\nTotal (uncentered) SS   =  2020.775717                Uncentered R2 =   0.7577\nResidual SS             =  489.6361592                Root MSE      =    1.581\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          d1 |   .9938645   .1649493     6.03   0.000     .6534258    1.334303\n          x1 |   .4342854    .171572     2.53   0.018     .0801782    .7883926\n          x2 |  -.4579868   .0775096    -5.91   0.000    -.6179587   -.2980149\n       _cons |   1.040721   .1178141     8.83   0.000     .7975646    1.283877\n------------------------------------------------------------------------------\nUnderidentification test (Kleibergen-Paap rk LM statistic):             15.009\n                                                   Chi-sq(2) P-val =    0.0006\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               17.249\n                         (Kleibergen-Paap rk Wald F statistic):         27.722\nStock-Yogo weak ID test critical values: 10% maximal IV size             19.93\n                                         15% maximal IV size             11.59\n                                         20% maximal IV size              8.75\n                                         25% maximal IV size              7.25\nSource: Stock-Yogo (2005).  Reproduced by permission.\nNB: Critical values are for Cragg-Donald F statistic and i.i.d. errors.\n------------------------------------------------------------------------------\nHansen J statistic (overidentification test of all instruments):         7.012\n                                                   Chi-sq(1) P-val =    0.0081\n------------------------------------------------------------------------------\nInstrumented:         d1\nIncluded instruments: x1 x2\nExcluded instruments: z1 z2\n------------------------------------------------------------------------------\n(sum of wgt is     2.6000e+02)\n\n2-Step GMM estimation\n---------------------\n\nEstimates efficient for arbitrary heteroskedasticity\nStatistics robust to heteroskedasticity\n\n                                                      Number of obs =      200\n                                                      F(  3,   196) =    24.52\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  1812.039131                Centered R2   =   0.7356\nTotal (uncentered) SS   =  2020.775717                Uncentered R2 =   0.7629\nResidual SS             =  479.0583863                Root MSE      =    1.548\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          d1 |   1.016656   .1741552     5.84   0.000     .6753176    1.357994\n          x1 |    .278059   .1772251     1.57   0.117    -.0692958    .6254137\n          x2 |  -.3617106   .1015222    -3.56   0.000    -.5606903   -.1627308\n       _cons |   .9889296   .1203154     8.22   0.000     .7531157    1.224744\n------------------------------------------------------------------------------\nUnderidentification test (Kleibergen-Paap rk LM statistic):             23.485\n                                                   Chi-sq(2) P-val =    0.0000\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               17.249\n                         (Kleibergen-Paap rk Wald F statistic):         19.503\nStock-Yogo weak ID test critical values: 10% maximal IV size             19.93\n                                         15% maximal IV size             11.59\n                                         20% maximal IV size              8.75\n                                         25% maximal IV size              7.25\nSource: Stock-Yogo (2005).  Reproduced by permission.\nNB: Critical values are for Cragg-Donald F statistic and i.i.d. errors.\n------------------------------------------------------------------------------\nHansen J statistic (overidentification test of all instruments):         9.462\n                                                   Chi-sq(1) P-val =    0.0021\n------------------------------------------------------------------------------\nInstrumented:         d1\nIncluded instruments: x1 x2\nExcluded instruments: z1 z2\n------------------------------------------------------------------------------\n. ivreg2 y x1 x1dup (d1 = z1 z1dup z2), gmm2s robust\nWarning - collinearities detected\nVars dropped:       x1dup z1dup\n\n2-Step GMM estimation\n---------------------\n\nEstimates efficient for arbitrary heteroskedasticity\nStatistics robust to heteroskedasticity\n\n                                                      Number of obs =      200\n                                                      F(  2,   197) =    19.43\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  1786.044207                Centered R2   =   0.6291\nTotal (uncentered) SS   =  1960.309603                Uncentered R2 =   0.6621\nResidual SS             =  662.4754433                Root MSE      =     1.82\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          d1 |   .8191155   .2168645     3.78   0.000     .3940688    1.244162\n          x1 |   .2654541   .1783951     1.49   0.137     -.084194    .6151021\n       x1dup |          0  (omitted)\n       _cons |   .9191987   .1359499     6.76   0.000     .6527418    1.185656\n------------------------------------------------------------------------------\nUnderidentification test (Kleibergen-Paap rk LM statistic):             25.884\n                                                   Chi-sq(2) P-val =    0.0000\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               15.747\n                         (Kleibergen-Paap rk Wald F statistic):         19.522\nStock-Yogo weak ID test critical values: 10% maximal IV size             19.93\n                                         15% maximal IV size             11.59\n                                         20% maximal IV size              8.75\n                                         25% maximal IV size              7.25\nSource: Stock-Yogo (2005).  Reproduced by permission.\nNB: Critical values are for Cragg-Donald F statistic and i.i.d. errors.\n------------------------------------------------------------------------------\nHansen J statistic (overidentification test of all instruments):         8.171\n                                                   Chi-sq(1) P-val =    0.0043\n------------------------------------------------------------------------------\nInstrumented:         d1\nIncluded instruments: x1\nExcluded instruments: z1 z2\nDropped collinear:    x1dup z1dup\n------------------------------------------------------------------------------\n\n2-Step GMM estimation\n---------------------\n\nEstimates efficient for arbitrary heteroskedasticity\nStatistics robust to heteroskedasticity\n\n                                                      Number of obs =      200\n                                                      F(  4,   195) =    10.06\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  1786.044207                Centered R2   =   0.6377\nTotal (uncentered) SS   =  1960.309603                Uncentered R2 =   0.6699\nResidual SS             =  647.0380728                Root MSE      =    1.799\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          d1 |   .8335669    .215445     3.87   0.000     .4113024    1.255831\n             |\n           g |\n          2  |  -.2686155   .3113548    -0.86   0.388    -.8788597    .3416287\n          3  |  -.3488018   .3364915    -1.04   0.300    -1.008313    .3107095\n             |\n          x1 |   .2580815   .1768383     1.46   0.144    -.0885151    .6046782\n       _cons |    1.13141   .2161184     5.24   0.000     .7078256    1.554994\n------------------------------------------------------------------------------\nUnderidentification test (Kleibergen-Paap rk LM statistic):             25.231\n                                                   Chi-sq(2) P-val =    0.0000\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               15.641\n                         (Kleibergen-Paap rk Wald F statistic):         19.300\nStock-Yogo weak ID test critical values: 10% maximal IV size             19.93\n                                         15% maximal IV size             11.59\n                                         20% maximal IV size              8.75\n                                         25% maximal IV size              7.25\nSource: Stock-Yogo (2005).  Reproduced by permission.\nNB: Critical values are for Cragg-Donald F statistic and i.i.d. errors.\n------------------------------------------------------------------------------\nHansen J statistic (overidentification test of all instruments):         8.727\n                                                   Chi-sq(1) P-val =    0.0031\n------------------------------------------------------------------------------\nInstrumented:         d1\nIncluded instruments: 2.g 3.g x1\nExcluded instruments: z1 z2\n------------------------------------------------------------------------------\n\n2-Step GMM estimation\n---------------------\n\nEstimates efficient for arbitrary heteroskedasticity\nStatistics robust to heteroskedasticity\n\n                                                      Number of obs =      200\n                                                      F(  2,   197) =     7.79\n                                                      Prob > F      =   0.0006\nTotal (centered) SS     =  1786.044207                Centered R2   =   0.0790\nTotal (uncentered) SS   =  1960.309603                Uncentered R2 =   0.1609\nResidual SS             =  1644.888369                Root MSE      =     2.89\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .9402262   .2437108     3.86   0.000     .4596093    1.420843\n          x2 |  -.5145228   .1825629    -2.82   0.005    -.8745512   -.1544943\n       _cons |   .8280391   .1989312     4.16   0.000     .4357311    1.220347\n------------------------------------------------------------------------------\nHansen J statistic (Lagrange multiplier test of excluded instruments):  10.875\n                                                   Chi-sq(2) P-val =    0.0043\n------------------------------------------------------------------------------\nIncluded instruments: x1 x2\nExcluded instruments: z1 z2\n------------------------------------------------------------------------------\nWarning - duplicate variables detected\nDuplicates:         x1\n\n2-Step GMM estimation\n---------------------\n\nEstimates efficient for arbitrary heteroskedasticity\nStatistics robust to heteroskedasticity\n\n                                                      Number of obs =      200\n                                                      F(  1,   198) =     8.72\n                                                      Prob > F      =   0.0035\nTotal (centered) SS     =  1786.044207                Centered R2   =   0.0514\nTotal (uncentered) SS   =  1960.309603                Uncentered R2 =   0.1357\nResidual SS             =  1694.285013                Root MSE      =    2.911\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .6307252   .2124617     2.97   0.003      .214308    1.047142\n       _cons |   .8748802    .202178     4.33   0.000     .4786185    1.271142\n------------------------------------------------------------------------------\nHansen J statistic (overidentification test of all instruments):         0.010\n                                                   Chi-sq(1) P-val =    0.9217\n------------------------------------------------------------------------------\nIncluded instruments: x1\nExcluded instruments: z1\nDuplicates:           x1\n------------------------------------------------------------------------------\n. ivreg2 y x1 x2 (d1 = z1 z2), gmm2s robust partial(x2) small\n\n2-Step GMM estimation\n---------------------\n\nEstimates efficient for arbitrary heteroskedasticity\nStatistics robust to heteroskedasticity\n\n                                                      Number of obs =      200\n                                                      F(  2,   196) =    30.40\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  1778.104058                Centered R2   =   0.6829\nTotal (uncentered) SS   =  1778.104058                Uncentered R2 =   0.6829\nResidual SS             =  563.7679176                Root MSE      =    1.696\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          d1 |   .8910175    .192151     4.64   0.000     .5120685    1.269966\n          x1 |   .4201525   .1820215     2.31   0.022     .0611804    .7791246\n------------------------------------------------------------------------------\nUnderidentification test (Kleibergen-Paap rk LM statistic):             26.295\n                                                   Chi-sq(2) P-val =    0.0000\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               16.479\n                         (Kleibergen-Paap rk Wald F statistic):         20.326\nStock-Yogo weak ID test critical values: 10% maximal IV size             19.93\n                                         15% maximal IV size             11.59\n                                         20% maximal IV size              8.75\n                                         25% maximal IV size              7.25\nSource: Stock-Yogo (2005).  Reproduced by permission.\nNB: Critical values are for Cragg-Donald F statistic and i.i.d. errors.\n------------------------------------------------------------------------------\nHansen J statistic (overidentification test of all instruments):         9.409\n                                                   Chi-sq(1) P-val =    0.0022\n------------------------------------------------------------------------------\nInstrumented:         d1\nIncluded instruments: x1\nExcluded instruments: z1 z2\nPartialled-out:       x2 _cons\n                      nb: total SS, model F and R2s are after partialling-out;\n                          any small-sample adjustments include partialled-out\n                          variables in regressor count K\n------------------------------------------------------------------------------\n\n2-Step GMM estimation\n---------------------\n\nEstimates efficient for arbitrary heteroskedasticity and clustering on cl1\nStatistics robust to heteroskedasticity and clustering on cl1\n\nNumber of clusters (cl1) =          25                Number of obs =      200\n                                                      F(  2,    24) =    46.19\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  1778.104058                Centered R2   =   0.6985\nTotal (uncentered) SS   =  1778.104058                Uncentered R2 =   0.6985\nResidual SS             =  536.1650443                Root MSE      =    1.654\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          d1 |   .9303933   .1942406     4.79   0.000     .5295004    1.331286\n          x1 |   .5170847   .1849228     2.80   0.010     .1354228    .8987466\n------------------------------------------------------------------------------\nUnderidentification test (Kleibergen-Paap rk LM statistic):             15.494\n                                                   Chi-sq(2) P-val =    0.0004\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               16.479\n                         (Kleibergen-Paap rk Wald F statistic):         22.952\nStock-Yogo weak ID test critical values: 10% maximal IV size             19.93\n                                         15% maximal IV size             11.59\n                                         20% maximal IV size              8.75\n                                         25% maximal IV size              7.25\nSource: Stock-Yogo (2005).  Reproduced by permission.\nNB: Critical values are for Cragg-Donald F statistic and i.i.d. errors.\n------------------------------------------------------------------------------\nHansen J statistic (overidentification test of all instruments):         6.812\n                                                   Chi-sq(1) P-val =    0.0091\n------------------------------------------------------------------------------\nInstrumented:         d1\nIncluded instruments: x1\nExcluded instruments: z1 z2\nPartialled-out:       x2 _cons\n                      nb: total SS, model F and R2s are after partialling-out;\n                          any small-sample adjustments include partialled-out\n                          variables in regressor count K\n------------------------------------------------------------------------------\n\n2-Step GMM estimation\n---------------------\n\nEstimates efficient for arbitrary heteroskedasticity\nStatistics robust to heteroskedasticity\n\n                                                      Number of obs =      200\n                                                      F(  2,   197) =    18.24\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  1778.289109                Centered R2   =   0.4654\nTotal (uncentered) SS   =  1954.602738                Uncentered R2 =   0.5136\nResidual SS             =  950.6221324                Root MSE      =     2.18\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          d1 |   .6368805   .2292305     2.78   0.005      .187597    1.086164\n          x1 |   .6482201   .2165189     2.99   0.003     .2238509    1.072589\n------------------------------------------------------------------------------\nUnderidentification test (Kleibergen-Paap rk LM statistic):             27.238\n                                                   Chi-sq(2) P-val =    0.0000\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               17.000\n                         (Kleibergen-Paap rk Wald F statistic):         20.741\nStock-Yogo weak ID test critical values: 10% maximal IV size             19.93\n                                         15% maximal IV size             11.59\n                                         20% maximal IV size              8.75\n                                         25% maximal IV size              7.25\nSource: Stock-Yogo (2005).  Reproduced by permission.\nNB: Critical values are for Cragg-Donald F statistic and i.i.d. errors.\n------------------------------------------------------------------------------\nHansen J statistic (overidentification test of all instruments):         6.501\n                                                   Chi-sq(1) P-val =    0.0108\n------------------------------------------------------------------------------\nInstrumented:         d1\nIncluded instruments: x1\nExcluded instruments: z1 z2\nPartialled-out:       x2\n                      nb: total SS, model F and R2s are after partialling-out;\n                          any small-sample adjustments include partialled-out\n                          variables in regressor count K\n------------------------------------------------------------------------------\n\n2-Step GMM estimation\n---------------------\n\nEstimates efficient for arbitrary heteroskedasticity\nStatistics robust to heteroskedasticity\n\n                                                      Number of obs =      200\n                                                      F(  3,   196) =    21.52\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  1786.044207                Centered R2   =   0.6839\nTotal (uncentered) SS   =  1960.309603                Uncentered R2 =   0.7120\nResidual SS             =  564.5657095                Root MSE      =     1.68\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          d1 |   .8910175   .1902198     4.68   0.000     .5181935    1.263841\n          x1 |   .4201525   .1801921     2.33   0.020     .0669824    .7733225\n          x2 |  -.4523693   .1062647    -4.26   0.000    -.6606443   -.2440943\n       _cons |   .9100022   .1216451     7.48   0.000     .6715821    1.148422\n------------------------------------------------------------------------------\nUnderidentification test (Kleibergen-Paap rk LM statistic):             26.295\n                                                   Chi-sq(2) P-val =    0.0000\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               16.479\n                         (Kleibergen-Paap rk Wald F statistic):         20.326\nStock-Yogo weak ID test critical values: 10% maximal IV size             19.93\n                                         15% maximal IV size             11.59\n                                         20% maximal IV size              8.75\n                                         25% maximal IV size              7.25\nSource: Stock-Yogo (2005).  Reproduced by permission.\nNB: Critical values are for Cragg-Donald F statistic and i.i.d. errors.\n------------------------------------------------------------------------------\nHansen J statistic (overidentification test of all instruments):         9.409\n                                                   Chi-sq(1) P-val =    0.0022\n-orthog- option:\nHansen J statistic (eqn. excluding suspect orthog. conditions):          0.000\n                                                   Chi-sq(0) P-val =         .\nC statistic (exogeneity/orthogonality of suspect instruments):           9.409\n                                                   Chi-sq(1) P-val =    0.0022\nInstruments tested:   z2\n-endog- option:\nEndogeneity test of endogenous regressors:                              11.901\n                                                   Chi-sq(1) P-val =    0.0006\nRegressors tested:    d1\n------------------------------------------------------------------------------\nInstrumented:         d1\nIncluded instruments: x1 x2\nExcluded instruments: z1 z2\n------------------------------------------------------------------------------\n. ivreghdfe y x1 (d1 = z1 z2), absorb(cl1) gmm2s\n(MWFE estimator converged in 1 iterations)\n\n2-Step GMM estimation\n---------------------\n\nEstimates efficient for homoskedasticity only\nStatistics consistent for homoskedasticity only\n\n                                                      Number of obs =      200\n                                                      F(  2,   173) =    12.86\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  1575.776416                Centered R2   =   0.5340\nTotal (uncentered) SS   =  1575.776416                Uncentered R2 =   0.5340\nResidual SS             =  734.3827516                Root MSE      =     2.06\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          d1 |    .638725   .2434768     2.62   0.009     .1581575    1.119293\n          x1 |   .3876295   .1689714     2.29   0.023     .0541186    .7211404\n------------------------------------------------------------------------------\nUnderidentification test (Anderson canon. corr. LM statistic):          27.930\n                                                   Chi-sq(2) P-val =    0.0000\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               13.960\nStock-Yogo weak ID test critical values: 10% maximal IV size             19.93\n                                         15% maximal IV size             11.59\n                                         20% maximal IV size              8.75\n                                         25% maximal IV size              7.25\nSource: Stock-Yogo (2005).  Reproduced by permission.\n------------------------------------------------------------------------------\nSargan statistic (overidentification test of all instruments):           7.215\n                                                   Chi-sq(1) P-val =    0.0072\n------------------------------------------------------------------------------\nInstrumented:         d1\nIncluded instruments: x1\nExcluded instruments: z1 z2\nPartialled-out:       _cons\n                      nb: total SS, model F and R2s are after partialling-out;\n                          any small-sample adjustments include partialled-out\n                          variables in regressor count K\n------------------------------------------------------------------------------\n\nAbsorbed degrees of freedom:\n-----------------------------------------------------+\n Absorbed FE | Categories  - Redundant  = Num. Coefs |\n-------------+---------------------------------------|\n         cl1 |        25           0          25     |\n-----------------------------------------------------+\n(MWFE estimator converged in 1 iterations)\n\n2-Step GMM estimation\n---------------------\n\nEstimates efficient for arbitrary heteroskedasticity\nStatistics robust to heteroskedasticity\n\n                                                      Number of obs =      200\n                                                      F(  2,   173) =    15.78\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  1575.776416                Centered R2   =   0.5977\nTotal (uncentered) SS   =  1575.776416                Uncentered R2 =   0.5977\nResidual SS             =   633.912957                Root MSE      =    1.914\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          d1 |   .7649086   .2343979     3.26   0.001     .3022608    1.227556\n          x1 |   .2941258   .1996061     1.47   0.142     -.099851    .6881025\n------------------------------------------------------------------------------\nUnderidentification test (Kleibergen-Paap rk LM statistic):             27.436\n                                                   Chi-sq(2) P-val =    0.0000\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               13.960\n                         (Kleibergen-Paap rk Wald F statistic):         17.462\nStock-Yogo weak ID test critical values: 10% maximal IV size             19.93\n                                         15% maximal IV size             11.59\n                                         20% maximal IV size              8.75\n                                         25% maximal IV size              7.25\nSource: Stock-Yogo (2005).  Reproduced by permission.\nNB: Critical values are for Cragg-Donald F statistic and i.i.d. errors.\n------------------------------------------------------------------------------\nHansen J statistic (overidentification test of all instruments):         6.559\n                                                   Chi-sq(1) P-val =    0.0104\n------------------------------------------------------------------------------\nInstrumented:         d1\nIncluded instruments: x1\nExcluded instruments: z1 z2\nPartialled-out:       _cons\n                      nb: total SS, model F and R2s are after partialling-out;\n                          any small-sample adjustments include partialled-out\n                          variables in regressor count K\n------------------------------------------------------------------------------\n\nAbsorbed degrees of freedom:\n-----------------------------------------------------+\n Absorbed FE | Categories  - Redundant  = Num. Coefs |\n-------------+---------------------------------------|\n         cl1 |        25           0          25     |\n-----------------------------------------------------+\n(MWFE estimator converged in 1 iterations)\n\n2-Step GMM estimation\n---------------------\n\nEstimates efficient for arbitrary heteroskedasticity and clustering on cl1\nStatistics robust to heteroskedasticity and clustering on cl1\n\nNumber of clusters (cl1) =          25                Number of obs =      200\n                                                      F(  2,    24) =    20.03\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  1575.776416                Centered R2   =   0.5748\nTotal (uncentered) SS   =  1575.776416                Uncentered R2 =   0.5748\nResidual SS             =  669.9717558                Root MSE      =    1.844\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          d1 |   .7169171   .2415751     2.97   0.007     .2183305    1.215504\n          x1 |   .3753271   .2089531     1.80   0.085    -.0559309    .8065851\n------------------------------------------------------------------------------\nUnderidentification test (Kleibergen-Paap rk LM statistic):             13.857\n                                                   Chi-sq(2) P-val =    0.0010\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               15.907\n                         (Kleibergen-Paap rk Wald F statistic):         16.942\nStock-Yogo weak ID test critical values: 10% maximal IV size             19.93\n                                         15% maximal IV size             11.59\n                                         20% maximal IV size              8.75\n                                         25% maximal IV size              7.25\nSource: Stock-Yogo (2005).  Reproduced by permission.\nNB: Critical values are for Cragg-Donald F statistic and i.i.d. errors.\n------------------------------------------------------------------------------\nHansen J statistic (overidentification test of all instruments):         4.681\n                                                   Chi-sq(1) P-val =    0.0305\n------------------------------------------------------------------------------\nInstrumented:         d1\nIncluded instruments: x1\nExcluded instruments: z1 z2\nPartialled-out:       _cons\n                      nb: total SS, model F and R2s are after partialling-out;\n                          any small-sample adjustments include partialled-out\n                          variables in regressor count K\n------------------------------------------------------------------------------\n\nAbsorbed degrees of freedom:\n-----------------------------------------------------+\n Absorbed FE | Categories  - Redundant  = Num. Coefs |\n-------------+---------------------------------------|\n         cl1 |        25          25           0    *|\n-----------------------------------------------------+\n* = FE nested within cluster; treated as redundant for DoF computation\n(MWFE estimator converged in 1 iterations)\n\n2-Step GMM estimation\n---------------------\n\nEstimates efficient for arbitrary heteroskedasticity and clustering on cl2\nStatistics robust to heteroskedasticity and clustering on cl2\n\nNumber of clusters (cl2) =          20                Number of obs =      200\n                                                      F(  2,    19) =    38.99\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  1575.776416                Centered R2   =   0.5571\nTotal (uncentered) SS   =  1575.776416                Uncentered R2 =   0.5571\nResidual SS             =   697.858484                Root MSE      =    2.008\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          d1 |   .6836287   .2397575     2.85   0.010     .1818105    1.185447\n          x1 |   .2929171   .2089964     1.40   0.177    -.1445173    .7303515\n------------------------------------------------------------------------------\nUnderidentification test (Kleibergen-Paap rk LM statistic):             11.704\n                                                   Chi-sq(2) P-val =    0.0029\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               13.960\n                         (Kleibergen-Paap rk Wald F statistic):         13.065\nStock-Yogo weak ID test critical values: 10% maximal IV size             19.93\n                                         15% maximal IV size             11.59\n                                         20% maximal IV size              8.75\n                                         25% maximal IV size              7.25\nSource: Stock-Yogo (2005).  Reproduced by permission.\nNB: Critical values are for Cragg-Donald F statistic and i.i.d. errors.\n------------------------------------------------------------------------------\nHansen J statistic (overidentification test of all instruments):         3.991\n                                                   Chi-sq(1) P-val =    0.0457\n------------------------------------------------------------------------------\nInstrumented:         d1\nIncluded instruments: x1\nExcluded instruments: z1 z2\nPartialled-out:       _cons\n                      nb: total SS, model F and R2s are after partialling-out;\n                          any small-sample adjustments include partialled-out\n                          variables in regressor count K\n------------------------------------------------------------------------------\n\nAbsorbed degrees of freedom:\n-----------------------------------------------------+\n Absorbed FE | Categories  - Redundant  = Num. Coefs |\n-------------+---------------------------------------|\n         cl1 |        25           0          25     |\n-----------------------------------------------------+\n\n2-Step GMM estimation\n---------------------\n\nEstimates efficient for arbitrary heteroskedasticity\nStatistics robust to heteroskedasticity\n\n                                                      Number of obs =      200\n                                                      F(  2,   197) =    19.43\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  1786.044207                Centered R2   =   0.6291\nTotal (uncentered) SS   =  1960.309603                Uncentered R2 =   0.6621\nResidual SS             =  662.4754433                Root MSE      =     1.82\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          d1 |   .8191155   .2168645     3.78   0.000     .3940688    1.244162\n          x1 |   .2654541   .1783951     1.49   0.137     -.084194    .6151021\n       _cons |   .9191987   .1359499     6.76   0.000     .6527418    1.185656\n------------------------------------------------------------------------------\nUnderidentification test (Kleibergen-Paap rk LM statistic):             25.884\n                                                   Chi-sq(2) P-val =    0.0000\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               15.747\n                         (Kleibergen-Paap rk Wald F statistic):         19.522\nStock-Yogo weak ID test critical values: 10% maximal IV size             19.93\n                                         15% maximal IV size             11.59\n                                         20% maximal IV size              8.75\n                                         25% maximal IV size              7.25\nSource: Stock-Yogo (2005).  Reproduced by permission.\nNB: Critical values are for Cragg-Donald F statistic and i.i.d. errors.\n------------------------------------------------------------------------------\nHansen J statistic (overidentification test of all instruments):         8.171\n                                                   Chi-sq(1) P-val =    0.0043\n------------------------------------------------------------------------------\nInstrumented:         d1\nIncluded instruments: x1\nExcluded instruments: z1 z2\n------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

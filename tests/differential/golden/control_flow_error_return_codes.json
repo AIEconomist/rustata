@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "case_id": "control_flow_error_return_codes",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(rc_brace_text)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_capture_continue)": {
+        "kind": "float",
+        "value": 119.0
+      },
+      "scalar(rc_continue_outside)": {
+        "kind": "float",
+        "value": 119.0
+      },
+      "scalar(rc_error0)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_error_cmd)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(rc_foreach_bad_kind)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_foreach_mid_brace)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_foreach_no_brace)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(rc_forvalues_bad)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_forvalues_mid_brace)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_forvalues_no_brace)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(rc_if_string)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(rc_lone_brace)": {
+        "kind": "float",
+        "value": 199.0
+      },
+      "scalar(rc_newlist_exists)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(rc_numlist_bad)": {
+        "kind": "float",
+        "value": 121.0
+      },
+      "scalar(rc_prefix_mid_brace)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_unclosed_block)": {
+        "kind": "float",
+        "value": 612.0
+      },
+      "scalar(rc_varlist_missing)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_while_no_brace)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(rc_while_one_line)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_word_negative)": {
+        "kind": "float",
+        "value": 198.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "",
+    "output_files": {},
+    "completed": true
+  }
+}

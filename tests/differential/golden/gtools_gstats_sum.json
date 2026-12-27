@@ -1,0 +1,740 @@
+{
+  "schema_version": 1,
+  "case_id": "gtools_gstats_sum",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(r_novar)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(s1_J)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(s1_N)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(s1_Var)": {
+        "kind": "float",
+        "value": 10.333333333333334
+      },
+      "scalar(s1_kurtosis)": {
+        "kind": "float",
+        "value": 1.8460883549333083
+      },
+      "scalar(s1_largest1)": {
+        "kind": "float",
+        "value": 10.5
+      },
+      "scalar(s1_largest2)": {
+        "kind": "float",
+        "value": 9.5
+      },
+      "scalar(s1_largest3)": {
+        "kind": "float",
+        "value": 8.5
+      },
+      "scalar(s1_largest4)": {
+        "kind": "float",
+        "value": 7.5
+      },
+      "scalar(s1_max)": {
+        "kind": "float",
+        "value": 10.5
+      },
+      "scalar(s1_maxJ)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(s1_mean)": {
+        "kind": "float",
+        "value": 5.666666666666667
+      },
+      "scalar(s1_min)": {
+        "kind": "float",
+        "value": 0.5
+      },
+      "scalar(s1_minJ)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(s1_p1)": {
+        "kind": "float",
+        "value": 0.5
+      },
+      "scalar(s1_p10)": {
+        "kind": "float",
+        "value": 1.5
+      },
+      "scalar(s1_p25)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(s1_p5)": {
+        "kind": "float",
+        "value": 0.5
+      },
+      "scalar(s1_p50)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(s1_p75)": {
+        "kind": "float",
+        "value": 8.0
+      },
+      "scalar(s1_p90)": {
+        "kind": "float",
+        "value": 9.5
+      },
+      "scalar(s1_p95)": {
+        "kind": "float",
+        "value": 10.5
+      },
+      "scalar(s1_p99)": {
+        "kind": "float",
+        "value": 10.5
+      },
+      "scalar(s1_sd)": {
+        "kind": "float",
+        "value": 3.2145502536643185
+      },
+      "scalar(s1_skewness)": {
+        "kind": "float",
+        "value": -0.13974977059971178
+      },
+      "scalar(s1_smallest1)": {
+        "kind": "float",
+        "value": 0.5
+      },
+      "scalar(s1_smallest2)": {
+        "kind": "float",
+        "value": 1.5
+      },
+      "scalar(s1_smallest3)": {
+        "kind": "float",
+        "value": 2.5
+      },
+      "scalar(s1_smallest4)": {
+        "kind": "float",
+        "value": 3.5
+      },
+      "scalar(s1_sum)": {
+        "kind": "float",
+        "value": 68.0
+      },
+      "scalar(s1_sum_w)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(s2_J)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(s2_N)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(s2_Var)": {
+        "kind": "float",
+        "value": 1.3125
+      },
+      "scalar(s2_kurtosis)": {
+        "kind": "float",
+        "value": 1.5
+      },
+      "scalar(s2_largest1)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(s2_largest2)": {
+        "kind": "float",
+        "value": 1.5
+      },
+      "scalar(s2_largest3)": {
+        "kind": "float",
+        "value": 0.75
+      },
+      "scalar(s2_largest4)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(s2_max)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(s2_maxJ)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(s2_mean)": {
+        "kind": "float",
+        "value": 1.75
+      },
+      "scalar(s2_min)": {
+        "kind": "float",
+        "value": 0.75
+      },
+      "scalar(s2_minJ)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(s2_p1)": {
+        "kind": "float",
+        "value": 0.75
+      },
+      "scalar(s2_p10)": {
+        "kind": "float",
+        "value": 0.75
+      },
+      "scalar(s2_p25)": {
+        "kind": "float",
+        "value": 0.75
+      },
+      "scalar(s2_p5)": {
+        "kind": "float",
+        "value": 0.75
+      },
+      "scalar(s2_p50)": {
+        "kind": "float",
+        "value": 1.5
+      },
+      "scalar(s2_p75)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(s2_p90)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(s2_p95)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(s2_p99)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(s2_sd)": {
+        "kind": "float",
+        "value": 1.14564392373896
+      },
+      "scalar(s2_skewness)": {
+        "kind": "float",
+        "value": 0.3818017741606063
+      },
+      "scalar(s2_smallest1)": {
+        "kind": "float",
+        "value": 0.75
+      },
+      "scalar(s2_smallest2)": {
+        "kind": "float",
+        "value": 1.5
+      },
+      "scalar(s2_smallest3)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(s2_smallest4)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(s2_sum)": {
+        "kind": "float",
+        "value": 5.25
+      },
+      "scalar(s2_sum_w)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(s3_J)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(s3_N)": {
+        "kind": "float",
+        "value": 24.0
+      },
+      "scalar(s3_Var)": {
+        "kind": "float",
+        "value": 8.869565217391305
+      },
+      "scalar(s3_kurtosis)": {
+        "kind": "float",
+        "value": 2.027681660899654
+      },
+      "scalar(s3_largest1)": {
+        "kind": "float",
+        "value": 10.5
+      },
+      "scalar(s3_largest2)": {
+        "kind": "float",
+        "value": 9.5
+      },
+      "scalar(s3_largest3)": {
+        "kind": "float",
+        "value": 8.5
+      },
+      "scalar(s3_largest4)": {
+        "kind": "float",
+        "value": 7.5
+      },
+      "scalar(s3_max)": {
+        "kind": "float",
+        "value": 10.5
+      },
+      "scalar(s3_maxJ)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(s3_mean)": {
+        "kind": "float",
+        "value": 4.5
+      },
+      "scalar(s3_min)": {
+        "kind": "float",
+        "value": 0.5
+      },
+      "scalar(s3_minJ)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(s3_p1)": {
+        "kind": "float",
+        "value": 0.5
+      },
+      "scalar(s3_p10)": {
+        "kind": "float",
+        "value": 0.5
+      },
+      "scalar(s3_p25)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(s3_p5)": {
+        "kind": "float",
+        "value": 0.5
+      },
+      "scalar(s3_p50)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(s3_p75)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(s3_p90)": {
+        "kind": "float",
+        "value": 8.5
+      },
+      "scalar(s3_p95)": {
+        "kind": "float",
+        "value": 9.5
+      },
+      "scalar(s3_p99)": {
+        "kind": "float",
+        "value": 10.5
+      },
+      "scalar(s3_sd)": {
+        "kind": "float",
+        "value": 2.978181528616297
+      },
+      "scalar(s3_skewness)": {
+        "kind": "float",
+        "value": 0.34299717028501764
+      },
+      "scalar(s3_smallest1)": {
+        "kind": "float",
+        "value": 0.5
+      },
+      "scalar(s3_smallest2)": {
+        "kind": "float",
+        "value": 0.5
+      },
+      "scalar(s3_smallest3)": {
+        "kind": "float",
+        "value": 0.5
+      },
+      "scalar(s3_smallest4)": {
+        "kind": "float",
+        "value": 1.5
+      },
+      "scalar(s3_sum)": {
+        "kind": "float",
+        "value": 108.0
+      },
+      "scalar(s3_sum_w)": {
+        "kind": "float",
+        "value": 24.0
+      },
+      "scalar(s4_J)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(s4_N)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(s4_Var)": {
+        "kind": "float",
+        "value": 9.218181818181819
+      },
+      "scalar(s4_kurtosis)": {
+        "kind": "float",
+        "value": 2.3302813860392373
+      },
+      "scalar(s4_largest1)": {
+        "kind": "float",
+        "value": 10.5
+      },
+      "scalar(s4_largest2)": {
+        "kind": "float",
+        "value": 9.5
+      },
+      "scalar(s4_largest3)": {
+        "kind": "float",
+        "value": 8.5
+      },
+      "scalar(s4_largest4)": {
+        "kind": "float",
+        "value": 7.5
+      },
+      "scalar(s4_max)": {
+        "kind": "float",
+        "value": 10.5
+      },
+      "scalar(s4_maxJ)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(s4_mean)": {
+        "kind": "float",
+        "value": 4.2272727272727275
+      },
+      "scalar(s4_min)": {
+        "kind": "float",
+        "value": 0.5
+      },
+      "scalar(s4_minJ)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(s4_p1)": {
+        "kind": "float",
+        "value": 0.5
+      },
+      "scalar(s4_p10)": {
+        "kind": "float",
+        "value": 0.5
+      },
+      "scalar(s4_p25)": {
+        "kind": "float",
+        "value": 1.5
+      },
+      "scalar(s4_p5)": {
+        "kind": "float",
+        "value": 0.5
+      },
+      "scalar(s4_p50)": {
+        "kind": "float",
+        "value": 3.5
+      },
+      "scalar(s4_p75)": {
+        "kind": "float",
+        "value": 6.5
+      },
+      "scalar(s4_p90)": {
+        "kind": "float",
+        "value": 8.5
+      },
+      "scalar(s4_p95)": {
+        "kind": "float",
+        "value": 9.5
+      },
+      "scalar(s4_p99)": {
+        "kind": "float",
+        "value": 10.5
+      },
+      "scalar(s4_sd)": {
+        "kind": "float",
+        "value": 3.0361458822299396
+      },
+      "scalar(s4_skewness)": {
+        "kind": "float",
+        "value": 0.5645235805321872
+      },
+      "scalar(s4_smallest1)": {
+        "kind": "float",
+        "value": 0.5
+      },
+      "scalar(s4_smallest2)": {
+        "kind": "float",
+        "value": 0.5
+      },
+      "scalar(s4_smallest3)": {
+        "kind": "float",
+        "value": 0.5
+      },
+      "scalar(s4_smallest4)": {
+        "kind": "float",
+        "value": 1.5
+      },
+      "scalar(s4_sum)": {
+        "kind": "float",
+        "value": 46.5
+      },
+      "scalar(s4_sum_w)": {
+        "kind": "float",
+        "value": 22.0
+      },
+      "scalar(s5_J)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(s5_N)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(s5_Var)": {
+        "kind": "float",
+        "value": 0.9333333333333333
+      },
+      "scalar(s5_kurtosis)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(s5_largest1)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(s5_largest2)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(s5_largest3)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(s5_largest4)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(s5_max)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(s5_maxJ)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(s5_mean)": {
+        "kind": "float",
+        "value": 1.6
+      },
+      "scalar(s5_min)": {
+        "kind": "float",
+        "value": 0.25
+      },
+      "scalar(s5_minJ)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(s5_p1)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(s5_p10)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(s5_p25)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(s5_p5)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(s5_p50)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(s5_p75)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(s5_p90)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(s5_p95)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(s5_p99)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(s5_sd)": {
+        "kind": "float",
+        "value": 0.9660917830792959
+      },
+      "scalar(s5_skewness)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(s5_smallest1)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(s5_smallest2)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(s5_smallest3)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(s5_smallest4)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(s5_sum)": {
+        "kind": "float",
+        "value": 16.0
+      },
+      "scalar(s5_sum_w)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(s6_J)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(s6_N)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(s6_Var)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(s6_kurtosis)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(s6_largest1)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(s6_largest2)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(s6_largest3)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(s6_largest4)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(s6_max)": {
+        "kind": "float",
+        "value": 12000.0
+      },
+      "scalar(s6_maxJ)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(s6_mean)": {
+        "kind": "float",
+        "value": 6500.0
+      },
+      "scalar(s6_min)": {
+        "kind": "float",
+        "value": 1000.0
+      },
+      "scalar(s6_minJ)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(s6_p1)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(s6_p10)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(s6_p25)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(s6_p5)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(s6_p50)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(s6_p75)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(s6_p90)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(s6_p95)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(s6_p99)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(s6_sd)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(s6_skewness)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(s6_smallest1)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(s6_smallest2)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(s6_smallest3)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(s6_smallest4)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(s6_sum)": {
+        "kind": "float",
+        "value": 78000.0
+      },
+      "scalar(s6_sum_w)": {
+        "kind": "float",
+        "value": 12.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 12.\n(1 real change made, 1 to missing)\n(1 real change made, 1 to missing)\n(1 real change made, 1 to missing)\n\n                             Bee                             \n-------------------------------------------------------------\n      Percentiles      Smallest                              \n  1%           .5            .5                              \n  5%           .5           1.5                              \n 10%          1.5           2.5      Obs                   12\n 25%            3           3.5      Sum of Wgt.           12\n                                                             \n 50%            6                    Mean            5.666667\n                        Largest      Std. Dev.        3.21455\n 75%            8           7.5                              \n 90%          9.5           8.5      Variance        10.33333\n 95%         10.5           9.5      Skewness       -.1397498\n 99%         10.5          10.5      Kurtosis        1.846088\n\n     g   variable |   n  sum_w        sum       mean        min        max         sd   variance         p1         p5        p10        p25     median        p75        p90        p95        p99   skewness   kurtosis    select2    select3    select4   se\n> lect-4   select-3   select-2\n{hline 283}\n   one          b |   4      4         24          6        4.5        7.5   1.290994   1.666667        4.5        4.5        4.5          5          6          7        7.5        7.5        7.5          0       1.64        5.5        6.5        7.5     \n>    4.5        5.5        6.5\n                y |   4      4        5.5      1.375        .25        2.5   .9682458      .9375        .25        .25        .25       .625      1.375      2.125        2.5        2.5        2.5          0       1.64          1       1.75        2.5     \n>    .25          1       1.75\n{hline 283}\n   two          b |   4      4          8          2         .5        3.5   1.290994   1.666667         .5         .5         .5          1          2          3        3.5        3.5        3.5          0       1.64        1.5        2.5        3.5     \n>     .5        1.5        2.5\n                y |   3      3       5.25       1.75         .5       2.75   1.145644     1.3125         .5         .5         .5         .5          2       2.75       2.75       2.75       2.75  -.3818018        1.5          2       2.75          .     \n>      .         .5          2\n{hline 283}\n three          b |   4      4         36          9        7.5       10.5   1.290994   1.666667        7.5        7.5        7.5          8          9         10       10.5       10.5       10.5          0       1.64        8.5        9.5       10.5     \n>    7.5        8.5        9.5\n                y |   3      3       5.25       1.75        .75          3   1.145644     1.3125        .75        .75        .75        .75        1.5          3          3          3          3   .3818018        1.5        1.5          3          .     \n>      .        .75        1.5\n{hline 283}\n\n                             Bee                             \n-------------------------------------------------------------\n      Percentiles      Smallest                              \n                     (weighted)                              \n  1%           .5            .5                              \n  5%           .5            .5                              \n 10%           .5            .5      Obs                   24\n 25%            2           1.5      Sum of Wgt.           24\n                                                             \n 50%            4                    Mean                 4.5\n                        Largest      Std. Dev.       2.978182\n                     (weighted)                              \n 75%            7           7.5                              \n 90%          8.5           8.5      Variance        8.869565\n 95%          9.5           9.5      Skewness        .3429972\n 99%         10.5          10.5      Kurtosis        2.027682\n\n                             Bee                             \n-------------------------------------------------------------\n      Percentiles      Smallest                              \n                     (weighted)                              \n  1%           .5            .5                              \n  5%           .5            .5                              \n 10%           .5            .5      Obs                   11\n 25%          1.5           1.5      Sum of Wgt.           22\n                                                             \n 50%          3.5                    Mean            4.227273\n                        Largest      Std. Dev.       3.036146\n                     (weighted)                              \n 75%          6.5           7.5                              \n 90%          8.5           8.5      Variance        9.218182\n 95%          9.5           9.5      Skewness        .5645236\n 99%         10.5          10.5      Kurtosis        2.330281\n\n    Variable |          Obs        Mean  Std. Dev.        Min        Max\n-------------+----------------------------------------------------------\n           y |           10         1.6   .9660918        .25          3\n",
+    "output_files": {},
+    "completed": true
+  }
+}

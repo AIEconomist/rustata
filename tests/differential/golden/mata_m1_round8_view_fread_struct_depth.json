@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "case_id": "mata_m1_round8_view_fread_struct_depth",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(r8_a_kept)": {
+        "kind": "float",
+        "value": 77.0
+      },
+      "scalar(r8_after_a)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r8_after_bv)": {
+        "kind": "float",
+        "value": 55.0
+      },
+      "scalar(r8_fread_len)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(r8_fread_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r8_iv_abv)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r8_iv_bv)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r8_s100_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r8_s65_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r8_x1)": {
+        "kind": "float",
+        "value": 55.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 3.\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: fh = fopen(st_local(\"r8f\"), \"w\")\n\n: fwrite(fh, \"hello!\")\n\n: fclose(fh)\n\n: fh = fopen(st_local(\"r8f\"), \"r\")\n\n: s_read = fread(fh, 8388608)\n\n: fclose(fh)\n\n: st_numscalar(\"r8_fread_len\", strlen(s_read))\n\n: st_numscalar(\"r8_fread_ok\", s_read == \"hello!\")\n\n: \n: struct R8GV {\n>     real colvector v\n> }\n\n: struct R8GV scalar r8g_make() {\n>     struct R8GV scalar s\n>     st_view(s.v, ., \"x\")\n>     return(s)\n> }\n\n: void r8g_view_run() {\n>     struct R8GV scalar b\n>     real colvector a\n>     b = r8g_make()\n>     st_numscalar(\"r8_iv_bv\", isview(b.v))\n>     a = b.v\n>     st_numscalar(\"r8_iv_abv\", isview(a))\n>     a[1] = 77\n>     st_numscalar(\"r8_after_a\", b.v[1])\n>     b.v[1] = 55\n>     st_numscalar(\"r8_after_bv\", b.v[1])\n>     st_numscalar(\"r8_a_kept\", a[1])\n> }\n\n: struct R8G1 {\n>     real scalar x\n> }\n\n: struct R8G2 {\n>     struct R8G1 scalar nxt\n> }\n\n: struct R8G3 {\n>     struct R8G2 scalar nxt\n> }\n\n: struct R8G4 {\n>     struct R8G3 scalar nxt\n> }\n\n: struct R8G5 {\n>     struct R8G4 scalar nxt\n> }\n\n: struct R8G6 {\n>     struct R8G5 scalar nxt\n> }\n\n: struct R8G7 {\n>     struct R8G6 scalar nxt\n> }\n\n: struct R8G8 {\n>     struct R8G7 scalar nxt\n> }\n\n: struct R8G9 {\n>     struct R8G8 scalar nxt\n> }\n\n: struct R8G10 {\n>     struct R8G9 scalar nxt\n> }\n\n: struct R8G11 {\n>     struct R8G10 scalar nxt\n> }\n\n: struct R8G12 {\n>     struct R8G11 scalar nxt\n> }\n\n: struct R8G13 {\n>     struct R8G12 scalar nxt\n> }\n\n: struct R8G14 {\n>     struct R8G13 scalar nxt\n> }\n\n: struct R8G15 {\n>     struct R8G14 scalar nxt\n> }\n\n: struct R8G16 {\n>     struct R8G15 scalar nxt\n> }\n\n: struct R8G17 {\n>     struct R8G16 scalar nxt\n> }\n\n: struct R8G18 {\n>     struct R8G17 scalar nxt\n> }\n\n: struct R8G19 {\n>     struct R8G18 scalar nxt\n> }\n\n: struct R8G20 {\n>     struct R8G19 scalar nxt\n> }\n\n: struct R8G21 {\n>     struct R8G20 scalar nxt\n> }\n\n: struct R8G22 {\n>     struct R8G21 scalar nxt\n> }\n\n: struct R8G23 {\n>     struct R8G22 scalar nxt\n> }\n\n: struct R8G24 {\n>     struct R8G23 scalar nxt\n> }\n\n: struct R8G25 {\n>     struct R8G24 scalar nxt\n> }\n\n: struct R8G26 {\n>     struct R8G25 scalar nxt\n> }\n\n: struct R8G27 {\n>     struct R8G26 scalar nxt\n> }\n\n: struct R8G28 {\n>     struct R8G27 scalar nxt\n> }\n\n: struct R8G29 {\n>     struct R8G28 scalar nxt\n> }\n\n: struct R8G30 {\n>     struct R8G29 scalar nxt\n> }\n\n: struct R8G31 {\n>     struct R8G30 scalar nxt\n> }\n\n: struct R8G32 {\n>     struct R8G31 scalar nxt\n> }\n\n: struct R8G33 {\n>     struct R8G32 scalar nxt\n> }\n\n: struct R8G34 {\n>     struct R8G33 scalar nxt\n> }\n\n: struct R8G35 {\n>     struct R8G34 scalar nxt\n> }\n\n: struct R8G36 {\n>     struct R8G35 scalar nxt\n> }\n\n: struct R8G37 {\n>     struct R8G36 scalar nxt\n> }\n\n: struct R8G38 {\n>     struct R8G37 scalar nxt\n> }\n\n: struct R8G39 {\n>     struct R8G38 scalar nxt\n> }\n\n: struct R8G40 {\n>     struct R8G39 scalar nxt\n> }\n\n: struct R8G41 {\n>     struct R8G40 scalar nxt\n> }\n\n: struct R8G42 {\n>     struct R8G41 scalar nxt\n> }\n\n: struct R8G43 {\n>     struct R8G42 scalar nxt\n> }\n\n: struct R8G44 {\n>     struct R8G43 scalar nxt\n> }\n\n: struct R8G45 {\n>     struct R8G44 scalar nxt\n> }\n\n: struct R8G46 {\n>     struct R8G45 scalar nxt\n> }\n\n: struct R8G47 {\n>     struct R8G46 scalar nxt\n> }\n\n: struct R8G48 {\n>     struct R8G47 scalar nxt\n> }\n\n: struct R8G49 {\n>     struct R8G48 scalar nxt\n> }\n\n: struct R8G50 {\n>     struct R8G49 scalar nxt\n> }\n\n: struct R8G51 {\n>     struct R8G50 scalar nxt\n> }\n\n: struct R8G52 {\n>     struct R8G51 scalar nxt\n> }\n\n: struct R8G53 {\n>     struct R8G52 scalar nxt\n> }\n\n: struct R8G54 {\n>     struct R8G53 scalar nxt\n> }\n\n: struct R8G55 {\n>     struct R8G54 scalar nxt\n> }\n\n: struct R8G56 {\n>     struct R8G55 scalar nxt\n> }\n\n: struct R8G57 {\n>     struct R8G56 scalar nxt\n> }\n\n: struct R8G58 {\n>     struct R8G57 scalar nxt\n> }\n\n: struct R8G59 {\n>     struct R8G58 scalar nxt\n> }\n\n: struct R8G60 {\n>     struct R8G59 scalar nxt\n> }\n\n: struct R8G61 {\n>     struct R8G60 scalar nxt\n> }\n\n: struct R8G62 {\n>     struct R8G61 scalar nxt\n> }\n\n: struct R8G63 {\n>     struct R8G62 scalar nxt\n> }\n\n: struct R8G64 {\n>     struct R8G63 scalar nxt\n> }\n\n: struct R8G65 {\n>     struct R8G64 scalar nxt\n> }\n\n: struct R8G66 {\n>     struct R8G65 scalar nxt\n> }\n\n: struct R8G67 {\n>     struct R8G66 scalar nxt\n> }\n\n: struct R8G68 {\n>     struct R8G67 scalar nxt\n> }\n\n: struct R8G69 {\n>     struct R8G68 scalar nxt\n> }\n\n: struct R8G70 {\n>     struct R8G69 scalar nxt\n> }\n\n: struct R8G71 {\n>     struct R8G70 scalar nxt\n> }\n\n: struct R8G72 {\n>     struct R8G71 scalar nxt\n> }\n\n: struct R8G73 {\n>     struct R8G72 scalar nxt\n> }\n\n: struct R8G74 {\n>     struct R8G73 scalar nxt\n> }\n\n: struct R8G75 {\n>     struct R8G74 scalar nxt\n> }\n\n: struct R8G76 {\n>     struct R8G75 scalar nxt\n> }\n\n: struct R8G77 {\n>     struct R8G76 scalar nxt\n> }\n\n: struct R8G78 {\n>     struct R8G77 scalar nxt\n> }\n\n: struct R8G79 {\n>     struct R8G78 scalar nxt\n> }\n\n: struct R8G80 {\n>     struct R8G79 scalar nxt\n> }\n\n: struct R8G81 {\n>     struct R8G80 scalar nxt\n> }\n\n: struct R8G82 {\n>     struct R8G81 scalar nxt\n> }\n\n: struct R8G83 {\n>     struct R8G82 scalar nxt\n> }\n\n: struct R8G84 {\n>     struct R8G83 scalar nxt\n> }\n\n: struct R8G85 {\n>     struct R8G84 scalar nxt\n> }\n\n: struct R8G86 {\n>     struct R8G85 scalar nxt\n> }\n\n: struct R8G87 {\n>     struct R8G86 scalar nxt\n> }\n\n: struct R8G88 {\n>     struct R8G87 scalar nxt\n> }\n\n: struct R8G89 {\n>     struct R8G88 scalar nxt\n> }\n\n: struct R8G90 {\n>     struct R8G89 scalar nxt\n> }\n\n: struct R8G91 {\n>     struct R8G90 scalar nxt\n> }\n\n: struct R8G92 {\n>     struct R8G91 scalar nxt\n> }\n\n: struct R8G93 {\n>     struct R8G92 scalar nxt\n> }\n\n: struct R8G94 {\n>     struct R8G93 scalar nxt\n> }\n\n: struct R8G95 {\n>     struct R8G94 scalar nxt\n> }\n\n: struct R8G96 {\n>     struct R8G95 scalar nxt\n> }\n\n: struct R8G97 {\n>     struct R8G96 scalar nxt\n> }\n\n: struct R8G98 {\n>     struct R8G97 scalar nxt\n> }\n\n: struct R8G99 {\n>     struct R8G98 scalar nxt\n> }\n\n: struct R8G100 {\n>     struct R8G99 scalar nxt\n> }\n\n: \n: void r8g_depth_run() {\n>     struct R8G65 scalar s65\n>     struct R8G100 scalar s100\n>     s65 = R8G65()\n>     s100 = R8G100()\n>     st_numscalar(\"r8_s65_ok\", eltype(s65) == \"struct\")\n>     st_numscalar(\"r8_s100_ok\", eltype(s100) == \"struct\")\n> }\n\n: r8g_view_run()\n\n: r8g_depth_run()\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

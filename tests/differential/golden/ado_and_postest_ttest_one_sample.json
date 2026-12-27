@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "case_id": "ado_and_postest_ttest_one_sample",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "r(N_1)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "r(df_t)": {
+        "kind": "float",
+        "value": 39.0
+      },
+      "r(level)": {
+        "kind": "float",
+        "value": 95.0
+      },
+      "r(mu_1)": {
+        "kind": "float",
+        "value": 1.7075
+      },
+      "r(p)": {
+        "kind": "float",
+        "value": 0.0015693007897394
+      },
+      "r(p_l)": {
+        "kind": "float",
+        "value": 0.9992153496051303
+      },
+      "r(p_u)": {
+        "kind": "float",
+        "value": 0.0007846503948697
+      },
+      "r(sd_1)": {
+        "kind": "float",
+        "value": 0.9441825931623444
+      },
+      "r(se)": {
+        "kind": "float",
+        "value": 0.1492883760738566
+      },
+      "r(t)": {
+        "kind": "float",
+        "value": 3.399460918169058
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 40.\n\nOne-sample t test\n------------------------------------------------------------------------------\nVariable |     Obs        Mean    Std. err.   Std. dev.   [95% conf. interval]\n---------+--------------------------------------------------------------------\n       a |      40      1.7075    .1492884    .9441826    1.405536    2.009464\n------------------------------------------------------------------------------\n    mean = mean(a)                                                t =   3.3995\nH0: mean = 1.2                                   Degrees of freedom =       39\n\n   Ha: mean < 1.2               Ha: mean != 1.2               Ha: mean > 1.2\n Pr(T < t) = 0.9992         Pr(|T| > |t|) = 0.0016          Pr(T > t) = 0.0008\n",
+    "output_files": {},
+    "completed": true
+  }
+}

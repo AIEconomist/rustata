@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "case_id": "estout_stdout_multimodel",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "\n------------------------------------------------------------\n                    m_ols          m_areg          m_hdfe   \n                     b/se            b/se            b/se   \n------------------------------------------------------------\nx2                 -0.660*         -0.760**        -0.823***\n                  (0.276)         (0.227)         (0.119)   \nx1                  1.747***        1.768***        1.734***\n                  (0.281)         (0.234)         (0.119)   \n------------------------------------------------------------\nObservations           40              40              40   \nR-squared           0.524           0.718           0.946   \nAdj. R-sq           0.499           0.667           0.918   \nF-stat              20.39           30.75          113.57   \n------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

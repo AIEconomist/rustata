@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "case_id": "ivreghdfe_repeat_and_deleted_resid",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(rc_drop_res)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_iv_unk)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_ivhd_unk)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_p1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_p2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_repeat_auto)": {
+        "kind": "float",
+        "value": 0.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 40.\n\nPanel variable: firm (strongly balanced)\n Time variable: year, 1 to 8\n         Delta: 1 unit\n\n      Source |       SS           df       MS      Number of obs   =        40\n-------------+----------------------------------   F(1, 38)        =      6.48\n       Model |  246.675056         1  246.675056   Prob > F        =    0.0151\n    Residual |  1446.33294        38  38.0613933   R-squared       =    0.1457\n-------------+----------------------------------   Adj R-squared   =    0.1232\n       Total |    1693.008        39  43.4104615   Root MSE        =    6.1694\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |  -.7515082    .295198    -2.55   0.015    -1.349105    -.153911\n       _cons |   20.65995   2.399108     8.61   0.000     15.80321    25.51669\n------------------------------------------------------------------------------\n(MWFE estimator converged in 1 iterations)\n\nIV (2SLS) estimation\n--------------------\n\nEstimates efficient for homoskedasticity only\nStatistics consistent for homoskedasticity only\n\n                                                      Number of obs =       40\n                                                      F(  2,    33) =  1037.05\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =      1438.37                Centered R2   =   0.9844\nTotal (uncentered) SS   =      1438.37                Uncentered R2 =   0.9844\nResidual SS             =  22.50660831                Root MSE      =    .8258\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n     x_endog |   2.024864   .0478061    42.36   0.000     1.927602    2.122126\n          x1 |  -.8955463   .0406283   -22.04   0.000    -.9782051   -.8128874\n------------------------------------------------------------------------------\nUnderidentification test (Anderson canon. corr. LM statistic):          39.940\n                                                   Chi-sq(2) P-val =    0.0000\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):              1.1e+04\nStock-Yogo weak ID test critical values: 10% maximal IV size             19.93\n                                         15% maximal IV size             11.59\n                                         20% maximal IV size              8.75\n                                         25% maximal IV size              7.25\nSource: Stock-Yogo (2005).  Reproduced by permission.\n------------------------------------------------------------------------------\nSargan statistic (overidentification test of all instruments):           0.098\n                                                   Chi-sq(1) P-val =    0.7544\n------------------------------------------------------------------------------\nInstrumented:         x_endog\nIncluded instruments: x1\nExcluded instruments: z1 z2\nPartialled-out:       _cons\n                      nb: total SS, model F and R2s are after partialling-out;\n                          any small-sample adjustments include partialled-out\n                          variables in regressor count K\n------------------------------------------------------------------------------\n\nAbsorbed degrees of freedom:\n-----------------------------------------------------+\n Absorbed FE | Categories  - Redundant  = Num. Coefs |\n-------------+---------------------------------------|\n        firm |         5           0           5     |\n-----------------------------------------------------+\n",
+    "output_files": {},
+    "completed": true
+  }
+}

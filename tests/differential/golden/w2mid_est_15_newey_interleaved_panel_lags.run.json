@@ -1,0 +1,197 @@
+{
+  "schema_version": 1,
+  "case_id": "w2mid_est_15_newey_interleaved_panel_lags",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(n_aa)": {
+            "kind": "float",
+            "value": 60.0
+          },
+          "scalar(n_ab)": {
+            "kind": "float",
+            "value": 60.0
+          },
+          "scalar(n_c)": {
+            "kind": "float",
+            "value": 60.0
+          },
+          "scalar(n_j)": {
+            "kind": "float",
+            "value": 60.0
+          },
+          "scalar(n_o)": {
+            "kind": "float",
+            "value": 60.0
+          },
+          "scalar(n_r)": {
+            "kind": "float",
+            "value": 60.0
+          },
+          "scalar(n_s)": {
+            "kind": "float",
+            "value": 60.0
+          },
+          "scalar(n_u)": {
+            "kind": "float",
+            "value": 60.0
+          },
+          "scalar(n_w)": {
+            "kind": "float",
+            "value": 60.0
+          },
+          "scalar(rc_a)": {
+            "kind": "float",
+            "value": 2000.0
+          },
+          "scalar(rc_aa)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_ab)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_b)": {
+            "kind": "float",
+            "value": 2000.0
+          },
+          "scalar(rc_c)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_d)": {
+            "kind": "float",
+            "value": 2000.0
+          },
+          "scalar(rc_f)": {
+            "kind": "float",
+            "value": 2000.0
+          },
+          "scalar(rc_g)": {
+            "kind": "float",
+            "value": 2000.0
+          },
+          "scalar(rc_h)": {
+            "kind": "float",
+            "value": 2000.0
+          },
+          "scalar(rc_j)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_k)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_l)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_m)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_n)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_o)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_p)": {
+            "kind": "float",
+            "value": 2000.0
+          },
+          "scalar(rc_q)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_r)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_s)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_u)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_v)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_w)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_x)": {
+            "kind": "float",
+            "value": 2000.0
+          },
+          "scalar(rc_y)": {
+            "kind": "float",
+            "value": 2001.0
+          },
+          "scalar(rc_z)": {
+            "kind": "float",
+            "value": 2001.0
+          },
+          "scalar(se_aa)": {
+            "kind": "float",
+            "value": 0.08875623852943851
+          },
+          "scalar(se_ab)": {
+            "kind": "float",
+            "value": 0.09374811944185206
+          },
+          "scalar(se_c)": {
+            "kind": "float",
+            "value": 0.0937481194418522
+          },
+          "scalar(se_j)": {
+            "kind": "float",
+            "value": 0.09855643194764103
+          },
+          "scalar(se_o)": {
+            "kind": "float",
+            "value": 0.08446551982661438
+          },
+          "scalar(se_r)": {
+            "kind": "float",
+            "value": 0.09374811944185206
+          },
+          "scalar(se_s)": {
+            "kind": "float",
+            "value": 0.09374811944185206
+          },
+          "scalar(se_u)": {
+            "kind": "float",
+            "value": 0.09374811944185206
+          },
+          "scalar(se_w)": {
+            "kind": "float",
+            "value": 0.08855552625211853
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 60.\nno observations\n. scalar se_a = _se[x]\n. scalar n_a = e(N)\n. }\nno observations\n. scalar se_b = _se[x]\n. scalar n_b = e(N)\n. }\n\nRegression with Newey–West standard errors      Number of obs     =         60\nMaximum lag = 0                                 F(  1,        58) =     441.38\n                                                Prob > F          =     0.0000\n\n------------------------------------------------------------------------------\n             |             Newey–West\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.969556   .0937481    21.01   0.000     1.781899    2.157214\n       _cons |   2.090316   .3248248     6.44   0.000     1.440109    2.740523\n------------------------------------------------------------------------------\n. scalar se_c = _se[x]\n. scalar n_c = e(N)\n. }\nno observations\n. scalar se_d = _se[x]\n. scalar n_d = e(N)\n. }\nno observations\n. scalar se_f = _se[x]\n. scalar n_f = e(N)\n. }\nno observations\n. scalar se_g = _se[x]\n. scalar n_g = e(N)\n. }\nno observations\n. scalar se_h = _se[x]\n. scalar n_h = e(N)\n. }\n\nRegression with Newey–West standard errors      Number of obs     =         60\nMaximum lag = 2                                 F(  1,        58) =     399.36\n                                                Prob > F          =     0.0000\n\n------------------------------------------------------------------------------\n             |             Newey–West\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.969556   .0985564    19.98   0.000     1.772274    2.166839\n       _cons |   2.090316   .3076355     6.79   0.000     1.474517    2.706115\n------------------------------------------------------------------------------\n. scalar se_j = _se[x]\n. scalar n_j = e(N)\n. }\nt2 is regularly spaced, but does not have intervals of 1\n. scalar se_k = _se[x]\n. scalar n_k = e(N)\n. }\nt2 is regularly spaced, but does not have intervals of 1\n. scalar se_l = _se[x]\n. scalar n_l = e(N)\n. }\nt2 is regularly spaced, but does not have intervals of 1\n. scalar se_m = _se[x]\n. scalar n_m = e(N)\n. }\ntb is not regularly spaced\n. scalar se_n = _se[x]\n. scalar n_n = e(N)\n. }\n\nRegression with Newey–West standard errors      Number of obs     =         60\nMaximum lag = 2                                 F(  1,        58) =     543.72\n                                                Prob > F          =     0.0000\n\n------------------------------------------------------------------------------\n             |             Newey–West\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.969556   .0844655    23.32   0.000      1.80048    2.138633\n       _cons |   2.090316   .2923361     7.15   0.000     1.505142     2.67549\n------------------------------------------------------------------------------\n. scalar se_o = _se[x]\n. scalar n_o = e(N)\n. }\nno observations\n. scalar se_p = _se[x]\n. scalar n_p = e(N)\n. }\nt is regularly spaced, but does not have intervals of 1\n. scalar se_q = _se[x]\n. scalar n_q = e(N)\n. }\n\nRegression with Newey–West standard errors      Number of obs     =         60\nMaximum lag = 0                                 F(  1,        58) =     441.38\n                                                Prob > F          =     0.0000\n\n------------------------------------------------------------------------------\n             |             Newey–West\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.969556   .0937481    21.01   0.000     1.781899    2.157214\n       _cons |   2.090316   .3248248     6.44   0.000     1.440109    2.740523\n------------------------------------------------------------------------------\n. scalar se_r = _se[x]\n. scalar n_r = e(N)\n. }\n\nRegression with Newey–West standard errors      Number of obs     =         60\nMaximum lag = 0                                 F(  1,        58) =     441.38\n                                                Prob > F          =     0.0000\n\n------------------------------------------------------------------------------\n             |             Newey–West\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.969556   .0937481    21.01   0.000     1.781899    2.157214\n       _cons |   2.090316   .3248248     6.44   0.000     1.440109    2.740523\n------------------------------------------------------------------------------\n. scalar se_s = _se[x]\n. scalar n_s = e(N)\n. }\n\nRegression with Newey–West standard errors      Number of obs     =         60\nMaximum lag = 0                                 F(  1,        58) =     441.38\n                                                Prob > F          =     0.0000\n\n------------------------------------------------------------------------------\n             |             Newey–West\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.969556   .0937481    21.01   0.000     1.781899    2.157214\n       _cons |   2.090316   .3248248     6.44   0.000     1.440109    2.740523\n------------------------------------------------------------------------------\n. scalar se_u = _se[x]\n. scalar n_u = e(N)\n. }\nt2 is regularly spaced, but does not have intervals of 1\n. scalar se_v = _se[x]\n. scalar n_v = e(N)\n. }\n\nRegression with Newey–West standard errors      Number of obs     =         60\nMaximum lag = 1                                 F(  1,        58) =     494.66\n                                                Prob > F          =     0.0000\n\n------------------------------------------------------------------------------\n             |             Newey–West\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.969556   .0885555    22.24   0.000     1.792293     2.14682\n       _cons |   2.090316   .3080114     6.79   0.000     1.473764    2.706868\n------------------------------------------------------------------------------\n. scalar se_w = _se[x]\n. scalar n_w = e(N)\n. }\nno observations\n. scalar se_x = _se[x]\n. scalar n_x = e(N)\n. }\ninsufficient observations\n. scalar se_y = _se[x]\n. scalar n_y = e(N)\n. }\ninsufficient observations\n. scalar se_z = _se[x]\n. scalar n_z = e(N)\n. }\n\nRegression with Newey–West standard errors      Number of obs     =         60\nMaximum lag = 2                                 F(  1,        58) =     492.42\n                                                Prob > F          =     0.0000\n\n------------------------------------------------------------------------------\n             |             Newey–West\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.969556   .0887562    22.19   0.000     1.791891    2.147221\n       _cons |   2.090316   .3122982     6.69   0.000     1.465183    2.715449\n------------------------------------------------------------------------------\n. scalar se_aa = _se[x]\n. scalar n_aa = e(N)\n. }\n\nRegression with Newey–West standard errors      Number of obs     =         60\nMaximum lag = 0                                 F(  1,        58) =     441.38\n                                                Prob > F          =     0.0000\n\n------------------------------------------------------------------------------\n             |             Newey–West\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.969556   .0937481    21.01   0.000     1.781899    2.157214\n       _cons |   2.090316   .3248248     6.44   0.000     1.440109    2.740523\n------------------------------------------------------------------------------\n. scalar se_ab = _se[x]\n. scalar n_ab = e(N)\n. }\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

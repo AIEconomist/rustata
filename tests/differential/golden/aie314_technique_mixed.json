@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "case_id": "aie314_technique_mixed",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(r0)": {
+        "kind": "float",
+        "value": 0.043600479502332624
+      },
+      "scalar(r1)": {
+        "kind": "float",
+        "value": 0.07139261083741852
+      },
+      "scalar(r10)": {
+        "kind": "float",
+        "value": 0.0349348334825151
+      },
+      "scalar(r11)": {
+        "kind": "float",
+        "value": 0.0349230239646146
+      },
+      "scalar(r2)": {
+        "kind": "float",
+        "value": 0.04530273459335918
+      },
+      "scalar(r3)": {
+        "kind": "float",
+        "value": 0.015739881087811387
+      },
+      "scalar(r4)": {
+        "kind": "float",
+        "value": 0.010370423302430778
+      },
+      "scalar(r5)": {
+        "kind": "float",
+        "value": 0.11390442732996009
+      },
+      "scalar(r6)": {
+        "kind": "float",
+        "value": 0.05316646606388856
+      },
+      "scalar(r7)": {
+        "kind": "float",
+        "value": 0.053532841563819725
+      },
+      "scalar(r8)": {
+        "kind": "float",
+        "value": 0.024363558885433578
+      },
+      "scalar(r9)": {
+        "kind": "float",
+        "value": 0.04232523236259454
+      },
+      "scalar(rc0)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc10)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc11)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc3)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc4)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc5)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc6)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc7)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc8)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc9)": {
+        "kind": "float",
+        "value": 0.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 900.\n(810 missing values generated)\n(810 real changes made)\n(371 missing values generated)\n(371 missing values generated)\n\nSurvival-time data settings\n\n         Failure event: b2!=0 & b2<.\nObserved time interval: (0, tt]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n        900  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n        900  observations remaining, representing\n        442  failures in single-record/single-failure data\n    922.985  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =  16.46815\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -1,0 +1,179 @@
+{
+  "schema_version": 1,
+  "case_id": "community_helpers_renvars",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(rv_rc_trimend)": {
+        "kind": "float",
+        "value": 198.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 2,
+      "variables": [
+        {
+          "name": "x1_s",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": "lab a1",
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "x2_s",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "bx",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "cc_new",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "DD_dd",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 5.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 5.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "abc",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 6.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 6.0
+              }
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "Number of observations (_N) was 0, now 2.\n.     exit `aie82_rc'\n. }\n.     global AIE82_FALLBACK 1\n. }\n. renvars A1 A2 \\ x1 x2\n. renvars x1 x2, prefix(p_)\n. renvars p_x1 p_x2, postfix(_s)\n. renvars cc_old, subst(old new)\n. renvars, presub(p_ q_)\n. renvars q_x1_s q_x2_s, predrop(2)\n. capture renvars abcdefgh, trimend(3)\n. scalar rv_rc_trimend = _rc\n. renvars abcdefgh, trim(3)\n. renvars Bx, lower\n. renvars dd, map(upper(\"@\") + \"_\" + \"@\")\n. }\n. clear\n. set obs 2\n. gen float x1_s = .\n. replace x1_s =                        1 in 1\n. replace x1_s =                        1 in 2\n. format x1_s %9.0g\n. label variable x1_s \"lab a1\"\n. gen float x2_s = .\n. replace x2_s =                        2 in 1\n. replace x2_s =                        2 in 2\n. format x2_s %9.0g\n. gen float bx = .\n. replace bx =                        3 in 1\n. replace bx =                        3 in 2\n. format bx %9.0g\n. gen float cc_new = .\n. replace cc_new =                        4 in 1\n. replace cc_new =                        4 in 2\n. format cc_new %9.0g\n. gen float DD_dd = .\n. replace DD_dd =                        5 in 1\n. replace DD_dd =                        5 in 2\n. format DD_dd %9.0g\n. gen float abc = .\n. replace abc =                        6 in 1\n. replace abc =                        6 in 2\n. format abc %9.0g\n. scalar rv_rc_trimend =                      198\n. }\n",
+    "output_files": {},
+    "completed": true
+  }
+}

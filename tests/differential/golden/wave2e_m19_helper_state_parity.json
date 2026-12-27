@@ -1,0 +1,384 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2e_m19_helper_state_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(emp_0)": {
+        "kind": "string",
+        "value": "0|"
+      },
+      "scalar(emp_1)": {
+        "kind": "string",
+        "value": "303|"
+      },
+      "scalar(emp_10)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(emp_11)": {
+        "kind": "string",
+        "value": "303|"
+      },
+      "scalar(emp_12)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(emp_13)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(emp_14)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(emp_15)": {
+        "kind": "string",
+        "value": "0|y|if x > 2 ||aweight|= x"
+      },
+      "scalar(emp_16)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(emp_17)": {
+        "kind": "string",
+        "value": "303|"
+      },
+      "scalar(emp_18)": {
+        "kind": "string",
+        "value": "303|"
+      },
+      "scalar(emp_19)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(emp_2)": {
+        "kind": "string",
+        "value": "303|"
+      },
+      "scalar(emp_20)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(emp_21)": {
+        "kind": "string",
+        "value": "111|"
+      },
+      "scalar(emp_22)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(emp_23)": {
+        "kind": "string",
+        "value": "0|y|if [y] > 0|||"
+      },
+      "scalar(emp_24)": {
+        "kind": "string",
+        "value": "0|y|if x > [y]|||"
+      },
+      "scalar(emp_25)": {
+        "kind": "string",
+        "value": "303|"
+      },
+      "scalar(emp_26)": {
+        "kind": "string",
+        "value": "303|"
+      },
+      "scalar(emp_27)": {
+        "kind": "string",
+        "value": "111|"
+      },
+      "scalar(emp_28)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(emp_29)": {
+        "kind": "string",
+        "value": "0|"
+      },
+      "scalar(emp_3)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(emp_30)": {
+        "kind": "string",
+        "value": "0|y|if [y] + x > 0|||"
+      },
+      "scalar(emp_31)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(emp_32)": {
+        "kind": "string",
+        "value": "303|"
+      },
+      "scalar(emp_33)": {
+        "kind": "string",
+        "value": "303|"
+      },
+      "scalar(emp_34)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(emp_35)": {
+        "kind": "string",
+        "value": "303|"
+      },
+      "scalar(emp_36)": {
+        "kind": "string",
+        "value": "111|"
+      },
+      "scalar(emp_37)": {
+        "kind": "string",
+        "value": "303|"
+      },
+      "scalar(emp_38)": {
+        "kind": "string",
+        "value": "303|"
+      },
+      "scalar(emp_39)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(emp_4)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(emp_40)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(emp_41)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(emp_42)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(emp_43)": {
+        "kind": "string",
+        "value": "111|"
+      },
+      "scalar(emp_5)": {
+        "kind": "string",
+        "value": "111|"
+      },
+      "scalar(emp_6)": {
+        "kind": "string",
+        "value": "111|"
+      },
+      "scalar(emp_7)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(emp_8)": {
+        "kind": "string",
+        "value": "0|y|if x > 2 |in 1/3||"
+      },
+      "scalar(emp_9)": {
+        "kind": "string",
+        "value": "303|"
+      },
+      "scalar(sta_0)": {
+        "kind": "string",
+        "value": "0|0|sv|replace|double|every(3)|old|old|old|old|old|old"
+      },
+      "scalar(sta_1)": {
+        "kind": "string",
+        "value": "0|0|sv|||old|old|old|old|old|old|old"
+      },
+      "scalar(sta_10)": {
+        "kind": "string",
+        "value": "0|0 x _cons y1"
+      },
+      "scalar(sta_11)": {
+        "kind": "string",
+        "value": "0|0 x _cons x _cons"
+      },
+      "scalar(sta_12)": {
+        "kind": "string",
+        "value": "0|0 x _cons r1 r2"
+      },
+      "scalar(sta_13)": {
+        "kind": "string",
+        "value": "0|111 c1 c2 r1"
+      },
+      "scalar(sta_14)": {
+        "kind": "string",
+        "value": "0|111 c1 c2 r1"
+      },
+      "scalar(sta_15)": {
+        "kind": "string",
+        "value": "0|111 c1 c2 r1"
+      },
+      "scalar(sta_16)": {
+        "kind": "string",
+        "value": "0|101 c1 c2 r1"
+      },
+      "scalar(sta_17)": {
+        "kind": "string",
+        "value": "0|"
+      },
+      "scalar(sta_18)": {
+        "kind": "string",
+        "value": "0|0 e1:q1 e2:q2 y1"
+      },
+      "scalar(sta_19)": {
+        "kind": "string",
+        "value": "0|"
+      },
+      "scalar(sta_2)": {
+        "kind": "string",
+        "value": "0|0|sv|replace||old|old|old|old|old|old|old"
+      },
+      "scalar(sta_20)": {
+        "kind": "string",
+        "value": "0|111 c1 c2 r1"
+      },
+      "scalar(sta_21)": {
+        "kind": "string",
+        "value": "0|1|0|([]_b)||_pm_1|"
+      },
+      "scalar(sta_22)": {
+        "kind": "string",
+        "value": "0|1|0|([ ]_b)||_pm_1|"
+      },
+      "scalar(sta_23)": {
+        "kind": "string",
+        "value": "0|1|0|([]_se)||_pm_1|"
+      },
+      "scalar(sta_24)": {
+        "kind": "string",
+        "value": "0|1|0|([a][b]_b)||_pm_1|"
+      },
+      "scalar(sta_25)": {
+        "kind": "string",
+        "value": "0|1|0|([[a]]_b)||_pm_1|"
+      },
+      "scalar(sta_26)": {
+        "kind": "string",
+        "value": "0|0|1||(_b a)||"
+      },
+      "scalar(sta_27)": {
+        "kind": "string",
+        "value": "0|0|1||(_b a )||"
+      },
+      "scalar(sta_28)": {
+        "kind": "string",
+        "value": "0|0|1||(_b a b)||"
+      },
+      "scalar(sta_29)": {
+        "kind": "string",
+        "value": "0|0|1||(_se #1)||"
+      },
+      "scalar(sta_3)": {
+        "kind": "string",
+        "value": "0|0||||||90||||"
+      },
+      "scalar(sta_30)": {
+        "kind": "string",
+        "value": "0|1|0|([a]_b[x])||_pm_1|"
+      },
+      "scalar(sta_31)": {
+        "kind": "string",
+        "value": "0|0|1||(_b a)||"
+      },
+      "scalar(sta_32)": {
+        "kind": "string",
+        "value": "0|0|2||(_b a) (_se b)||"
+      },
+      "scalar(sta_33)": {
+        "kind": "string",
+        "value": "110|"
+      },
+      "scalar(sta_34)": {
+        "kind": "string",
+        "value": "0|ab ab|1 2|ab ab2||ab ab|\"_\" \"_\"|||1|0|2|0|"
+      },
+      "scalar(sta_35)": {
+        "kind": "string",
+        "value": "0|ab ab ab|1 2 3|ab ab2 ab3||ab ab ab|\"_\" \"_\" \"_\"|||1|0|3|0|"
+      },
+      "scalar(sta_36)": {
+        "kind": "string",
+        "value": "0|ab2 ab ab|1 2 3|ab2 ab ab3||ab2 ab ab|\"_\" \"_\" \"_\"|||1|0|3|0|"
+      },
+      "scalar(sta_37)": {
+        "kind": "string",
+        "value": "0|ab3 ab ab|1 2 3|ab3 ab ab3||ab3 ab ab|\"_\" \"_\" \"_\"|||1|0|3|0|"
+      },
+      "scalar(sta_38)": {
+        "kind": "string",
+        "value": "0|a23456789012345678901234567890 a23456789012345678901234567890|1 2|a23456789012345678901234567890 a234567890123456789012345678902||a23456789012345678901234567890 a23456789012345678901234567890|\"_\" \"_\"|||1|0|2|0|"
+      },
+      "scalar(sta_39)": {
+        "kind": "string",
+        "value": "0|a2345678901234567890123456789012 a2345678901234567890123456789012|1 2|a2345678901234567890123456789012 _pm_2||a2345678901234567890123456789012 a2345678901234567890123456789012|\"_\" \"_\"|||1|0|2|0|"
+      },
+      "scalar(sta_4)": {
+        "kind": "string",
+        "value": "0|0||||||||||"
+      },
+      "scalar(sta_40)": {
+        "kind": "string",
+        "value": "0|999"
+      },
+      "scalar(sta_41)": {
+        "kind": "string",
+        "value": "0|999"
+      },
+      "scalar(sta_42)": {
+        "kind": "string",
+        "value": "0|999"
+      },
+      "scalar(sta_43)": {
+        "kind": "string",
+        "value": "0|5"
+      },
+      "scalar(sta_44)": {
+        "kind": "string",
+        "value": "0|5"
+      },
+      "scalar(sta_45)": {
+        "kind": "string",
+        "value": "0|57"
+      },
+      "scalar(sta_46)": {
+        "kind": "string",
+        "value": "0|56"
+      },
+      "scalar(sta_47)": {
+        "kind": "string",
+        "value": "0|59"
+      },
+      "scalar(sta_5)": {
+        "kind": "string",
+        "value": "0|0|||||||||0|"
+      },
+      "scalar(sta_6)": {
+        "kind": "string",
+        "value": "0|0|||||||||0|"
+      },
+      "scalar(sta_7)": {
+        "kind": "string",
+        "value": "0|"
+      },
+      "scalar(sta_8)": {
+        "kind": "string",
+        "value": "0|0 x _cons y1"
+      },
+      "scalar(sta_9)": {
+        "kind": "string",
+        "value": "0|0 x _cons x _cons"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n(5 missing values generated)\n. program define m19_ri, rclass\n  1.     return add\n  2.     matrix X = return(b)\n  3.     return scalar inner = X[1, 2] + return(s)\n  4. end\n",
+    "output_files": {},
+    "completed": true
+  }
+}

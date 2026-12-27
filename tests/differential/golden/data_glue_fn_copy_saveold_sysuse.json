@@ -1,0 +1,177 @@
+{
+  "schema_version": 1,
+  "case_id": "data_glue_fn_copy_saveold_sysuse",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(cp1_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(cp2_rc)": {
+        "kind": "float",
+        "value": 602.0
+      },
+      "scalar(cp3_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(cp4_rc)": {
+        "kind": "float",
+        "value": 601.0
+      },
+      "scalar(dv0)": {
+        "kind": "float",
+        "value": 118.0
+      },
+      "scalar(dv1)": {
+        "kind": "float",
+        "value": 117.0
+      },
+      "scalar(dv2)": {
+        "kind": "float",
+        "value": 115.0
+      },
+      "scalar(dv5)": {
+        "kind": "float",
+        "value": 117.0
+      },
+      "scalar(er1_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(er2_rc)": {
+        "kind": "float",
+        "value": 601.0
+      },
+      "scalar(er3_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(so1_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(so2_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(so3_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(so4_rc)": {
+        "kind": "float",
+        "value": 602.0
+      },
+      "scalar(so5_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(so_n)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(so_s3)": {
+        "kind": "string",
+        "value": "x\"y"
+      },
+      "scalar(so_use_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(su1_fn)": {
+        "kind": "string",
+        "value": "./base1.dta"
+      },
+      "scalar(su1_n)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(su1_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(su2_rc)": {
+        "kind": "float",
+        "value": 601.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 3,
+      "variables": [
+        {
+          "name": "id",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": "yn",
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "s",
+          "storage_type": {
+            "kind": "str",
+            "width": 6
+          },
+          "label": null,
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "a b"
+            },
+            {
+              "kind": "str",
+              "value": "a b"
+            },
+            {
+              "kind": "str",
+              "value": "x\"y"
+            }
+          ]
+        }
+      ],
+      "value_labels": {
+        "yn": {
+          "1": "yes"
+        }
+      },
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "Number of observations (_N) was 0, now 3.\n(1 real change made)\n(file src.txt not found)\nfile cp1.txt already exists\nfile nosuch.txt not found\nfile cp1.txt not found\n(file base1.dta not found)\nfile base1.dta saved\n(saving in Stata 13 format)\n(FYI, saveold has options version(12) and version(11) that write files in older Stata formats)\n(file old1.dta not found)\nfile old1.dta saved\n(saving in Stata 12 format, which can be read by Stata 11 or 12)\n(file old2.dta not found)\nfile old2.dta saved\nversion(10) invalid\n    Stata 19 can write .dta files for Stata 19, 18, 17, 16, 15, 14, 13, 12, or 11.  It cannot write .dta formats older than that.  (Stata 11 was released in 2009.)\n(saving in Stata 13 format)\n(FYI, saveold has options version(12) and version(11) that write files in older Stata formats)\nfile old1.dta already exists\n(Stata 19 saves in the same format as Stata 14 through Stata 18.  You could have used save instead of saveold.)\n(file old4.dta not found)\nfile old4.dta saved\n(saving in Stata 13 format)\n(file old5.dta not found)\nfile old5.dta saved\n  (file \"old1.dta\" is .dta-format 117 from Stata 13)\n  (file \"old2.dta\" is .dta-format 115 from Stata 12)\n  (file \"old5.dta\" is .dta-format 117 from Stata 13)\n  (file \"base1.dta\" is .dta-format 118 from Stata 14, 15, 16, 17, 18, or 19)\nfile \"nosuchdata.dta\" not found\n",
+    "output_files": {},
+    "completed": true
+  }
+}

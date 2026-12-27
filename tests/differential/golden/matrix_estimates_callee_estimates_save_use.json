@@ -1,0 +1,227 @@
+{
+  "schema_version": 1,
+  "case_id": "matrix_estimates_callee_estimates_save_use",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(p_use_N)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(p_use_sum)": {
+        "kind": "float",
+        "value": 97.58435709028606
+      },
+      "scalar(rc_app)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_bogus)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_noest)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_nofile)": {
+        "kind": "float",
+        "value": 601.0
+      },
+      "scalar(rc_num0)": {
+        "kind": "float",
+        "value": 125.0
+      },
+      "scalar(rc_num3)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_pred)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_save_exists)": {
+        "kind": "float",
+        "value": 602.0
+      },
+      "scalar(rc_subdir)": {
+        "kind": "float",
+        "value": 603.0
+      },
+      "scalar(st_name)": {
+        "kind": "string",
+        "value": "fromfile"
+      },
+      "scalar(u2_N)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(u3_N)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(u_N)": {
+        "kind": "float",
+        "value": 25.0
+      },
+      "scalar(u_cmd)": {
+        "kind": "string",
+        "value": "regress"
+      },
+      "scalar(u_esample)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(u_name)": {
+        "kind": "string",
+        "value": ""
+      }
+    },
+    "matrices": {
+      "uV": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.011791317619083062
+          },
+          {
+            "kind": "finite",
+            "value": -0.0053701887295530115
+          },
+          {
+            "kind": "finite",
+            "value": -0.013281111911797767
+          },
+          {
+            "kind": "finite",
+            "value": -0.0053701887295530115
+          },
+          {
+            "kind": "finite",
+            "value": 0.07275739569071822
+          },
+          {
+            "kind": "finite",
+            "value": -0.06707538955106214
+          },
+          {
+            "kind": "finite",
+            "value": -0.013281111911797767
+          },
+          {
+            "kind": "finite",
+            "value": -0.06707538955106214
+          },
+          {
+            "kind": "finite",
+            "value": 0.11972344948837352
+          }
+        ]
+      },
+      "ub": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.8776285678663789
+          },
+          {
+            "kind": "finite",
+            "value": -0.31733328507136743
+          },
+          {
+            "kind": "finite",
+            "value": 2.2098209078880156
+          }
+        ]
+      },
+      "ub2": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.9147607736681371
+          },
+          {
+            "kind": "finite",
+            "value": 1.8354541341477204
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 30.\n\n      Source |       SS           df       MS      Number of obs   =        25\n-------------+----------------------------------   F(2, 22)        =     32.71\n       Model |  46.9627041         2   23.481352   Prob > F        =    0.0000\n    Residual |  15.7933959        22  .717881632   R-squared       =    0.7483\n-------------+----------------------------------   Adj R-squared   =    0.7255\n       Total |     62.7561        24   2.6148375   Root MSE        =    .84728\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .8776286   .1085878     8.08   0.000     .6524312    1.102826\n          x2 |  -.3173333   .2697358    -1.18   0.252    -.8767311    .2420645\n       _cons |   2.209821   .3460108     6.39   0.000     1.492239    2.927403\n------------------------------------------------------------------------------\n(note: file m1.ster not found)\nfile m1.ster saved\n\n      Source |       SS           df       MS      Number of obs   =        30\n-------------+----------------------------------   F(1, 28)        =     77.65\n       Model |  61.6503023         1  61.6503023   Prob > F        =    0.0000\n    Residual |  22.2306143        28  .793950512   R-squared       =    0.7350\n-------------+----------------------------------   Adj R-squared   =    0.7255\n       Total |  83.8809167        29   2.8924454   Root MSE        =    .89104\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .9147608   .1038094     8.81   0.000     .7021169    1.127405\n       _cons |   1.835454   .2288128     8.02   0.000     1.366752    2.304156\n------------------------------------------------------------------------------\n(note: file m2.ster not found)\nfile m2.ster saved\n\n      Source |       SS           df       MS      Number of obs   =        30\n-------------+----------------------------------   F(1, 28)        =      0.03\n       Model |  .076404639         1  .076404639   Prob > F        =    0.8742\n    Residual |   83.804512        28  2.99301829   R-squared       =    0.0009\n-------------+----------------------------------   Adj R-squared   =   -0.0348\n       Total |  83.8809167        29   2.8924454   Root MSE        =      1.73\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x2 |   .0793814   .4968369     0.16   0.874    -.9383427    1.097106\n       _cons |   3.173952   .5887395     5.39   0.000     1.967974     4.37993\n------------------------------------------------------------------------------\n  0\n",
+    "output_files": {},
+    "completed": true
+  }
+}

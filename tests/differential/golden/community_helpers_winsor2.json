@@ -1,0 +1,1836 @@
+{
+  "schema_version": 1,
+  "case_id": "community_helpers_winsor2",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 20,
+      "variables": [
+        {
+          "name": "id",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 5.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 6.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 7.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 8.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 9.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 10.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 11.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 12.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 13.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 14.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 15.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 16.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 17.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 18.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 19.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 20.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "grp",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "x",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": "The X var",
+          "display_format": "%8.2f",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -114.90814285714289
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -81.68385714285716
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -55.57385714285716
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -35.72100000000002
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -11.358142857142862
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -5.133857142857146
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -1.738142857142859
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -0.3138571428571434
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -0.0038571428571428845
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.048999999999999856
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.701857142857142
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.8118571428571406
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 7.236142857142853
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 14.831857142857135
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 26.45614285714285
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 42.96614285714285
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 65.21899999999998
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 94.07185714285711
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 130.38185714285711
+              }
+            }
+          ]
+        },
+        {
+          "name": "y",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": "y",
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 6.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 6.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 9.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 12.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 12.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 15.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 18.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 18.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 21.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 25.5
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 25.5
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 27.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 30.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 30.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 33.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 36.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 36.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 37.5
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 37.5
+              }
+            }
+          ]
+        },
+        {
+          "name": "iv",
+          "storage_type": {
+            "kind": "int"
+          },
+          "label": null,
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 6.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 9.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 12.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 15.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 18.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 21.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 24.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 27.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 30.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 33.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 36.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 39.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 42.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 45.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 48.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 51.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 54.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 57.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 60.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "x_w",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": "The X var",
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -114.90814285714289
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -81.68385714285716
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -55.57385714285716
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -35.72100000000002
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -11.358142857142862
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -5.133857142857146
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -1.738142857142859
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -0.3138571428571434
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -0.0038571428571428845
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.048999999999999856
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.701857142857142
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.8118571428571406
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 7.236142857142853
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 14.831857142857135
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 26.45614285714285
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 42.96614285714285
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 65.21899999999998
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 94.07185714285711
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 130.3818571428571
+              }
+            }
+          ]
+        },
+        {
+          "name": "x_t",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": "The X var",
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -81.68385714285716
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -55.57385714285716
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -35.72100000000002
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -11.358142857142862
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -5.133857142857146
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -1.738142857142859
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -0.3138571428571434
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -0.0038571428571428845
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.048999999999999856
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.701857142857142
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.8118571428571406
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 7.236142857142853
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 14.831857142857135
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 26.45614285714285
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 42.96614285714285
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 65.21899999999998
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 94.07185714285711
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            }
+          ]
+        },
+        {
+          "name": "y_t",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": "y",
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 6.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 6.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 9.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 12.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 12.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 15.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 18.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 18.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 21.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 24.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 24.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 27.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 30.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 30.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 33.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 36.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 36.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            }
+          ]
+        },
+        {
+          "name": "x_b",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": "The X var",
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -114.90814208984375
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -81.6838607788086
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -55.573856353759766
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -35.72100067138672
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -11.358142852783203
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -5.133857250213623
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -1.7381428480148315
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -0.31385713815689087
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -0.31385713815689087
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.04899999871850014
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.7018571496009827
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.811857223510742
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 7.236142635345459
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 14.831856727600098
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 26.45614242553711
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 42.96614456176758
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 65.21900177001953
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 79.64543151855469
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 79.64543151855469
+              }
+            }
+          ]
+        },
+        {
+          "name": "x_l",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": "The X var-Winsor(p2.5,p97.5)",
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -114.90814285714289
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -81.68385714285716
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -55.57385714285716
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -35.72100000000002
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -11.358142857142862
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -5.133857142857146
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -1.738142857142859
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -0.3138571428571434
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -0.0038571428571428845
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.048999999999999856
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.701857142857142
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.8118571428571406
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 7.236142857142853
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 14.831857142857135
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 26.45614285714285
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 42.96614285714285
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 65.21899999999998
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 94.07185714285711
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 130.3818571428571
+              }
+            }
+          ]
+        },
+        {
+          "name": "y_l",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": "y-Winsor(p2.5,p97.5)",
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 6.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 6.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 9.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 12.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 12.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 15.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 18.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 18.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 21.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 24.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 24.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 27.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 30.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 30.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 33.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 36.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 36.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 39.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 42.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "iv_f",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": "iv",
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 6.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 9.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 12.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 15.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 18.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 21.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 24.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 27.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 28.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 34.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 36.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 39.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 42.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 45.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 48.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 51.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 54.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 57.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 58.0
+              }
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "Number of observations (_N) was 0, now 20.\n(1 real change made, 1 to missing)\n.     exit `aie82_rc'\n. }\n.     global AIE82_FALLBACK 1\n. }\n. winsor2 x y, cuts(10 90) suffix(_t) trim\n. winsor2 x, cuts(5 80) by(grp) suffix(_b)\n. winsor2 x y, cuts(2.5 97.5) label suffix(_l)\n. winsor2 iv, cuts(10 90) by(grp) suffix(_f)\n. winsor2 y if grp == 2, cuts(20 80) replace\n. }\n. clear\n. set obs 20\n. gen float id = .\n. replace id =                        1 in 1\n. replace id =                        2 in 2\n. replace id =                        3 in 3\n. replace id =                        4 in 4\n. replace id =                        5 in 5\n. replace id =                        6 in 6\n. replace id =                        7 in 7\n. replace id =                        8 in 8\n. replace id =                        9 in 9\n. replace id =                       10 in 10\n. replace id =                       11 in 11\n. replace id =                       12 in 12\n. replace id =                       13 in 13\n. replace id =                       14 in 14\n. replace id =                       15 in 15\n. replace id =                       16 in 16\n. replace id =                       17 in 17\n. replace id =                       18 in 18\n. replace id =                       19 in 19\n. replace id =                       20 in 20\n. format id %9.0g\n. gen float grp = .\n. replace grp =                        1 in 1\n. replace grp =                        1 in 2\n. replace grp =                        1 in 3\n. replace grp =                        1 in 4\n. replace grp =                        1 in 5\n. replace grp =                        1 in 6\n. replace grp =                        1 in 7\n. replace grp =                        1 in 8\n. replace grp =                        1 in 9\n. replace grp =                        1 in 10\n. replace grp =                        2 in 11\n. replace grp =                        2 in 12\n. replace grp =                        2 in 13\n. replace grp =                        2 in 14\n. replace grp =                        2 in 15\n. replace grp =                        2 in 16\n. replace grp =                        2 in 17\n. replace grp =                        2 in 18\n. replace grp =                        2 in 19\n. replace grp =                        2 in 20\n. format grp %9.0g\n. gen double x = .\n. replace x =      -114.90814285714289 in 1\n. replace x =      -81.683857142857164 in 2\n. replace x =      -55.573857142857158 in 3\n. replace x =      -35.721000000000018 in 4\n. replace x =      -11.358142857142862 in 6\n. replace x =      -5.1338571428571456 in 7\n. replace x =       -1.738142857142859 in 8\n. replace x =      -.31385714285714339 in 9\n. replace x =    -.0038571428571428845 in 10\n. replace x =      .048999999999999856 in 11\n. replace x =       .70185714285714196 in 12\n. replace x =       2.8118571428571406 in 13\n. replace x =       7.2361428571428528 in 14\n. replace x =       14.831857142857135 in 15\n. replace x =       26.456142857142851 in 16\n. replace x =       42.966142857142849 in 17\n. replace x =        65.21899999999998 in 18\n. replace x =       94.071857142857112 in 19\n. replace x =       130.38185714285711 in 20\n. format x %8.2f\n. label variable x \"The X var\"\n. gen float y = .\n. replace y =                        3 in 1\n. replace y =                        6 in 2\n. replace y =                        6 in 3\n. replace y =                        9 in 4\n. replace y =                       12 in 5\n. replace y =                       12 in 6\n. replace y =                       15 in 7\n. replace y =                       18 in 8\n. replace y =                       18 in 9\n. replace y =                       21 in 10\n. replace y =                     25.5 in 11\n. replace y =                     25.5 in 12\n. replace y =                       27 in 13\n. replace y =                       30 in 14\n. replace y =                       30 in 15\n. replace y =                       33 in 16\n. replace y =                       36 in 17\n. replace y =                       36 in 18\n. replace y =                     37.5 in 19\n. replace y =                     37.5 in 20\n. format y %9.0g\n. label variable y \"y\"\n. gen int iv = .\n. replace iv =                        3 in 1\n. replace iv =                        6 in 2\n. replace iv =                        9 in 3\n. replace iv =                       12 in 4\n. replace iv =                       15 in 5\n. replace iv =                       18 in 6\n. replace iv =                       21 in 7\n. replace iv =                       24 in 8\n. replace iv =                       27 in 9\n. replace iv =                       30 in 10\n. replace iv =                       33 in 11\n. replace iv =                       36 in 12\n. replace iv =                       39 in 13\n. replace iv =                       42 in 14\n. replace iv =                       45 in 15\n. replace iv =                       48 in 16\n. replace iv =                       51 in 17\n. replace iv =                       54 in 18\n. replace iv =                       57 in 19\n. replace iv =                       60 in 20\n. format iv %8.0g\n. gen double x_w = .\n. replace x_w =      -114.90814285714289 in 1\n. replace x_w =      -81.683857142857164 in 2\n. replace x_w =      -55.573857142857158 in 3\n. replace x_w =      -35.721000000000018 in 4\n. replace x_w =      -11.358142857142862 in 6\n. replace x_w =      -5.1338571428571456 in 7\n. replace x_w =       -1.738142857142859 in 8\n. replace x_w =      -.31385714285714339 in 9\n. replace x_w =    -.0038571428571428845 in 10\n. replace x_w =      .048999999999999856 in 11\n. replace x_w =       .70185714285714196 in 12\n. replace x_w =       2.8118571428571406 in 13\n. replace x_w =       7.2361428571428528 in 14\n. replace x_w =       14.831857142857135 in 15\n. replace x_w =       26.456142857142851 in 16\n. replace x_w =       42.966142857142849 in 17\n. replace x_w =        65.21899999999998 in 18\n. replace x_w =       94.071857142857112 in 19\n. replace x_w =       130.38185714285709 in 20\n. format x_w %10.0g\n. label variable x_w \"The X var\"\n. gen double x_t = .\n. replace x_t =      -81.683857142857164 in 2\n. replace x_t =      -55.573857142857158 in 3\n. replace x_t =      -35.721000000000018 in 4\n. replace x_t =      -11.358142857142862 in 6\n. replace x_t =      -5.1338571428571456 in 7\n. replace x_t =       -1.738142857142859 in 8\n. replace x_t =      -.31385714285714339 in 9\n. replace x_t =    -.0038571428571428845 in 10\n. replace x_t =      .048999999999999856 in 11\n. replace x_t =       .70185714285714196 in 12\n. replace x_t =       2.8118571428571406 in 13\n. replace x_t =       7.2361428571428528 in 14\n. replace x_t =       14.831857142857135 in 15\n. replace x_t =       26.456142857142851 in 16\n. replace x_t =       42.966142857142849 in 17\n. replace x_t =        65.21899999999998 in 18\n. replace x_t =       94.071857142857112 in 19\n. format x_t %10.0g\n. label variable x_t \"The X var\"\n. gen float y_t = .\n. replace y_t =                        6 in 2\n. replace y_t =                        6 in 3\n. replace y_t =                        9 in 4\n. replace y_t =                       12 in 5\n. replace y_t =                       12 in 6\n. replace y_t =                       15 in 7\n. replace y_t =                       18 in 8\n. replace y_t =                       18 in 9\n. replace y_t =                       21 in 10\n. replace y_t =                       24 in 11\n. replace y_t =                       24 in 12\n. replace y_t =                       27 in 13\n. replace y_t =                       30 in 14\n. replace y_t =                       30 in 15\n. replace y_t =                       33 in 16\n. replace y_t =                       36 in 17\n. replace y_t =                       36 in 18\n. format y_t %9.0g\n. label variable y_t \"y\"\n. gen float x_b = .\n. replace x_b =      -114.90814208984375 in 1\n. replace x_b =      -81.683860778808594 in 2\n. replace x_b =      -55.573856353759766 in 3\n. replace x_b =      -35.721000671386719 in 4\n. replace x_b =      -11.358142852783203 in 6\n. replace x_b =       -5.133857250213623 in 7\n. replace x_b =      -1.7381428480148315 in 8\n. replace x_b =      -.31385713815689087 in 9\n. replace x_b =      -.31385713815689087 in 10\n. replace x_b =      .048999998718500137 in 11\n. replace x_b =       .70185714960098267 in 12\n. replace x_b =       2.8118572235107422 in 13\n. replace x_b =        7.236142635345459 in 14\n. replace x_b =       14.831856727600098 in 15\n. replace x_b =       26.456142425537109 in 16\n. replace x_b =       42.966144561767578 in 17\n. replace x_b =       65.219001770019531 in 18\n. replace x_b =       79.645431518554688 in 19\n. replace x_b =       79.645431518554688 in 20\n. format x_b %9.0g\n. label variable x_b \"The X var\"\n. gen double x_l = .\n. replace x_l =      -114.90814285714289 in 1\n. replace x_l =      -81.683857142857164 in 2\n. replace x_l =      -55.573857142857158 in 3\n. replace x_l =      -35.721000000000018 in 4\n. replace x_l =      -11.358142857142862 in 6\n. replace x_l =      -5.1338571428571456 in 7\n. replace x_l =       -1.738142857142859 in 8\n. replace x_l =      -.31385714285714339 in 9\n. replace x_l =    -.0038571428571428845 in 10\n. replace x_l =      .048999999999999856 in 11\n. replace x_l =       .70185714285714196 in 12\n. replace x_l =       2.8118571428571406 in 13\n. replace x_l =       7.2361428571428528 in 14\n. replace x_l =       14.831857142857135 in 15\n. replace x_l =       26.456142857142851 in 16\n. replace x_l =       42.966142857142849 in 17\n. replace x_l =        65.21899999999998 in 18\n. replace x_l =       94.071857142857112 in 19\n. replace x_l =       130.38185714285709 in 20\n. format x_l %10.0g\n. label variable x_l \"The X var-Winsor(p2.5,p97.5)\"\n. gen float y_l = .\n. replace y_l =                        3 in 1\n. replace y_l =                        6 in 2\n. replace y_l =                        6 in 3\n. replace y_l =                        9 in 4\n. replace y_l =                       12 in 5\n. replace y_l =                       12 in 6\n. replace y_l =                       15 in 7\n. replace y_l =                       18 in 8\n. replace y_l =                       18 in 9\n. replace y_l =                       21 in 10\n. replace y_l =                       24 in 11\n. replace y_l =                       24 in 12\n. replace y_l =                       27 in 13\n. replace y_l =                       30 in 14\n. replace y_l =                       30 in 15\n. replace y_l =                       33 in 16\n. replace y_l =                       36 in 17\n. replace y_l =                       36 in 18\n. replace y_l =                       39 in 19\n. replace y_l =                       42 in 20\n. format y_l %9.0g\n. label variable y_l \"y-Winsor(p2.5,p97.5)\"\n. gen float iv_f = .\n. replace iv_f =                        4 in 1\n. replace iv_f =                        6 in 2\n. replace iv_f =                        9 in 3\n. replace iv_f =                       12 in 4\n. replace iv_f =                       15 in 5\n. replace iv_f =                       18 in 6\n. replace iv_f =                       21 in 7\n. replace iv_f =                       24 in 8\n. replace iv_f =                       27 in 9\n. replace iv_f =                       28 in 10\n. replace iv_f =                       34 in 11\n. replace iv_f =                       36 in 12\n. replace iv_f =                       39 in 13\n. replace iv_f =                       42 in 14\n. replace iv_f =                       45 in 15\n. replace iv_f =                       48 in 16\n. replace iv_f =                       51 in 17\n. replace iv_f =                       54 in 18\n. replace iv_f =                       57 in 19\n. replace iv_f =                       58 in 20\n. format iv_f %9.0g\n. label variable iv_f \"iv\"\n. }\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -1,0 +1,201 @@
+{
+  "schema_version": 1,
+  "case_id": "mata_host_v2_timers",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(r_nt5)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r_t5_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rc_cmd_bogus)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_cmd_on0)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_cmd_on101)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_on_string)": {
+        "kind": "float",
+        "value": 3253.0
+      },
+      "scalar(t100_count)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(t3_after_clear)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(t3_count)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(t3_kept)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(t3_running)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(t4_count)": {
+        "kind": "float",
+        "value": 1.0
+      }
+    },
+    "matrices": {
+      "t1_cleared": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      },
+      "t1_shape": {
+        "rows": 1,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ],
+          [
+            "",
+            "c4"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 2.0
+          },
+          {
+            "kind": "finite",
+            "value": 2.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          }
+        ]
+      },
+      "t2_value": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      },
+      "t5_cleared": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: timer_clear()\n\n: timer_on(1)\n\n: timer_off(1)\n\n: timer_on(1)\n\n: timer_off(1)\n\n: tv = timer_value(1)\n\n: st_matrix(\"t1_shape\", (rows(tv), cols(tv), tv[2], tv[1] >= 0))\n\n: timer_off(2)\n\n: st_matrix(\"t2_value\", timer_value(2))\n\n: timer_on(3)\n\n: timer_on(3)\n\n: st_numscalar(\"t3_running\", timer_value(3)[2])\n\n: timer_off(3)\n\n: st_numscalar(\"t3_count\", timer_value(3)[2])\n\n: timer_on(100)\n\n: timer_off(100)\n\n: st_numscalar(\"t100_count\", timer_value(100)[2])\n\n: timer_clear(1)\n\n: st_matrix(\"t1_cleared\", timer_value(1))\n\n: st_numscalar(\"t3_kept\", timer_value(3)[2])\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n   5:      0.00 /        1 =       0.0000\n",
+    "output_files": {},
+    "completed": true
+  }
+}

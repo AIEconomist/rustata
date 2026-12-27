@@ -1,0 +1,1187 @@
+{
+  "schema_version": 1,
+  "case_id": "crater_m3a_r3_neg_delta_ts_margins_prop_stepwise_and_survival_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(cg_dup_rc)": {
+        "kind": "float",
+        "value": 451.0
+      },
+      "scalar(ml_atbad_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(nts_ac1)": {
+        "kind": "float",
+        "value": 0.7299336537240299
+      },
+      "scalar(nts_bg_ng)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(nts_pac2)": {
+        "kind": "float",
+        "value": 0.16474668039346704
+      },
+      "scalar(nts_var_N)": {
+        "kind": "float",
+        "value": 59.0
+      },
+      "scalar(nts_var_aic)": {
+        "kind": "float",
+        "value": 4.3541073696223505
+      },
+      "scalar(nts_var_ng)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(nts_var_tmax)": {
+        "kind": "float",
+        "value": 59.0
+      },
+      "scalar(nts_var_tmin)": {
+        "kind": "float",
+        "value": -57.0
+      },
+      "scalar(nts_vec_N)": {
+        "kind": "float",
+        "value": 58.0
+      },
+      "scalar(nts_vec_tmax)": {
+        "kind": "float",
+        "value": 59.0
+      },
+      "scalar(nts_vec_tmin)": {
+        "kind": "float",
+        "value": -55.0
+      },
+      "scalar(ol_atbad_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(ol_mix_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(sc_u_N)": {
+        "kind": "float",
+        "value": 60.0
+      },
+      "scalar(sc_u_t1)": {
+        "kind": "float",
+        "value": 0.9668338894844055
+      },
+      "scalar(sc_u_t1N)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(sc_w_N)": {
+        "kind": "float",
+        "value": 60.0
+      },
+      "scalar(sc_w_t1)": {
+        "kind": "float",
+        "value": 0.9668097496032715
+      },
+      "scalar(sc_w_t1N)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(sl_at_N)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(sl_at_s1)": {
+        "kind": "float",
+        "value": 0.9666666666666667
+      },
+      "scalar(sl_at_s2)": {
+        "kind": "float",
+        "value": 0.7157936575876636
+      },
+      "scalar(sl_at_s3)": {
+        "kind": "float",
+        "value": 0.3546984175857012
+      },
+      "scalar(sl_at_t1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sl_at_t2)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(sl_at_t3)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(sl_ch_1)": {
+        "kind": "float",
+        "value": 0.03333333333333333
+      },
+      "scalar(sl_ch_2)": {
+        "kind": "float",
+        "value": 0.06811594202898551
+      },
+      "scalar(sl_ch_3)": {
+        "kind": "float",
+        "value": 0.11357048748353096
+      },
+      "scalar(sl_ch_nosurv)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(sl_f_1)": {
+        "kind": "float",
+        "value": 0.033333333333333326
+      },
+      "scalar(sl_f_2)": {
+        "kind": "float",
+        "value": 0.06695652173913047
+      },
+      "scalar(sl_f_3)": {
+        "kind": "float",
+        "value": 0.10936758893280629
+      },
+      "scalar(sl_f_nosurv)": {
+        "kind": "float",
+        "value": 111.0
+      }
+    },
+    "matrices": {
+      "ml_mix_V": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "1bn._predict"
+          ],
+          [
+            "",
+            "2._predict"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "1bn._predict"
+          ],
+          [
+            "",
+            "2._predict"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.001316209343374295
+          },
+          {
+            "kind": "finite",
+            "value": -0.00555555555555559
+          },
+          {
+            "kind": "finite",
+            "value": -0.005555555555555491
+          },
+          {
+            "kind": "finite",
+            "value": 0.04724945466898217
+          }
+        ]
+      },
+      "ml_mix_b": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "1bn._predict"
+          ],
+          [
+            "",
+            "2._predict"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.44444444444365355
+          },
+          {
+            "kind": "finite",
+            "value": -0.8676600904552818
+          }
+        ]
+      },
+      "ml_rg_V": {
+        "rows": 4,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "r2vs1.g@0bn.h"
+          ],
+          [
+            "",
+            "r2vs1.g@1.h"
+          ],
+          [
+            "",
+            "r3vs1.g@0bn.h"
+          ],
+          [
+            "",
+            "r3vs1.g@1.h"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "r2vs1.g@0bn.h"
+          ],
+          [
+            "",
+            "r2vs1.g@1.h"
+          ],
+          [
+            "",
+            "r3vs1.g@0bn.h"
+          ],
+          [
+            "",
+            "r3vs1.g@1.h"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.006644472559403326
+          },
+          {
+            "kind": "finite",
+            "value": 0.006680126083518321
+          },
+          {
+            "kind": "finite",
+            "value": 0.004507518156704982
+          },
+          {
+            "kind": "finite",
+            "value": 0.004530047449211816
+          },
+          {
+            "kind": "finite",
+            "value": 0.006680126083518321
+          },
+          {
+            "kind": "finite",
+            "value": 0.006720957661522054
+          },
+          {
+            "kind": "finite",
+            "value": 0.004530405572348322
+          },
+          {
+            "kind": "finite",
+            "value": 0.0045550156732764
+          },
+          {
+            "kind": "finite",
+            "value": 0.004507518156704982
+          },
+          {
+            "kind": "finite",
+            "value": 0.004530405572348322
+          },
+          {
+            "kind": "finite",
+            "value": 0.006452227712891111
+          },
+          {
+            "kind": "finite",
+            "value": 0.006480571170835967
+          },
+          {
+            "kind": "finite",
+            "value": 0.004530047449211816
+          },
+          {
+            "kind": "finite",
+            "value": 0.0045550156732764
+          },
+          {
+            "kind": "finite",
+            "value": 0.006480571170835966
+          },
+          {
+            "kind": "finite",
+            "value": 0.006511485265448633
+          }
+        ]
+      },
+      "ml_rg_b": {
+        "rows": 1,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "r2vs1.g@0bn.h"
+          ],
+          [
+            "",
+            "r2vs1.g@1.h"
+          ],
+          [
+            "",
+            "r3vs1.g@0bn.h"
+          ],
+          [
+            "",
+            "r3vs1.g@1.h"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.0004761721901474225
+          },
+          {
+            "kind": "finite",
+            "value": 0.0013383600085937752
+          },
+          {
+            "kind": "finite",
+            "value": 0.06747009149217478
+          },
+          {
+            "kind": "finite",
+            "value": 0.06738267532899686
+          }
+        ]
+      },
+      "ml_xb1_b": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      },
+      "ml_xb2_V": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.04724945466898388
+          }
+        ]
+      },
+      "ml_xb2_b": {
+        "rows": 1,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.8676600904552816
+          }
+        ]
+      },
+      "nts_bg_c2": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "lags",
+            "1"
+          ],
+          [
+            "lags",
+            "2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 24.834686876838823
+          },
+          {
+            "kind": "finite",
+            "value": 26.49615959758171
+          }
+        ]
+      },
+      "ol_rg_V": {
+        "rows": 4,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "r2vs1.g@0bn.h"
+          ],
+          [
+            "",
+            "r2vs1.g@1.h"
+          ],
+          [
+            "",
+            "r3vs1.g@0bn.h"
+          ],
+          [
+            "",
+            "r3vs1.g@1.h"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "r2vs1.g@0bn.h"
+          ],
+          [
+            "",
+            "r2vs1.g@1.h"
+          ],
+          [
+            "",
+            "r3vs1.g@0bn.h"
+          ],
+          [
+            "",
+            "r3vs1.g@1.h"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.00044455577428614303
+          },
+          {
+            "kind": "finite",
+            "value": 0.00044798923253146813
+          },
+          {
+            "kind": "finite",
+            "value": 0.0002929359278230429
+          },
+          {
+            "kind": "finite",
+            "value": 0.00029304121835729206
+          },
+          {
+            "kind": "finite",
+            "value": 0.00044798923253146813
+          },
+          {
+            "kind": "finite",
+            "value": 0.00045167781216018605
+          },
+          {
+            "kind": "finite",
+            "value": 0.0002925572801244492
+          },
+          {
+            "kind": "finite",
+            "value": 0.0002926919233773675
+          },
+          {
+            "kind": "finite",
+            "value": 0.0002929359278230429
+          },
+          {
+            "kind": "finite",
+            "value": 0.0002925572801244492
+          },
+          {
+            "kind": "finite",
+            "value": 0.00033020183268155914
+          },
+          {
+            "kind": "finite",
+            "value": 0.0003308773313599777
+          },
+          {
+            "kind": "finite",
+            "value": 0.00029304121835729206
+          },
+          {
+            "kind": "finite",
+            "value": 0.0002926919233773675
+          },
+          {
+            "kind": "finite",
+            "value": 0.0003308773313599777
+          },
+          {
+            "kind": "finite",
+            "value": 0.00033157792874766666
+          }
+        ]
+      },
+      "ol_rg_b": {
+        "rows": 1,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "r2vs1.g@0bn.h"
+          ],
+          [
+            "",
+            "r2vs1.g@1.h"
+          ],
+          [
+            "",
+            "r3vs1.g@0bn.h"
+          ],
+          [
+            "",
+            "r3vs1.g@1.h"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.0019097862999346849
+          },
+          {
+            "kind": "finite",
+            "value": -0.002228988620417982
+          },
+          {
+            "kind": "finite",
+            "value": 0.009614297135468547
+          },
+          {
+            "kind": "finite",
+            "value": 0.009542271033650629
+          }
+        ]
+      },
+      "pr3_V": {
+        "rows": 6,
+        "cols": 6,
+        "row_stripes": [
+          [
+            "",
+            "0bn.y@1bn.h"
+          ],
+          [
+            "",
+            "0bn.y@2.h"
+          ],
+          [
+            "",
+            "0bn.y@3.h"
+          ],
+          [
+            "",
+            "1.y@1bn.h"
+          ],
+          [
+            "",
+            "1.y@2.h"
+          ],
+          [
+            "",
+            "1.y@3.h"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "0bn.y@1bn.h"
+          ],
+          [
+            "",
+            "0bn.y@2.h"
+          ],
+          [
+            "",
+            "0bn.y@3.h"
+          ],
+          [
+            "",
+            "1.y@1bn.h"
+          ],
+          [
+            "",
+            "1.y@2.h"
+          ],
+          [
+            "",
+            "1.y@3.h"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.013888888888888888
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.013888888888888888
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.013888888888888886
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.013888888888888886
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.13888888888888887
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.13888888888888887
+          },
+          {
+            "kind": "finite",
+            "value": -0.013888888888888888
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.013888888888888888
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.013888888888888886
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.013888888888888886
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.13888888888888887
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.13888888888888887
+          }
+        ]
+      },
+      "pr3_b": {
+        "rows": 1,
+        "cols": 6,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "0bn.y@1bn.h"
+          ],
+          [
+            "",
+            "0bn.y@2.h"
+          ],
+          [
+            "",
+            "0bn.y@3.h"
+          ],
+          [
+            "",
+            "1.y@1bn.h"
+          ],
+          [
+            "",
+            "1.y@2.h"
+          ],
+          [
+            "",
+            "1.y@3.h"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.16666666666666666
+          },
+          {
+            "kind": "finite",
+            "value": 0.16666666666666666
+          },
+          {
+            "kind": "finite",
+            "value": 0.6666666666666666
+          },
+          {
+            "kind": "finite",
+            "value": 0.16666666666666666
+          },
+          {
+            "kind": "finite",
+            "value": 1.1666666666666667
+          },
+          {
+            "kind": "finite",
+            "value": 0.6666666666666666
+          }
+        ]
+      },
+      "reg_rg_V": {
+        "rows": 4,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "r2vs1.g@1bn._at"
+          ],
+          [
+            "",
+            "r2vs1.g@2._at"
+          ],
+          [
+            "",
+            "r3vs1.g@1bn._at"
+          ],
+          [
+            "",
+            "r3vs1.g@2._at"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "r2vs1.g@1bn._at"
+          ],
+          [
+            "",
+            "r2vs1.g@2._at"
+          ],
+          [
+            "",
+            "r3vs1.g@1bn._at"
+          ],
+          [
+            "",
+            "r3vs1.g@2._at"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.11081433386590758
+          },
+          {
+            "kind": "finite",
+            "value": 0.037332381337913556
+          },
+          {
+            "kind": "finite",
+            "value": 0.05519361742258057
+          },
+          {
+            "kind": "finite",
+            "value": 0.018976192757804225
+          },
+          {
+            "kind": "finite",
+            "value": 0.037332381337913556
+          },
+          {
+            "kind": "finite",
+            "value": 0.03605360618621806
+          },
+          {
+            "kind": "finite",
+            "value": 0.0189711936927622
+          },
+          {
+            "kind": "finite",
+            "value": 0.018038560982371582
+          },
+          {
+            "kind": "finite",
+            "value": 0.05519361742258057
+          },
+          {
+            "kind": "finite",
+            "value": 0.0189711936927622
+          },
+          {
+            "kind": "finite",
+            "value": 0.11074756761873161
+          },
+          {
+            "kind": "finite",
+            "value": 0.03770984053957832
+          },
+          {
+            "kind": "finite",
+            "value": 0.018976192757804225
+          },
+          {
+            "kind": "finite",
+            "value": 0.018038560982371582
+          },
+          {
+            "kind": "finite",
+            "value": 0.03770984053957832
+          },
+          {
+            "kind": "finite",
+            "value": 0.03605919422561388
+          }
+        ]
+      },
+      "reg_rg_b": {
+        "rows": 1,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "r2vs1.g@1bn._at"
+          ],
+          [
+            "",
+            "r2vs1.g@2._at"
+          ],
+          [
+            "",
+            "r3vs1.g@1bn._at"
+          ],
+          [
+            "",
+            "r3vs1.g@2._at"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.5343824385382394
+          },
+          {
+            "kind": "finite",
+            "value": 0.49439210985748483
+          },
+          {
+            "kind": "finite",
+            "value": -0.2749972460741561
+          },
+          {
+            "kind": "finite",
+            "value": -0.30180446405257966
+          }
+        ]
+      },
+      "sw_fac_b": {
+        "rows": 1,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "1.g"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.9779965298660502
+          },
+          {
+            "kind": "finite",
+            "value": 0.840592291343334
+          },
+          {
+            "kind": "finite",
+            "value": 4.037000435187641
+          },
+          {
+            "kind": "finite",
+            "value": 0.004228569010644945
+          }
+        ]
+      },
+      "sw_grp_b": {
+        "rows": 1,
+        "cols": 5,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "1bn.g"
+          ],
+          [
+            "",
+            "2.g"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.9781631125216002
+          },
+          {
+            "kind": "finite",
+            "value": 0.8401741377276477
+          },
+          {
+            "kind": "finite",
+            "value": 4.054792939682411
+          },
+          {
+            "kind": "finite",
+            "value": 0.03553761110838609
+          },
+          {
+            "kind": "finite",
+            "value": -0.013557421070526043
+          }
+        ]
+      },
+      "sw_rng_b": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.9775990268788213
+          },
+          {
+            "kind": "finite",
+            "value": 0.8414757646712161
+          },
+          {
+            "kind": "finite",
+            "value": 0.01658235550475466
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n\nTime variable: tt, -59 to 59\n        Delta: 2 units\n. corrgram a, lags(4) yw\n\n                                          -1       0       1 -1       0       1\n LAG       AC       PAC      Q     Prob>Q  [Autocorrelation]  [Partial autocor]\n-------------------------------------------------------------------------------\n1        0.7299   0.7299   33.594  0.0000          |-----             |-----   \n2        0.6098   0.1647   57.442  0.0000          |----              |-       \n3        0.3940  -0.2156   67.573  0.0000          |---              -|        \n4        0.1130  -0.3795   68.421  0.0000          |               ---|        \n\nVector autoregression\n\nSample: -57 thru 59                             Number of obs     =         59\nLog likelihood =  -122.4462                     AIC               =   4.354107\nFPE            =   .2667426                     HQIC              =   4.436581\nDet(Sigma_ml)  =   .2176131                     SBIC              =   4.565382\n\nEquation           Parms      RMSE     R-sq      chi2     P>chi2\n----------------------------------------------------------------\na                     3     .562894   0.5454   70.77118   0.0000\nb                     3     .907637   0.1145    7.62707   0.0221\n----------------------------------------------------------------\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\na            |\n           a |\n         L1. |   .7120094   .0937856     7.59   0.000     .5281929    .8958259\n             |\n           b |\n         L1. |  -.0507645   .0816409    -0.62   0.534    -.2107778    .1092487\n             |\n       _cons |  -.0018681   .0718458    -0.03   0.979    -.1426833    .1389471\n-------------+----------------------------------------------------------------\nb            |\n           a |\n         L1. |  -.2659213   .1512245    -1.76   0.079    -.5623158    .0304733\n             |\n           b |\n         L1. |   .1772107   .1316417     1.35   0.178    -.0808023    .4352237\n             |\n       _cons |  -.0518323   .1158476    -0.45   0.655    -.2788895    .1752248\n------------------------------------------------------------------------------\n\nJohansen tests for cointegration\nTrend: Constant                            Number of obs  = 58\nSample: -55 thru 59                        Number of lags =  2\n--------------------------------------------------------------\n                                                      Critical\nMaximum                                        Trace     value\n   rank  Params           LL  Eigenvalue   statistic        5%\n      0      6             .           .           .     15.41\n      1      9             .     1.00000           .      3.76\n      2      10            .     1.00000\n--------------------------------------------------------------\n\nBreusch–Godfrey LM test for autocorrelation\n---------------------------------------------------------------------------\n    lags(p)  |          chi2               df                 Prob > chi2\n-------------+-------------------------------------------------------------\n       1     |         24.835               1                   0.0000\n       2     |         26.496               2                   0.0000\n---------------------------------------------------------------------------\n                        H0: no serial correlation\n. preserve\n\nTime variable: t, 1 to 60\n        Delta: 1 unit\n(1 real change made)\n. *    & mixed predict(outcome(1)) predict(xb outcome(2)), and regress r.g with at()\n. clear\nNumber of observations (_N) was 0, now 90.\n\nContrasts of predictive margins                            Number of obs = 180\nModel VCE: OIM\n\nExpression: Pr(u==2), predict(outcome(2))\nOver:       h\n\n------------------------------------------------\n             |         df        chi2     P>chi2\n-------------+----------------------------------\n         g@h |\n (2 vs 1) 0  |          1        0.01     0.9278\n (2 vs 1) 1  |          1        0.01     0.9165\n (3 vs 1) 0  |          1        0.28     0.5967\n (3 vs 1) 1  |          1        0.27     0.6003\n      Joint  |          4        1.64     0.8008\n------------------------------------------------\n\n--------------------------------------------------------------\n             |            Delta-method\n             |   Contrast   std. err.     [95% conf. interval]\n-------------+------------------------------------------------\n         g@h |\n (2 vs 1) 0  |  -.0019098   .0210845     -.0432346    .0394151\n (2 vs 1) 1  |   -.002229   .0212527     -.0438835    .0394256\n (3 vs 1) 0  |   .0096143   .0181715     -.0260011    .0452297\n (3 vs 1) 1  |   .0095423   .0182093     -.0261473    .0452318\n--------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 180\nModel VCE: OIM\n\nExpression: Linear prediction, u==1, predict(xb)\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |          0  (omitted)\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 180\nModel VCE: OIM\n\n1._predict: Pr(u==1), predict(outcome(1))\n2._predict: Linear prediction, u==2, predict(xb outcome(2))\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n    _predict |\n          1  |   .4444444   .0362796    12.25   0.000     .3733377    .5155512\n          2  |  -.8676601   .2173694    -3.99   0.000    -1.293696   -.4416239\n------------------------------------------------------------------------------\n\nContrasts of predictive margins                            Number of obs = 180\nModel VCE: OIM\n\nExpression: Pr(u==2), predict(outcome(2))\nOver:       h\n\n------------------------------------------------\n             |         df        chi2     P>chi2\n-------------+----------------------------------\n         g@h |\n (2 vs 1) 0  |          1        0.00     0.9953\n (2 vs 1) 1  |          1        0.00     0.9870\n (3 vs 1) 0  |          1        0.71     0.4009\n (3 vs 1) 1  |          1        0.70     0.4037\n      Joint  |          4        2.72     0.6049\n------------------------------------------------\n\n--------------------------------------------------------------\n             |            Delta-method\n             |   Contrast   std. err.     [95% conf. interval]\n-------------+------------------------------------------------\n         g@h |\n (2 vs 1) 0  |  -.0004762   .0815136       -.16024    .1592876\n (2 vs 1) 1  |   .0013384   .0819814     -.1593423     .162019\n (3 vs 1) 0  |   .0674701   .0803258     -.0899655    .2249057\n (3 vs 1) 1  |   .0673827   .0806938     -.0907742    .2255396\n--------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 180\nModel VCE: OIM\n\nExpression: Linear prediction, u==1, predict(xb)\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   .8676601   .2173694     3.99   0.000     .4416239    1.293696\n------------------------------------------------------------------------------\n\nContrasts of predictive margins                             Number of obs = 90\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n1._at: xp = 1\n2._at: xp = 2\n\n------------------------------------------------\n             |         df           F        P>F\n-------------+----------------------------------\n       g@_at |\n (2 vs 1) 1  |          1        2.58     0.1122\n (2 vs 1) 2  |          1        6.78     0.0109\n (3 vs 1) 1  |          1        0.68     0.4110\n (3 vs 1) 2  |          1        2.53     0.1158\n      Joint  |          4        4.49     0.0025\n             |\n Denominator |         83\n------------------------------------------------\n\n--------------------------------------------------------------\n             |            Delta-method\n             |   Contrast   std. err.     [95% conf. interval]\n-------------+------------------------------------------------\n       g@_at |\n (2 vs 1) 1  |   .5343824   .3328879     -.1277181    1.196483\n (2 vs 1) 2  |   .4943921   .1898779      .1167327    .8720516\n (3 vs 1) 1  |  -.2749972   .3327876     -.9368983    .3869038\n (3 vs 1) 2  |  -.3018045   .1898926     -.6794932    .0758843\n--------------------------------------------------------------\n. clear\n\n             y          g          h         sw\n  1. 1 1 1 0.25\n  2. 0 1 1 0.25\n  3. 1 1 2 0.25\n  4. 0 1 2 0.25\n  5. 1 2 2 0.75\n  6. 1 2 2 0.75\n  7. 1 1 3 0.25\n  8. 0 1 3 0.25\n  9. 1 2 3 0.75\n 10. 0 2 3 0.75\n 11. end\n\nProportion estimation\n\nN. of std strata = 2                        Number of obs = 10\n\n--------------------------------------------------------------\n             |                                   Logit\n             | Proportion   Std. err.     [95% conf. interval]\n-------------+------------------------------------------------\n         y@h |\n        0 1  |   .1666667   .1178511      .0284999    .5769014\n        0 2  |   .1666667   .1178511      .0284999    .5769014\n        0 3  |   .6666667    .372678      .0430823    .9888698\n        1 1  |   .1666667   .1178511      .0284999    .5769014\n        1 2  |   1.166667   .1178511             .           .\n        1 3  |   .6666667    .372678      .0430823    .9888698\n--------------------------------------------------------------\n. clear\nNumber of observations (_N) was 0, now 60.\n\nWald test, begin with full model:\np = 0.9774 >= 0.2000, removing x3\n\n      Source |       SS           df       MS      Number of obs   =        60\n-------------+----------------------------------   F(2, 57)        =    142.87\n       Model |  151.522698         2  75.7613491   Prob > F        =    0.0000\n    Residual |  30.2256327        57  .530274258   R-squared       =    0.8337\n-------------+----------------------------------   Adj R-squared   =    0.8279\n       Total |  181.748331        59  3.08048018   Root MSE        =     .7282\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.977599   .1350994    14.64   0.000     1.707067    2.248131\n          x2 |   .8414758   .1344169     6.26   0.000     .5723107    1.110641\n       _cons |   .0165824   .0940644     0.18   0.861    -.1717783     .204943\n------------------------------------------------------------------------------\nnote: 0b.g omitted because of estimability.\n\nWald test, begin with full model:\np = 0.8800 >= 0.2000, removing 2.g\n\n      Source |       SS           df       MS      Number of obs   =        60\n-------------+----------------------------------   F(3, 56)        =    228.58\n       Model |  369.900548         3  123.300183   Prob > F        =    0.0000\n    Residual |   30.207404        56  .539417929   R-squared       =    0.9245\n-------------+----------------------------------   Adj R-squared   =    0.9205\n       Total |  400.107952        59  6.78149071   Root MSE        =    .73445\n\n------------------------------------------------------------------------------\n          y2 | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.977997   .1362763    14.51   0.000     1.705002    2.250991\n          x2 |   .8405923    .135656     6.20   0.000     .5688408    1.112344\n         1.g |      4.037   .2012759    20.06   0.000     3.633796    4.440204\n       _cons |   .0042286    .116262     0.04   0.971    -.2286721    .2371293\n------------------------------------------------------------------------------\nnote: 0b.g omitted because of estimability.\n\nWald test, begin with full model:\np < 0.2000 for all terms in model\n\n      Source |       SS           df       MS      Number of obs   =        60\n-------------+----------------------------------   F(4, 55)        =    168.45\n       Model |  369.913172         4  92.4782929   Prob > F        =    0.0000\n    Residual |  30.1947802        55  .548996005   R-squared       =    0.9245\n-------------+----------------------------------   Adj R-squared   =    0.9190\n       Total |  400.107952        59  6.78149071   Root MSE        =    .74094\n\n------------------------------------------------------------------------------\n          y2 | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.978163   .1374853    14.39   0.000     1.702636     2.25369\n          x2 |   .8401741   .1368828     6.14   0.000     .5658549    1.114493\n             |\n           g |\n          1  |   4.054793   .2345182    17.29   0.000     3.584808    4.524778\n          2  |   .0355376   .2343573     0.15   0.880    -.4341249    .5052001\n             |\n       _cons |  -.0135574   .1658742    -0.08   0.935    -.3459768    .3188619\n------------------------------------------------------------------------------\n. clear\nNumber of observations (_N) was 0, now 60.\n\nSurvival-time data settings\n\n         Failure event: f!=0 & f<.\nObserved time interval: (0, dur]\n     Exit on or before: failure\n                Weight: [fweight=w]\n\n--------------------------------------------------------------------------\n         60  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         60  physical observations remaining, equal to\n        120  weighted observations, representing\n        100  failures in single-record/single-failure data\n        929  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        15\n\n        Failure _d: f\n  Analysis time _t: dur\n            Weight: [fweight=w]\n\nKaplan–Meier failure function\n\n             At                   Failure      Std.\n  Time     risk   Fail   Lost    function     error     [95% conf. int.]\n------------------------------------------------------------------------\n     1      120      4      1      0.0333    0.0164     0.0126    0.0864\n     2      115      4      1      0.0670    0.0229     0.0341    0.1294\n     3      110      5      2      0.1094    0.0286     0.0650    0.1809\n     4      103     10      2      0.1958    0.0367     0.1347    0.2799\n     5       91     10      1      0.2842    0.0419     0.2111    0.3759\n     6       80      5      2      0.3289    0.0438     0.2513    0.4230\n     7       73     10      2      0.4209    0.0465     0.3360    0.5174\n     8       61     10      1      0.5158    0.0476     0.4266    0.6117\n     9       50      5      2      0.5642    0.0475     0.4739    0.6584\n    10       43      8      2      0.6453    0.0465     0.5546    0.7350\n    11       33     10      1      0.7528    0.0431     0.6653    0.8321\n    12       22      5      1      0.8090    0.0400     0.7253    0.8800\n    13       16      5      2      0.8687    0.0353     0.7912    0.9280\n    14        9      6      0      0.9562    0.0238     0.8922    0.9877\n    15        3      3      0      1.0000         .          .         .\n------------------------------------------------------------------------\n\n        Failure _d: f\n  Analysis time _t: dur\n            Weight: [fweight=w]\n\nNelson–Aalen cumulative hazard function\n\n             At                Cumulative      Std.\n  Time     risk   Fail   Lost      hazard     error     [95% conf. int.]\n------------------------------------------------------------------------\n     1      120      4      1      0.0333    0.0167     0.0125    0.0888\n     2      115      4      1      0.0681    0.0241     0.0341    0.1362\n     3      110      5      2      0.1136    0.0315     0.0659    0.1957\n     4      103     10      2      0.2107    0.0440     0.1399    0.3172\n     5       91     10      1      0.3205    0.0561     0.2275    0.4516\n     6       80      5      2      0.3830    0.0626     0.2780    0.5278\n     7       73     10      2      0.5200    0.0762     0.3903    0.6930\n     8       61     10      1      0.6840    0.0921     0.5253    0.8906\n     9       50      5      2      0.7840    0.1024     0.6069    1.0127\n    10       43      8      2      0.9700    0.1217     0.7585    1.2405\n    11       33     10      1      1.2730    0.1549     1.0029    1.6159\n    12       22      5      1      1.5003    0.1853     1.1778    1.9112\n    13       16      5      2      1.8128    0.2321     1.4105    2.3298\n    14        9      6      0      2.4795    0.3577     1.8688    3.2897\n    15        3      3      0      3.4795    0.6792     2.3734    5.1011\n------------------------------------------------------------------------\n\n        Failure _d: f\n  Analysis time _t: dur\n            Weight: [fweight=w]\n\nKaplan–Meier survivor function\n\n              Beg.             Survivor      Std.\n    Time     total     Fail    function     error     [95% conf. int.]\n----------------------------------------------------------------------\n       1       120        4      0.9667    0.0164     0.9136    0.9874\n       5        91       29      0.7158    0.0419     0.6241    0.7889\n      10        43       38      0.3547    0.0465     0.2650    0.4454\n----------------------------------------------------------------------\nNote: Survivor function is calculated over full data and evaluated at\n      indicated times; it is not calculated from aggregates shown at left.\n\nSurvival-time data settings\n\n         Failure event: f!=0 & f<.\nObserved time interval: (0, dur]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         60  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         60  observations remaining, representing\n         40  failures in single-record/single-failure data\n        448  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        15\nnote: function evaluated at specified covariate values.\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n       surv1 |          3    .9668339           0   .9668339   .9668339\n\nSurvival-time data settings\n\n         Failure event: f!=0 & f<.\nObserved time interval: (0, dur]\n     Exit on or before: failure\n                Weight: [fweight=w]\n\n--------------------------------------------------------------------------\n         60  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         60  physical observations remaining, equal to\n        120  weighted observations, representing\n        100  failures in single-record/single-failure data\n        929  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        15\nnote: function evaluated at specified covariate values.\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n       surv1 |          3    .9668097           0   .9668097   .9668097\n",
+    "output_files": {},
+    "completed": true
+  }
+}

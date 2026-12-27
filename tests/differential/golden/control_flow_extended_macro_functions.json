@@ -1,0 +1,204 @@
+{
+  "schema_version": 1,
+  "case_id": "control_flow_extended_macro_functions",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(m_and1)": {
+        "kind": "string",
+        "value": "[b b]"
+      },
+      "scalar(m_and2)": {
+        "kind": "string",
+        "value": "[b b]"
+      },
+      "scalar(m_and3)": {
+        "kind": "string",
+        "value": "[b]"
+      },
+      "scalar(m_clean)": {
+        "kind": "string",
+        "value": "[x \"y z\" w]"
+      },
+      "scalar(m_d1)": {
+        "kind": "string",
+        "value": "[     3.14]"
+      },
+      "scalar(m_d2)": {
+        "kind": "string",
+        "value": "[abc3]"
+      },
+      "scalar(m_d3)": {
+        "kind": "string",
+        "value": "[.33333333]"
+      },
+      "scalar(m_d4)": {
+        "kind": "string",
+        "value": "[1.235e+08]"
+      },
+      "scalar(m_dups)": {
+        "kind": "string",
+        "value": "[a b a]"
+      },
+      "scalar(m_eq1)": {
+        "kind": "string",
+        "value": "[0]"
+      },
+      "scalar(m_eqq1)": {
+        "kind": "string",
+        "value": "[0]"
+      },
+      "scalar(m_eqq2)": {
+        "kind": "string",
+        "value": "[0]"
+      },
+      "scalar(m_eqq3)": {
+        "kind": "string",
+        "value": "[1]"
+      },
+      "scalar(m_fmt)": {
+        "kind": "string",
+        "value": "[%9.3f]"
+      },
+      "scalar(m_fmt_abbrev)": {
+        "kind": "string",
+        "value": "[%12.0g]"
+      },
+      "scalar(m_fmt_s)": {
+        "kind": "string",
+        "value": "[%9s]"
+      },
+      "scalar(m_in0)": {
+        "kind": "string",
+        "value": "[0]"
+      },
+      "scalar(m_in1)": {
+        "kind": "string",
+        "value": "[1]"
+      },
+      "scalar(m_len)": {
+        "kind": "string",
+        "value": "[18]"
+      },
+      "scalar(m_minus)": {
+        "kind": "string",
+        "value": "[x b y z]"
+      },
+      "scalar(m_minus2)": {
+        "kind": "string",
+        "value": "[y z]"
+      },
+      "scalar(m_or1)": {
+        "kind": "string",
+        "value": "[x b y b z]"
+      },
+      "scalar(m_or2)": {
+        "kind": "string",
+        "value": "[q b r x y b z]"
+      },
+      "scalar(m_posof)": {
+        "kind": "string",
+        "value": "[4]"
+      },
+      "scalar(m_posof0)": {
+        "kind": "string",
+        "value": "[0]"
+      },
+      "scalar(m_qsize)": {
+        "kind": "string",
+        "value": "[3]"
+      },
+      "scalar(m_retok)": {
+        "kind": "string",
+        "value": "[x \"y z\" w]"
+      },
+      "scalar(m_si)": {
+        "kind": "string",
+        "value": "[z b c z b d z]"
+      },
+      "scalar(m_si1)": {
+        "kind": "string",
+        "value": "[z b c a b d a]"
+      },
+      "scalar(m_sig)": {
+        "kind": "string",
+        "value": "[x+x+x]"
+      },
+      "scalar(m_siw)": {
+        "kind": "string",
+        "value": "[a Q c a Q d a]"
+      },
+      "scalar(m_sizeof)": {
+        "kind": "string",
+        "value": "[7]"
+      },
+      "scalar(m_sort)": {
+        "kind": "string",
+        "value": "[a a a b b c d]"
+      },
+      "scalar(m_type)": {
+        "kind": "string",
+        "value": "[double]"
+      },
+      "scalar(m_type_l)": {
+        "kind": "string",
+        "value": "[long]"
+      },
+      "scalar(m_type_s)": {
+        "kind": "string",
+        "value": "[str5]"
+      },
+      "scalar(m_uniq)": {
+        "kind": "string",
+        "value": "[a b c d]"
+      },
+      "scalar(m_vallab)": {
+        "kind": "string",
+        "value": "[yn]"
+      },
+      "scalar(m_vallab_none)": {
+        "kind": "string",
+        "value": "[]"
+      },
+      "scalar(m_varlab)": {
+        "kind": "string",
+        "value": "[The X]"
+      },
+      "scalar(m_varlab_none)": {
+        "kind": "string",
+        "value": "[]"
+      },
+      "scalar(m_w2)": {
+        "kind": "string",
+        "value": "[second]"
+      },
+      "scalar(m_w9)": {
+        "kind": "string",
+        "value": "[]"
+      },
+      "scalar(m_wc)": {
+        "kind": "string",
+        "value": "[3]"
+      },
+      "scalar(m_wc0)": {
+        "kind": "string",
+        "value": "[0]"
+      },
+      "scalar(nchg)": {
+        "kind": "string",
+        "value": "[2]"
+      },
+      "scalar(rc_fmt_bad)": {
+        "kind": "float",
+        "value": 111.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "  2.     scalar `n' = `\"[``n'']\"'\n  3. }\n",
+    "output_files": {},
+    "completed": true
+  }
+}

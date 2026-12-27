@@ -1,0 +1,671 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2f_m5_streg_predict_and_postest",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(coef_aux)": {
+        "kind": "float",
+        "value": 1.2706776457441316
+      },
+      "scalar(e_haz_mean)": {
+        "kind": "float",
+        "value": 0.17782308807478828
+      },
+      "scalar(e_meanln_mean)": {
+        "kind": "float",
+        "value": 1.1880732503405746
+      },
+      "scalar(e_meant_mean)": {
+        "kind": "float",
+        "value": 6.066292716002306
+      },
+      "scalar(e_medt_mean)": {
+        "kind": "float",
+        "value": 4.204833692548331
+      },
+      "scalar(e_surv_mean)": {
+        "kind": "float",
+        "value": 0.4854050391552162
+      },
+      "scalar(g_haz_mean)": {
+        "kind": "float",
+        "value": 0.46688261401436004
+      },
+      "scalar(g_medln_mean)": {
+        "kind": "float",
+        "value": 1.5808074421084841
+      },
+      "scalar(g_medt_mean)": {
+        "kind": "float",
+        "value": 5.162297133860772
+      },
+      "scalar(g_surv_mean)": {
+        "kind": "float",
+        "value": 0.5714875448527331
+      },
+      "scalar(lc_est)": {
+        "kind": "float",
+        "value": -2.1375411077408546
+      },
+      "scalar(lc_se)": {
+        "kind": "float",
+        "value": 0.36497699828034436
+      },
+      "scalar(ll_haz_mean)": {
+        "kind": "float",
+        "value": 0.4243576968775951
+      },
+      "scalar(ll_meant_mean)": {
+        "kind": "float",
+        "value": 5.136106339049921
+      },
+      "scalar(ll_medt_mean)": {
+        "kind": "float",
+        "value": 4.756323282671284
+      },
+      "scalar(ll_surv_mean)": {
+        "kind": "float",
+        "value": 0.5700040797117542
+      },
+      "scalar(ln_cs_mean)": {
+        "kind": "float",
+        "value": 0.7553906703074014
+      },
+      "scalar(ln_haz_mean)": {
+        "kind": "float",
+        "value": 0.4504847982085139
+      },
+      "scalar(ln_meant_mean)": {
+        "kind": "float",
+        "value": 5.014388955434113
+      },
+      "scalar(ln_medt_mean)": {
+        "kind": "float",
+        "value": 4.722293770180573
+      },
+      "scalar(ln_surv_mean)": {
+        "kind": "float",
+        "value": 0.5697207446666825
+      },
+      "scalar(mr_cs1_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(mr_cs2)": {
+        "kind": "float",
+        "value": 1.2293101490793152
+      },
+      "scalar(mr_csp1)": {
+        "kind": "float",
+        "value": 0.084300969090337
+      },
+      "scalar(mr_csp2)": {
+        "kind": "float",
+        "value": 1.1450091799889783
+      },
+      "scalar(mr_csurv1)": {
+        "kind": "float",
+        "value": 0.9191545773443148
+      },
+      "scalar(mr_csurv2)": {
+        "kind": "float",
+        "value": 0.2924942855508625
+      },
+      "scalar(mr_mg1_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(mr_mg2)": {
+        "kind": "float",
+        "value": -0.22931014907931535
+      },
+      "scalar(mr_mgp1)": {
+        "kind": "float",
+        "value": -0.084300969090337
+      },
+      "scalar(mr_mgp2)": {
+        "kind": "float",
+        "value": -0.14500917998897833
+      },
+      "scalar(mr_miss_csn2)": {
+        "kind": "float",
+        "value": 1.1450091799889783
+      },
+      "scalar(mr_miss_csurv2_m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(mr_miss_mg2)": {
+        "kind": "float",
+        "value": -0.14500917998897833
+      },
+      "scalar(mr_s1)": {
+        "kind": "float",
+        "value": 0.9191545773443148
+      },
+      "scalar(mr_s2)": {
+        "kind": "float",
+        "value": 0.3182209965117698
+      },
+      "scalar(po_cs85_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(po_csoos85)": {
+        "kind": "float",
+        "value": 0.15333427951315204
+      },
+      "scalar(po_csurv85_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(po_csurvoos85)": {
+        "kind": "float",
+        "value": 0.8578429145653295
+      },
+      "scalar(po_med1)": {
+        "kind": "float",
+        "value": 3.947489595611467
+      },
+      "scalar(po_medn1)": {
+        "kind": "float",
+        "value": 4.175391422630254
+      },
+      "scalar(po_mg85_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(po_surv85)": {
+        "kind": "float",
+        "value": 0.8578429145653295
+      },
+      "scalar(po_xb1)": {
+        "kind": "float",
+        "value": -5.259162116529382
+      },
+      "scalar(po_xbn1)": {
+        "kind": "float",
+        "value": -5.459162116529382
+      },
+      "scalar(r2_add_hr61)": {
+        "kind": "float",
+        "value": 1.0119037041651193
+      },
+      "scalar(r2_add_mean61)": {
+        "kind": "float",
+        "value": 6.781659473175571
+      },
+      "scalar(r2_add_med61)": {
+        "kind": "float",
+        "value": 6.77439940850641
+      },
+      "scalar(r2_add_sp61)": {
+        "kind": "float",
+        "value": 1.2478262180777984
+      },
+      "scalar(r2_add_xb61)": {
+        "kind": "float",
+        "value": -6.821695323272954
+      },
+      "scalar(r2_csp45)": {
+        "kind": "float",
+        "value": 0.000614647332498703
+      },
+      "scalar(r2_dev2)": {
+        "kind": "float",
+        "value": 0.6770449205756007
+      },
+      "scalar(r2_dev45_m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_dev6)": {
+        "kind": "float",
+        "value": -0.25637142996349727
+      },
+      "scalar(r2_devp45)": {
+        "kind": "float",
+        "value": -0.03506129867813521
+      },
+      "scalar(r2_hr2)": {
+        "kind": "float",
+        "value": 1.115076667387364
+      },
+      "scalar(r2_hrno2)": {
+        "kind": "float",
+        "value": 1.0712201632249443
+      },
+      "scalar(r2_idx2)": {
+        "kind": "float",
+        "value": -7.281769289474895
+      },
+      "scalar(r2_lbls_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_mgp45)": {
+        "kind": "float",
+        "value": -0.000614647332498703
+      },
+      "scalar(r2_oos_cs2)": {
+        "kind": "float",
+        "value": 0.7962770207350701
+      },
+      "scalar(r2_oos_csn1)": {
+        "kind": "float",
+        "value": 0.2385190912268222
+      },
+      "scalar(r2_oos_dev1)": {
+        "kind": "float",
+        "value": -0.6906795077701701
+      },
+      "scalar(r2_oos_mg1)": {
+        "kind": "float",
+        "value": -0.2385190912268222
+      },
+      "scalar(r2_sc1_2)": {
+        "kind": "float",
+        "value": 0.7721918623175564
+      },
+      "scalar(r2_sc1_45)": {
+        "kind": "float",
+        "value": -0.000614647332498703
+      },
+      "scalar(r2_sc2_2)": {
+        "kind": "float",
+        "value": 5.878581048596317
+      },
+      "scalar(r2_waft_hr2)": {
+        "kind": "float",
+        "value": 1.0250212221926032
+      },
+      "scalar(rc_gomp_mean)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_gomp_meanln)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_gomp_meant)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_phtest)": {
+        "kind": "float",
+        "value": 321.0
+      },
+      "scalar(rc_r2_bad_cs)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_r2_bad_h)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_r2_bad_part)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_r2_bad_xb)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_r2_ln_hr)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(st0_med_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(st0_xb_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(test_chi2)": {
+        "kind": "float",
+        "value": 34.784512728493965
+      },
+      "scalar(test_df)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(use_med_diff)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(use_rep_eform)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(w_cs_mean)": {
+        "kind": "float",
+        "value": 0.7500000199724768
+      },
+      "scalar(w_haz_mean)": {
+        "kind": "float",
+        "value": 0.5122874642013628
+      },
+      "scalar(w_lbl_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(w_meanln_mean)": {
+        "kind": "float",
+        "value": 1.5032473267105149
+      },
+      "scalar(w_meant_mean)": {
+        "kind": "float",
+        "value": 4.9690420902954635
+      },
+      "scalar(w_medln_mean)": {
+        "kind": "float",
+        "value": 1.563361541114749
+      },
+      "scalar(w_medt_mean)": {
+        "kind": "float",
+        "value": 4.974002473383423
+      },
+      "scalar(w_medt_sd)": {
+        "kind": "float",
+        "value": 1.4257928949214473
+      },
+      "scalar(w_mg_mean)": {
+        "kind": "float",
+        "value": -1.9972476759944068e-8
+      },
+      "scalar(w_single_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(w_stdp_mean)": {
+        "kind": "float",
+        "value": 0.5834635841198906
+      },
+      "scalar(w_surv_mean)": {
+        "kind": "float",
+        "value": 0.577969304368981
+      },
+      "scalar(w_xb_mean)": {
+        "kind": "float",
+        "value": -5.846158131645337
+      },
+      "scalar(wa_med_eq)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(wa_stdp1)": {
+        "kind": "float",
+        "value": 0.05809227144703832
+      },
+      "scalar(wa_xb1)": {
+        "kind": "float",
+        "value": 1.462162791013172
+      }
+    },
+    "matrices": {
+      "IC_S": {
+        "rows": 1,
+        "cols": 6,
+        "row_stripes": [
+          [
+            "",
+            "."
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "N"
+          ],
+          [
+            "",
+            "ll0"
+          ],
+          [
+            "",
+            "ll"
+          ],
+          [
+            "",
+            "df"
+          ],
+          [
+            "",
+            "AIC"
+          ],
+          [
+            "",
+            "BIC"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 75.0
+          },
+          {
+            "kind": "finite",
+            "value": -46.01105430620693
+          },
+          {
+            "kind": "finite",
+            "value": -27.8967852071082
+          },
+          {
+            "kind": "finite",
+            "value": 4.0
+          },
+          {
+            "kind": "finite",
+            "value": 63.7935704142164
+          },
+          {
+            "kind": "finite",
+            "value": 73.06352286836164
+          }
+        ]
+      },
+      "SUM_S": {
+        "rows": 3,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "_t"
+          ],
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "mean"
+          ],
+          [
+            "",
+            "sd"
+          ],
+          [
+            "",
+            "min"
+          ],
+          [
+            "",
+            "max"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 4.472067337036605
+          },
+          {
+            "kind": "finite",
+            "value": 1.90015163445816
+          },
+          {
+            "kind": "finite",
+            "value": 1.9090863040769976
+          },
+          {
+            "kind": "finite",
+            "value": 11.549235219558419
+          },
+          {
+            "kind": "finite",
+            "value": 0.5149553200635963
+          },
+          {
+            "kind": "finite",
+            "value": 0.7091581727595142
+          },
+          {
+            "kind": "finite",
+            "value": -0.49984493000200436
+          },
+          {
+            "kind": "finite",
+            "value": 1.4990523903284774
+          },
+          {
+            "kind": "finite",
+            "value": -0.3022373457171587
+          },
+          {
+            "kind": "finite",
+            "value": 0.7078950409688343
+          },
+          {
+            "kind": "finite",
+            "value": -1.298849982954651
+          },
+          {
+            "kind": "finite",
+            "value": 0.6999999013971618
+          }
+        ]
+      },
+      "VCE_V": {
+        "rows": 4,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "_t",
+            "x1"
+          ],
+          [
+            "_t",
+            "x2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ],
+          [
+            "/",
+            "ln_p"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "_t",
+            "x1"
+          ],
+          [
+            "_t",
+            "x2"
+          ],
+          [
+            "_t",
+            "_cons"
+          ],
+          [
+            "/",
+            "ln_p"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.04689916312068161
+          },
+          {
+            "kind": "finite",
+            "value": -0.017713296166630494
+          },
+          {
+            "kind": "finite",
+            "value": 0.03695713548928638
+          },
+          {
+            "kind": "finite",
+            "value": -0.011018216260017599
+          },
+          {
+            "kind": "finite",
+            "value": -0.017713296166630494
+          },
+          {
+            "kind": "finite",
+            "value": 0.05088245381978789
+          },
+          {
+            "kind": "finite",
+            "value": -0.05445721166332638
+          },
+          {
+            "kind": "finite",
+            "value": 0.013041025902394369
+          },
+          {
+            "kind": "finite",
+            "value": 0.03695713548928638
+          },
+          {
+            "kind": "finite",
+            "value": -0.05445721166332638
+          },
+          {
+            "kind": "finite",
+            "value": 0.3246221075788895
+          },
+          {
+            "kind": "finite",
+            "value": -0.05652793355067323
+          },
+          {
+            "kind": "finite",
+            "value": -0.011018216260017599
+          },
+          {
+            "kind": "finite",
+            "value": 0.013041025902394369
+          },
+          {
+            "kind": "finite",
+            "value": -0.05652793355067323
+          },
+          {
+            "kind": "finite",
+            "value": 0.0109194618088567
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 100.\n\nSurvival-time data settings\n\n         Failure event: d!=0 & d<.\nObserved time interval: (0, t]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n        100  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n        100  observations remaining, representing\n         75  failures in single-record/single-failure data\n    454.678  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =  12.08579\n. streg x1 x2, d(weibull)\n\n        Failure _d: d\n  Analysis time _t: t\n\nFitting constant-only model:\nIteration 0:  Log likelihood =  -103.3448\nIteration 1:  Log likelihood = -71.240432\nIteration 2:  Log likelihood = -69.215718\nIteration 3:  Log likelihood = -69.214719\nIteration 4:  Log likelihood = -69.214719\n\nFitting full model:\nIteration 0:  Log likelihood = -69.214719  \nIteration 1:  Log likelihood = -49.557246  \nIteration 2:  Log likelihood = -44.720093  \nIteration 3:  Log likelihood = -44.705545  \nIteration 4:  Log likelihood = -44.705543  \n\nWeibull PH regression\n\nNo. of subjects =      100                              Number of obs =    100\nNo. of failures =       75\nTime at risk    = 454.6775\n                                                        LR chi2(2)    =  49.02\nLog likelihood = -44.705543                             Prob > chi2   = 0.0000\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3794891   .0710763    -5.17   0.000     .2628899    .5478036\n          x2 |   3.098558   .5979822     5.86   0.000       2.1227    4.523043\n       _cons |   .0068673   .0033562   -10.19   0.000      .002635    .0178974\n-------------+----------------------------------------------------------------\n       /ln_p |   1.254202   .0912603    13.74   0.000     1.075335    1.433069\n-------------+----------------------------------------------------------------\n           p |    3.50504    .319871                      2.930975    4.191543\n         1/p |   .2853034   .0260369                      .2385756    .3411834\n------------------------------------------------------------------------------\nNote: _cons estimates baseline hazard.\n(option median time assumed; predicted median time)\n. predict double w_t, time\n(option median time assumed; predicted median time)\n(option median lntime assumed; predicted median log time)\n(option median time assumed; predicted median time)\n(option mean time assumed; predicted mean time)\n. streg x1 x2, d(exp)\n\n        Failure _d: d\n  Analysis time _t: t\n\nIteration 0:  Log likelihood =  -103.3448  \nIteration 1:  Log likelihood = -100.55404  \nIteration 2:  Log likelihood = -100.49113  \nIteration 3:  Log likelihood =  -100.4911  \nIteration 4:  Log likelihood =  -100.4911  \n\nExponential PH regression\n\nNo. of subjects =      100                              Number of obs =    100\nNo. of failures =       75\nTime at risk    = 454.6775\n                                                        LR chi2(2)    =   5.71\nLog likelihood = -100.4911                              Prob > chi2   = 0.0576\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .7753267    .126026    -1.57   0.117     .5638006    1.066213\n          x2 |   1.373039   .2233477     1.95   0.051     .9982076    1.888622\n       _cons |   .2162248   .0332997    -9.94   0.000     .1598881    .2924117\n------------------------------------------------------------------------------\nNote: _cons estimates baseline hazard.\n\n        Failure _d: d\n  Analysis time _t: t\n\nFitting constant-only model:\nIteration 0:  Log likelihood =  -103.3448\nIteration 1:  Log likelihood = -71.240432\nIteration 2:  Log likelihood = -69.215718\nIteration 3:  Log likelihood = -69.214719\nIteration 4:  Log likelihood = -69.214719\n\nFitting full model:\nIteration 0:  Log likelihood = -69.214719  \nIteration 1:  Log likelihood = -49.557246  \nIteration 2:  Log likelihood = -44.720093  \nIteration 3:  Log likelihood = -44.705545  \nIteration 4:  Log likelihood = -44.705543  \n\nWeibull AFT regression\n\nNo. of subjects =      100                              Number of obs =    100\nNo. of failures =       75\nTime at risk    = 454.6775\n                                                        LR chi2(2)    =  49.02\nLog likelihood = -44.705543                             Prob > chi2   = 0.0000\n\n------------------------------------------------------------------------------\n          _t | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .2764388   .0462091     5.98   0.000     .1858707     .367007\n          x2 |  -.3226602   .0459014    -7.03   0.000    -.4126252   -.2326952\n       _cons |   1.421093   .0437454    32.49   0.000     1.335354    1.506833\n-------------+----------------------------------------------------------------\n       /ln_p |   1.254202   .0912603    13.74   0.000     1.075335    1.433069\n-------------+----------------------------------------------------------------\n           p |    3.50504    .319871                      2.930975    4.191543\n         1/p |   .2853034   .0260369                      .2385756    .3411834\n------------------------------------------------------------------------------\n\n        Failure _d: d\n  Analysis time _t: t\n\nFitting constant-only model:\nIteration 0:  Log likelihood = -97.628886  \nIteration 1:  Log likelihood = -68.461264  \nIteration 2:  Log likelihood = -65.521035  \nIteration 3:  Log likelihood =  -63.88325  \nIteration 4:  Log likelihood = -63.879427  \nIteration 5:  Log likelihood = -63.879427  \n\nFitting full model:\nIteration 0:  Log likelihood = -63.879427  \nIteration 1:  Log likelihood = -44.091982  \nIteration 2:  Log likelihood = -42.378193  \nIteration 3:  Log likelihood = -42.373765  \nIteration 4:  Log likelihood = -42.373765  \n\nLognormal AFT regression\n\nNo. of subjects =      100                              Number of obs =    100\nNo. of failures =       75\nTime at risk    = 454.6775\n                                                        LR chi2(2)    =  43.01\nLog likelihood = -42.373765                             Prob > chi2   = 0.0000\n\n------------------------------------------------------------------------------\n          _t | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .2599982   .0518302     5.02   0.000     .1584128    .3615836\n          x2 |  -.3209538   .0519083    -6.18   0.000    -.4226922   -.2192154\n       _cons |   1.275688    .049028    26.02   0.000     1.179595    1.371781\n-------------+----------------------------------------------------------------\n    /lnsigma |  -1.059991    .082059   -12.92   0.000    -1.220823   -.8991581\n-------------+----------------------------------------------------------------\n       sigma |    .346459   .0284301                      .2949871    .4069121\n------------------------------------------------------------------------------\n\n        Failure _d: d\n  Analysis time _t: t\n\nFitting constant-only model:\nIteration 0:  Log likelihood = -124.96092  \nIteration 1:  Log likelihood = -82.959416  \nIteration 2:  Log likelihood = -68.068999  \nIteration 3:  Log likelihood = -66.447661  \nIteration 4:  Log likelihood = -66.431172  \nIteration 5:  Log likelihood = -66.431166  \n\nFitting full model:\nIteration 0:  Log likelihood = -66.431166  \nIteration 1:  Log likelihood = -53.033174  \nIteration 2:  Log likelihood = -46.081344  \nIteration 3:  Log likelihood = -46.020913  \nIteration 4:  Log likelihood = -46.020884  \nIteration 5:  Log likelihood = -46.020884  \n\nLoglogistic AFT regression\n\nNo. of subjects =      100                              Number of obs =    100\nNo. of failures =       75\nTime at risk    = 454.6775\n                                                        LR chi2(2)    =  40.82\nLog likelihood = -46.020884                             Prob > chi2   = 0.0000\n\n------------------------------------------------------------------------------\n          _t | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .2638904   .0571556     4.62   0.000     .1518676    .3759133\n          x2 |  -.3362003   .0572029    -5.88   0.000     -.448316   -.2240846\n       _cons |   1.273126   .0527684    24.13   0.000     1.169702     1.37655\n-------------+----------------------------------------------------------------\n    /lngamma |  -1.539723   .0907947   -16.96   0.000    -1.717677   -1.361769\n-------------+----------------------------------------------------------------\n       gamma |   .2144405   .0194701                      .1794825    .2562072\n------------------------------------------------------------------------------\n\n        Failure _d: d\n  Analysis time _t: t\n\nFitting constant-only model:\nIteration 0:  Log likelihood =  -103.3448  \nIteration 1:  Log likelihood = -82.294492  \nIteration 2:  Log likelihood = -79.787442  \nIteration 3:  Log likelihood = -79.754652  \nIteration 4:  Log likelihood = -79.754634  \nIteration 5:  Log likelihood = -79.754634  \n\nFitting full model:\nIteration 0:  Log likelihood = -79.754634  \nIteration 1:  Log likelihood = -61.172478  \nIteration 2:  Log likelihood = -55.701605  \nIteration 3:  Log likelihood = -55.662459  \nIteration 4:  Log likelihood = -55.662443  \nIteration 5:  Log likelihood = -55.662443  \n\nGompertz PH regression\n\nNo. of subjects =      100                              Number of obs =    100\nNo. of failures =       75\nTime at risk    = 454.6775\n                                                        LR chi2(2)    =  48.18\nLog likelihood = -55.662443                             Prob > chi2   = 0.0000\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3635994   .0724083    -5.08   0.000     .2461003    .5371976\n          x2 |   3.164034   .6490085     5.62   0.000     2.116616    4.729771\n       _cons |     .05536   .0130946   -12.23   0.000     .0348222    .0880107\n-------------+----------------------------------------------------------------\n      /gamma |   .5713967   .0635266     8.99   0.000     .4468869    .6959064\n------------------------------------------------------------------------------\nNote: _cons estimates baseline hazard.\n. streg x1 x2 if _n <= 75, d(weibull) offset(off)\n\n        Failure _d: d\n  Analysis time _t: t\n\nFitting constant-only model:\nIteration 0:  Log likelihood = -50.079189  \nIteration 1:  Log likelihood =  -46.02725  \nIteration 2:  Log likelihood = -46.011081  \nIteration 3:  Log likelihood = -46.011054  \nIteration 4:  Log likelihood = -46.011054  \n\nFitting full model:\nIteration 0:  Log likelihood = -46.011054  \nIteration 1:  Log likelihood = -38.183247  \nIteration 2:  Log likelihood = -27.951892  \nIteration 3:  Log likelihood = -27.897799  \nIteration 4:  Log likelihood = -27.896785  \nIteration 5:  Log likelihood = -27.896785  \n\nWeibull PH regression\n\nNo. of subjects =       75                              Number of obs =     75\nNo. of failures =       57\nTime at risk    = 335.4051\n                                                        LR chi2(2)    =  36.23\nLog likelihood = -27.896785                             Prob > chi2   = 0.0000\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3867356   .0837523    -4.39   0.000     .2529742    .5912242\n          x2 |   3.278963   .7396403     5.26   0.000     2.107317    5.102033\n       _cons |    .004655   .0026522    -9.42   0.000     .0015239      .01422\n         off |          1  (offset)\n-------------+----------------------------------------------------------------\n       /ln_p |   1.270678   .1044962    12.16   0.000     1.065869    1.475486\n-------------+----------------------------------------------------------------\n           p |   3.563266   .3723479                       2.90336    4.373163\n         1/p |   .2806414    .029326                      .2286675    .3444285\n------------------------------------------------------------------------------\nNote: _cons estimates baseline hazard.\n(25 missing values generated)\n(25 missing values generated)\n(25 missing values generated)\n\nAkaike's information criterion and Bayesian information criterion\n\n-----------------------------------------------------------------------------\n       Model |          N   ll(null)  ll(model)      df        AIC        BIC\n-------------+---------------------------------------------------------------\n           . |         75  -46.01105  -27.89679       4   63.79357   73.06352\n-----------------------------------------------------------------------------\nNote: BIC uses N = number of observations. See [R] IC note.\n\nCovariance matrix of coefficients of weibull model\n\n             | _t                                 | /          \n        e(V) |         x1          x2       _cons |       ln_p \n-------------+------------------------------------+-----------\n_t           |                                    |           \n          x1 |  .04689916                         |            \n          x2 |  -.0177133   .05088245             |            \n       _cons |  .03695714  -.05445721   .32462211 |            \n-------------+------------------------------------+-----------\n/            |                                    |           \n        ln_p | -.01101822   .01304103  -.05652793 |  .01091946 \n\n  Estimation sample weibull                Number of obs =         75\n\n  -------------------------------------------------------------------\n      Variable |         Mean      Std. dev.         Min          Max\n  -------------+-----------------------------------------------------\n            _t |     4.472067      1.900152     1.909086     11.54924\n            x1 |     .5149553      .7091582    -.4998449     1.499052\n            x2 |    -.3022373       .707895     -1.29885     .6999999\n  -------------------------------------------------------------------\n\n ( 1)  [_t]x1 = 0\n ( 2)  [_t]x2 = 0\n\n           chi2(  2) =   34.78\n         Prob > chi2 =    0.0000\n\n ( 1)  [_t]x1 - [_t]x2 = 0\n\n------------------------------------------------------------------------------\n          _t | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         (1) |  -2.137541    .364977    -5.86   0.000    -2.852883   -1.422199\n------------------------------------------------------------------------------\n. preserve\nNumber of observations (_N) was 0, now 20.\n\nSurvival-time data settings\n\n           ID variable: sid\n         Failure event: fail!=0 & fail<.\nObserved time interval: (t0, t1]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         20  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         20  observations remaining, representing\n         10  subjects\n          7  failures in single-failure-per-subject data\n        100  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        13\n\n        Failure _d: fail\n  Analysis time _t: t1\n       ID variable: sid\n\nFitting constant-only model:\nIteration 0:  Log likelihood = -10.136332\nIteration 1:  Log likelihood = -6.1511927\nIteration 2:  Log likelihood = -5.3233257\nIteration 3:  Log likelihood = -5.3005807\nIteration 4:  Log likelihood = -5.3005607\nIteration 5:  Log likelihood = -5.3005607\n\nFitting full model:\nIteration 0:  Log likelihood = -5.3005607  \nIteration 1:  Log likelihood = -5.2951156  \nIteration 2:  Log likelihood = -5.2951131  \nIteration 3:  Log likelihood = -5.2951131  \n\nWeibull PH regression\n\nNo. of subjects =  10                                   Number of obs =     20\nNo. of failures =   7\nTime at risk    = 100\n                                                        LR chi2(1)    =   0.01\nLog likelihood = -5.2951131                             Prob > chi2   = 0.9169\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          z1 |   .9470802   .4921484    -0.10   0.917     .3420279    2.622479\n       _cons |   .0001738   .0004799    -3.14   0.002     7.77e-07    .0389148\n-------------+----------------------------------------------------------------\n       /ln_p |   1.242978   .3157657     3.94   0.000     .6240891    1.861868\n-------------+----------------------------------------------------------------\n           p |   3.465921   1.094419                      1.866545    6.435746\n         1/p |   .2885236   .0911058                      .1553821    .5357492\n------------------------------------------------------------------------------\nNote: _cons estimates baseline hazard.\n(10 missing values generated)\n(10 missing values generated)\n. replace z1 = . in 1\n(1 real change made, 1 to missing)\n(10 missing values generated)\n(10 missing values generated)\n(2 missing values generated)\n\n        Failure _d: d\n  Analysis time _t: t\n\nFitting constant-only model:\nIteration 0:  Log likelihood =  -103.3448\nIteration 1:  Log likelihood = -71.240432\nIteration 2:  Log likelihood = -69.215718\nIteration 3:  Log likelihood = -69.214719\nIteration 4:  Log likelihood = -69.214719\n\nFitting full model:\nIteration 0:  Log likelihood = -69.214719  \nIteration 1:  Log likelihood = -49.557246  \nIteration 2:  Log likelihood = -44.720093  \nIteration 3:  Log likelihood = -44.705545  \nIteration 4:  Log likelihood = -44.705543  \n\nWeibull AFT regression\n\nNo. of subjects =      100                              Number of obs =    100\nNo. of failures =       75\nTime at risk    = 454.6775\n                                                        LR chi2(2)    =  49.02\nLog likelihood = -44.705543                             Prob > chi2   = 0.0000\n\n------------------------------------------------------------------------------\n          _t | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .2764388   .0462091     5.98   0.000     .1858707     .367007\n          x2 |  -.3226602   .0459014    -7.03   0.000    -.4126252   -.2326952\n       _cons |   1.421093   .0437454    32.49   0.000     1.335354    1.506833\n-------------+----------------------------------------------------------------\n       /ln_p |   1.254202   .0912603    13.74   0.000     1.075335    1.433069\n-------------+----------------------------------------------------------------\n           p |    3.50504    .319871                      2.930975    4.191543\n         1/p |   .2853034   .0260369                      .2385756    .3411834\n------------------------------------------------------------------------------\n\n        Failure _d: d\n  Analysis time _t: t\n\nIteration 0:  Log likelihood =  -103.3448  \nIteration 1:  Log likelihood = -100.55404  \nIteration 2:  Log likelihood = -100.49113  \nIteration 3:  Log likelihood =  -100.4911  \nIteration 4:  Log likelihood =  -100.4911  \n\nExponential PH regression\n\nNo. of subjects =      100                              Number of obs =    100\nNo. of failures =       75\nTime at risk    = 454.6775\n                                                        LR chi2(2)    =   5.71\nLog likelihood = -100.4911                              Prob > chi2   = 0.0576\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .7753267    .126026    -1.57   0.117     .5638006    1.066213\n          x2 |   1.373039   .2233477     1.95   0.051     .9982076    1.888622\n       _cons |   .2162248   .0332997    -9.94   0.000     .1598881    .2924117\n------------------------------------------------------------------------------\nNote: _cons estimates baseline hazard.\n(results m_streg_aft are active now)\n(note: file m_streg_aft_file.ster not found)\nfile m_streg_aft_file.ster saved\n\nWeibull AFT regression\n\nNo. of subjects =      100                              Number of obs =    100\nNo. of failures =       75\nTime at risk    = 454.6775\n                                                        LR chi2(2)    =  49.02\nLog likelihood = -44.705543                             Prob > chi2   = 0.0000\n\n------------------------------------------------------------------------------\n          _t | Time ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.318426   .0609233     5.98   0.000     1.204267    1.443408\n          x2 |   .7242199   .0332427    -7.03   0.000     .6619103    .7923951\n       _cons |   4.141646    .181178    32.49   0.000      3.80134    4.512416\n-------------+----------------------------------------------------------------\n       /ln_p |   1.254202   .0912603    13.74   0.000     1.075335    1.433069\n-------------+----------------------------------------------------------------\n           p |    3.50504    .319871                      2.930975    4.191543\n         1/p |   .2853034   .0260369                      .2385756    .3411834\n------------------------------------------------------------------------------\nNote: _cons estimates baseline time.\n(1 real change made)\n\nSurvival-time data settings\n\n         Failure event: d!=0 & d<.\nObserved time interval: (0, t]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n        100  total observations\n          1  observation ends on or before enter()\n--------------------------------------------------------------------------\n         99  observations remaining, representing\n         74  failures in single-record/single-failure data\n    449.518  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =  12.08579\n\n        Failure _d: d\n  Analysis time _t: t\n\nFitting constant-only model:\nIteration 0:  Log likelihood = -102.33232\nIteration 1:  Log likelihood = -70.985944\nIteration 2:  Log likelihood = -69.051579\nIteration 3:  Log likelihood = -69.050634\nIteration 4:  Log likelihood = -69.050634\n\nFitting full model:\nIteration 0:  Log likelihood = -69.050634  \nIteration 1:  Log likelihood = -49.700086  \nIteration 2:  Log likelihood = -44.714722  \nIteration 3:  Log likelihood = -44.697394  \nIteration 4:  Log likelihood = -44.697391  \n\nWeibull PH regression\n\nNo. of subjects =       99                              Number of obs =     99\nNo. of failures =       74\nTime at risk    = 449.5181\n                                                        LR chi2(2)    =  48.71\nLog likelihood = -44.697391                             Prob > chi2   = 0.0000\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3844815   .0716992    -5.13   0.000     .2667724    .5541277\n          x2 |    3.15383   .6197873     5.84   0.000     2.145661    4.635702\n       _cons |    .007136   .0034775   -10.14   0.000     .0027456    .0185466\n-------------+----------------------------------------------------------------\n       /ln_p |   1.249676    .091683    13.63   0.000      1.06998    1.429371\n-------------+----------------------------------------------------------------\n           p |   3.489211   .3199014                      2.915322    4.176072\n         1/p |   .2865977   .0262761                      .2394595    .3430153\n------------------------------------------------------------------------------\nNote: _cons estimates baseline hazard.\n(1 missing value generated)\n(1 missing value generated)\n. preserve\nNumber of observations (_N) was 0, now 60.\n\nSurvival-time data settings\n\n           ID variable: sid\n         Failure event: fail!=0 & fail<.\nObserved time interval: (t0, t1]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         60  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         60  observations remaining, representing\n         30  subjects\n         20  failures in single-failure-per-subject data\n        180  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =         9\n\n        Failure _d: fail\n  Analysis time _t: t1\n       ID variable: sid\n\nFitting constant-only model:\nIteration 0:  Log likelihood =  -8.385339  \nIteration 1:  Log likelihood =  -8.368188  \nIteration 2:  Log likelihood = -8.3681083  \nIteration 3:  Log likelihood = -8.3681083  \n\nFitting full model:\nIteration 0:  Log likelihood = -8.3681083  \nIteration 1:  Log likelihood = -8.3566456  \nIteration 2:  Log likelihood = -8.3566396  \nIteration 3:  Log likelihood = -8.3566396  \n\nWeibull PH regression\n\nNo. of subjects =  20                                   Number of obs =     40\nNo. of failures =  14\nTime at risk    = 120\n                                                        LR chi2(1)    =   0.02\nLog likelihood = -8.3566396                             Prob > chi2   = 0.8796\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.068104   .4655443     0.15   0.880      .454578    2.509682\n       _cons |    .000617   .0009868    -4.62   0.000     .0000268    .0141812\n         off |          1  (offset)\n-------------+----------------------------------------------------------------\n       /ln_p |   1.292544   .2120287     6.10   0.000     .8769759    1.708113\n-------------+----------------------------------------------------------------\n           p |   3.642042   .7722174                       2.40362    5.518539\n         1/p |   .2745712    .058217                      .1812074    .4160392\n------------------------------------------------------------------------------\nNote: _cons estimates baseline hazard.\n(40 missing values generated)\n(20 missing values generated)\n. predict double r2_cs_oos2 if rec == 2, csurv oos\n(30 missing values generated)\n(30 missing values generated)\n(30 missing values generated)\n(30 missing values generated)\n. streg x, d(weibull) time\n\n        Failure _d: fail\n  Analysis time _t: t1\n       ID variable: sid\n\nFitting constant-only model:\nIteration 0:  Log likelihood = -29.372714\nIteration 1:  Log likelihood = -17.779938\nIteration 2:  Log likelihood = -15.516018\nIteration 3:  Log likelihood = -15.472672\nIteration 4:  Log likelihood = -15.472659\nIteration 5:  Log likelihood = -15.472659\n\nFitting full model:\nIteration 0:  Log likelihood = -15.472659  \nIteration 1:  Log likelihood =  -15.46993  \nIteration 2:  Log likelihood = -15.469929  \n\nWeibull AFT regression\n\nNo. of subjects =  30                                   Number of obs =     60\nNo. of failures =  20\nTime at risk    = 180\n                                                        LR chi2(1)    =   0.01\nLog likelihood = -15.469929                             Prob > chi2   = 0.9411\n\n------------------------------------------------------------------------------\n          _t | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |  -.0070142   .0951034    -0.07   0.941    -.1934135     .179385\n       _cons |   2.025283   .0806511    25.11   0.000      1.86721    2.183356\n-------------+----------------------------------------------------------------\n       /ln_p |   1.216132   .1796148     6.77   0.000     .8640933     1.56817\n-------------+----------------------------------------------------------------\n           p |   3.374111   .6060402                      2.372854    4.797862\n         1/p |   .2963744   .0532332                      .2084262    .4214335\n------------------------------------------------------------------------------\n\n        Failure _d: fail\n  Analysis time _t: t1\n       ID variable: sid\n\nFitting constant-only model:\nIteration 0:  Log likelihood = -25.849833  \nIteration 1:  Log likelihood =  -19.00955  \nIteration 2:  Log likelihood = -16.449456  \nIteration 3:  Log likelihood = -16.426353  \nIteration 4:  Log likelihood = -16.426317  \nIteration 5:  Log likelihood = -16.426317  \n\nFitting full model:\nIteration 0:  Log likelihood = -16.426317  \nIteration 1:  Log likelihood = -16.425161  \nIteration 2:  Log likelihood = -16.425161  \n\nLognormal AFT regression\n\nNo. of subjects =  30                                   Number of obs =     60\nNo. of failures =  20\nTime at risk    = 180\n                                                        LR chi2(1)    =   0.00\nLog likelihood = -16.425161                             Prob > chi2   = 0.9616\n\n------------------------------------------------------------------------------\n          _t | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |  -.0054435   .1132783    -0.05   0.962    -.2274648    .2165779\n       _cons |   1.873459   .0970659    19.30   0.000     1.683213    2.063704\n-------------+----------------------------------------------------------------\n    /lnsigma |  -.8895716   .1603106    -5.55   0.000    -1.203775   -.5753686\n-------------+----------------------------------------------------------------\n       sigma |   .4108317   .0658607                      .3000595    .5624975\n------------------------------------------------------------------------------\n. streg x, d(weibull)\n\n        Failure _d: fail\n  Analysis time _t: t1\n       ID variable: sid\n\nFitting constant-only model:\nIteration 0:  Log likelihood = -29.372714\nIteration 1:  Log likelihood = -17.779938\nIteration 2:  Log likelihood = -15.516018\nIteration 3:  Log likelihood = -15.472672\nIteration 4:  Log likelihood = -15.472659\nIteration 5:  Log likelihood = -15.472659\n\nFitting full model:\nIteration 0:  Log likelihood = -15.472659  \nIteration 1:  Log likelihood =  -15.46993  \nIteration 2:  Log likelihood = -15.469929  \n\nWeibull PH regression\n\nNo. of subjects =  30                                   Number of obs =     60\nNo. of failures =  20\nTime at risk    = 180\n                                                        LR chi2(1)    =   0.01\nLog likelihood = -15.469929                             Prob > chi2   = 0.9411\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.023949   .3282039     0.07   0.941     .5463172    1.919163\n       _cons |   .0010771    .001341    -5.49   0.000     .0000938    .0123606\n-------------+----------------------------------------------------------------\n       /ln_p |   1.216132   .1796148     6.77   0.000     .8640933     1.56817\n-------------+----------------------------------------------------------------\n           p |   3.374111   .6060402                      2.372854    4.797862\n         1/p |   .2963744   .0532332                      .2084262    .4214335\n------------------------------------------------------------------------------\nNote: _cons estimates baseline hazard.\nNumber of observations (_N) was 60, now 62.\n(2 real changes made)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

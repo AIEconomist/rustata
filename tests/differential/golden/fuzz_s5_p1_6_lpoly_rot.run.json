@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "case_id": "fuzz_s5_p1_6_lpoly_rot",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(bw_cx_ep)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(bw_cx_re)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(bw_n2)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(bw_n6_d0)": {
+            "kind": "float",
+            "value": 0.11983904725417215
+          },
+          "scalar(bw_t2_d0)": {
+            "kind": "float",
+            "value": 0.8152786784344798
+          },
+          "scalar(bw_t2_d2)": {
+            "kind": "float",
+            "value": 0.9685150982662164
+          },
+          "scalar(bw_t3_d0)": {
+            "kind": "float",
+            "value": 0.5466677665891524
+          },
+          "scalar(bw_t3_d2)": {
+            "kind": "float",
+            "value": 0.6192612549636914
+          },
+          "scalar(bw_t4_d0)": {
+            "kind": "float",
+            "value": 0.2682630134355661
+          },
+          "scalar(bw_t4_d2)": {
+            "kind": "float",
+            "value": 0.4541668393340356
+          },
+          "scalar(bw_t5_d0)": {
+            "kind": "float",
+            "value": 0.8013824437332212
+          },
+          "scalar(bw_t5_d2)": {
+            "kind": "float",
+            "value": 0.9343249275815614
+          },
+          "scalar(ng_cx_ep)": {
+            "kind": "float",
+            "value": 15.0
+          },
+          "scalar(ng_cx_re)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(ng_n2)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "scalar(pw_n6_d0)": {
+            "kind": "float",
+            "value": 0.1797585708812582
+          },
+          "scalar(rc_n1_bw)": {
+            "kind": "float",
+            "value": 2001.0
+          },
+          "scalar(rc_n1_def)": {
+            "kind": "float",
+            "value": 2001.0
+          },
+          "scalar(rc_n2)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(y_cx_ep1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(y_cx_re1)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(y_n2_1)": {
+            "kind": "float",
+            "value": 0.0
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": ". set obs 1\nNumber of observations (_N) was 0, now 1.\n. clear\nNumber of observations (_N) was 0, now 2.\nNumber of observations (_N) was 0, now 6.\n(n() set to 6)\n. clear\nNumber of observations (_N) was 0, now 15.\n(n() set to 15)\n(n() set to 15)\n(n() set to 15)\n(n() set to 15)\n(n() set to 15)\n(n() set to 15)\n(n() set to 15)\n(n() set to 15)\n. lpoly y2 xc, kernel(epanechnikov) gen(cx_ex cx_ey) nograph\n(n() set to 15)\n(n() set to 15)\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

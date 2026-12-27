@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "case_id": "vars_tabulate_twoway_percent_r",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "r(N)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "r(c)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "r(chi2)": {
+        "kind": "float",
+        "value": 3.8576388888888884
+      },
+      "r(p)": {
+        "kind": "float",
+        "value": 0.14531965518288847
+      },
+      "r(r)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(c1)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(n1)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(r1)": {
+        "kind": "float",
+        "value": 2.0
+      }
+    },
+    "matrices": {
+      "F": {
+        "rows": 2,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 2.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 3.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 4.0
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 11.\n(2 real changes made)\n(1 real change made)\n(4 real changes made)\n\n           |                b\n         a |         1          2          3 |     Total\n-----------+---------------------------------+----------\n         1 |     33.33      66.67       0.00 |    100.00 \n         2 |     37.50      12.50      50.00 |    100.00 \n-----------+---------------------------------+----------\n     Total |     36.36      27.27      36.36 |    100.00 \n\n+-------------------+\n| Key               |\n|-------------------|\n|     frequency     |\n|  row percentage   |\n| column percentage |\n|  cell percentage  |\n+-------------------+\n\n           |                b\n         a |         1          2          3 |     Total\n-----------+---------------------------------+----------\n         1 |         1          2          0 |         3 \n           |     33.33      66.67       0.00 |    100.00 \n           |     25.00      66.67       0.00 |     27.27 \n           |      9.09      18.18       0.00 |     27.27 \n-----------+---------------------------------+----------\n         2 |         3          1          4 |         8 \n           |     37.50      12.50      50.00 |    100.00 \n           |     75.00      33.33     100.00 |     72.73 \n           |     27.27       9.09      36.36 |     72.73 \n-----------+---------------------------------+----------\n     Total |         4          3          4 |        11 \n           |     36.36      27.27      36.36 |    100.00 \n           |    100.00     100.00     100.00 |    100.00 \n           |     36.36      27.27      36.36 |    100.00 \n\n          Pearson chi2(2) =   3.8576   Pr = 0.145\n",
+    "output_files": {},
+    "completed": true
+  }
+}

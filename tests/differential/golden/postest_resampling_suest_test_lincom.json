@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "case_id": "postest_resampling_suest_test_lincom",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(lest)": {
+        "kind": "float",
+        "value": 0.45061377291048155
+      },
+      "scalar(llb)": {
+        "kind": "float",
+        "value": 0.2873874618836777
+      },
+      "scalar(lp)": {
+        "kind": "float",
+        "value": 6.273986113726589e-8
+      },
+      "scalar(lse)": {
+        "kind": "float",
+        "value": 0.08328026041004435
+      },
+      "scalar(lub)": {
+        "kind": "float",
+        "value": 0.6138400839372854
+      },
+      "scalar(lz)": {
+        "kind": "float",
+        "value": 5.410811285793403
+      },
+      "scalar(rc_areg)": {
+        "kind": "float",
+        "value": 322.0
+      },
+      "scalar(rc_cluster)": {
+        "kind": "float",
+        "value": 322.0
+      },
+      "scalar(rc_nosuch)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_replay)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_robust)": {
+        "kind": "float",
+        "value": 322.0
+      },
+      "scalar(t1chi)": {
+        "kind": "float",
+        "value": 29.27687877046926
+      },
+      "scalar(t1df)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(t1p)": {
+        "kind": "float",
+        "value": 6.273986113726578e-8
+      },
+      "scalar(t2chi)": {
+        "kind": "float",
+        "value": 59.524250783797
+      },
+      "scalar(t2df)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(t3chi)": {
+        "kind": "float",
+        "value": 59.524250783797
+      },
+      "scalar(t3df)": {
+        "kind": "float",
+        "value": 2.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n\n ( 1)  [m1_mean]x - [m2_mean]x = 0\n\n           chi2(  1) =   29.28\n         Prob > chi2 =    0.0000\n\n ( 1)  [m1_mean]x - [m2_mean]x = 0\n ( 2)  [m1_mean]z - [m2_mean]z = 0\n\n           chi2(  2) =   59.52\n         Prob > chi2 =    0.0000\n\n ( 1)  [m1_mean]x - [m2_mean]x = 0\n ( 2)  [m1_mean]z - [m2_mean]z = 0\n\n           chi2(  2) =   59.52\n         Prob > chi2 =    0.0000\n\n ( 1)  [m1_mean]x - [m2_mean]x = 0\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         (1) |   .4506138   .0832803     5.41   0.000     .2873875    .6138401\n------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

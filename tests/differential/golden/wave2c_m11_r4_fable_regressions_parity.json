@@ -1,0 +1,572 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2c_m11_r4_fable_regressions_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(f1_pois_lgt_ir)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(f1_pois_lgt_ml)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(f1_yabove_dev)": {
+        "kind": "float",
+        "value": 401.25
+      },
+      "scalar(f1_ybelow_ir)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(f1_ybelow_ml)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(f1_ygt1_cll_ml)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(f1_ygt1_lgt_ml)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(f1_ygt1_prb_ml)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(f1_yneg_cll_ir)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(f1_yneg_cll_ml)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(f1_yneg_from_dev)": {
+        "kind": "float",
+        "value": 779.9431297497752
+      },
+      "scalar(f1_yneg_gid_ir)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(f1_yneg_gid_ml)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(f1_yneg_lgt_ir)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(f1_yneg_lgt_ml)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(f1_yneg_log_ir)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(f1_yneg_log_ml)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(f1_yneg_mupos_dev)": {
+        "kind": "float",
+        "value": 779.9431297497752
+      },
+      "scalar(f1_yneg_p05_ir)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(f1_yneg_p05_ml)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(f1_yneg_pm1_ir_b1)": {
+        "kind": "float",
+        "value": 0.17139155422115243
+      },
+      "scalar(f1_yneg_pm1_ir_dev)": {
+        "kind": "float",
+        "value": 36.1003391312453
+      },
+      "scalar(f1_yneg_pm1_ml_b1)": {
+        "kind": "float",
+        "value": 0.1713943062965082
+      },
+      "scalar(f1_yneg_pm1_ml_dev)": {
+        "kind": "float",
+        "value": 36.10033907814983
+      },
+      "scalar(f1_yneg_pm1_ml_se1)": {
+        "kind": "float",
+        "value": 0.005745977253546454
+      },
+      "scalar(f1_yneg_prb_ir)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(f1_yneg_prb_ml)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(f1_yzero_glog_ir)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(f1_yzero_glog_ml)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(f1_yzero_pois_ir)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(f1_yzero_pois_ml)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(f2_b5_p05_b1)": {
+        "kind": "float",
+        "value": 0.058310555087950224
+      },
+      "scalar(f2_b5_p05_chi2)": {
+        "kind": "float",
+        "value": 46.96031172652005
+      },
+      "scalar(f2_b5_p05_cl_chi2)": {
+        "kind": "float",
+        "value": 421.58501161171523
+      },
+      "scalar(f2_b5_p05_cl_se1)": {
+        "kind": "float",
+        "value": 0.003222013647298389
+      },
+      "scalar(f2_b5_p05_eim_chi2)": {
+        "kind": "float",
+        "value": 46.96031172652005
+      },
+      "scalar(f2_b5_p05_eim_se1)": {
+        "kind": "float",
+        "value": 0.008644339775816282
+      },
+      "scalar(f2_b5_p05_iroim_b1)": {
+        "kind": "float",
+        "value": 0.05831060317825544
+      },
+      "scalar(f2_b5_p05_iroim_se1)": {
+        "kind": "float",
+        "value": 0.00868305311264121
+      },
+      "scalar(f2_b5_p05_opg_chi2)": {
+        "kind": "float",
+        "value": 46.96031172652005
+      },
+      "scalar(f2_b5_p05_opg_se1)": {
+        "kind": "float",
+        "value": 0.024231029208894035
+      },
+      "scalar(f2_b5_p05_rob_chi2)": {
+        "kind": "float",
+        "value": 342.05668578338106
+      },
+      "scalar(f2_b5_p05_rob_se1)": {
+        "kind": "float",
+        "value": 0.003182326522936178
+      },
+      "scalar(f2_b5_p05_se1)": {
+        "kind": "float",
+        "value": 0.008683053701217275
+      },
+      "scalar(f2_bv_p05_b1)": {
+        "kind": "float",
+        "value": 0.05589287980197233
+      },
+      "scalar(f2_bv_p05_chi2)": {
+        "kind": "float",
+        "value": 46.1348182526323
+      },
+      "scalar(f2_bv_p05_cl_se1)": {
+        "kind": "float",
+        "value": 0.003536783394093341
+      },
+      "scalar(f2_bv_p05_fw_b1)": {
+        "kind": "float",
+        "value": 0.05276424503659081
+      },
+      "scalar(f2_bv_p05_fw_se1)": {
+        "kind": "float",
+        "value": 0.006285646510787794
+      },
+      "scalar(f2_bv_p05_iroim_se1)": {
+        "kind": "float",
+        "value": 0.00876267550873143
+      },
+      "scalar(f2_bv_p05_pw_b1)": {
+        "kind": "float",
+        "value": 0.05350807824855833
+      },
+      "scalar(f2_bv_p05_pw_se1)": {
+        "kind": "float",
+        "value": 0.003593687705781715
+      },
+      "scalar(f2_bv_p05_rob_chi2)": {
+        "kind": "float",
+        "value": 271.43846578944107
+      },
+      "scalar(f2_bv_p05_rob_se1)": {
+        "kind": "float",
+        "value": 0.003446821398952575
+      },
+      "scalar(f2_bv_p05_se1)": {
+        "kind": "float",
+        "value": 0.00876267460162307
+      },
+      "scalar(f2_bv_p15_se1)": {
+        "kind": "float",
+        "value": 0.010387224446862124
+      },
+      "scalar(f2_bv_p25_chi2)": {
+        "kind": "float",
+        "value": 45.29624207251013
+      },
+      "scalar(f2_bv_p25_iroim_se1)": {
+        "kind": "float",
+        "value": 0.005679192997981341
+      },
+      "scalar(f2_bv_p25_se1)": {
+        "kind": "float",
+        "value": 0.005679192931172741
+      },
+      "scalar(f2_bv_p2_se1)": {
+        "kind": "float",
+        "value": 0.008692245634635005
+      },
+      "scalar(f2_bv_p75_chi2)": {
+        "kind": "float",
+        "value": 47.47758872807642
+      },
+      "scalar(f2_bv_p75_se1)": {
+        "kind": "float",
+        "value": 0.010024883781421952
+      },
+      "scalar(f2_bv_pm05_chi2)": {
+        "kind": "float",
+        "value": 46.511618315033616
+      },
+      "scalar(f2_bv_pm05_iroim_se1)": {
+        "kind": "float",
+        "value": 0.02270111954235077
+      },
+      "scalar(f2_bv_pm05_rob_se1)": {
+        "kind": "float",
+        "value": 0.009164171996558022
+      },
+      "scalar(f2_bv_pm05_se1)": {
+        "kind": "float",
+        "value": 0.022700977195278447
+      },
+      "scalar(f2_bv_pm05_t_chi2)": {
+        "kind": "float",
+        "value": 46.51051984177184
+      },
+      "scalar(f2_bv_pm05_t_se1)": {
+        "kind": "float",
+        "value": 0.022701131947439775
+      },
+      "scalar(f2_bv_pm15_se1)": {
+        "kind": "float",
+        "value": 0.055174114841123244
+      },
+      "scalar(f2_bv_pm1_b1)": {
+        "kind": "float",
+        "value": -0.30139783286758354
+      },
+      "scalar(f2_bv_pm1_iroim_se1)": {
+        "kind": "float",
+        "value": 0.03834438951452066
+      },
+      "scalar(f2_bv_pm1_rob_se1)": {
+        "kind": "float",
+        "value": 0.011602255995622786
+      },
+      "scalar(f2_bv_pm1_se1)": {
+        "kind": "float",
+        "value": 0.03834311126752365
+      },
+      "scalar(f2_bv_pm2_b1)": {
+        "kind": "float",
+        "value": -1.0548332055867484
+      },
+      "scalar(f2_bv_pm2_iroim_se1)": {
+        "kind": "float",
+        "value": 0.12270079696240434
+      },
+      "scalar(f2_bv_pm2_rob_se1)": {
+        "kind": "float",
+        "value": 0.04122818073692422
+      },
+      "scalar(f2_bv_pm2_se1)": {
+        "kind": "float",
+        "value": 0.12267911098436252
+      },
+      "scalar(f3_gtol_d_ml)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(f3_gtol_dup_ml)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(f3_gtol_neg_ml)": {
+        "kind": "float",
+        "value": 125.0
+      },
+      "scalar(f3_iter_dup_ir)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(f3_iter_dup_ml)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(f3_ltol_D_ir)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(f3_ltol_d_ml)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(f3_ltol_dup_ir)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(f3_ltol_dup_ml)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(f3_nbml_qtol)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(f3_nbml_qtol_m1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(f3_nbml_showtol)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(f3_nbml_tol)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(f3_nrtol_d_ml)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(f3_qtol_d_ml)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(f3_qtol_neg_ml)": {
+        "kind": "float",
+        "value": 125.0
+      },
+      "scalar(f3_sent_m1_ir)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(f3_tech_NR_ml)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(f3_tech_dup_ml)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(f3_tech_emp_ir)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(f3_tech_emp_ml)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(f3_tech_mix_ml)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(f3_tech_neg_ir)": {
+        "kind": "float",
+        "value": 125.0
+      },
+      "scalar(f3_tech_neg_ml)": {
+        "kind": "float",
+        "value": 125.0
+      },
+      "scalar(f3_tech_nr0_ir)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(f3_tech_nr0_ml)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(f3_tol_d_ml)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(f3_tol_dup_ml)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(f3_tol_neg_ir)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(f3_tol_neg_ml)": {
+        "kind": "float",
+        "value": 125.0
+      },
+      "scalar(f4_ob_dev201_m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(f4_ob_dev203_m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(f4_ob_dev205)": {
+        "kind": "float",
+        "value": 3.2493293143842514
+      },
+      "scalar(f4_ob_pea201_m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(f4_ob_pea203_m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(f4_og_dev201_m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(f4_og_dev204_m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(f4_og_pea201)": {
+        "kind": "float",
+        "value": 1.0317611708368528
+      },
+      "scalar(f4_oig_dev201)": {
+        "kind": "float",
+        "value": 0.7311555570451175
+      },
+      "scalar(f4_oig_dev202_m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(f4_oig_dev204_m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(f4_oig_pea201_m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(f4_onb_dev201_m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(f4_onb_dev205_m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(f4_onb_pea201)": {
+        "kind": "float",
+        "value": 1.008539614702084
+      },
+      "scalar(f4_op_dev201_m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(f4_op_dev202_m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(f4_op_dev205_m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(f4_op_pea201_m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(f4_op_pea205)": {
+        "kind": "float",
+        "value": -2.1770213733717436
+      },
+      "scalar(f4_pm1_ans_nm)": {
+        "kind": "float",
+        "value": 396.0
+      },
+      "scalar(f4_pm1_dev_max)": {
+        "kind": "float",
+        "value": 1.649643505959742
+      },
+      "scalar(f4_pm1_dev_min)": {
+        "kind": "float",
+        "value": -3.5671433999501696
+      },
+      "scalar(f4_pm1_dev_nm)": {
+        "kind": "float",
+        "value": 396.0
+      },
+      "scalar(f4_pm1_mu_nm)": {
+        "kind": "float",
+        "value": 400.0
+      },
+      "scalar(f4_pm1_pea_nm)": {
+        "kind": "float",
+        "value": 396.0
+      },
+      "scalar(f4_pm1_res_nm)": {
+        "kind": "float",
+        "value": 400.0
+      },
+      "scalar(f8_ckd_adj)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(f8_hat_adj)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(f8_lik_adj)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(f8_scr_adj)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(f8_wrk_adj)": {
+        "kind": "float",
+        "value": 198.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 400.\n(1 real change made)\n(1 real change made)\n. capture glm yneg x1 x2 d, family(gaussian) link(log)\n\nIteration 0:  Log likelihood = -532.67423  \nIteration 1:  Log likelihood = -378.96466  \nIteration 2:  Log likelihood = -175.71693  \nIteration 3:  Log likelihood = -102.23116  \nIteration 4:  Log likelihood =  -86.68175  \nIteration 5:  Log likelihood = -86.543093  \nIteration 6:  Log likelihood = -86.542955  \nIteration 7:  Log likelihood = -86.542955  \n\nGeneralized linear models                         Number of obs   =        400\nOptimization     : ML                             Residual df     =        396\n                                                  Scale parameter =   .0911625\nDeviance         =  36.10033908                   (1/df) Deviance =   .0911625\nPearson          =  36.10033908                   (1/df) Pearson  =   .0911625\n\nVariance function: V(u) = 1                       [Gaussian]\nLink function    : g(u) = 1/u                     [Reciprocal]\n\n                                                  AIC             =   .4527148\nLog likelihood   = -86.54295547                   BIC             =   -2336.52\n\n------------------------------------------------------------------------------\n             |                 OIM\n        yneg | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .1713943    .005746    29.83   0.000     .1601324    .1826562\n          x2 |  -.0677413   .0263778    -2.57   0.010    -.1194408   -.0160418\n           d |   .0368335   .0149333     2.47   0.014     .0075648    .0661022\n       _cons |  -.7807443   .0168022   -46.47   0.000    -.8136759   -.7478126\n------------------------------------------------------------------------------\n\nIteration 1:  Deviance =  335.9488\nIteration 2:  Deviance =  94.41225\nIteration 3:  Deviance =  43.56513\nIteration 4:  Deviance =  36.22809\nIteration 5:  Deviance =  36.10726\nIteration 6:  Deviance =   36.1014\nIteration 7:  Deviance =  36.10048\nIteration 8:  Deviance =  36.10036\nIteration 9:  Deviance =  36.10034\nIteration 10: Deviance =  36.10034\nIteration 11: Deviance =  36.10034\n\nGeneralized linear models                         Number of obs   =        400\nOptimization     : MQL Fisher scoring             Residual df     =        396\n                   (IRLS EIM)                     Scale parameter =          1\nDeviance         =  36.10033913                   (1/df) Deviance =   .0911625\nPearson          =  36.10033913                   (1/df) Pearson  =   .0911625\n\nVariance function: V(u) = 1                       [Gaussian]\nLink function    : g(u) = 1/u                     [Reciprocal]\n\n                                                  BIC             =   -2336.52\n\n------------------------------------------------------------------------------\n             |                 EIM\n        yneg | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .1713916   .0061035    28.08   0.000     .1594289    .1833542\n          x2 |   -.067744   .0258387    -2.62   0.009    -.1183869    -.017101\n           d |   .0368343   .0146775     2.51   0.012     .0080669    .0656017\n       _cons |  -.7807408   .0167387   -46.64   0.000    -.8135482   -.7479335\n------------------------------------------------------------------------------\n\nIteration 0:  Log likelihood = -726.38267  \nIteration 1:  Log likelihood = -702.65631  (not concave)\nIteration 2:  Log likelihood = -701.12671  \nIteration 3:  Log likelihood = -701.12671  \n\nGeneralized linear models                         Number of obs   =        400\nOptimization     : ML                             Residual df     =        400\n                                                  Scale parameter =   1.969553\nDeviance         =  779.9431297                   (1/df) Deviance =   1.949858\nPearson          =  779.9431297                   (1/df) Pearson  =   1.949858\n\nVariance function: V(u) = 1                       [Gaussian]\nLink function    : g(u) = ln(u)                   [Log]\n\n                                                  AIC             =   3.505634\nLog likelihood   = -701.1267051                   BIC             =  -1616.643\n\n------------------------------------------------------------------------------\n             |                 OIM\n        yneg | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   9.90e+21          .        .       .            .           .\n          x2 |  -4.52e+22          .        .       .            .           .\n           d |  -2.92e+22          .        .       .            .           .\n       _cons |  -2.92e+22          .        .       .            .           .\n------------------------------------------------------------------------------\n\nIteration 0:  Log likelihood = -1489.6404  \nIteration 1:  Log likelihood = -780.93122  \nIteration 2:  Log likelihood = -701.12671  \nIteration 3:  Log likelihood = -701.12671  \n\nGeneralized linear models                         Number of obs   =        400\nOptimization     : ML                             Residual df     =        396\n                                                  Scale parameter =   1.969553\nDeviance         =  779.9431297                   (1/df) Deviance =   1.969553\nPearson          =  779.9431297                   (1/df) Pearson  =   1.969553\n\nVariance function: V(u) = 1                       [Gaussian]\nLink function    : g(u) = ln(u)                   [Log]\n\n                                                  AIC             =   3.525634\nLog likelihood   = -701.1267051                   BIC             =  -1592.677\n\n------------------------------------------------------------------------------\n             |                 OIM\n        yneg | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   -2.33528   4.26e+08    -0.00   1.000    -8.35e+08    8.35e+08\n          x2 |  -.2973606   1.11e+09    -0.00   1.000    -2.17e+09    2.17e+09\n           d |  -.2637017   8.37e+08    -0.00   1.000    -1.64e+09    1.64e+09\n       _cons |  -46.68621   9.92e+08    -0.00   1.000    -1.94e+09    1.94e+09\n------------------------------------------------------------------------------\n\nIteration 0:  Log likelihood = -1999.6405  \nIteration 1:  Log likelihood = -1799.7907  \nIteration 2:  Log likelihood = -568.19944  \nIteration 3:  Log likelihood = -568.19944  \n\nGeneralized linear models                         Number of obs   =        400\nOptimization     : ML                             Residual df     =        396\n                                                  Scale parameter =   1.013258\nDeviance         =       401.25                   (1/df) Deviance =   1.013258\nPearson          =       401.25                   (1/df) Pearson  =   1.013258\n\nVariance function: V(u) = 1                       [Gaussian]\nLink function    : g(u) = ln(u)                   [Log]\n\n                                                  AIC             =   2.860997\nLog likelihood   = -568.1994387                   BIC             =   -1971.37\n\n------------------------------------------------------------------------------\n             |                 OIM\n     y_above | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |  -.0039872   1.63e+07    -0.00   1.000    -3.19e+07    3.19e+07\n          x2 |  -.0012225   5.86e+07    -0.00   1.000    -1.15e+08    1.15e+08\n           d |  -.0056077   3.38e+07    -0.00   1.000    -6.62e+07    6.62e+07\n       _cons |  -39.21299   3.67e+07    -0.00   1.000    -7.20e+07    7.20e+07\n------------------------------------------------------------------------------\n. glm ybin5 x1 x2 d, family(binomial 5) link(power 0.5)\n\nIteration 0:  Log likelihood = -433.88254  \nIteration 1:  Log likelihood = -433.80425  \nIteration 2:  Log likelihood = -433.80425  \n\nGeneralized linear models                         Number of obs   =        400\nOptimization     : ML                             Residual df     =        396\n                                                  Scale parameter =          1\nDeviance         =  48.89132316                   (1/df) Deviance =   .1234629\nPearson          =  48.07615395                   (1/df) Pearson  =   .1214044\n\nVariance function: V(u) = u*(1-u/5)               [Binomial]\nLink function    : g(u) = (u/5)^(0.5)             [Power]\n\n                                                  AIC             =   2.189021\nLog likelihood   =  -433.804247                   BIC             =  -2323.729\n\n------------------------------------------------------------------------------\n             |                 OIM\n       ybin5 | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .0583106   .0086831     6.72   0.000     .0412921     .075329\n          x2 |  -.0302008   .0314862    -0.96   0.337    -.0919126    .0315111\n           d |   .0291784   .0179362     1.63   0.104     -.005976    .0643328\n       _cons |    .604918   .0197123    30.69   0.000     .5662826    .6435535\n------------------------------------------------------------------------------\n\nIteration 0:  Log likelihood = -433.88254  \nIteration 1:  Log likelihood = -433.80425  \nIteration 2:  Log likelihood = -433.80425  \n\nGeneralized linear models                         Number of obs   =        400\nOptimization     : ML                             Residual df     =        396\n                                                  Scale parameter =          1\nDeviance         =  48.89132316                   (1/df) Deviance =   .1234629\nPearson          =  48.07615395                   (1/df) Pearson  =   .1214044\n\nVariance function: V(u) = u*(1-u/5)               [Binomial]\nLink function    : g(u) = (u/5)^(0.5)             [Power]\n\n                                                  AIC             =   2.189021\nLog likelihood   =  -433.804247                   BIC             =  -2323.729\n\n------------------------------------------------------------------------------\n             |                 EIM\n       ybin5 | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .0583106   .0086443     6.75   0.000      .041368    .0752531\n          x2 |  -.0302008    .031514    -0.96   0.338     -.091967    .0315655\n           d |   .0291784   .0179379     1.63   0.104    -.0059792     .064336\n       _cons |    .604918   .0197262    30.67   0.000     .5662555    .6435806\n------------------------------------------------------------------------------\n\nIteration 0:  Log pseudolikelihood = -433.88254  \nIteration 1:  Log pseudolikelihood = -433.80425  \nIteration 2:  Log pseudolikelihood = -433.80425  \n\nGeneralized linear models                         Number of obs   =        400\nOptimization     : ML                             Residual df     =        396\n                                                  Scale parameter =          1\nDeviance         =  48.89132316                   (1/df) Deviance =   .1234629\nPearson          =  48.07615395                   (1/df) Pearson  =   .1214044\n\nVariance function: V(u) = u*(1-u/5)               [Binomial]\nLink function    : g(u) = (u/5)^(0.5)             [Power]\n\n                                                  AIC             =   2.189021\nLog pseudolikelihood =  -433.804247               BIC             =  -2323.729\n\n------------------------------------------------------------------------------\n             |               Robust\n       ybin5 | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .0583106   .0031823    18.32   0.000     .0520733    .0645478\n          x2 |  -.0302008   .0107796    -2.80   0.005    -.0513283   -.0090732\n           d |   .0291784   .0061842     4.72   0.000     .0170577    .0412991\n       _cons |    .604918   .0069121    87.52   0.000     .5913706    .6184655\n------------------------------------------------------------------------------\n\nIteration 0:  Log pseudolikelihood = -433.88254  \nIteration 1:  Log pseudolikelihood = -433.80425  \nIteration 2:  Log pseudolikelihood = -433.80425  \n\nGeneralized linear models                         Number of obs   =        400\nOptimization     : ML                             Residual df     =        396\n                                                  Scale parameter =          1\nDeviance         =  48.89132316                   (1/df) Deviance =   .1234629\nPearson          =  48.07615395                   (1/df) Pearson  =   .1214044\n\nVariance function: V(u) = u*(1-u/5)               [Binomial]\nLink function    : g(u) = (u/5)^(0.5)             [Power]\n\n                                                  AIC             =   2.189021\nLog pseudolikelihood =  -433.804247               BIC             =  -2323.729\n\n                                    (Std. err. adjusted for 20 clusters in cl)\n------------------------------------------------------------------------------\n             |               Robust\n       ybin5 | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .0583106    .003222    18.10   0.000     .0519955    .0646256\n          x2 |  -.0302008   .0102468    -2.95   0.003    -.0502841   -.0101174\n           d |   .0291784   .0046098     6.33   0.000     .0201434    .0382135\n       _cons |    .604918   .0059795   101.17   0.000     .5931984    .6166377\n------------------------------------------------------------------------------\n\nIteration 0:  Log likelihood = -433.88254  \nIteration 1:  Log likelihood = -433.80425  \nIteration 2:  Log likelihood = -433.80425  \n\nGeneralized linear models                         Number of obs   =        400\nOptimization     : ML                             Residual df     =        396\n                                                  Scale parameter =          1\nDeviance         =  48.89132316                   (1/df) Deviance =   .1234629\nPearson          =  48.07615395                   (1/df) Pearson  =   .1214044\n\nVariance function: V(u) = u*(1-u/5)               [Binomial]\nLink function    : g(u) = (u/5)^(0.5)             [Power]\n\n                                                  AIC             =   2.189021\nLog likelihood   =  -433.804247                   BIC             =  -2323.729\n\n------------------------------------------------------------------------------\n             |                 OPG\n       ybin5 | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .0583106    .024231     2.41   0.016     .0108186    .1058025\n          x2 |  -.0302008   .0921683    -0.33   0.743    -.2108473    .1504458\n           d |   .0291784   .0523445     0.56   0.577     -.073415    .1317718\n       _cons |    .604918   .0565298    10.70   0.000     .4941217    .7157143\n------------------------------------------------------------------------------\n\nIteration 1:  Deviance =   49.0479\nIteration 2:  Deviance =  48.89133\nIteration 3:  Deviance =  48.89132\nIteration 4:  Deviance =  48.89132\n\nGeneralized linear models                         Number of obs   =        400\nOptimization     : MQL Newton–Raphson             Residual df     =        396\n                   (IRLS OIM)                     Scale parameter =          1\nDeviance         =  48.89132316                   (1/df) Deviance =   .1234629\nPearson          =  48.07615052                   (1/df) Pearson  =   .1214044\n\nVariance function: V(u) = u*(1-u/5)               [Binomial]\nLink function    : g(u) = (u/5)^(0.5)             [Power]\n\n                                                  BIC             =  -2323.729\n\n------------------------------------------------------------------------------\n             |                 OIM\n       ybin5 | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .0583106   .0086831     6.72   0.000     .0412921    .0753291\n          x2 |  -.0302008   .0314862    -0.96   0.337    -.0919127     .031511\n           d |   .0291785   .0179362     1.63   0.104    -.0059759    .0643329\n       _cons |    .604918   .0197123    30.69   0.000     .5662826    .6435535\n------------------------------------------------------------------------------\n\nIteration 0:  Log likelihood = -430.84376  \nIteration 1:  Log likelihood =  -430.7129  \nIteration 2:  Log likelihood = -430.71289  \n\nGeneralized linear models                         Number of obs   =        400\nOptimization     : ML                             Residual df     =        396\n                                                  Scale parameter =          1\nDeviance         =  66.17278427                   (1/df) Deviance =    .167103\nPearson          =  60.61333612                   (1/df) Pearson  =    .153064\n\nVariance function: V(u) = u*(1-u/ntr)             [Binomial]\nLink function    : g(u) = (u/ntr)^(0.5)           [Power]\n\n                                                  AIC             =   2.173564\nLog likelihood   =  -430.712891                   BIC             =  -2306.447\n\n------------------------------------------------------------------------------\n             |                 OIM\n       ybinv | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .0558929   .0087627     6.38   0.000     .0387184    .0730674\n          x2 |  -.0736468   .0313143    -2.35   0.019    -.1350218   -.0122719\n           d |   .0218917    .017994     1.22   0.224     -.013376    .0571593\n       _cons |   .6304451   .0193678    32.55   0.000     .5924849    .6684054\n------------------------------------------------------------------------------\n\nIteration 0:  Log pseudolikelihood = -430.84376  \nIteration 1:  Log pseudolikelihood =  -430.7129  \nIteration 2:  Log pseudolikelihood = -430.71289  \n\nGeneralized linear models                         Number of obs   =        400\nOptimization     : ML                             Residual df     =        396\n                                                  Scale parameter =          1\nDeviance         =  66.17278427                   (1/df) Deviance =    .167103\nPearson          =  60.61333612                   (1/df) Pearson  =    .153064\n\nVariance function: V(u) = u*(1-u/ntr)             [Binomial]\nLink function    : g(u) = (u/ntr)^(0.5)           [Power]\n\n                                                  AIC             =   2.173564\nLog pseudolikelihood =  -430.712891               BIC             =  -2306.447\n\n------------------------------------------------------------------------------\n             |               Robust\n       ybinv | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .0558929   .0034468    16.22   0.000     .0491372    .0626485\n          x2 |  -.0736468   .0120275    -6.12   0.000    -.0972202   -.0500734\n           d |   .0218917   .0070528     3.10   0.002     .0080685    .0357149\n       _cons |   .6304451   .0065911    95.65   0.000     .6175268    .6433635\n------------------------------------------------------------------------------\n\nIteration 0:  Log pseudolikelihood = -430.84376  \nIteration 1:  Log pseudolikelihood =  -430.7129  \nIteration 2:  Log pseudolikelihood = -430.71289  \n\nGeneralized linear models                         Number of obs   =        400\nOptimization     : ML                             Residual df     =        396\n                                                  Scale parameter =          1\nDeviance         =  66.17278427                   (1/df) Deviance =    .167103\nPearson          =  60.61333612                   (1/df) Pearson  =    .153064\n\nVariance function: V(u) = u*(1-u/ntr)             [Binomial]\nLink function    : g(u) = (u/ntr)^(0.5)           [Power]\n\n                                                  AIC             =   2.173564\nLog pseudolikelihood =  -430.712891               BIC             =  -2306.447\n\n                                    (Std. err. adjusted for 20 clusters in cl)\n------------------------------------------------------------------------------\n             |               Robust\n       ybinv | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .0558929   .0035368    15.80   0.000     .0489609    .0628248\n          x2 |  -.0736468   .0099378    -7.41   0.000    -.0931245   -.0541691\n           d |   .0218917   .0063015     3.47   0.001     .0095409    .0342424\n       _cons |   .6304451   .0065702    95.96   0.000     .6175678    .6433225\n------------------------------------------------------------------------------\n\nIteration 0:  Log likelihood =  -863.4324  \nIteration 1:  Log likelihood = -863.18217  \nIteration 2:  Log likelihood = -863.18216  \n\nGeneralized linear models                         Number of obs   =        800\nOptimization     : ML                             Residual df     =        796\n                                                  Scale parameter =          1\nDeviance         =  132.3749353                   (1/df) Deviance =   .1663002\nPearson          =  121.4685682                   (1/df) Pearson  =   .1525987\n\nVariance function: V(u) = u*(1-u/ntr)             [Binomial]\nLink function    : g(u) = (u/ntr)^(0.5)           [Power]\n\n                                                  AIC             =   2.167955\nLog likelihood   = -863.1821589                   BIC             =  -5188.576\n\n------------------------------------------------------------------------------\n             |                 OIM\n       ybinv | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .0527642   .0062856     8.39   0.000     .0404446    .0650839\n          x2 |  -.0728947   .0223742    -3.26   0.001    -.1167474   -.0290421\n           d |   .0253467   .0127687     1.99   0.047     .0003204     .050373\n       _cons |   .6309865    .013846    45.57   0.000     .6038487    .6581243\n------------------------------------------------------------------------------\n\nIteration 0:  Log pseudolikelihood = -1279.9068  \nIteration 1:  Log pseudolikelihood = -1279.5673  \nIteration 2:  Log pseudolikelihood = -1279.5673  \n\nGeneralized linear models                         Number of obs   =        400\nOptimization     : ML                             Residual df     =        396\n                                                  Scale parameter =          1\nDeviance         =  183.5612637                   (1/df) Deviance =   .4635385\nPearson          =  169.8643317                   (1/df) Pearson  =   .4289503\n\nVariance function: V(u) = u*(1-u/ntr)             [Binomial]\nLink function    : g(u) = (u/ntr)^(0.5)           [Power]\n\n                                                  AIC             =   6.417837\nLog pseudolikelihood = -1279.567331               BIC             =  -2189.059\n\n------------------------------------------------------------------------------\n             |               Robust\n       ybinv | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .0535081   .0035937    14.89   0.000     .0464646    .0605516\n          x2 |  -.0623557    .012689    -4.91   0.000    -.0872257   -.0374857\n           d |   .0186141   .0071866     2.59   0.010     .0045285    .0326996\n       _cons |   .6301851   .0068968    91.37   0.000     .6166676    .6437026\n------------------------------------------------------------------------------\n\nIteration 1:  Deviance =  66.43451\nIteration 2:  Deviance =  66.17279\nIteration 3:  Deviance =  66.17278\nIteration 4:  Deviance =  66.17278\n\nGeneralized linear models                         Number of obs   =        400\nOptimization     : MQL Newton–Raphson             Residual df     =        396\n                   (IRLS OIM)                     Scale parameter =          1\nDeviance         =  66.17278427                   (1/df) Deviance =    .167103\nPearson          =  60.61333591                   (1/df) Pearson  =    .153064\n\nVariance function: V(u) = u*(1-u/ntr)             [Binomial]\nLink function    : g(u) = (u/ntr)^(0.5)           [Power]\n\n                                                  BIC             =  -2306.447\n\n------------------------------------------------------------------------------\n             |                 OIM\n       ybinv | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .0558928   .0087627     6.38   0.000     .0387183    .0730674\n          x2 |  -.0736468   .0313143    -2.35   0.019    -.1350218   -.0122718\n           d |   .0218918    .017994     1.22   0.224    -.0133758    .0571595\n       _cons |    .630445   .0193678    32.55   0.000     .5924848    .6684052\n------------------------------------------------------------------------------\n\nIteration 0:  Log likelihood = -431.28575  \nIteration 1:  Log likelihood = -430.79416  \nIteration 2:  Log likelihood = -430.79395  \nIteration 3:  Log likelihood = -430.79395  \n\nGeneralized linear models                         Number of obs   =        400\nOptimization     : ML                             Residual df     =        396\n                                                  Scale parameter =          1\nDeviance         =    66.334911                   (1/df) Deviance =   .1675124\nPearson          =  60.72450419                   (1/df) Pearson  =   .1533447\n\nVariance function: V(u) = u*(1-u/ntr)             [Binomial]\nLink function    : g(u) = (u/ntr)^(0.25)          [Power]\n\n                                                  AIC             =    2.17397\nLog likelihood   = -430.7939544                   BIC             =  -2306.285\n\n------------------------------------------------------------------------------\n             |                 OIM\n       ybinv | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .0359698   .0056792     6.33   0.000     .0248388    .0471008\n          x2 |  -.0476837   .0201481    -2.37   0.018    -.0871733   -.0081941\n           d |   .0133234   .0114978     1.16   0.247    -.0092118    .0358586\n       _cons |   .7936973   .0123684    64.17   0.000     .7694557    .8179388\n------------------------------------------------------------------------------\n\nIteration 1:  Deviance =  67.31851\nIteration 2:  Deviance =  66.33503\nIteration 3:  Deviance =  66.33491\nIteration 4:  Deviance =  66.33491\n\nGeneralized linear models                         Number of obs   =        400\nOptimization     : MQL Newton–Raphson             Residual df     =        396\n                   (IRLS OIM)                     Scale parameter =          1\nDeviance         =    66.334911                   (1/df) Deviance =   .1675124\nPearson          =  60.72449974                   (1/df) Pearson  =   .1533447\n\nVariance function: V(u) = u*(1-u/ntr)             [Binomial]\nLink function    : g(u) = (u/ntr)^(0.25)          [Power]\n\n                                                  BIC             =  -2306.285\n\n------------------------------------------------------------------------------\n             |                 OIM\n       ybinv | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .0359698   .0056792     6.33   0.000     .0248388    .0471008\n          x2 |  -.0476837   .0201481    -2.37   0.018    -.0871733   -.0081941\n           d |   .0133234   .0114978     1.16   0.247    -.0092118    .0358586\n       _cons |   .7936973   .0123684    64.17   0.000     .7694557    .8179388\n------------------------------------------------------------------------------\n\nIteration 0:  Log likelihood = -434.13891  \nIteration 1:  Log likelihood = -431.32112  \nIteration 2:  Log likelihood = -431.29401  \nIteration 3:  Log likelihood =   -431.294  \n\nGeneralized linear models                         Number of obs   =        400\nOptimization     : ML                             Residual df     =        396\n                                                  Scale parameter =          1\nDeviance         =  67.33501001                   (1/df) Deviance =   .1700379\nPearson          =  61.52191216                   (1/df) Pearson  =   .1553584\n\nVariance function: V(u) = u*(1-u/ntr)             [Binomial]\nLink function    : g(u) = (u/ntr)^(-0.5)          [Power]\n\n                                                  AIC             =    2.17647\nLog likelihood   = -431.2940039                   BIC             =  -2305.285\n\n------------------------------------------------------------------------------\n             |                 OIM\n       ybinv | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |  -.1475739    .022701    -6.50   0.000     -.192067   -.1030808\n          x2 |   .2028139   .0844147     2.40   0.016     .0373641    .3682636\n           d |  -.0478158    .047839    -1.00   0.318    -.1415785    .0459469\n       _cons |   1.592011   .0509727    31.23   0.000     1.492106    1.691916\n------------------------------------------------------------------------------\n\nIteration 0:  Log likelihood = -434.13891  \nIteration 1:  Log likelihood = -431.32112  \nIteration 2:  Log likelihood = -431.29401  \nIteration 3:  Log likelihood =   -431.294  \nIteration 4:  Log likelihood =   -431.294  \n\nGeneralized linear models                         Number of obs   =        400\nOptimization     : ML                             Residual df     =        396\n                                                  Scale parameter =          1\nDeviance         =  67.33500999                   (1/df) Deviance =   .1700379\nPearson          =  61.52195152                   (1/df) Pearson  =   .1553585\n\nVariance function: V(u) = u*(1-u/ntr)             [Binomial]\nLink function    : g(u) = (u/ntr)^(-0.5)          [Power]\n\n                                                  AIC             =    2.17647\nLog likelihood   = -431.2940039                   BIC             =  -2305.285\n\n------------------------------------------------------------------------------\n             |                 OIM\n       ybinv | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |  -.1475739   .0227011    -6.50   0.000    -.1920673   -.1030805\n          x2 |   .2028116   .0844154     2.40   0.016     .0373605    .3682627\n           d |  -.0478104   .0478396    -1.00   0.318    -.1415742    .0459535\n       _cons |   1.592012    .050973    31.23   0.000     1.492107    1.691917\n------------------------------------------------------------------------------\n\nIteration 0:  Log pseudolikelihood = -434.13891  \nIteration 1:  Log pseudolikelihood = -431.32112  \nIteration 2:  Log pseudolikelihood = -431.29401  \nIteration 3:  Log pseudolikelihood =   -431.294  \n\nGeneralized linear models                         Number of obs   =        400\nOptimization     : ML                             Residual df     =        396\n                                                  Scale parameter =          1\nDeviance         =  67.33501001                   (1/df) Deviance =   .1700379\nPearson          =  61.52191216                   (1/df) Pearson  =   .1553584\n\nVariance function: V(u) = u*(1-u/ntr)             [Binomial]\nLink function    : g(u) = (u/ntr)^(-0.5)          [Power]\n\n                                                  AIC             =    2.17647\nLog pseudolikelihood = -431.2940039               BIC             =  -2305.285\n\n------------------------------------------------------------------------------\n             |               Robust\n       ybinv | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |  -.1475739   .0091642   -16.10   0.000    -.1655354   -.1296125\n          x2 |   .2028139   .0329808     6.15   0.000     .1381727     .267455\n           d |  -.0478158   .0194214    -2.46   0.014     -.085881   -.0097505\n       _cons |   1.592011   .0173679    91.66   0.000      1.55797    1.626052\n------------------------------------------------------------------------------\n\nIteration 1:  Deviance =  73.02483\nIteration 2:  Deviance =  67.34924\nIteration 3:  Deviance =  67.33501\nIteration 4:  Deviance =  67.33501\nIteration 5:  Deviance =  67.33501\n\nGeneralized linear models                         Number of obs   =        400\nOptimization     : MQL Newton–Raphson             Residual df     =        396\n                   (IRLS OIM)                     Scale parameter =          1\nDeviance         =  67.33500999                   (1/df) Deviance =   .1700379\nPearson          =  61.52191483                   (1/df) Pearson  =   .1553584\n\nVariance function: V(u) = u*(1-u/ntr)             [Binomial]\nLink function    : g(u) = (u/ntr)^(-0.5)          [Power]\n\n                                                  BIC             =  -2305.285\n\n------------------------------------------------------------------------------\n             |                 OIM\n       ybinv | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |  -.1475739   .0227011    -6.50   0.000    -.1920673   -.1030806\n          x2 |   .2028116   .0844153     2.40   0.016     .0373606    .3682626\n           d |  -.0478107   .0478395    -1.00   0.318    -.1415744    .0459531\n       _cons |   1.592012    .050973    31.23   0.000     1.492107    1.691917\n------------------------------------------------------------------------------\n\nIteration 0:  Log likelihood = -430.73783  \nIteration 1:  Log likelihood =  -430.6797  \nIteration 2:  Log likelihood = -430.67969  \n\nGeneralized linear models                         Number of obs   =        400\nOptimization     : ML                             Residual df     =        396\n                                                  Scale parameter =          1\nDeviance         =  66.10638669                   (1/df) Deviance =   .1669353\nPearson          =  60.58629228                   (1/df) Pearson  =   .1529957\n\nVariance function: V(u) = u*(1-u/ntr)             [Binomial]\nLink function    : g(u) = (u/ntr)^(0.75)          [Power]\n\n                                                  AIC             =   2.173398\nLog likelihood   = -430.6796922                   BIC             =  -2306.514\n\n------------------------------------------------------------------------------\n             |                 OIM\n       ybinv | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .0646908   .0100249     6.45   0.000     .0450424    .0843392\n          x2 |  -.0848572   .0362931    -2.34   0.019    -.1559905    -.013724\n           d |   .0269099    .021026     1.28   0.201    -.0143003    .0681201\n       _cons |   .5009695   .0226605    22.11   0.000     .4565558    .5453833\n------------------------------------------------------------------------------\n\nIteration 0:  Log likelihood = -433.06004  \nIteration 1:  Log likelihood = -432.88511  \nIteration 2:  Log likelihood = -432.88507  \n\nGeneralized linear models                         Number of obs   =        400\nOptimization     : ML                             Residual df     =        396\n                                                  Scale parameter =          1\nDeviance         =  33.10024011                   (1/df) Deviance =   .0835865\nPearson          =  32.78551014                   (1/df) Pearson  =   .0827917\n\nVariance function: V(u) = u*(1-u/ntr)             [Binomial]\nLink function    : g(u) = (u/ntr)^(1.5)           [Power]\n\n                                                  AIC             =   2.184425\nLog likelihood   =  -432.885072                   BIC             =   -2339.52\n\n------------------------------------------------------------------------------\n             |                 OIM\n       ybin2 | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .0792996   .0103872     7.63   0.000      .058941    .0996582\n          x2 |  -.0478299   .0395331    -1.21   0.226    -.1253133    .0296536\n           d |   .0535383    .023326     2.30   0.022     .0078202    .0992564\n       _cons |   .3468237   .0249409    13.91   0.000     .2979403    .3957071\n------------------------------------------------------------------------------\n\nIteration 0:  Log likelihood = -434.18644  \nIteration 1:  Log likelihood = -433.34402  \nIteration 2:  Log likelihood = -433.34108  \nIteration 3:  Log likelihood = -433.34107  \n\nGeneralized linear models                         Number of obs   =        400\nOptimization     : ML                             Residual df     =        396\n                                                  Scale parameter =          1\nDeviance         =  34.01223889                   (1/df) Deviance =   .0858895\nPearson          =  33.66622841                   (1/df) Pearson  =   .0850157\n\nVariance function: V(u) = u*(1-u/ntr)             [Binomial]\nLink function    : g(u) = (u/ntr)^(2)             [Power]\n\n                                                  AIC             =   2.186705\nLog likelihood   = -433.3410714                   BIC             =  -2338.608\n\n------------------------------------------------------------------------------\n             |                 OIM\n       ybin2 | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    .069372   .0086922     7.98   0.000     .0523355    .0864085\n          x2 |  -.0403713   .0348868    -1.16   0.247    -.1087481    .0280055\n           d |   .0510988   .0210588     2.43   0.015     .0098243    .0923734\n       _cons |    .244194   .0223401    10.93   0.000     .2004081    .2879799\n------------------------------------------------------------------------------\n\nIteration 0:  Log likelihood = -437.58139  \nIteration 1:  Log likelihood = -434.73925  \nIteration 2:  Log likelihood = -434.71725  \nIteration 3:  Log likelihood = -434.71285  \nIteration 4:  Log likelihood = -434.71207  \nIteration 5:  Log likelihood = -434.71186  \nIteration 6:  Log likelihood = -434.71181  \nIteration 7:  Log likelihood = -434.71179  \nIteration 8:  Log likelihood = -434.71179  \n\nGeneralized linear models                         Number of obs   =        400\nOptimization     : ML                             Residual df     =        396\n                                                  Scale parameter =          1\nDeviance         =  36.75367479                   (1/df) Deviance =   .0928123\nPearson          =  36.26409308                   (1/df) Pearson  =    .091576\n\nVariance function: V(u) = u*(1-u/ntr)             [Binomial]\nLink function    : g(u) = (u/ntr)^(-1.5)          [Power]\n\n                                                  AIC             =   2.193559\nLog likelihood   = -434.7117894                   BIC             =  -2335.866\n\n------------------------------------------------------------------------------\n             |                 OIM\n       ybin2 | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |  -.6015813   .0551741   -10.90   0.000    -.7097206   -.4934421\n          x2 |   .4862404   .3202971     1.52   0.129    -.1415304    1.114011\n           d |    -.35559   .1958126    -1.82   0.069    -.7393756    .0281956\n       _cons |   2.946914   .2321704    12.69   0.000     2.491868    3.401959\n------------------------------------------------------------------------------\n. glm ybin2 x1 x2 d, family(binomial ntr) link(power -1)\n\nIteration 0:  Log likelihood = -435.61969  \nIteration 1:  Log likelihood = -433.96609  \nIteration 2:  Log likelihood = -433.96444  \nIteration 3:  Log likelihood = -433.96444  \n\nGeneralized linear models                         Number of obs   =        400\nOptimization     : ML                             Residual df     =        396\n                                                  Scale parameter =          1\nDeviance         =  35.25898106                   (1/df) Deviance =   .0890378\nPearson          =  34.82107364                   (1/df) Pearson  =    .087932\n\nVariance function: V(u) = u*(1-u/ntr)             [Binomial]\nLink function    : g(u) = ntr/u                   [Reciprocal]\n\n                                                  AIC             =   2.189822\nLog likelihood   = -433.9644425                   BIC             =  -2337.361\n\n------------------------------------------------------------------------------\n             |                 OIM\n       ybin2 | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |  -.3013978   .0383431    -7.86   0.000     -.376549   -.2262467\n          x2 |    .220688   .1511782     1.46   0.144    -.0756159    .5169919\n           d |  -.1725159   .0855253    -2.02   0.044    -.3401424   -.0048895\n       _cons |   2.057153   .0978414    21.03   0.000     1.865387    2.248918\n------------------------------------------------------------------------------\n\nIteration 0:  Log pseudolikelihood = -435.61969  \nIteration 1:  Log pseudolikelihood = -433.96609  \nIteration 2:  Log pseudolikelihood = -433.96444  \nIteration 3:  Log pseudolikelihood = -433.96444  \n\nGeneralized linear models                         Number of obs   =        400\nOptimization     : ML                             Residual df     =        396\n                                                  Scale parameter =          1\nDeviance         =  35.25898106                   (1/df) Deviance =   .0890378\nPearson          =  34.82107364                   (1/df) Pearson  =    .087932\n\nVariance function: V(u) = u*(1-u/ntr)             [Binomial]\nLink function    : g(u) = ntr/u                   [Reciprocal]\n\n                                                  AIC             =   2.189822\nLog pseudolikelihood = -433.9644425               BIC             =  -2337.361\n\n------------------------------------------------------------------------------\n             |               Robust\n       ybin2 | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |  -.3013978   .0116023   -25.98   0.000    -.3241378   -.2786578\n          x2 |    .220688   .0438229     5.04   0.000     .1347967    .3065794\n           d |  -.1725159   .0241935    -7.13   0.000    -.2199343   -.1250975\n       _cons |   2.057153   .0284413    72.33   0.000     2.001409    2.112897\n------------------------------------------------------------------------------\n\nIteration 1:  Deviance =  38.56948\nIteration 2:  Deviance =  35.26825\nIteration 3:  Deviance =  35.25924\nIteration 4:  Deviance =    35.259\nIteration 5:  Deviance =  35.25898\nIteration 6:  Deviance =  35.25898\n\nGeneralized linear models                         Number of obs   =        400\nOptimization     : MQL Newton–Raphson             Residual df     =        396\n                   (IRLS OIM)                     Scale parameter =          1\nDeviance         =   35.2589811                   (1/df) Deviance =   .0890378\nPearson          =  34.82130998                   (1/df) Pearson  =   .0879326\n\nVariance function: V(u) = u*(1-u/ntr)             [Binomial]\nLink function    : g(u) = ntr/u                   [Reciprocal]\n\n                                                  BIC             =  -2337.361\n\n------------------------------------------------------------------------------\n             |                 OIM\n       ybin2 | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |  -.3013909   .0383444    -7.86   0.000    -.3765446   -.2262373\n          x2 |   .2206927     .15118     1.46   0.144    -.0756148    .5170001\n           d |  -.1725164    .085526    -2.02   0.044    -.3401444   -.0048884\n       _cons |   2.057149    .097842    21.03   0.000     1.865382    2.248916\n------------------------------------------------------------------------------\n\nIteration 0:  Log likelihood = -441.97748  \nIteration 1:  Log likelihood = -437.32639  \nIteration 2:  Log likelihood = -436.16269  \nIteration 3:  Log likelihood = -435.64311  \nIteration 4:  Log likelihood = -435.58641  \nIteration 5:  Log likelihood = -435.58554  \nIteration 6:  Log likelihood = -435.58554  \n\nGeneralized linear models                         Number of obs   =        400\nOptimization     : ML                             Residual df     =        396\n                                                  Scale parameter =          1\nDeviance         =  38.50118219                   (1/df) Deviance =   .0972252\nPearson          =  37.94564666                   (1/df) Pearson  =   .0958223\n\nVariance function: V(u) = u*(1-u/ntr)             [Binomial]\nLink function    : g(u) = 1/(u^2)                 [Power(-2)]\n\n                                                  AIC             =   2.197928\nLog likelihood   =  -435.585543                   BIC             =  -2334.119\n\n------------------------------------------------------------------------------\n             |                 OIM\n       ybin2 | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |  -1.054833   .1226791    -8.60   0.000     -1.29528   -.8143866\n          x2 |   .9447831   .5476652     1.73   0.085    -.1286211    2.018187\n           d |  -.6528752   .3160632    -2.07   0.039    -1.272348   -.0334028\n       _cons |   4.210471   .3732268    11.28   0.000      3.47896    4.941982\n------------------------------------------------------------------------------\n\nIteration 0:  Log pseudolikelihood = -441.97748  \nIteration 1:  Log pseudolikelihood = -437.32639  \nIteration 2:  Log pseudolikelihood = -436.16269  \nIteration 3:  Log pseudolikelihood = -435.64311  \nIteration 4:  Log pseudolikelihood = -435.58641  \nIteration 5:  Log pseudolikelihood = -435.58554  \nIteration 6:  Log pseudolikelihood = -435.58554  \n\nGeneralized linear models                         Number of obs   =        400\nOptimization     : ML                             Residual df     =        396\n                                                  Scale parameter =          1\nDeviance         =  38.50118219                   (1/df) Deviance =   .0972252\nPearson          =  37.94564666                   (1/df) Pearson  =   .0958223\n\nVariance function: V(u) = u*(1-u/ntr)             [Binomial]\nLink function    : g(u) = 1/(u^2)                 [Power(-2)]\n\n                                                  AIC             =   2.197928\nLog pseudolikelihood =  -435.585543               BIC             =  -2334.119\n\n------------------------------------------------------------------------------\n             |               Robust\n       ybin2 | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |  -1.054833   .0412282   -25.59   0.000    -1.135639   -.9740275\n          x2 |   .9447831   .1695623     5.57   0.000     .6124471    1.277119\n           d |  -.6528752   .0960406    -6.80   0.000    -.8411113   -.4646392\n       _cons |   4.210471   .1136177    37.06   0.000     3.987784    4.433158\n------------------------------------------------------------------------------\n\nIteration 1:  Deviance =  51.28505\nIteration 2:  Deviance =  38.78412\nIteration 3:  Deviance =  38.64787\nIteration 4:  Deviance =  38.54525\nIteration 5:  Deviance =  38.52527\nIteration 6:  Deviance =  38.51037\nIteration 7:  Deviance =  38.50568\nIteration 8:  Deviance =  38.50306\nIteration 9:  Deviance =  38.50206\nIteration 10: Deviance =  38.50156\nIteration 11: Deviance =  38.50135\nIteration 12: Deviance =  38.50126\nIteration 13: Deviance =  38.50122\nIteration 14: Deviance =   38.5012\nIteration 15: Deviance =  38.50119\nIteration 16: Deviance =  38.50119\nIteration 17: Deviance =  38.50118\nIteration 18: Deviance =  38.50118\n\nGeneralized linear models                         Number of obs   =        400\nOptimization     : MQL Newton–Raphson             Residual df     =        396\n                   (IRLS OIM)                     Scale parameter =          1\nDeviance         =  38.50118279                   (1/df) Deviance =   .0972252\nPearson          =  37.94609207                   (1/df) Pearson  =   .0958235\n\nVariance function: V(u) = u*(1-u/ntr)             [Binomial]\nLink function    : g(u) = 1/(u^2)                 [Power(-2)]\n\n                                                  BIC             =  -2334.119\n\n------------------------------------------------------------------------------\n             |                 OIM\n       ybin2 | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |  -1.054769   .1227008    -8.60   0.000    -1.295258   -.8142801\n          x2 |   .9448473   .5477057     1.73   0.085    -.1286361    2.018331\n           d |  -.6528977   .3160806    -2.07   0.039    -1.272404   -.0333911\n       _cons |   4.210422     .37324    11.28   0.000     3.478885    4.941959\n------------------------------------------------------------------------------\n. capture glm ynb x1 x2 d, family(poisson) tolerance(1d-3)\n. generate int y_p0 = max(0, floor(exp(0.5 + 0.8*x1 - 0.5*x2 + 0.3*d)))\n(12 real changes made)\n\nIteration 1:  Deviance =  1479.087\nIteration 2:  Deviance =  1272.759\nIteration 3:  Deviance =  2419.986\nIteration 4:  Deviance =  2162.128\nIteration 5:  Deviance =  1313.519\nIteration 6:  Deviance =  885.6703\nIteration 7:  Deviance =  670.9502\nIteration 8:  Deviance =  614.4313\nIteration 9:  Deviance =  706.0942\nIteration 10: Deviance =  490.9849\nIteration 11: Deviance =  381.7785\nIteration 12: Deviance =  322.3825\nIteration 13: Deviance =  298.9614\nIteration 14: Deviance =  296.9761\nIteration 15: Deviance =  296.9363\nIteration 16: Deviance =  296.9278\nIteration 17: Deviance =  296.9258\nIteration 18: Deviance =  296.9253\nIteration 19: Deviance =  296.9252\nIteration 20: Deviance =  296.9251\nIteration 21: Deviance =  296.9251\nIteration 22: Deviance =  296.9251\nIteration 23: Deviance =  296.9251\n\nGeneralized linear models                         Number of obs   =        400\nOptimization     : MQL Fisher scoring             Residual df     =        396\n                   (IRLS EIM)                     Scale parameter =          1\nDeviance         =  296.9251332                   (1/df) Deviance =   .7498109\nPearson          =  196.1351083                   (1/df) Pearson  =   .4952907\n\nVariance function: V(u) = u                       [Poisson]\nLink function    : g(u) = 1/u                     [Reciprocal]\n\n                                                  BIC             =  -2075.695\n\n------------------------------------------------------------------------------\n             |                 EIM\n        y_p0 | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |  -.4303832   .0334561   -12.86   0.000    -.4959559   -.3648105\n          x2 |   .5748471   .0717842     8.01   0.000     .4341526    .7155416\n           d |  -.0962648    .035032    -2.75   0.006    -.1649263   -.0276033\n       _cons |   .7519487   .0518832    14.49   0.000     .6502595    .8536379\n------------------------------------------------------------------------------\n(4 missing values generated)\n(4 missing values generated)\n(4 missing values generated)\n. capture predict double p8_1, working adjusted\n. clear\nNumber of observations (_N) was 0, now 205.\n(5 missing values generated)\n(5 missing values generated)\n(2 real changes made)\n(2 real changes made)\n(1 real change made)\n(5 real changes made)\n(5 missing values generated)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(5 missing values generated)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(5 missing values generated)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(2 missing values generated)\n(3 missing values generated)\n(3 missing values generated)\n(2 missing values generated)\n(2 missing values generated)\n(3 missing values generated)\n(4 missing values generated)\n(4 missing values generated)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

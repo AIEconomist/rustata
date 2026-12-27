@@ -1,0 +1,1071 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2f_m6_teffects_psmatch",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(cons_ate_V)": {
+        "kind": "float",
+        "value": 0.22155763483696517
+      },
+      "scalar(cons_ate_fl)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cons_atet_V)": {
+        "kind": "float",
+        "value": 0.11379949909444369
+      },
+      "scalar(cons_atet_fl)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ps1_N)": {
+        "kind": "float",
+        "value": 80.0
+      },
+      "scalar(ps1_V)": {
+        "kind": "float",
+        "value": 0.051811332740944294
+      },
+      "scalar(ps1_b)": {
+        "kind": "float",
+        "value": 2.064053624411099
+      },
+      "scalar(ps1_chg)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(ps1_cons)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(ps1_krob)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(ps1_ll)": {
+        "kind": "float",
+        "value": 1.617924605886616
+      },
+      "scalar(ps1_nnmax)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ps1_nnmin)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ps1_ul)": {
+        "kind": "float",
+        "value": 2.5101826429355825
+      },
+      "scalar(ps_atet34_V)": {
+        "kind": "float",
+        "value": 0.06153493277947822
+      },
+      "scalar(ps_atet34_b)": {
+        "kind": "float",
+        "value": 2.23487566237853
+      },
+      "scalar(ps_atet_V)": {
+        "kind": "float",
+        "value": 0.04274174563877024
+      },
+      "scalar(ps_atet_b)": {
+        "kind": "float",
+        "value": 2.1639978471094694
+      },
+      "scalar(ps_col_V)": {
+        "kind": "float",
+        "value": 0.051811332740944294
+      },
+      "scalar(ps_col_b)": {
+        "kind": "float",
+        "value": 2.064053624411099
+      },
+      "scalar(ps_fv_V)": {
+        "kind": "float",
+        "value": 0.1335793753684799
+      },
+      "scalar(ps_fv_b)": {
+        "kind": "float",
+        "value": 2.4073921100045004
+      },
+      "scalar(ps_fva_V)": {
+        "kind": "float",
+        "value": 0.23629731576843388
+      },
+      "scalar(ps_fva_b)": {
+        "kind": "float",
+        "value": 2.719631648833875
+      },
+      "scalar(ps_fw_V)": {
+        "kind": "float",
+        "value": 0.01897216015169817
+      },
+      "scalar(ps_fw_b)": {
+        "kind": "float",
+        "value": 2.005007051405084
+      },
+      "scalar(ps_fwpa_V)": {
+        "kind": "float",
+        "value": 0.025599404971401986
+      },
+      "scalar(ps_fwpa_b)": {
+        "kind": "float",
+        "value": 2.5456504586550426
+      },
+      "scalar(ps_fwpa_nnmax)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(ps_fwpa_nnmin)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(ps_iid_V)": {
+        "kind": "float",
+        "value": 0.11964566034625683
+      },
+      "scalar(ps_iid_b)": {
+        "kind": "float",
+        "value": 2.064053624411099
+      },
+      "scalar(ps_iid_krob)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(ps_iida_V)": {
+        "kind": "float",
+        "value": 0.2339358472423024
+      },
+      "scalar(ps_iida_b)": {
+        "kind": "float",
+        "value": 2.1639978471094694
+      },
+      "scalar(ps_lbl_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ps_nn3_V)": {
+        "kind": "float",
+        "value": 0.06796819585194816
+      },
+      "scalar(ps_nn3_b)": {
+        "kind": "float",
+        "value": 2.011703886561731
+      },
+      "scalar(ps_pd1_m)": {
+        "kind": "float",
+        "value": 0.04591092293077581
+      },
+      "scalar(ps_ppo0_m)": {
+        "kind": "float",
+        "value": 1.8846426016777431
+      },
+      "scalar(ps_ppo1_m)": {
+        "kind": "float",
+        "value": 3.921957994929596
+      },
+      "scalar(ps_pps0_m)": {
+        "kind": "float",
+        "value": 0.4000000001383139
+      },
+      "scalar(ps_pps1_m)": {
+        "kind": "float",
+        "value": 0.5999999998616861
+      },
+      "scalar(ps_prob_V)": {
+        "kind": "float",
+        "value": 0.05904701409800419
+      },
+      "scalar(ps_prob_b)": {
+        "kind": "float",
+        "value": 2.0415867158438625
+      },
+      "scalar(ps_probatet_V)": {
+        "kind": "float",
+        "value": 0.041159227164043376
+      },
+      "scalar(ps_probatet_b)": {
+        "kind": "float",
+        "value": 2.1960085420393622
+      },
+      "scalar(ps_pte_m)": {
+        "kind": "float",
+        "value": 2.037315393251853
+      },
+      "scalar(ps_pte_n)": {
+        "kind": "float",
+        "value": 60.0
+      },
+      "scalar(ps_t12_V)": {
+        "kind": "float",
+        "value": 0.13050175190672236
+      },
+      "scalar(ps_t12_b)": {
+        "kind": "float",
+        "value": -1.906077272403999
+      },
+      "scalar(r2_ps600_V)": {
+        "kind": "float",
+        "value": 0.020262294334010243
+      },
+      "scalar(r2_ps600_b)": {
+        "kind": "float",
+        "value": 1.754806253940775
+      },
+      "scalar(r2_ps600_nnmax)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_ps600a_V)": {
+        "kind": "float",
+        "value": 0.012526938722753424
+      },
+      "scalar(r2_ps600a_b)": {
+        "kind": "float",
+        "value": 1.8478438960358006
+      },
+      "scalar(r2_ps_2arm_iid)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r2_ps_2arm_rob)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(r2_ps_dsig_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(r2_ps_eq_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_ps_fsep_rc)": {
+        "kind": "float",
+        "value": 2000.0
+      },
+      "scalar(r2_ps_p0_m)": {
+        "kind": "float",
+        "value": 1.9806735314369184
+      },
+      "scalar(r2_ps_p1_m)": {
+        "kind": "float",
+        "value": 4.044727155848017
+      },
+      "scalar(r2_ps_parens_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_ps_perf_noos)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_ps_perf_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(r2_ps_types_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_ps_vlab_b)": {
+        "kind": "float",
+        "value": 2.1639978471094694
+      },
+      "scalar(r2_psiid3_V)": {
+        "kind": "float",
+        "value": 0.097459801365589
+      },
+      "scalar(r2_psiid3a_V)": {
+        "kind": "float",
+        "value": 0.14237379921079346
+      },
+      "scalar(r2_psiid3fwa_V)": {
+        "kind": "float",
+        "value": 0.12367568642237474
+      },
+      "scalar(r3_ps_1t_ate_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(r3_ps_1t_atet_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(r3_ps_conf_rc)": {
+        "kind": "float",
+        "value": 184.0
+      },
+      "scalar(r3_ps_dist_dbl)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_ps_droos_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(r3_ps_dupte_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r3_ps_duptl_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r3_ps_fw22_ate_V)": {
+        "kind": "float",
+        "value": 2.625
+      },
+      "scalar(r3_ps_fw22_ate_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r3_ps_fw22_atet_V)": {
+        "kind": "float",
+        "value": 0.9375
+      },
+      "scalar(r3_ps_fw22_atet_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r3_ps_fw31_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(r3_ps_keep_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(r3_ps_ot_same_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(r3_ps_po_dbl)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_ps_ps_mix)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_ps_ps_par)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_ps_setobs_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(r3_ps_sort_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r3_ps_sort_v)": {
+        "kind": "float",
+        "value": 0.12440270541677896
+      },
+      "scalar(r3_ps_tl_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r3_ps_uppo_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r4_pb_base_atet_noos)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r4_pb_base_atet_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(r4_pb_base_pst0_noos)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r4_pb_base_pst0_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(r4_pb_nonbin_noos)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r4_pb_nonbin_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(r4_ps_by_wrongsub_rc)": {
+        "kind": "float",
+        "value": 301.0
+      },
+      "scalar(r4_ps_caliid_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r4_ps_calrob_r5)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r4_ps_calrob_r6)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r4_ps_calrob_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(r4_ps_calrob_sum)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(r4_ps_calroba_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(r4_ps_calroba_sum)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(r4_ps_fwadd_b)": {
+        "kind": "float",
+        "value": 2.0169361265544317
+      },
+      "scalar(r4_ps_fwadd_pr_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r4_ps_fwadd_tb_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r4_ps_ig_rc)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(r4_ps_tt_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r5_ps_mix_iid_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(r5_ps_mix_iid_sum)": {
+        "kind": "float",
+        "value": 31.0
+      },
+      "scalar(r5_ps_mix_rob_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(r5_ps_mix_rob_sum)": {
+        "kind": "float",
+        "value": 31.0
+      },
+      "scalar(r5_ps_mix_same)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r5_ps_t2_tl_rc)": {
+        "kind": "float",
+        "value": 184.0
+      },
+      "scalar(r5_ps_t3_tl_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(r5_s0_same)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r5_s0b_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(r5_s0b_sum)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(r5_s0p_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(r5_s0p_sum)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(r5_s3_ate_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(r5_s3_ate_sum)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(r5_s3_atet_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(r5_s3_atet_sum)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(r5_s3_fw2_V)": {
+        "kind": "float",
+        "value": 0.22443110340525885
+      },
+      "scalar(r5_s3_fw2_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r5_s3_fw2v3_r1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r5_s3_fw2v3_r2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r5_s3_fw2v3_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(r5_s3_fw2v3_sum)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r5_s3_iid_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r5_sep_2d_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(r5_sep_bin_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(r5_sep_cont_rc)": {
+        "kind": "float",
+        "value": 2000.0
+      },
+      "scalar(r5_sep_fac_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(r5_sep_mix_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(rc_ate_lowp)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(rc_atet_lowp)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ll)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_lp)": {
+        "kind": "float",
+        "value": 184.0
+      },
+      "scalar(rc_ps_pom)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_ps_t3)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(rc_pstol_0)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_pstol_half)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(rc_pstol_neg)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_ts_ps)": {
+        "kind": "float",
+        "value": 101.0
+      }
+    },
+    "matrices": {
+      "BPS_PS": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "t",
+            "x1"
+          ],
+          [
+            "t",
+            "x2"
+          ],
+          [
+            "t",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 2.316532266689061
+          },
+          {
+            "kind": "finite",
+            "value": -1.5702973967181175
+          },
+          {
+            "kind": "finite",
+            "value": 0.6877404472264501
+          }
+        ]
+      },
+      "ES_PS": {
+        "rows": 2,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "y"
+          ],
+          [
+            "",
+            "1.t"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "mean"
+          ],
+          [
+            "",
+            "sd"
+          ],
+          [
+            "",
+            "min"
+          ],
+          [
+            "",
+            "max"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 3.2542468356900955
+          },
+          {
+            "kind": "finite",
+            "value": 2.1412599789562745
+          },
+          {
+            "kind": "finite",
+            "value": -0.8058129120574707
+          },
+          {
+            "kind": "finite",
+            "value": 7.740543119040943
+          },
+          {
+            "kind": "finite",
+            "value": 0.6
+          },
+          {
+            "kind": "finite",
+            "value": 0.49403218175557095
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          }
+        ]
+      },
+      "R6_PS": {
+        "rows": 1,
+        "cols": 10,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ],
+          [
+            "",
+            "c4"
+          ],
+          [
+            "",
+            "c5"
+          ],
+          [
+            "",
+            "c6"
+          ],
+          [
+            "",
+            "c7"
+          ],
+          [
+            "",
+            "c8"
+          ],
+          [
+            "",
+            "c9"
+          ],
+          [
+            "",
+            "c10"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.6584800000000002
+          },
+          {
+            "kind": "finite",
+            "value": 0.013622051574908981
+          },
+          {
+            "kind": "finite",
+            "value": 0.014329058600845875
+          },
+          {
+            "kind": "finite",
+            "value": 0.013622051574908981
+          },
+          {
+            "kind": "finite",
+            "value": 2000.0
+          },
+          {
+            "kind": "finite",
+            "value": 2000.0
+          },
+          {
+            "kind": "finite",
+            "value": 459.0
+          },
+          {
+            "kind": "finite",
+            "value": 459.0
+          },
+          {
+            "kind": "finite",
+            "value": 2001.0
+          },
+          {
+            "kind": "finite",
+            "value": 2001.0
+          }
+        ]
+      },
+      "SZ_PS": {
+        "rows": 3,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "Number of obs"
+          ],
+          [
+            "",
+            "Treated obs"
+          ],
+          [
+            "",
+            "Control obs"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "Raw"
+          ],
+          [
+            "",
+            "Matched"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 60.0
+          },
+          {
+            "kind": "finite",
+            "value": 72.0
+          },
+          {
+            "kind": "finite",
+            "value": 36.0
+          },
+          {
+            "kind": "finite",
+            "value": 36.0
+          },
+          {
+            "kind": "finite",
+            "value": 24.0
+          },
+          {
+            "kind": "finite",
+            "value": 36.0
+          }
+        ]
+      },
+      "TB_PS": {
+        "rows": 2,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "std_diff",
+            "Raw"
+          ],
+          [
+            "std_diff",
+            "Matched"
+          ],
+          [
+            "ratio",
+            "Raw"
+          ],
+          [
+            "ratio",
+            "Matched"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.1522794956366524
+          },
+          {
+            "kind": "finite",
+            "value": 0.40745697270462994
+          },
+          {
+            "kind": "finite",
+            "value": 1.2244787978506906
+          },
+          {
+            "kind": "finite",
+            "value": 1.1589163650912653
+          },
+          {
+            "kind": "finite",
+            "value": -0.589295275379508
+          },
+          {
+            "kind": "finite",
+            "value": -0.006564094899718879
+          },
+          {
+            "kind": "finite",
+            "value": 1.0165233590665455
+          },
+          {
+            "kind": "finite",
+            "value": 0.935025864522715
+          }
+        ]
+      },
+      "TB_PS_BASE": {
+        "rows": 2,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "means",
+            "Control"
+          ],
+          [
+            "means",
+            "Treated"
+          ],
+          [
+            "variance",
+            "Control"
+          ],
+          [
+            "variance",
+            "Treated"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -0.47700993327140906
+          },
+          {
+            "kind": "finite",
+            "value": 0.3029276401016332
+          },
+          {
+            "kind": "finite",
+            "value": 0.3377668376637794
+          },
+          {
+            "kind": "finite",
+            "value": 0.4339466071977686
+          },
+          {
+            "kind": "finite",
+            "value": 0.24490784193548923
+          },
+          {
+            "kind": "finite",
+            "value": -0.20676332350993626
+          },
+          {
+            "kind": "finite",
+            "value": 0.4819441055671953
+          },
+          {
+            "kind": "finite",
+            "value": 0.4683228986185923
+          }
+        ]
+      },
+      "VPS_PS": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "t",
+            "x1"
+          ],
+          [
+            "t",
+            "x2"
+          ],
+          [
+            "t",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "t",
+            "x1"
+          ],
+          [
+            "t",
+            "x2"
+          ],
+          [
+            "t",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.2855472216511404
+          },
+          {
+            "kind": "finite",
+            "value": -0.12186855468881137
+          },
+          {
+            "kind": "finite",
+            "value": 0.04883901534400761
+          },
+          {
+            "kind": "finite",
+            "value": -0.12186855468881137
+          },
+          {
+            "kind": "finite",
+            "value": 0.22789119822208984
+          },
+          {
+            "kind": "finite",
+            "value": -0.020500164313107302
+          },
+          {
+            "kind": "finite",
+            "value": 0.04883901534400761
+          },
+          {
+            "kind": "finite",
+            "value": -0.020500164313107302
+          },
+          {
+            "kind": "finite",
+            "value": 0.09863363196913076
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 80.\n\nTime variable: tid, 1 to 80\n        Delta: 1 unit\n(file ps_base.dta not found)\nfile ps_base.dta saved\n. use ps_base, clear\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : propensity-score matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nTreatment model: logit                                        max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   2.064054    .227621     9.07   0.000     1.617925    2.510183\n------------------------------------------------------------------------------\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : propensity-score matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nTreatment model: logit                                        max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATET         |\n           t |\n   (1 vs 0)  |   2.163998   .2067408    10.47   0.000     1.758793    2.569202\n------------------------------------------------------------------------------\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : propensity-score matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nTreatment model: probit                                       max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   2.041587   .2429959     8.40   0.000     1.565323     2.51785\n------------------------------------------------------------------------------\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : propensity-score matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nTreatment model: probit                                       max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATET         |\n           t |\n   (1 vs 0)  |   2.196009   .2028774    10.82   0.000     1.798376    2.593641\n------------------------------------------------------------------------------\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : propensity-score matching     Matches: requested =          3\nOutcome model  : matching                                     min =          3\nTreatment model: logit                                        max =          3\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   2.011704   .2607071     7.72   0.000     1.500727     2.52268\n------------------------------------------------------------------------------\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : propensity-score matching     Matches: requested =          3\nOutcome model  : matching                                     min =          3\nTreatment model: logit                                        max =          3\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATET         |\n           t |\n   (1 vs 0)  |   2.234876   .2480624     9.01   0.000     1.748682    2.721069\n------------------------------------------------------------------------------\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : propensity-score matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nTreatment model: logit                                        max =          1\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   2.064054   .3458983     5.97   0.000     1.386105    2.742002\n------------------------------------------------------------------------------\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : propensity-score matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nTreatment model: logit                                        max =          1\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATET         |\n           t |\n   (1 vs 0)  |   2.163998   .4836692     4.47   0.000     1.216024    3.111972\n------------------------------------------------------------------------------\n\nTreatment-effects estimation                   Number of obs      =        161\nEstimator      : propensity-score matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nTreatment model: logit                                        max =          3\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   2.005007   .1377395    14.56   0.000     1.735043    2.274971\n------------------------------------------------------------------------------\n\nTreatment-effects estimation                   Number of obs      =        161\nEstimator      : propensity-score matching     Matches: requested =          2\nOutcome model  : matching                                     min =          2\nTreatment model: probit                                       max =          4\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATET         |\n           t |\n   (1 vs 0)  |    2.54565   .1599981    15.91   0.000      2.23206    2.859241\n------------------------------------------------------------------------------\n. teffects psmatch (y) (t12 x1 x2), atet control(2) tlevel(1)\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : propensity-score matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nTreatment model: logit                                        max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATET         |\n         t12 |\n   (1 vs 2)  |  -1.906077   .3612503    -5.28   0.000    -2.614115    -1.19804\n------------------------------------------------------------------------------\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : propensity-score matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nTreatment model: logit                                        max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   2.407392   .3654851     6.59   0.000     1.691054     3.12373\n------------------------------------------------------------------------------\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : propensity-score matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nTreatment model: logit                                        max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATET         |\n           t |\n   (1 vs 0)  |   2.719632   .4861042     5.59   0.000     1.766885    3.672378\n------------------------------------------------------------------------------\nnote: cvar omitted because of collinearity.\nnote: x1dup omitted because of collinearity.\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : propensity-score matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nTreatment model: logit                                        max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   2.064054    .227621     9.07   0.000     1.617925    2.510183\n------------------------------------------------------------------------------\n. use ps_base, clear\n\nTreatment-effects estimation                   Number of obs      =         60\nEstimator      : propensity-score matching     Matches: requested =          2\nOutcome model  : matching                                     min =          2\nTreatment model: logit                                        max =          2\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATET         |\n           t |\n   (1 vs 0)  |   2.282674   .2013759    11.34   0.000     1.887984    2.677363\n------------------------------------------------------------------------------\n(20 missing values generated)\n\nCovariate balance summary\n\n                         Raw      Matched\n-----------------------------------------\nNumber of obs =           60           72\nTreated obs   =           36           36\nControl obs   =           24           36\n-----------------------------------------\n\n-----------------------------------------------------------------\n                |Standardized differences          Variance ratio\n                |        Raw     Matched           Raw    Matched\n----------------+------------------------------------------------\n             x1 |   1.152279     .407457      1.224479   1.158916\n             x2 |  -.5892953   -.0065641      1.016523   .9350259\n-----------------------------------------------------------------\n\n  Estimation sample teffects               Number of obs =         60\n\n  -------------------------------------------------------------------\n      Variable |         Mean      Std. dev.         Min          Max\n  -------------+-----------------------------------------------------\n             y |     3.254247       2.14126    -.8058129     7.740543\n           1.t |           .6      .4940322            0            1\n  -------------------------------------------------------------------\n. clear\nNumber of observations (_N) was 0, now 14.\nnote: variance correction results in a negative variance estimate; ignoring the correction term\n\nTreatment-effects estimation                   Number of obs      =         14\nEstimator      : propensity-score matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nTreatment model: logit                                        max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n          y1 | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATET         |\n           t |\n   (1 vs 0)  |  -.0759297   .3373418    -0.23   0.822    -.7371075    .5852481\n------------------------------------------------------------------------------\nnote: variance correction results in a negative variance estimate; ignoring the correction term\n\nTreatment-effects estimation                   Number of obs      =         14\nEstimator      : propensity-score matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nTreatment model: logit                                        max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n          y1 | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   .0708814   .4706991     0.15   0.880    -.8516719    .9934347\n------------------------------------------------------------------------------\n. clear\nNumber of observations (_N) was 0, now 30.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n. use ps_base, clear\n. teffects psmatch (y) (t x1 x2), vce(iid) nn(3)\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : propensity-score matching     Matches: requested =          3\nOutcome model  : matching                                     min =          3\nTreatment model: logit                                        max =          3\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   2.011704   .3121855     6.44   0.000     1.399832    2.623576\n------------------------------------------------------------------------------\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : propensity-score matching     Matches: requested =          3\nOutcome model  : matching                                     min =          3\nTreatment model: logit                                        max =          3\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATET         |\n           t |\n   (1 vs 0)  |   2.234876   .3773245     5.92   0.000     1.495333    2.974418\n------------------------------------------------------------------------------\n\nTreatment-effects estimation                   Number of obs      =        161\nEstimator      : propensity-score matching     Matches: requested =          3\nOutcome model  : matching                                     min =          3\nTreatment model: logit                                        max =          5\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATET         |\n           t |\n   (1 vs 0)  |   2.396561   .3516755     6.81   0.000      1.70729    3.085833\n------------------------------------------------------------------------------\n. teffects psmatch (y) (t x1 x2), gen(rps)\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : propensity-score matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nTreatment model: logit                                        max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   2.064054    .227621     9.07   0.000     1.617925    2.510183\n------------------------------------------------------------------------------\n\nCovariate balance summary\n\n                         Raw      Matched\n-----------------------------------------\nNumber of obs =           80          160\nTreated obs   =           49           80\nControl obs   =           31           80\n-----------------------------------------\n\n-----------------------------------------------------------------\n                |           Means                  Variances     \n                |    Control     Treated       Control    Treated\n----------------+------------------------------------------------\n             x1 |  -.4770099    .3029276      .3377668   .4339466\n             x2 |   .2449078   -.2067633      .4819441   .4683229\n-----------------------------------------------------------------\n\n  Estimation sample teffects               Number of obs =         80\n\n  -------------------------------------------------------------------\n      Variable |         Mean      Std. dev.         Min          Max\n  -------------+-----------------------------------------------------\n  depvar       |\n             y |     3.306122        2.1695    -1.197443     7.740543\n  -------------+-----------------------------------------------------\n  ATE          |\n           1.t |        .6125      .4902531            0            1\n  -------------------------------------------------------------------\n. predict double rps_p*, po\n(1 real change made)\n. preserve\nNumber of observations (_N) was 0, now 600.\n\nTreatment-effects estimation                   Number of obs      =        600\nEstimator      : propensity-score matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nTreatment model: logit                                        max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n          sy | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n          st |\n   (1 vs 0)  |   1.754806   .1423457    12.33   0.000     1.475814    2.033799\n------------------------------------------------------------------------------\n\nTreatment-effects estimation                   Number of obs      =        600\nEstimator      : propensity-score matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nTreatment model: logit                                        max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n          sy | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATET         |\n          st |\n   (1 vs 0)  |   1.847844   .1119238    16.51   0.000     1.628477    2.067211\n------------------------------------------------------------------------------\n. use ps_base, clear\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : propensity-score matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nTreatment model: logit                                        max =          1\n-------------------------------------------------------------------------------\n              |              AI robust\n            y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n--------------+----------------------------------------------------------------\nATET          |\n            t |\n(Trt vs Ctl)  |   2.163998   .2067408    10.47   0.000     1.758793    2.569202\n-------------------------------------------------------------------------------\n\n            t           x           y\n  1. 1 1 10\n  2. 1 2 12\n  3. 0 1.5 1\n  4. 0 2.5 2\n  5. 0 3.5 3\n  6. 0 4.5 4\n  7. end\n. use ps_base, clear\n\nTreatment-effects estimation                   Number of obs      =         65\nEstimator      : propensity-score matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nTreatment model: logit                                        max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   2.151145   .2133638    10.08   0.000      1.73296    2.569331\n------------------------------------------------------------------------------\n(11 observations deleted)\n(13 observations deleted)\nNumber of observations (_N) was 56, now 72.\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : propensity-score matching     Matches: requested =          2\nOutcome model  : matching                                     min =          2\nTreatment model: logit                                        max =          2\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   2.059337   .2469315     8.34   0.000      1.57536    2.543313\n------------------------------------------------------------------------------\nNumber of observations (_N) was 0, now 10.\n\n            t          x1           y         w\n  1. 0 1.0 10.0 2\n  2. 0 2.0 13.0 2\n  3. 1 1.2 15.0 2\n  4. 1 2.5 21.0 2\n  5. end\n(1 real change made)\n(1 real change made)\n. use ps_base, clear\n\nTreatment-effects estimation                   Number of obs      =        241\nEstimator      : propensity-score matching     Matches: requested =          1\nOutcome model  : matching                                     min =          2\nTreatment model: logit                                        max =          4\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   2.016936   .0904224    22.31   0.000     1.839712    2.194161\n------------------------------------------------------------------------------\n. preserve\n\n            t           x           y\n  1. 1 -3.0 10\n  2. 1 -2.9 11\n  3. 0 -3.0 1\n  4. 0 -2.9 2\n  5. 1  3.0 20\n  6. 0  3.0 5\n  7. 0  2.9 6\n  8. 0  2.8 7\n  9. end\n. preserve\n(19 real changes made)\n(19 real changes made)\n. capture teffects psmatch (t) (t x1)\n\nTreatment-effects estimation                   Number of obs      =         80\nEstimator      : propensity-score matching     Matches: requested =          1\nOutcome model  : matching                                     min =          1\nTreatment model: logit                                        max =          1\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATE          |\n           t |\n   (1 vs 0)  |   2.064054    .227621     9.07   0.000     1.617925    2.510183\n------------------------------------------------------------------------------\n. *    fweight clamp, separation r(459) vs r(2000), and error order\n. * P1-1: Mixed Stage-1 + later-stage violations -> osample() flags ONLY Stage-1 violators\n. use ps_base, clear\n. preserve\n\n            t           x           y\n  1. 1  5.0 3.0\n  2. 1  4.9 3.1\n  3. 1  4.8 3.2\n  4. 1  0.0 3.3\n  5. 1  0.01 3.4\n  6. 1  0.02 3.5\n  7. 1 -4.0 3.6\n  8. 0  5.0 1.0\n  9. 0  4.9 1.1\n 10. 0  4.8 1.2\n 11. 0 -2.0 1.3\n 12. 0 -2.1 1.4\n 13. 0 -4.0 1.5\n 14. 0 -4.1 1.6\n 15. 0 -4.2 1.7\n 16. 0 -4.3 1.8\n 17. end\n. preserve\n\n            t           x           y        w1        w2\n  1. 1 -4.0 3.1 1 2\n  2. 1 -3.9 3.3 1 1\n  3. 1  1.5 2.9 1 1\n  4. 1  1.6 3.4 1 1\n  5. 1  1.7 3.0 1 1\n  6. 1  1.8 3.2 1 1\n  7. 0 -4.0 1.2 1 1\n  8. 0 -4.0 1.0 1 1\n  9. 0 -3.9 1.4 1 1\n 10. 0 -3.9 1.1 1 1\n 11. 0 -4.0 1.3 1 1\n 12. 0 -4.0 1.5 1 1\n 13. 0 -4.0 0.9 1 1\n 14. 0 -4.0 1.6 1 1\n 15. 0  1.5 5.3 1 1\n 16. 0  1.6 5.6 1 1\n 17. 0  1.7 5.1 1 1\n 18. 0  1.8 5.4 1 1\n 19. end\n. preserve\nNumber of observations (_N) was 0, now 40.\n. use ps_base, clear\n. *     multival complete separator + partial predictor r(2000) (P2-A), and n < 4 r(2001) (P3-1)\n. preserve\n\n            t          x1           y        fw\n  1. 1 3.0706 4.9968 2\n  2. 1 0.0163 4.0588 2\n  3. 1 5.9936 4.2809 4\n  4. 0 3.1195 3.1962 3\n  5. 0 -0.137 2.9056 4\n  6. 1 3.0931 5.4666 2\n  7. 0 5.9633 2.7468 3\n  8. end\n\nTreatment-effects estimation                   Number of obs      =         20\nEstimator      : propensity-score matching     Matches: requested =          1\nOutcome model  : matching                                     min =          2\nTreatment model: logit                                        max =          4\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATET         |\n           t |\n   (1 vs 0)  |    1.65848   .1167135    14.21   0.000     1.429726    1.887234\n------------------------------------------------------------------------------\n\nTreatment-effects estimation                   Number of obs      =         20\nEstimator      : propensity-score matching     Matches: requested =          1\nOutcome model  : matching                                     min =          2\nTreatment model: logit                                        max =          4\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATET         |\n           t |\n   (1 vs 0)  |    1.65848    .119704    13.85   0.000     1.423864    1.893096\n------------------------------------------------------------------------------\n\nTreatment-effects estimation                   Number of obs      =         20\nEstimator      : propensity-score matching     Matches: requested =          2\nOutcome model  : matching                                     min =          2\nTreatment model: logit                                        max =          4\n------------------------------------------------------------------------------\n             |              AI robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nATET         |\n           t |\n   (1 vs 0)  |    1.65848   .1167135    14.21   0.000     1.429726    1.887234\n------------------------------------------------------------------------------\nNumber of observations (_N) was 0, now 60.\n\n            t           x           y         w\n  1. 1 0.2 3.1 4\n  2. 1 0.7 2.9 4\n  3. 0 0.4 1.2 4\n  4. end\n",
+    "output_files": {},
+    "completed": true
+  }
+}

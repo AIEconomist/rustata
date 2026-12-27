@@ -1,0 +1,152 @@
+{
+  "schema_version": 1,
+  "case_id": "mata_parity_return_codes",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(after_block)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(blk1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(blk2)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(u1)": {
+        "kind": "float",
+        "value": 3499.0
+      },
+      "scalar(u10)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(u11)": {
+        "kind": "float",
+        "value": 3498.0
+      },
+      "scalar(u12)": {
+        "kind": "float",
+        "value": 3301.0
+      },
+      "scalar(u13)": {
+        "kind": "float",
+        "value": 3200.0
+      },
+      "scalar(u14)": {
+        "kind": "float",
+        "value": 3000.0
+      },
+      "scalar(u15)": {
+        "kind": "float",
+        "value": 3251.0
+      },
+      "scalar(u16)": {
+        "kind": "float",
+        "value": 3253.0
+      },
+      "scalar(u17)": {
+        "kind": "float",
+        "value": 3254.0
+      },
+      "scalar(u18)": {
+        "kind": "float",
+        "value": 3010.0
+      },
+      "scalar(u19)": {
+        "kind": "float",
+        "value": 3257.0
+      },
+      "scalar(u2)": {
+        "kind": "float",
+        "value": 3499.0
+      },
+      "scalar(u20)": {
+        "kind": "float",
+        "value": 3499.0
+      },
+      "scalar(u21)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(u22)": {
+        "kind": "float",
+        "value": 3000.0
+      },
+      "scalar(u23)": {
+        "kind": "float",
+        "value": 3000.0
+      },
+      "scalar(u24)": {
+        "kind": "float",
+        "value": 3250.0
+      },
+      "scalar(u25)": {
+        "kind": "float",
+        "value": 3251.0
+      },
+      "scalar(u26)": {
+        "kind": "float",
+        "value": 3251.0
+      },
+      "scalar(u27)": {
+        "kind": "float",
+        "value": 3253.0
+      },
+      "scalar(u28)": {
+        "kind": "float",
+        "value": 3200.0
+      },
+      "scalar(u29)": {
+        "kind": "float",
+        "value": 3254.0
+      },
+      "scalar(u3)": {
+        "kind": "float",
+        "value": 3499.0
+      },
+      "scalar(u30)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(u31)": {
+        "kind": "float",
+        "value": 3499.0
+      },
+      "scalar(u4)": {
+        "kind": "float",
+        "value": 3499.0
+      },
+      "scalar(u5)": {
+        "kind": "float",
+        "value": 3499.0
+      },
+      "scalar(u6)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(u7)": {
+        "kind": "float",
+        "value": 3598.0
+      },
+      "scalar(u8)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(u9)": {
+        "kind": "float",
+        "value": 3300.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: real scalar callsmissing()\n> {\n>     return(not_defined_anywhere_aie72(3))\n> }\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: st_numscalar(\"blk1\", 1)\n\n: undefined_fn_aie72()\n                 <istmt>:  3499  undefined_fn_aie72() not found\nr(3499);\n\n: st_numscalar(\"blk2\", 2)\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

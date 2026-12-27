@@ -1,0 +1,176 @@
+{
+  "schema_version": 1,
+  "case_id": "data_glue_fn_postfile",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(p2_n)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(p4_n)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(p4_q)": {
+        "kind": "string",
+        "value": "abc"
+      },
+      "scalar(p5_a)": {
+        "kind": "float",
+        "value": 42.0
+      },
+      "scalar(rc01)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_arity)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_cleared)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_close_closed)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_closed)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_dir)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_dup)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(rc_exists)": {
+        "kind": "float",
+        "value": 602.0
+      },
+      "scalar(rc_strl)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(rc_type)": {
+        "kind": "float",
+        "value": 109.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 2,
+      "variables": [
+        {
+          "name": "id",
+          "storage_type": {
+            "kind": "int"
+          },
+          "label": null,
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "v",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.5
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            }
+          ]
+        },
+        {
+          "name": "s",
+          "storage_type": {
+            "kind": "str",
+            "width": 5
+          },
+          "label": null,
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "ab"
+            },
+            {
+              "kind": "str",
+              "value": "xyz"
+            }
+          ]
+        },
+        {
+          "name": "f",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.100000023841858
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": ".a"
+              }
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "(file post1.dta not found)\npost:  4 expressions expected and only 2 found\npost __000000 not found\npost __000000 not found\n(file post2.dta not found)\nmyh\npost myh not found\nfile post1.dta already exists\npostfile: variable a already exists\nstrL variables not allowed\n    You may include str# variables in datasets created by postfile, but you may not include strL variables.\n(file post4.dta not found)\ntype mismatch\npost:  above message corresponds to expression 3, variable z\n(file post5.csv not found)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

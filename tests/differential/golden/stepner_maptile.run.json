@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "case_id": "stepner_maptile",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(cty_svg)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(cz_svg)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(state_pdf)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(state_png)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(state_svg)": {
+            "kind": "float",
+            "value": 1.0
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "(1 real change made, 1 to missing)\n(file map_state.svg not found)\nfile map_state.svg saved as SVG format\n(note:  named style 255 not found in class color, default attributes used)\n(note:  named style 255 not found in class color, default attributes used)\n(note:  named style 0 not found in class color, default attributes used)\n(note:  named style 255 not found in class color, default attributes used)\n(note:  named style 236 not found in class color, default attributes used)\n(file map_state.png not found)\nfile map_state.png written in PNG format\n(note:  named style 255 not found in class color, default attributes used)\n(note:  named style 255 not found in class color, default attributes used)\n(note:  named style 0 not found in class color, default attributes used)\n(note:  named style 255 not found in class color, default attributes used)\nfile map_state.pdf saved as PDF format\n(note:  named style 255 not found in class color, default attributes used)\n(note:  named style 255 not found in class color, default attributes used)\n(note:  named style 0 not found in class color, default attributes used)\n(note:  named style 255 not found in class color, default attributes used)\n(file map_cz.svg not found)\nfile map_cz.svg saved as SVG format\n\nDuplicates in terms of county\n\n(182 observations deleted)\n(note:  named style 255 not found in class color, default attributes used)\n(note:  named style 255 not found in class color, default attributes used)\n(note:  named style 0 not found in class color, default attributes used)\n(note:  named style 255 not found in class color, default attributes used)\n(file map_cty.svg not found)\nfile map_cty.svg saved as SVG format\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

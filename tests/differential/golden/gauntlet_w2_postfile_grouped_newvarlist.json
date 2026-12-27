@@ -1,0 +1,285 @@
+{
+  "schema_version": 1,
+  "case_id": "gauntlet_w2_postfile_grouped_newvarlist",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(rc_alltypes)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_badtype)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_bare)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_dangling)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_dup)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(rc_dupacross)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(rc_empty)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_glued)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_grouped)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_mixed)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_spaced)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_strl)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(rc_twotypes)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_typeingroup)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_unclosed)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(vars_alltypes)": {
+        "kind": "string",
+        "value": " a:byte b:long c:float d:str1"
+      },
+      "scalar(vars_badtype)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(vars_bare)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(vars_dangling)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(vars_dup)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(vars_dupacross)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(vars_empty)": {
+        "kind": "string",
+        "value": " a:float"
+      },
+      "scalar(vars_glued)": {
+        "kind": "string",
+        "value": " a:double b:double c:float"
+      },
+      "scalar(vars_grouped)": {
+        "kind": "string",
+        "value": " app:str30 a:double b:double c:double case:str20"
+      },
+      "scalar(vars_mixed)": {
+        "kind": "string",
+        "value": " a:double b:float c:int d:int e:str5"
+      },
+      "scalar(vars_spaced)": {
+        "kind": "string",
+        "value": " a:double b:double"
+      },
+      "scalar(vars_strl)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(vars_twotypes)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(vars_typeingroup)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(vars_unclosed)": {
+        "kind": "string",
+        "value": ""
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 2,
+      "variables": [
+        {
+          "name": "application",
+          "storage_type": {
+            "kind": "str",
+            "width": 30
+          },
+          "label": null,
+          "display_format": "%30s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "headstart"
+            },
+            {
+              "kind": "str",
+              "value": "other"
+            }
+          ]
+        },
+        {
+          "name": "Ntr",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 10.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 11.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "Nco",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 20.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 21.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "h",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.5
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.25
+              }
+            }
+          ]
+        },
+        {
+          "name": "b",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.25
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            }
+          ]
+        },
+        {
+          "name": "case",
+          "storage_type": {
+            "kind": "str",
+            "width": 20
+          },
+          "label": null,
+          "display_format": "%20s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "main"
+            },
+            {
+              "kind": "str",
+              "value": "alt"
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": ".     use \"grouped.dta\", clear\n.     local desc \"\"\n.     foreach v of varlist _all {\n  2.         local t : type `v'\n  3.         local desc \"`desc' `v':`t'\"\n  4.     }\n.     scalar vars_grouped = \"`desc'\"\n. }\n.     use \"spaced.dta\", clear\n.     local desc \"\"\n.     foreach v of varlist _all {\n  2.         local t : type `v'\n  3.         local desc \"`desc' `v':`t'\"\n  4.     }\n.     scalar vars_spaced = \"`desc'\"\n. }\n.     use \"mixed.dta\", clear\n.     local desc \"\"\n.     foreach v of varlist _all {\n  2.         local t : type `v'\n  3.         local desc \"`desc' `v':`t'\"\n  4.     }\n.     scalar vars_mixed = \"`desc'\"\n. }\n.     use \"empty.dta\", clear\n.     local desc \"\"\n.     foreach v of varlist _all {\n  2.         local t : type `v'\n  3.         local desc \"`desc' `v':`t'\"\n  4.     }\n.     scalar vars_empty = \"`desc'\"\n. }\n.     use \"glued.dta\", clear\n.     local desc \"\"\n.     foreach v of varlist _all {\n  2.         local t : type `v'\n  3.         local desc \"`desc' `v':`t'\"\n  4.     }\n.     scalar vars_glued = \"`desc'\"\n. }\n.     use \"alltypes.dta\", clear\n.     local desc \"\"\n.     foreach v of varlist _all {\n  2.         local t : type `v'\n  3.         local desc \"`desc' `v':`t'\"\n  4.     }\n.     scalar vars_alltypes = \"`desc'\"\n. }\n.     use \"unclosed.dta\", clear\n.     local desc \"\"\n.     foreach v of varlist _all {\n  2.         local t : type `v'\n  3.         local desc \"`desc' `v':`t'\"\n  4.     }\n.     scalar vars_unclosed = \"`desc'\"\n. }\n.     use \"badtype.dta\", clear\n.     local desc \"\"\n.     foreach v of varlist _all {\n  2.         local t : type `v'\n  3.         local desc \"`desc' `v':`t'\"\n  4.     }\n.     scalar vars_badtype = \"`desc'\"\n. }\n.     use \"dup.dta\", clear\n.     local desc \"\"\n.     foreach v of varlist _all {\n  2.         local t : type `v'\n  3.         local desc \"`desc' `v':`t'\"\n  4.     }\n.     scalar vars_dup = \"`desc'\"\n. }\n.     use \"dupacross.dta\", clear\n.     local desc \"\"\n.     foreach v of varlist _all {\n  2.         local t : type `v'\n  3.         local desc \"`desc' `v':`t'\"\n  4.     }\n.     scalar vars_dupacross = \"`desc'\"\n. }\n.     use \"strl.dta\", clear\n.     local desc \"\"\n.     foreach v of varlist _all {\n  2.         local t : type `v'\n  3.         local desc \"`desc' `v':`t'\"\n  4.     }\n.     scalar vars_strl = \"`desc'\"\n. }\n.     use \"dangling.dta\", clear\n.     local desc \"\"\n.     foreach v of varlist _all {\n  2.         local t : type `v'\n  3.         local desc \"`desc' `v':`t'\"\n  4.     }\n.     scalar vars_dangling = \"`desc'\"\n. }\n.     use \"twotypes.dta\", clear\n.     local desc \"\"\n.     foreach v of varlist _all {\n  2.         local t : type `v'\n  3.         local desc \"`desc' `v':`t'\"\n  4.     }\n.     scalar vars_twotypes = \"`desc'\"\n. }\n.     use \"bare.dta\", clear\n.     local desc \"\"\n.     foreach v of varlist _all {\n  2.         local t : type `v'\n  3.         local desc \"`desc' `v':`t'\"\n  4.     }\n.     scalar vars_bare = \"`desc'\"\n. }\n.     use \"typeingroup.dta\", clear\n.     local desc \"\"\n.     foreach v of varlist _all {\n  2.         local t : type `v'\n  3.         local desc \"`desc' `v':`t'\"\n  4.     }\n.     scalar vars_typeingroup = \"`desc'\"\n. }\n>          double(Ntr Nco h b) str20(case) ///\n>          using \"slot19.dta\", replace\n(file slot19.dta not found)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

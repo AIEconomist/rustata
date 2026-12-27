@@ -1,0 +1,136 @@
+{
+  "schema_version": 1,
+  "case_id": "mata_m1_member_arg_nested_and_overlapping",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(r4_ao_11)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(r4_ao_21)": {
+        "kind": "float",
+        "value": 77.0
+      },
+      "scalar(r4_aor_11)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(r4_aor_21)": {
+        "kind": "float",
+        "value": 77.0
+      },
+      "scalar(r4_aro_11)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(r4_aro_21)": {
+        "kind": "float",
+        "value": 77.0
+      },
+      "scalar(r4_ars_21)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(r4_c_iter)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r4_c_tol)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(r4_eq_bx)": {
+        "kind": "float",
+        "value": 99.0
+      },
+      "scalar(r4_eq_rv)": {
+        "kind": "float",
+        "value": 99.0
+      },
+      "scalar(r4_g_iter)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r4_g_tol)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(r4_m_x)": {
+        "kind": "float",
+        "value": 77.0
+      },
+      "scalar(r4_m_z)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(r4_mr_x)": {
+        "kind": "float",
+        "value": 77.0
+      },
+      "scalar(r4_mr_z)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(r4_mrep_x)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(r4_oleaf_x)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(r4_oreb_x)": {
+        "kind": "float",
+        "value": 77.0
+      },
+      "scalar(r4_pa_bx)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(r4_pa_rv)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(r4_preb_bx)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(r4_rd1)": {
+        "kind": "float",
+        "value": 42.0
+      },
+      "scalar(r4_rd2)": {
+        "kind": "float",
+        "value": 42.0
+      },
+      "scalar(r4_rec_tol)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r4_s_iter)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r4_s_tol)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(r4_tri_ox)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(r4_tri_rv)": {
+        "kind": "float",
+        "value": 77.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: struct r4Opts {\n>     real scalar tol, iter\n> }\n\n: struct r4State {\n>     struct r4Opts scalar opts\n>     real scalar n\n> }\n\n: struct r4Box {\n>     real scalar x, z\n> }\n\n: struct r4Outer {\n>     struct r4Box scalar b\n>     struct r4Box matrix arr\n> }\n\n: class r4Solver {\n>     public:\n>         struct r4Opts scalar opts\n>         void setup()\n>         void step()\n>         void step_inner()\n> }\n\n: void r4Solver::setup() {\n>     opts.tol = 8\n>     opts.iter = 0\n> }\n\n: void r4Solver::step_inner(real scalar t) {\n>     r4_bump_iter(opts)\n>     t = t / 2\n> }\n\n: void r4Solver::step() {\n>     step_inner(opts.tol)\n> }\n\n: \n: void r4_bump_iter(struct r4Opts scalar o) {\n>     o.iter = o.iter + 1\n> }\n\n: void r4_s_step(struct r4State scalar S, real scalar t) {\n>     r4_bump_iter(S.opts)\n>     t = t / 2\n> }\n\n: void r4_g_step(real scalar t) {\n>     external struct r4State scalar r4_GS\n>     r4_bump_iter(r4_GS.opts)\n>     t = t / 2\n> }\n\n: void r4_mutate(struct r4Box scalar s, real scalar y) {\n>     s.z = 5\n>     y = 77\n> }\n\n: void r4_mutate_rev(real scalar y, struct r4Box scalar s) {\n>     s.z = 5\n>     y = 77\n> }\n\n: real scalar r4_mutate_read(struct r4Box scalar s, real scalar y) {\n>     s.x = 42\n>     return(y)\n> }\n\n: real scalar r4_mutate_read_rev(real scalar y, struct r4Box scalar s) {\n>     y = 42\n>     return(s.x)\n> }\n\n: void r4_mutate_replace(struct r4Box scalar s, real scalar y) {\n>     s = r4Box()\n>     s.x = 5\n>     y = 77\n> }\n\n: void r4_outer_rebind(struct r4Outer scalar o, struct r4Box scalar s) {\n>     o.b = r4Box()\n>     o.b.x = 5\n>     s.x = 77\n> }\n\n: void r4_outer_rebind_leaf(struct r4Outer scalar o, real scalar y) {\n>     o.b = r4Box()\n>     o.b.x = 5\n>     y = 77\n> }\n\n: void r4_arr_other(struct r4Box matrix a, real scalar y) {\n>     a[1, 1].x = 5\n>     y = 77\n> }\n\n: void r4_arr_other_rev(real scalar y, struct r4Box matrix a) {\n>     a[1, 1].x = 5\n>     y = 77\n> }\n\n: void r4_arr_replace_same(struct r4Box matrix a, real scalar y) {\n>     a[2, 1] = r4Box()\n>     a[2, 1].x = 5\n>     y = 77\n> }\n\n: void r4_arr_replace_other(struct r4Box matrix a, real scalar y) {\n>     a[1, 1] = r4Box()\n>     a[1, 1].x = 5\n>     y = 77\n> }\n\n: real scalar r4_pair(real scalar v, real scalar w) {\n>     v = 99\n>     return(w)\n> }\n\n: void r4_rec(real scalar t, real scalar depth) {\n>     if (depth <= 0) {\n>         t = 1\n>         return\n>     }\n>     r4_rec(t, depth - 1)\n> }\n\n: real scalar r4_ptr_alias(real scalar y) {\n>     pointer(real scalar) scalar p\n>     p = &y\n>     y = 9\n>     *p = 5\n>     return(y)\n> }\n\n: void r4_ptr_rebind(struct r4Box scalar b, real scalar y) {\n>     pointer(struct r4Box scalar) scalar p\n>     p = &b\n>     *p = r4Box()\n>     b.x = 5\n>     y = 77\n> }\n\n: real scalar r4_triple_detach(struct r4Outer scalar o, struct r4Box scalar s, real scalar y) {\n>     o = r4Outer()\n>     s.x = 5\n>     y = 77\n>     return(s.x)\n> }\n\n: \n: void r4_run() {\n>     external struct r4State scalar r4_GS\n>     struct r4State scalar S\n>     class r4Solver scalar solv\n>     struct r4Outer scalar o\n>     struct r4Box scalar b\n>     real scalar rv\n> \n>     // 1. Nested helper on S.opts while S.opts.tol is passed by ref\n>     S = r4State()\n>     S.opts.tol = 8\n>     S.opts.iter = 0\n>     r4_s_step(S, S.opts.tol)\n>     st_numscalar(\"r4_s_tol\", S.opts.tol)\n>     st_numscalar(\"r4_s_iter\", S.opts.iter)\n> \n>     // 2. Class method calling helper on opts while opts.tol is passed by ref\n>     solv = r4Solver()\n>     solv.setup()\n>     solv.step()\n>     st_numscalar(\"r4_c_tol\", solv.opts.tol)\n>     st_numscalar(\"r4_c_iter\", solv.opts.iter)\n> \n>     // 3. Global root\n>     r4_GS = r4State()\n>     r4_GS.opts.tol = 8\n>     r4_GS.opts.iter = 0\n>     r4_g_step(r4_GS.opts.tol)\n>     st_numscalar(\"r4_g_tol\", r4_GS.opts.tol)\n>     st_numscalar(\"r4_g_iter\", r4_GS.opts.iter)\n> \n>     // 4. Overlapping siblings in both orders\n>     o = r4Outer()\n>     o.b.x = 7\n>     o.b.z = 2\n>     r4_mutate(o.b, o.b.x)\n>     st_numscalar(\"r4_m_x\", o.b.x)\n>     st_numscalar(\"r4_m_z\", o.b.z)\n> \n>     o = r4Outer()\n>     o.b.x = 7\n>     o.b.z = 2\n>     r4_mutate_rev(o.b.x, o.b)\n>     st_numscalar(\"r4_mr_x\", o.b.x)\n>     st_numscalar(\"r4_mr_z\", o.b.z)\n> \n>     // 5. Live visibility between overlapping parent and child args\n>     o = r4Outer()\n>     o.b.x = 7\n>     rv = r4_mutate_read(o.b, o.b.x)\n>     st_numscalar(\"r4_rd1\", rv)\n> \n>     o = r4Outer()\n>     o.b.x = 7\n>     rv = r4_mutate_read_rev(o.b.x, o.b)\n>     st_numscalar(\"r4_rd2\", rv)\n> \n>     // 6. Wholesale replace of parent arg detaches child arg\n>     o = r4Outer()\n>     o.b.x = 7\n>     r4_mutate_replace(o.b, o.b.x)\n>     st_numscalar(\"r4_mrep_x\", o.b.x)\n> \n>     o = r4Outer()\n>     o.b.x = 7\n>     r4_outer_rebind(o, o.b)\n>     st_numscalar(\"r4_oreb_x\", o.b.x)\n> \n>     o = r4Outer()\n>     o.b.x = 7\n>     r4_outer_rebind_leaf(o, o.b.x)\n>     st_numscalar(\"r4_oleaf_x\", o.b.x)\n> \n>     // 7. Struct matrix element args: sibling mutate, both orders, same/other element replace\n>     o = r4Outer()\n>     o.arr = r4Box(2, 2)\n>     o.arr[2, 1].x = 1\n>     r4_arr_other(o.arr, o.arr[2, 1].x)\n>     st_numscalar(\"r4_ao_11\", o.arr[1, 1].x)\n>     st_numscalar(\"r4_ao_21\", o.arr[2, 1].x)\n> \n>     o = r4Outer()\n>     o.arr = r4Box(2, 2)\n>     o.arr[2, 1].x = 1\n>     r4_arr_other_rev(o.arr[2, 1].x, o.arr)\n>     st_numscalar(\"r4_aor_11\", o.arr[1, 1].x)\n>     st_numscalar(\"r4_aor_21\", o.arr[2, 1].x)\n> \n>     o = r4Outer()\n>     o.arr = r4Box(2, 2)\n>     o.arr[2, 1].x = 1\n>     r4_arr_replace_same(o.arr, o.arr[2, 1].x)\n>     st_numscalar(\"r4_ars_21\", o.arr[2, 1].x)\n> \n>     o = r4Outer()\n>     o.arr = r4Box(2, 2)\n>     o.arr[2, 1].x = 1\n>     r4_arr_replace_other(o.arr, o.arr[2, 1].x)\n>     st_numscalar(\"r4_aro_11\", o.arr[1, 1].x)\n>     st_numscalar(\"r4_aro_21\", o.arr[2, 1].x)\n> \n>     // 8. Equivalent spellings b.x vs b[1,1].x\n>     b = r4Box()\n>     b.x = 7\n>     rv = r4_pair(b.x, b[1, 1].x)\n>     st_numscalar(\"r4_eq_rv\", rv)\n>     st_numscalar(\"r4_eq_bx\", b.x)\n> \n>     // 9. 3-level recursion on member arg\n>     S = r4State()\n>     S.opts.tol = 4\n>     r4_rec(S.opts.tol, 3)\n>     st_numscalar(\"r4_rec_tol\", S.opts.tol)\n> \n>     // 10. Pointer alias to member arg (`p = &y; y = 9; *p = 5`) and pointer rebind\n>     b = r4Box()\n>     b.x = 7\n>     rv = r4_ptr_alias(b.x)\n>     st_numscalar(\"r4_pa_rv\", rv)\n>     st_numscalar(\"r4_pa_bx\", b.x)\n> \n>     b = r4Box()\n>     b.x = 7\n>     r4_ptr_rebind(b, b.x)\n>     st_numscalar(\"r4_preb_bx\", b.x)\n> \n>     // 11. Triple overlapping detach (`f(o, o.b, o.b.x)` with `o = r4Outer()`)\n>     o = r4Outer()\n>     o.b.x = 7\n>     rv = r4_triple_detach(o, o.b, o.b.x)\n>     st_numscalar(\"r4_tri_rv\", rv)\n>     st_numscalar(\"r4_tri_ox\", o.b.x)\n> }\n\n: r4_run()\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

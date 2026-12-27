@@ -1,0 +1,198 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2c_m4_ivprobit_margins_2endog",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(N)": {
+            "kind": "float",
+            "value": 360.0
+          }
+        },
+        "matrices": {
+          "r(V)": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.00025374074112298256
+              }
+            ]
+          },
+          "r(b)": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.5410745151596033
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 360.\n(25 real changes made)\n\nFitting exogenous probit model:\nIteration 0:  Log likelihood =   -248.443  \nIteration 1:  Log likelihood = -108.73308  \nIteration 2:  Log likelihood = -106.98398  \nIteration 3:  Log likelihood = -106.96368  \nIteration 4:  Log likelihood = -106.96367  \n\nFitting full model:\nIteration 0:  Log likelihood = -1178.6847  \nIteration 1:  Log likelihood = -1178.5591  \nIteration 2:  Log likelihood = -1178.5591  \n\nProbit model with endogenous regressors                 Number of obs =    360\n                                                        Wald chi2(3)  =  56.20\nLog likelihood = -1178.5591                             Prob > chi2   = 0.0000\n\n-----------------------------------------------------------------------------------\n                  | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n------------------+----------------------------------------------------------------\n               y2 |   .6509992   .1072739     6.07   0.000     .4407463    .8612521\n               y3 |  -.2494768   .1054592    -2.37   0.018    -.4561729   -.0427806\n               x1 |   .4494144   .0931184     4.83   0.000     .2669057     .631923\n            _cons |  -.1349341   .0895739    -1.51   0.132    -.3104957    .0406275\n------------------+----------------------------------------------------------------\n corr(e.y2,e.y1_2)|   .4466116     .10183                      .2271178     .622925\n corr(e.y3,e.y1_2)|  -.4853085   .1002638                     -.6566843   -.2662734\n   corr(e.y3,e.y2)|  -.0362725   .0526447                     -.1387061    .0669291\n          sd(e.y2)|   1.208593     .04505                      1.123445    1.300195\n          sd(e.y3)|   .9516497   .0354736                      .8846017     1.02378\n-----------------------------------------------------------------------------------\nWald test of exogeneity: chi2(2) = 51.08                  Prob > chi2 = 0.0000\nEndogenous: y2 y3\nExogenous:  x1 z1 z2 z3\n\nPredictive margins                                         Number of obs = 360\nModel VCE: OIM\n\nExpression: Average structural function probabilities, predict(pr)\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   .5410745   .0159292    33.97   0.000     .5098538    .5722953\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(N)": {
+            "kind": "float",
+            "value": 360.0
+          }
+        },
+        "matrices": {
+          "r(V)": {
+            "rows": 3,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "y3"
+              ],
+              [
+                "",
+                "x1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "y3"
+              ],
+              [
+                "",
+                "x1"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.00022270212835022343
+              },
+              {
+                "kind": "finite",
+                "value": 0.00009386669873509498
+              },
+              {
+                "kind": "finite",
+                "value": -0.000056805725735189516
+              },
+              {
+                "kind": "finite",
+                "value": 0.00009386669873509501
+              },
+              {
+                "kind": "finite",
+                "value": 0.00041115603013870423
+              },
+              {
+                "kind": "finite",
+                "value": 0.00007109186789042514
+              },
+              {
+                "kind": "finite",
+                "value": -0.00005680572573518953
+              },
+              {
+                "kind": "finite",
+                "value": 0.00007109186789042514
+              },
+              {
+                "kind": "finite",
+                "value": 0.00039424211381276005
+              }
+            ]
+          },
+          "r(b)": {
+            "rows": 1,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "y3"
+              ],
+              [
+                "",
+                "x1"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.13893749006085715
+              },
+              {
+                "kind": "finite",
+                "value": -0.05324380624973369
+              },
+              {
+                "kind": "finite",
+                "value": 0.09591487176041984
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nFitting exogenous probit model:\nIteration 0:  Log likelihood =   -248.443  \nIteration 1:  Log likelihood = -108.73308  \nIteration 2:  Log likelihood = -106.98398  \nIteration 3:  Log likelihood = -106.96368  \nIteration 4:  Log likelihood = -106.96367  \n\nFitting full model:\nIteration 0:  Log likelihood = -1178.6847  \nIteration 1:  Log likelihood = -1178.5591  \nIteration 2:  Log likelihood = -1178.5591  \n\nProbit model with endogenous regressors                 Number of obs =    360\n                                                        Wald chi2(3)  =  56.20\nLog likelihood = -1178.5591                             Prob > chi2   = 0.0000\n\n-----------------------------------------------------------------------------------\n                  | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n------------------+----------------------------------------------------------------\n               y2 |   .6509992   .1072739     6.07   0.000     .4407463    .8612521\n               y3 |  -.2494768   .1054592    -2.37   0.018    -.4561729   -.0427806\n               x1 |   .4494144   .0931184     4.83   0.000     .2669057     .631923\n            _cons |  -.1349341   .0895739    -1.51   0.132    -.3104957    .0406275\n------------------+----------------------------------------------------------------\n corr(e.y2,e.y1_2)|   .4466116     .10183                      .2271178     .622925\n corr(e.y3,e.y1_2)|  -.4853085   .1002638                     -.6566843   -.2662734\n   corr(e.y3,e.y2)|  -.0362725   .0526447                     -.1387061    .0669291\n          sd(e.y2)|   1.208593     .04505                      1.123445    1.300195\n          sd(e.y3)|   .9516497   .0354736                      .8846017     1.02378\n-----------------------------------------------------------------------------------\nWald test of exogeneity: chi2(2) = 51.08                  Prob > chi2 = 0.0000\nEndogenous: y2 y3\nExogenous:  x1 z1 z2 z3\n\nAverage marginal effects                                   Number of obs = 360\nModel VCE: OIM\n\nExpression: Average structural function probabilities, predict(pr)\ndy/dx wrt:  y2 y3 x1\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          y2 |   .1389375   .0149232     9.31   0.000     .1096885    .1681864\n          y3 |  -.0532438    .020277    -2.63   0.009     -.092986   -.0135017\n          x1 |   .0959149   .0198555     4.83   0.000     .0569987     .134831\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

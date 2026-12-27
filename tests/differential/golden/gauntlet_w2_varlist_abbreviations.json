@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "case_id": "gauntlet_w2_varlist_abbreviations",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(probe_text)": {
+        "kind": "string",
+        "value": "vars beta1 ci_l1 ci_h1 question|bar abbrev rc 0|scatter abbrev rc 0|rcap abbrev rc 0|line abbrev both rc 0|graph twoway bar rc 0|scatter cmd rc 0|ambiguous rc 111|varabbrev off rc 111|summarize bet | rc 111|regress quest bet | rc 111|list bet in 1 | rc 111|gen q2 = bet*2 | rc 111|tabulate bet | rc 111|keep bet quest zz_l | rc 111|drop zz | rc 111|order quest | rc 111|sort quest | rc 111|rename bet b1x | rc 111|label variable b1x \\ | rc 111|x\\ | rc 199|egen m = mean(quest) | rc 111|collapse (mean) b1x, by(ques) | rc 111|"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "(file __probe.txt not found)\nnumber of observations will be reset to 3\nPress any key to continue, or Break to abort\nNumber of observations (_N) was 0, now 3.\nNumber of observations (_N) was 0, now 5.\n  2.     capture `cmd'\n  3.     file write __pf \"`cmd' | rc \" (_rc) _n\n  4. }\n.     tempname zzin\n.     file open `zzin' using \"__probe.txt\", read text\n.     file read `zzin' zzline\n.     while r(eof) == 0 {\n  2.         local zzall `\"`macval(zzall)'`macval(zzline)'|\"'\n  3.         file read `zzin' zzline\n  4.     }\n.     file close `zzin'\n. }\n",
+    "output_files": {},
+    "completed": true
+  }
+}

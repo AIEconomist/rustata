@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>Rustata</title>
+  <!-- Ink tile, 21.9 % corner radius, with a hairline rim on its inner edge. -->
+  <rect id="tile" width="1024" height="1024" rx="224" fill="#161616"/>
+  <rect id="rim" x="4" y="4" width="1016" height="1016" rx="220" fill="none" stroke="#2E2D29" stroke-width="8"/>
+  <!-- r: one closed outline. Stem and arm are 128 wide; the two quarter arcs share a centre. -->
+  <path id="r" fill="#F8F6F0" d="M352 832V640A192 192 0 0 1 544 448H672V576H544A64 64 0 0 0 480 640V832Z"/>
+  <!-- Hat: mitred chevron, weight 72, leg ends cut square. -->
+  <path id="hat" fill="#D4381A" d="M336 326.847L512 192L688 326.847L644.211 384L512 282.704L379.789 384Z"/>
+</svg>

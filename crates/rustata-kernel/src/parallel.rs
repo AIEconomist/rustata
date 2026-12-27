@@ -1,0 +1,180 @@
+//! Multi-core CPU parallelism runtime (free Stata/MP scaling).
+//!
+//! Design invariants:
+//! - **Single-owner processor control:** Every session carries `processors` in `1..=processors_max`
+//!   (initialized from `RUSTATA_THREADS` -> `RAYON_NUM_THREADS` -> `available_parallelism()`, or
+//!   explicit `--threads` / `set processors`).
+//! - **Zero global pool pollution & bounded worker count:** Parallel kernels execute ONLY inside a
+//!   bounded single-slot cached `rayon::ThreadPool` via [`try_run_in_pool`]. If `threads <= 1` or
+//!   thread-pool creation fails (e.g. under tight `RLIMIT_NPROC`), [`try_run_in_pool`] returns
+//!   `None` and callers fall back to genuine serial code — never touching Rayon's global pool or
+//!   mutating `faer`'s global parallelism (which stays pinned to `Par::Seq`).
+//! - **Deterministic reductions & tie-breaking:** Every parallel sorting, grouping, wrangling, and
+//!   column-summary reduction either preserves exact tie order (`(key, row_idx)` / stable merge) or
+//!   combines fixed-size [`CHUNK_SIZE`] chunks in ascending chunk order so results are bit-identical
+//!   across `threads = 2, 4, 8, ...` (except wide `faer` QR, which can vary at ~1e-14 across core
+//!   counts).
+//! - **WASM cleanliness:** Under `target_arch = "wasm32"`, all entrypoints compile with zero `rayon`
+//!   dependency and execute synchronously on the single thread.
+
+#[cfg(not(target_arch = "wasm32"))]
+use std::sync::{Arc, Mutex, OnceLock};
+
+/// Fixed chunk size for deterministic chunk-ordered reductions (aligned with `fixreg-core`).
+pub(crate) const CHUNK_SIZE: usize = 16_384;
+
+/// Row threshold above which parallel sorting activates when `threads > 1`.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) const PARALLEL_SORT_THRESHOLD: usize = 32_768;
+
+/// Cell (`n_obs * n_vars`) threshold above which parallel row permutation activates.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) const PARALLEL_PERMUTE_CELL_THRESHOLD: usize = 200_000;
+
+/// Row threshold above which parallel `group_rows_sorted` activates.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) const PARALLEL_GROUP_THRESHOLD: usize = 32_768;
+
+/// Row threshold above which parallel `collapse` group reductions activate.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) const PARALLEL_COLLAPSE_THRESHOLD: usize = 32_768;
+
+/// Cell threshold above which parallel `merge` column gathers activate.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) const PARALLEL_MERGE_CELL_THRESHOLD: usize = 200_000;
+
+/// Row threshold above which parallel `egen` group reductions activate.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) const PARALLEL_EGEN_THRESHOLD: usize = 32_768;
+
+/// Row threshold above which within-column chunked summary/histogram scans activate.
+pub(crate) const PARALLEL_SUMMARY_ROW_THRESHOLD: usize = 262_144;
+
+/// Row threshold for tall-skinny parallel OLS (centering, Gram-Schmidt, TSQR, residual pass).
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) const PARALLEL_OLS_ROW_THRESHOLD: usize = 32_768;
+
+/// Row threshold above which pure `BoundNumExpr` evaluations (`generate`, `replace`, `egen`, `if`)
+/// parallelize across fixed chunks via `try_run_in_pool`.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) const PARALLEL_EXPR_THRESHOLD: usize = 32_768;
+
+/// Maximum logical CPUs available on this host (`1` on `wasm32`).
+#[must_use]
+pub fn host_processors_max() -> usize {
+    #[cfg(target_arch = "wasm32")]
+    {
+        1
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        std::thread::available_parallelism()
+            .map(std::num::NonZeroUsize::get)
+            .unwrap_or(1)
+            .max(1)
+    }
+}
+
+/// Resolve the default session processor count from environment variables:
+/// `RUSTATA_THREADS` takes precedence over `RAYON_NUM_THREADS`, falling back to `max`.
+#[must_use]
+pub fn default_processors_from_env(max: usize) -> usize {
+    let max = max.max(1);
+    #[cfg(target_arch = "wasm32")]
+    {
+        let _ = max;
+        1
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        for key in ["RUSTATA_THREADS", "RAYON_NUM_THREADS"] {
+            if let Ok(raw) = std::env::var(key)
+                && let Ok(n) = raw.trim().parse::<usize>()
+                && n >= 1
+            {
+                return n.clamp(1, max);
+            }
+        }
+        max
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+type CachedPoolSlot = Mutex<Option<(usize, Arc<rayon::ThreadPool>)>>;
+
+#[cfg(not(target_arch = "wasm32"))]
+static CACHED_POOL: OnceLock<CachedPoolSlot> = OnceLock::new();
+
+#[cfg(not(target_arch = "wasm32"))]
+fn cached_pool(threads: usize) -> Option<Arc<rayon::ThreadPool>> {
+    if threads <= 1 {
+        return None;
+    }
+    let slot = CACHED_POOL.get_or_init(|| Mutex::new(None));
+    let mut guard = slot
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let cached = |size: usize| guard.as_ref().filter(|(cached, _)| *cached == size);
+    if let Some((_, pool)) = cached(threads) {
+        return Some(Arc::clone(pool));
+    }
+    // This reads several files, so only when the pool of the last call does not fit.
+    let max = host_processors_max();
+    if max <= 1 {
+        return None;
+    }
+    let clamped = threads.clamp(2, max);
+    if let Some((_, pool)) = cached(clamped) {
+        return Some(Arc::clone(pool));
+    }
+    // Drop any previous pool before building a new size so OS worker counts never accumulate
+    // quadratically across `set processors` changes.
+    *guard = None;
+    let pool = rayon::ThreadPoolBuilder::new()
+        .num_threads(clamped)
+        .thread_name(move |idx| format!("rustata-mp-{clamped}-{idx}"))
+        .build()
+        .ok()
+        .map(Arc::new)?;
+    *guard = Some((clamped, Arc::clone(&pool)));
+    Some(pool)
+}
+
+/// Drop any cached worker pool (called when resetting a session to `set processors 1`).
+pub(crate) fn clear_cached_pool() {
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(slot) = CACHED_POOL.get() {
+        let mut guard = slot
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        *guard = None;
+    }
+}
+
+/// Execute `f` inside a bounded cached `rayon::ThreadPool` of `threads` workers.
+///
+/// Returns `None` if `threads <= 1`, the host has only 1 CPU, or thread-pool creation fails
+/// (for instance under a strict `RLIMIT_NPROC`). Callers MUST run a genuinely serial fallback
+/// when `None` is returned rather than invoking Rayon parallel iterators on the global pool.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn try_run_in_pool<R: Send>(threads: usize, f: impl FnOnce() -> R + Send) -> Option<R> {
+    let pool = cached_pool(threads)?;
+    Some(pool.install(f))
+}
+
+/// Calls `f` for every task, on several of the `threads` workers if there is more than one task.
+/// The tasks run in any order and at the same time, so none may need the result of another.
+/// Without a pool (see [`try_run_in_pool`]) and in the browser they run one after the other.
+#[cfg_attr(target_arch = "wasm32", allow(unused_mut, unused_variables))]
+pub(crate) fn for_each_task<T: Send>(threads: usize, mut tasks: Vec<T>, f: impl Fn(T) + Sync) {
+    #[cfg(not(target_arch = "wasm32"))]
+    if tasks.len() > 1 {
+        use rayon::prelude::*;
+        try_run_in_pool(threads, || {
+            let tasks = std::mem::take(&mut tasks);
+            tasks.into_par_iter().with_max_len(1).for_each(&f);
+        });
+    }
+    // What the pool did not take.
+    tasks.into_iter().for_each(f);
+}

@@ -1,0 +1,298 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2c_m4_ivprobit_mfx",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {},
+        "matrices": {
+          "e(Xmfx_dydx)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "x1"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.7206412168197556
+              },
+              {
+                "kind": "finite",
+                "value": 0.4757570621719584
+              }
+            ]
+          },
+          "e(Xmfx_se_dydx)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "x1"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.12624728700918472
+              },
+              {
+                "kind": "finite",
+                "value": 0.09607532455928482
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 360.\n(25 real changes made)\n\nFitting exogenous probit model:\nIteration 0:  Log likelihood = -248.59328  \nIteration 1:  Log likelihood = -111.96314  \nIteration 2:  Log likelihood = -109.74165  \nIteration 3:  Log likelihood = -109.65986  \nIteration 4:  Log likelihood = -109.65973  \nIteration 5:  Log likelihood = -109.65973  \n\nFitting full model:\nIteration 0:  Log likelihood =  -690.2669  \nIteration 1:  Log likelihood = -690.14755  \nIteration 2:  Log likelihood = -690.14748  \n\nProbit model with endogenous regressors                 Number of obs =    360\n                                                        Wald chi2(2)  =  47.91\nLog likelihood = -690.14748                             Prob > chi2   = 0.0000\n\n---------------------------------------------------------------------------------\n                | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n----------------+----------------------------------------------------------------\n             y2 |   .7206412   .1262473     5.71   0.000      .473201    .9680814\n             x1 |   .4757571   .0960752     4.95   0.000     .2874531     .664061\n          _cons |  -.1487532   .0920569    -1.62   0.106    -.3291814     .031675\n----------------+----------------------------------------------------------------\n corr(e.y2,e.y1)|   .5642926   .0875818                      .3689913    .7118691\n        sd(e.y2)|   1.214212   .0452725                      1.128644    1.306267\n---------------------------------------------------------------------------------\nWald test of exogeneity (corr = 0): chi2(1) = 24.74       Prob > chi2 = 0.0000\nEndogenous: y2\nExogenous:  x1 z1 z2\n\nMarginal effects after ivprobit\n      y  = Fitted values (predict)\n         =  .13014425\n------------------------------------------------------------------------------\nvariable |      dy/dx    Std. err.     z    P>|z|  [    95% C.I.   ]      X\n---------+--------------------------------------------------------------------\n      y2 |   .7206412      .12625    5.71   0.000   .473201  .968081   .384596\n      x1 |   .4757571      .09608    4.95   0.000   .287453  .664061   .003661\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {},
+        "matrices": {
+          "e(Xmfx_dydx)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "x1"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.28506981032678985
+              },
+              {
+                "kind": "finite",
+                "value": 0.188199026385756
+              }
+            ]
+          },
+          "e(Xmfx_se_dydx)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "x1"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.049505172904988085
+              },
+              {
+                "kind": "finite",
+                "value": 0.038147770860075085
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nFitting exogenous probit model:\nIteration 0:  Log likelihood = -248.59328  \nIteration 1:  Log likelihood = -111.96314  \nIteration 2:  Log likelihood = -109.74165  \nIteration 3:  Log likelihood = -109.65986  \nIteration 4:  Log likelihood = -109.65973  \nIteration 5:  Log likelihood = -109.65973  \n\nFitting full model:\nIteration 0:  Log likelihood =  -690.2669  \nIteration 1:  Log likelihood = -690.14755  \nIteration 2:  Log likelihood = -690.14748  \n\nProbit model with endogenous regressors                 Number of obs =    360\n                                                        Wald chi2(2)  =  47.91\nLog likelihood = -690.14748                             Prob > chi2   = 0.0000\n\n---------------------------------------------------------------------------------\n                | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n----------------+----------------------------------------------------------------\n             y2 |   .7206412   .1262473     5.71   0.000      .473201    .9680814\n             x1 |   .4757571   .0960752     4.95   0.000     .2874531     .664061\n          _cons |  -.1487532   .0920569    -1.62   0.106    -.3291814     .031675\n----------------+----------------------------------------------------------------\n corr(e.y2,e.y1)|   .5642926   .0875818                      .3689913    .7118691\n        sd(e.y2)|   1.214212   .0452725                      1.128644    1.306267\n---------------------------------------------------------------------------------\nWald test of exogeneity (corr = 0): chi2(1) = 24.74       Prob > chi2 = 0.0000\nEndogenous: y2\nExogenous:  x1 z1 z2\n\nMarginal effects after ivprobit\n      y  = Fixed structural function probabilities (predict, pr fixedasf)\n         =  .55177385\n------------------------------------------------------------------------------\nvariable |      dy/dx    Std. err.     z    P>|z|  [    95% C.I.   ]      X\n---------+--------------------------------------------------------------------\n      y2 |   .2850698      .04951    5.76   0.000   .188041  .382098   .384596\n      x1 |    .188199      .03815    4.93   0.000   .113431  .262967   .003661\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {},
+        "matrices": {
+          "e(Xmfx_dydx)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "x1"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.28506981032678985
+              },
+              {
+                "kind": "finite",
+                "value": 0.188199026385756
+              }
+            ]
+          },
+          "e(Xmfx_se_dydx)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "x1"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.049505172904988085
+              },
+              {
+                "kind": "finite",
+                "value": 0.038147770860075085
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nFitting exogenous probit model:\nIteration 0:  Log likelihood = -248.59328  \nIteration 1:  Log likelihood = -111.96314  \nIteration 2:  Log likelihood = -109.74165  \nIteration 3:  Log likelihood = -109.65986  \nIteration 4:  Log likelihood = -109.65973  \nIteration 5:  Log likelihood = -109.65973  \n\nFitting full model:\nIteration 0:  Log likelihood =  -690.2669  \nIteration 1:  Log likelihood = -690.14755  \nIteration 2:  Log likelihood = -690.14748  \n\nProbit model with endogenous regressors                 Number of obs =    360\n                                                        Wald chi2(2)  =  47.91\nLog likelihood = -690.14748                             Prob > chi2   = 0.0000\n\n---------------------------------------------------------------------------------\n                | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n----------------+----------------------------------------------------------------\n             y2 |   .7206412   .1262473     5.71   0.000      .473201    .9680814\n             x1 |   .4757571   .0960752     4.95   0.000     .2874531     .664061\n          _cons |  -.1487532   .0920569    -1.62   0.106    -.3291814     .031675\n----------------+----------------------------------------------------------------\n corr(e.y2,e.y1)|   .5642926   .0875818                      .3689913    .7118691\n        sd(e.y2)|   1.214212   .0452725                      1.128644    1.306267\n---------------------------------------------------------------------------------\nWald test of exogeneity (corr = 0): chi2(1) = 24.74       Prob > chi2 = 0.0000\nEndogenous: y2\nExogenous:  x1 z1 z2\n\nMarginal effects after ivprobit\n      y  = Average structural function probabilities (predict, pr structural)\n         =  .55177385\n------------------------------------------------------------------------------\nvariable |      dy/dx    Std. err.     z    P>|z|  [    95% C.I.   ]      X\n---------+--------------------------------------------------------------------\n      y2 |   .2850698      .04951    5.76   0.000   .188041  .382098   .384596\n      x1 |    .188199      .03815    4.93   0.000   .113431  .262967   .003661\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {},
+        "matrices": {
+          "e(Xmfx_dydx)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "x1"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.870288978413532
+              },
+              {
+                "kind": "finite",
+                "value": 0.57122450848045
+              }
+            ]
+          },
+          "e(Xmfx_se_dydx)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "y2"
+              ],
+              [
+                "",
+                "x1"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.1234646580968364
+              },
+              {
+                "kind": "finite",
+                "value": 0.12417718024790594
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "Checking reduced-form model...\n\nTwo-step probit with endogenous regressors        Number of obs   =        360\n                                                  Wald chi2(2)    =      62.78\n                                                  Prob > chi2     =     0.0000\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          y2 |    .870289   .1234647     7.05   0.000     .6283027    1.112275\n          x1 |   .5712245   .1241772     4.60   0.000     .3278417    .8146073\n       _cons |  -.1791251   .1099614    -1.63   0.103    -.3946455    .0363953\n------------------------------------------------------------------------------\nWald test of exogeneity: chi2(1) = 21.11                  Prob > chi2 = 0.0000\nEndogenous: y2\nExogenous:  x1 z1 z2\n\nwarning: equation(s) y1 not found\n\nwarning: equation list empty. Default full variable list used.\n\nMarginal effects after ivprobit\n      y  = Fitted values (predict)\n         =  .15767575\n------------------------------------------------------------------------------\nvariable |      dy/dx    Std. err.     z    P>|z|  [    95% C.I.   ]      X\n---------+--------------------------------------------------------------------\n      y2 |    .870289      .12346    7.05   0.000   .628303  1.11228   .384596\n      x1 |   .5712245      .12418    4.60   0.000   .327842  .814607   .003661\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

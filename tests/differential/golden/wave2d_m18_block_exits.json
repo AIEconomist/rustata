@@ -1,0 +1,204 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2d_m18_block_exits",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(m18_l_ce)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(m18_l_closed)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(m18_l_e)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(m18_l_ec)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(m18_l_err)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(m18_l_exit)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(m18_l_incap)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(m18_l_inif)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(m18_l_inloop)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(m18_l_mac1)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(m18_l_mac2)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(m18_l_mac3)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(m18_l_mac4)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(m18_l_mac5)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(m18_l_macblock)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(m18_l_macskip)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(m18_l_macword)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(m18_l_rc)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(m18_l_skip)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(m18_xd_call)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_xd_cap)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_xd_capif)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_xd_capifwh)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_xd_capnest)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_xd_elwh)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_xd_err)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_xd_fv)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_xd_fverr)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_xd_ifwh)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_xd_nest)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_xd_plain)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_xd_rc)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_xd_wh)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_xp_call)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_xp_cap)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_xp_capif)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_xp_capifwh)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_xp_capnest)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_xp_elwh)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_xp_err)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_xp_fv)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_xp_fverr)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_xp_ifwh)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_xp_nest)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_xp_plain)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_xp_rc)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m18_xp_wh)": {
+        "kind": "float",
+        "value": 1.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": ". global m18_r $m18_r 1\n. exit 0\n} is not a valid command name\n} is not a valid command name\nforeach command may not result from a macro expansion interactively or in do files\n} is not a valid command name\n} is not a valid command name\n} is not a valid command name\n} is not a valid command name\n} is not a valid command name\n} is not a valid command name\n} is not a valid command name\nif may not be immediately followed by else\nif may not be immediately followed by else\nforvalues command may not result from a macro expansion interactively or in do files\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -1,0 +1,168 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2e_m19_equation_blank_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(eqn_0)": {
+        "kind": "string",
+        "value": "0|0 1.5|0 1.5|0"
+      },
+      "scalar(eqn_1)": {
+        "kind": "string",
+        "value": "0|0 .4|0 .4|0"
+      },
+      "scalar(eqn_10)": {
+        "kind": "string",
+        "value": "0|0 2.5|0 2.5|0"
+      },
+      "scalar(eqn_11)": {
+        "kind": "string",
+        "value": "0|303 .|303|303"
+      },
+      "scalar(eqn_12)": {
+        "kind": "string",
+        "value": "0|111 .|111|111"
+      },
+      "scalar(eqn_13)": {
+        "kind": "string",
+        "value": "0|198 .|198|198"
+      },
+      "scalar(eqn_14)": {
+        "kind": "string",
+        "value": "0|198 .|198|198"
+      },
+      "scalar(eqn_15)": {
+        "kind": "string",
+        "value": "0|198 .|198|198"
+      },
+      "scalar(eqn_16)": {
+        "kind": "string",
+        "value": "0|0 2.5|0 2.5|0"
+      },
+      "scalar(eqn_17)": {
+        "kind": "string",
+        "value": "0|0 1.5|0 1.5|0"
+      },
+      "scalar(eqn_18)": {
+        "kind": "string",
+        "value": "0|0 2.5|0 2.5|0"
+      },
+      "scalar(eqn_19)": {
+        "kind": "string",
+        "value": "0|0 3.5|0 3.5|0"
+      },
+      "scalar(eqn_2)": {
+        "kind": "string",
+        "value": "0|0 4|0 4|0"
+      },
+      "scalar(eqn_20)": {
+        "kind": "string",
+        "value": "0|0 7|0 7|0"
+      },
+      "scalar(eqn_21)": {
+        "kind": "string",
+        "value": "0|0 3.5|0 3.5|0"
+      },
+      "scalar(eqn_22)": {
+        "kind": "string",
+        "value": "0|111 .|111|111"
+      },
+      "scalar(eqn_23)": {
+        "kind": "string",
+        "value": "0|303 .|303|303"
+      },
+      "scalar(eqn_24)": {
+        "kind": "string",
+        "value": "0|0 4.5|0 4.5|0"
+      },
+      "scalar(eqn_25)": {
+        "kind": "string",
+        "value": "0|0 1|0 1|0"
+      },
+      "scalar(eqn_26)": {
+        "kind": "string",
+        "value": "0|0 4.5|0 .|0"
+      },
+      "scalar(eqn_27)": {
+        "kind": "string",
+        "value": "0|0 1|0 .|0"
+      },
+      "scalar(eqn_28)": {
+        "kind": "string",
+        "value": "0|0 3|0 3|0"
+      },
+      "scalar(eqn_3)": {
+        "kind": "string",
+        "value": "0|0 2.5|0 2.5|0"
+      },
+      "scalar(eqn_4)": {
+        "kind": "string",
+        "value": "0|0 2.5|0 2.5|0"
+      },
+      "scalar(eqn_5)": {
+        "kind": "string",
+        "value": "0|0 2.5|0 2.5|0"
+      },
+      "scalar(eqn_6)": {
+        "kind": "string",
+        "value": "0|0 3|0 3|0"
+      },
+      "scalar(eqn_7)": {
+        "kind": "string",
+        "value": "0|0 2.5|0 2.5|0"
+      },
+      "scalar(eqn_8)": {
+        "kind": "string",
+        "value": "0|0 .2|0 .2|0"
+      },
+      "scalar(eqn_9)": {
+        "kind": "string",
+        "value": "0|0 2.5|0 2.5|0"
+      },
+      "scalar(use_0)": {
+        "kind": "string",
+        "value": "0|0 0 . ."
+      },
+      "scalar(use_1)": {
+        "kind": "string",
+        "value": "0|0 2 2 3"
+      },
+      "scalar(use_2)": {
+        "kind": "string",
+        "value": "0|0 0 . ."
+      },
+      "scalar(use_3)": {
+        "kind": "string",
+        "value": "0|0 0 . ."
+      },
+      "scalar(use_4)": {
+        "kind": "string",
+        "value": "0|0 0 . ."
+      },
+      "scalar(use_5)": {
+        "kind": "string",
+        "value": "0|0 0 . ."
+      },
+      "scalar(use_6)": {
+        "kind": "string",
+        "value": "0|0 1 1 1"
+      },
+      "scalar(use_7)": {
+        "kind": "string",
+        "value": "0|0 57 4 60"
+      },
+      "scalar(use_8)": {
+        "kind": "string",
+        "value": "0|0 2 1 2"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n(5 missing values generated)\n. program define m19_ri, rclass\n  1.     return add\n  2.     matrix X = return(b)\n  3.     return scalar inner = X[1, 2] + return(s)\n  4. end\n",
+    "output_files": {},
+    "completed": true
+  }
+}

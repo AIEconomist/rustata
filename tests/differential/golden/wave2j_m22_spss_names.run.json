@@ -1,0 +1,529 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2j_m22_spss_names",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(N)": {
+            "kind": "float",
+            "value": 4.0
+          },
+          "r(k)": {
+            "kind": "float",
+            "value": 6.0
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": {
+          "dataset_label": "Made-up survey",
+          "n_obs": 4,
+          "variables": [
+            {
+              "name": "Age_Years",
+              "storage_type": {
+                "kind": "byte"
+              },
+              "label": "A label of more than eighty characters, whose full text Stata keeps in a charact",
+              "display_format": "%8.0f",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 11.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 21.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 31.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "_v1",
+              "storage_type": {
+                "kind": "byte"
+              },
+              "label": null,
+              "display_format": "%8.0f",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 12.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 22.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 32.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "_v2",
+              "storage_type": {
+                "kind": "byte"
+              },
+              "label": null,
+              "display_format": "%8.0f",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 3.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 13.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 23.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 33.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "_cons",
+              "storage_type": {
+                "kind": "byte"
+              },
+              "label": null,
+              "display_format": "%8.0f",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 4.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 14.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 24.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 34.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "_v3",
+              "storage_type": {
+                "kind": "byte"
+              },
+              "label": null,
+              "display_format": "%8.0f",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 5.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 15.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 25.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 35.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Region",
+              "storage_type": {
+                "kind": "str",
+                "width": 14
+              },
+              "label": null,
+              "display_format": "%14s",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "str",
+                  "value": "North Carolina"
+                },
+                {
+                  "kind": "str",
+                  "value": "North Dakota"
+                },
+                {
+                  "kind": "str",
+                  "value": "North Carolina"
+                },
+                {
+                  "kind": "str",
+                  "value": "c"
+                }
+              ]
+            }
+          ],
+          "value_labels": {},
+          "characteristics": [
+            {
+              "target": "Age_Years",
+              "name": "spss_variable_label",
+              "value": "A label of more than eighty characters, whose full text Stata keeps in a characteristic"
+            },
+            {
+              "target": "_dta",
+              "name": "note0",
+              "value": "3"
+            },
+            {
+              "target": "_dta",
+              "name": "note1",
+              "value": "first line"
+            },
+            {
+              "target": "_dta",
+              "name": "note3",
+              "value": "third"
+            },
+            {
+              "target": "_v1",
+              "name": "spss_variable_name",
+              "value": "in"
+            },
+            {
+              "target": "_v2",
+              "name": "spss_variable_name",
+              "value": "a.b"
+            },
+            {
+              "target": "_v3",
+              "name": "spss_variable_name",
+              "value": "ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567"
+            }
+          ],
+          "sort_keys": [],
+          "unordered_tie_keys": null
+        },
+        "stdout": "note: variable label for variable Age_Years truncated to 80 characters\n(6 vars, 4 obs)\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(N)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "r(k)": {
+            "kind": "float",
+            "value": 2.0
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": {
+          "dataset_label": "Made-up survey",
+          "n_obs": 1,
+          "variables": [
+            {
+              "name": "age_years",
+              "storage_type": {
+                "kind": "byte"
+              },
+              "label": "A label of more than eighty characters, whose full text Stata keeps in a charact",
+              "display_format": "%8.0f",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 11.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "region",
+              "storage_type": {
+                "kind": "str",
+                "width": 12
+              },
+              "label": null,
+              "display_format": "%12s",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "str",
+                  "value": "North Dakota"
+                }
+              ]
+            }
+          ],
+          "value_labels": {},
+          "characteristics": [
+            {
+              "target": "_dta",
+              "name": "note0",
+              "value": "3"
+            },
+            {
+              "target": "_dta",
+              "name": "note1",
+              "value": "first line"
+            },
+            {
+              "target": "_dta",
+              "name": "note3",
+              "value": "third"
+            },
+            {
+              "target": "age_years",
+              "name": "spss_variable_label",
+              "value": "A label of more than eighty characters, whose full text Stata keeps in a characteristic"
+            }
+          ],
+          "sort_keys": [],
+          "unordered_tie_keys": null
+        },
+        "stdout": "note: variable label for variable Age_Years truncated to 80 characters\n(2 vars, 1 obs)\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(N)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "r(k)": {
+            "kind": "float",
+            "value": 2.0
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": {
+          "dataset_label": "Made-up survey",
+          "n_obs": 1,
+          "variables": [
+            {
+              "name": "AGE_YEARS",
+              "storage_type": {
+                "kind": "byte"
+              },
+              "label": "A label of more than eighty characters, whose full text Stata keeps in a charact",
+              "display_format": "%8.0f",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 31.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "_V1",
+              "storage_type": {
+                "kind": "byte"
+              },
+              "label": null,
+              "display_format": "%8.0f",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 33.0
+                  }
+                }
+              ]
+            }
+          ],
+          "value_labels": {},
+          "characteristics": [
+            {
+              "target": "AGE_YEARS",
+              "name": "spss_variable_label",
+              "value": "A label of more than eighty characters, whose full text Stata keeps in a characteristic"
+            },
+            {
+              "target": "_V1",
+              "name": "spss_variable_name",
+              "value": "a.b"
+            },
+            {
+              "target": "_dta",
+              "name": "note0",
+              "value": "3"
+            },
+            {
+              "target": "_dta",
+              "name": "note1",
+              "value": "first line"
+            },
+            {
+              "target": "_dta",
+              "name": "note3",
+              "value": "third"
+            }
+          ],
+          "sort_keys": [],
+          "unordered_tie_keys": null
+        },
+        "stdout": "note: variable label for variable Age_Years truncated to 80 characters\n(2 vars, 1 obs)\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(N)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "r(k)": {
+            "kind": "float",
+            "value": 1.0
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": {
+          "dataset_label": "Made-up survey",
+          "n_obs": 0,
+          "variables": [
+            {
+              "name": "Region",
+              "storage_type": {
+                "kind": "str",
+                "width": 24
+              },
+              "label": null,
+              "display_format": "%20s",
+              "value_label_name": null,
+              "values": []
+            }
+          ],
+          "value_labels": {},
+          "characteristics": [
+            {
+              "target": "_dta",
+              "name": "note0",
+              "value": "3"
+            },
+            {
+              "target": "_dta",
+              "name": "note1",
+              "value": "first line"
+            },
+            {
+              "target": "_dta",
+              "name": "note3",
+              "value": "third"
+            }
+          ],
+          "sort_keys": [],
+          "unordered_tie_keys": null
+        },
+        "stdout": "(1 var, 0 obs)\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

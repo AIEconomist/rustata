@@ -1,0 +1,1568 @@
+{
+  "schema_version": 1,
+  "case_id": "aie279_m20_ml_model_test",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 190,
+      "variables": [
+        {
+          "name": "fit",
+          "storage_type": {
+            "kind": "str",
+            "width": 90
+          },
+          "label": null,
+          "display_format": "%90s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "(a: y = z w) (b: ) "
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z w) (b: ) vce(robust)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z w) (b: ) vce(opg)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z w) (b: ) vce(cluster c2)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z w) (b: ) vce(cluster c3)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z w) (b: ) vce(cluster c4)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z w) (b: ) vce(cluster c5)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z w) (b: ) vce(cluster c6)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z w) (b: ) vce(cluster c7)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z w) (b: ) constraints(1)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z w) (b: ) constraints(2)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z w) (b: ) constraints(3)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z w) (b: ) constraints(1 4)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z w) (b: ) constraints(1) vce(cluster c3)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z w) (b: ) waldtest(2)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z w) (b: ) waldtest(2) vce(cluster c5)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z z2 w) (b: ), collinear "
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z z2 w) (b: ), collinear vce(robust)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z z2 w) (b: ), collinear vce(opg)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z z2 w) (b: ), collinear vce(cluster c2)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z z2 w) (b: ), collinear vce(cluster c3)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z z2 w) (b: ), collinear vce(cluster c4)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z z2 w) (b: ), collinear vce(cluster c5)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z z2 w) (b: ), collinear vce(cluster c6)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z z2 w) (b: ), collinear vce(cluster c7)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z z2 w) (b: ), collinear constraints(1)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z z2 w) (b: ), collinear constraints(2)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z z2 w) (b: ), collinear constraints(3)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z z2 w) (b: ), collinear constraints(1 4)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z z2 w) (b: ), collinear constraints(1) vce(cluster c3)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z z2 w) (b: ), collinear waldtest(2)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z z2 w) (b: ), collinear waldtest(2) vce(cluster c5)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z w) (b: z z2), collinear "
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z w) (b: z z2), collinear vce(robust)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z w) (b: z z2), collinear vce(opg)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z w) (b: z z2), collinear vce(cluster c2)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z w) (b: z z2), collinear vce(cluster c3)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z w) (b: z z2), collinear vce(cluster c4)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z w) (b: z z2), collinear vce(cluster c5)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z w) (b: z z2), collinear vce(cluster c6)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z w) (b: z z2), collinear vce(cluster c7)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z w) (b: z z2), collinear constraints(1)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z w) (b: z z2), collinear constraints(2)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z w) (b: z z2), collinear constraints(3)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z w) (b: z z2), collinear constraints(1 4)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z w) (b: z z2), collinear constraints(1) vce(cluster c3)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z w) (b: z z2), collinear waldtest(2)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z w) (b: z z2), collinear waldtest(2) vce(cluster c5)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z) (b: ) "
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z) (b: ) vce(robust)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z) (b: ) vce(opg)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z) (b: ) vce(cluster c2)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z) (b: ) vce(cluster c3)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z) (b: ) vce(cluster c4)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z) (b: ) vce(cluster c5)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z) (b: ) vce(cluster c6)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z) (b: ) vce(cluster c7)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z) (b: ) constraints(1)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z) (b: ) constraints(2)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z) (b: ) constraints(3)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z) (b: ) constraints(1 4)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z) (b: ) constraints(1) vce(cluster c3)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z) (b: ) waldtest(2)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z) (b: ) waldtest(2) vce(cluster c5)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = i.g z) (b: ) "
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = i.g z) (b: ) vce(robust)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = i.g z) (b: ) vce(opg)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = i.g z) (b: ) vce(cluster c2)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = i.g z) (b: ) vce(cluster c3)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = i.g z) (b: ) vce(cluster c4)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = i.g z) (b: ) vce(cluster c5)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = i.g z) (b: ) vce(cluster c6)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = i.g z) (b: ) vce(cluster c7)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = i.g z) (b: ) constraints(1)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = i.g z) (b: ) constraints(2)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = i.g z) (b: ) constraints(3)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = i.g z) (b: ) constraints(1 4)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = i.g z) (b: ) constraints(1) vce(cluster c3)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = i.g z) (b: ) waldtest(2)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = i.g z) (b: ) waldtest(2) vce(cluster c5)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = i.g z) (b: w) "
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = i.g z) (b: w) vce(robust)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = i.g z) (b: w) vce(opg)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = i.g z) (b: w) vce(cluster c2)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = i.g z) (b: w) vce(cluster c3)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = i.g z) (b: w) vce(cluster c4)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = i.g z) (b: w) vce(cluster c5)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = i.g z) (b: w) vce(cluster c6)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = i.g z) (b: w) vce(cluster c7)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = i.g z) (b: w) constraints(1)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = i.g z) (b: w) constraints(2)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = i.g z) (b: w) constraints(3)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = i.g z) (b: w) constraints(1 4)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = i.g z) (b: w) constraints(1) vce(cluster c3)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = i.g z) (b: w) waldtest(2)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = i.g z) (b: w) waldtest(2) vce(cluster c5)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z w zero) (b: ), collinear "
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z w zero) (b: ), collinear vce(robust)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z w zero) (b: ), collinear vce(opg)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z w zero) (b: ), collinear vce(cluster c2)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z w zero) (b: ), collinear vce(cluster c3)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z w zero) (b: ), collinear vce(cluster c4)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z w zero) (b: ), collinear vce(cluster c5)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z w zero) (b: ), collinear vce(cluster c6)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z w zero) (b: ), collinear vce(cluster c7)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z w zero) (b: ), collinear constraints(1)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z w zero) (b: ), collinear constraints(2)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z w zero) (b: ), collinear constraints(3)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z w zero) (b: ), collinear constraints(1 4)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z w zero) (b: ), collinear constraints(1) vce(cluster c3)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z w zero) (b: ), collinear waldtest(2)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = z w zero) (b: ), collinear waldtest(2) vce(cluster c5)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = zero) (b: z), collinear "
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = zero) (b: z), collinear vce(robust)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = zero) (b: z), collinear vce(opg)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = zero) (b: z), collinear vce(cluster c2)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = zero) (b: z), collinear vce(cluster c3)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = zero) (b: z), collinear vce(cluster c4)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = zero) (b: z), collinear vce(cluster c5)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = zero) (b: z), collinear vce(cluster c6)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = zero) (b: z), collinear vce(cluster c7)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = zero) (b: z), collinear constraints(1)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = zero) (b: z), collinear constraints(2)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = zero) (b: z), collinear constraints(3)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = zero) (b: z), collinear constraints(1 4)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = zero) (b: z), collinear constraints(1) vce(cluster c3)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = zero) (b: z), collinear waldtest(2)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = zero) (b: z), collinear waldtest(2) vce(cluster c5)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = ) (b: z) "
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = ) (b: z) vce(robust)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = ) (b: z) vce(opg)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = ) (b: z) vce(cluster c2)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = ) (b: z) vce(cluster c3)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = ) (b: z) vce(cluster c4)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = ) (b: z) vce(cluster c5)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = ) (b: z) vce(cluster c6)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = ) (b: z) vce(cluster c7)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = ) (b: z) constraints(1)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = ) (b: z) constraints(2)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = ) (b: z) constraints(3)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = ) (b: z) constraints(1 4)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = ) (b: z) constraints(1) vce(cluster c3)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = ) (b: z) waldtest(2)"
+            },
+            {
+              "kind": "str",
+              "value": "(a: y = ) (b: z) waldtest(2) vce(cluster c5)"
+            },
+            {
+              "kind": "str",
+              "value": "5  "
+            },
+            {
+              "kind": "str",
+              "value": "5  vce(robust)"
+            },
+            {
+              "kind": "str",
+              "value": "5  vce(cluster c4)"
+            },
+            {
+              "kind": "str",
+              "value": "5  waldtest(2)"
+            },
+            {
+              "kind": "str",
+              "value": "5  waldtest(2) vce(cluster c4)"
+            },
+            {
+              "kind": "str",
+              "value": "6  "
+            },
+            {
+              "kind": "str",
+              "value": "6  vce(robust)"
+            },
+            {
+              "kind": "str",
+              "value": "6  vce(cluster c4)"
+            },
+            {
+              "kind": "str",
+              "value": "6  waldtest(2)"
+            },
+            {
+              "kind": "str",
+              "value": "6  waldtest(2) vce(cluster c4)"
+            },
+            {
+              "kind": "str",
+              "value": "7  "
+            },
+            {
+              "kind": "str",
+              "value": "7  vce(robust)"
+            },
+            {
+              "kind": "str",
+              "value": "7  vce(cluster c4)"
+            },
+            {
+              "kind": "str",
+              "value": "7  waldtest(2)"
+            },
+            {
+              "kind": "str",
+              "value": "7  waldtest(2) vce(cluster c4)"
+            },
+            {
+              "kind": "str",
+              "value": "5 7 z w "
+            },
+            {
+              "kind": "str",
+              "value": "5 7 z w vce(robust)"
+            },
+            {
+              "kind": "str",
+              "value": "5 7 z w vce(cluster c4)"
+            },
+            {
+              "kind": "str",
+              "value": "5 7 z w waldtest(2)"
+            },
+            {
+              "kind": "str",
+              "value": "5 7 z w waldtest(2) vce(cluster c4)"
+            },
+            {
+              "kind": "str",
+              "value": "8 z w "
+            },
+            {
+              "kind": "str",
+              "value": "8 z w vce(robust)"
+            },
+            {
+              "kind": "str",
+              "value": "8 z w vce(cluster c4)"
+            },
+            {
+              "kind": "str",
+              "value": "8 z w waldtest(2)"
+            },
+            {
+              "kind": "str",
+              "value": "8 z w waldtest(2) vce(cluster c4)"
+            },
+            {
+              "kind": "str",
+              "value": "5 8 z w "
+            },
+            {
+              "kind": "str",
+              "value": "5 8 z w vce(robust)"
+            },
+            {
+              "kind": "str",
+              "value": "5 8 z w vce(cluster c4)"
+            },
+            {
+              "kind": "str",
+              "value": "5 8 z w waldtest(2)"
+            },
+            {
+              "kind": "str",
+              "value": "5 8 z w waldtest(2) vce(cluster c4)"
+            },
+            {
+              "kind": "str",
+              "value": "6 9 z w "
+            },
+            {
+              "kind": "str",
+              "value": "6 9 z w vce(robust)"
+            },
+            {
+              "kind": "str",
+              "value": "6 9 z w vce(cluster c4)"
+            },
+            {
+              "kind": "str",
+              "value": "6 9 z w waldtest(2)"
+            },
+            {
+              "kind": "str",
+              "value": "6 9 z w waldtest(2) vce(cluster c4)"
+            },
+            {
+              "kind": "str",
+              "value": "8 9 z w "
+            },
+            {
+              "kind": "str",
+              "value": "8 9 z w vce(robust)"
+            },
+            {
+              "kind": "str",
+              "value": "8 9 z w vce(cluster c4)"
+            },
+            {
+              "kind": "str",
+              "value": "8 9 z w waldtest(2)"
+            },
+            {
+              "kind": "str",
+              "value": "8 9 z w waldtest(2) vce(cluster c4)"
+            },
+            {
+              "kind": "str",
+              "value": "10 z w "
+            },
+            {
+              "kind": "str",
+              "value": "10 z w vce(robust)"
+            },
+            {
+              "kind": "str",
+              "value": "10 z w vce(cluster c4)"
+            },
+            {
+              "kind": "str",
+              "value": "10 z w waldtest(2)"
+            },
+            {
+              "kind": "str",
+              "value": "10 z w waldtest(2) vce(cluster c4)"
+            },
+            {
+              "kind": "str",
+              "value": "11"
+            }
+          ]
+        },
+        {
+          "name": "line",
+          "storage_type": {
+            "kind": "str",
+            "width": 1500
+          },
+          "label": null,
+          "display_format": "%1500s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:_cons | -.36715 (.07867) .01235 (.07322) 1.4896 (.07497) .05784 (.05) | ll -295.35 | rank 4 | k_autoCns 0 | df_m 2 | chi2 25.77 | p 2.5e-06 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:_cons | -.36715 (.07725) .01235 (.07034) 1.4896 (.07462) .05784 (.0527) | ll -295.35 | rank 4 | k_autoCns 0 | df_m 2 | chi2 24.839 | p 4.0e-06 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:_cons | -.36715 (.08348) .01235 (.07704) 1.4896 (.07819) .05784 (.04765) | ll -295.35 | rank 4 | k_autoCns 0 | df_m 2 | chi2 25.138 | p 3.5e-06 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:_cons | -.36715 (.05059) .01235 (.03588) 1.4896 (.04884) .05784 (.02819) | ll -295.35 | rank 1 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:_cons | -.36715 (.03573) .01235 (.02452) 1.4896 (.11065) .05784 (.0739) | ll -295.35 | rank 2 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:_cons | -.36715 (.10665) .01235 (.06796) 1.4896 (.15928) .05784 (.04256) | ll -295.35 | rank 3 | k_autoCns 0 | df_m 1 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:_cons | -.36715 (.05998) .01235 (.06733) 1.4896 (.08436) .05784 (.05374) | ll -295.35 | rank 4 | k_autoCns 0 | df_m 2 | chi2 41.701 | p 8.8e-10 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:_cons | -.36715 (.03236) .01235 (.02851) 1.4896 (.08522) .05784 (.04928) | ll -295.35 | rank 4 | k_autoCns 0 | df_m 2 | chi2 146.48 | p 1.6e-32 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:_cons | -.36715 (.08849) .01235 (.06522) 1.4896 (.03499) .05784 (.07075) | ll -295.35 | rank 4 | k_autoCns 0 | df_m 2 | chi2 31.409 | p 1.5e-07 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:_cons | 0 (0) -.13249 (.06983) 1.5009 (.0789) .10952 (.05) | ll -305.69 | rank 3 | k_autoCns 0 | df_m 1 | chi2 3.5996 | p .05779 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:_cons | -.16783 (.04158) -.16783 (.04158) 1.4976 (.07655) .07928 (.05) | ll -299.64 | rank 3 | k_autoCns 0 | df_m 1 | chi2 16.293 | p 5.4e-05 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:_cons | -.36715 (.07425) .01235 (.0691) 1.4896 (.07076) 0 (0) | ll -296.05 | rank 3 | k_autoCns 0 | df_m 2 | chi2 28.93 | p 5.2e-07 | ic 2"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:_cons | 0 (0) -.12543 (.07654) 1 (0) .20131 (.05) | ll -324.05 | rank 2 | k_autoCns 0 | df_m 1 | chi2 2.6859 | p .10124 | ic 4"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:_cons | 0 (0) -.13249 (.03106) 1.5009 (.13869) .10952 (.0595) | ll -305.69 | rank 2 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:_cons | -.36715 (.07867) .01235 (.07322) 1.4896 (.07497) .05784 (.05) | ll -295.35 | rank 4 | k_autoCns 0 | df_m 2 | chi2 25.77 | p 2.5e-06 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:_cons | -.36715 (.05998) .01235 (.06733) 1.4896 (.08436) .05784 (.05374) | ll -295.35 | rank 4 | k_autoCns 0 | df_m 2 | chi2 41.701 | p 8.8e-10 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:z2 a:w a:_cons b:_cons | -.18357 (0) -.09179 (.03934) .01235 (.07322) 1.4896 (.07497) .05784 (.05) | ll -295.35 | rank 4 | k_autoCns 0 | df_m 2 | chi2 . | p . | ic 20"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:z2 a:w a:_cons b:_cons | -.18357 (0) -.09179 (.03863) .01235 (.07034) 1.4896 (.07462) .05784 (.0527) | ll -295.35 | rank 4 | k_autoCns 0 | df_m 2 | chi2 . | p . | ic 20"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:z2 a:w a:_cons b:_cons | -.18357 (0) -.09179 (.04174) .01235 (.07704) 1.4896 (.07819) .05784 (.04765) | ll -295.35 | rank 4 | k_autoCns 0 | df_m 2 | chi2 . | p . | ic 20"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:z2 a:w a:_cons b:_cons | -.18357 (0) -.09179 (.0253) .01235 (.03588) 1.4896 (.04884) .05784 (.02819) | ll -295.35 | rank 1 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 20"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:z2 a:w a:_cons b:_cons | -.18357 (0) -.09179 (.01786) .01235 (.02452) 1.4896 (.11065) .05784 (.0739) | ll -295.35 | rank 2 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 20"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:z2 a:w a:_cons b:_cons | -.18357 (0) -.09179 (.05332) .01235 (.06796) 1.4896 (.15928) .05784 (.04256) | ll -295.35 | rank 3 | k_autoCns 0 | df_m 1 | chi2 . | p . | ic 20"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:z2 a:w a:_cons b:_cons | -.18357 (0) -.09179 (.02999) .01235 (.06733) 1.4896 (.08436) .05784 (.05374) | ll -295.35 | rank 4 | k_autoCns 0 | df_m 2 | chi2 . | p . | ic 20"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:z2 a:w a:_cons b:_cons | -.18357 (0) -.09179 (.01618) .01235 (.02851) 1.4896 (.08522) .05784 (.04928) | ll -295.35 | rank 4 | k_autoCns 0 | df_m 2 | chi2 . | p . | ic 20"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:z2 a:w a:_cons b:_cons | -.18357 (0) -.09179 (.04424) .01235 (.06522) 1.4896 (.03499) .05784 (.07075) | ll -295.35 | rank 4 | k_autoCns 0 | df_m 2 | chi2 . | p . | ic 20"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:z2 a:w a:_cons b:_cons | 0 (0) -.18357 (.03934) .01235 (.07322) 1.4896 (.07497) .05784 (.05) | ll -295.35 | rank 4 | k_autoCns 0 | df_m 2 | chi2 25.77 | p 2.5e-06 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:z2 a:w a:_cons b:_cons | .01235 (.07322) -.18975 (.0641) .01235 (.07322) 1.4896 (.07497) .05784 (.05) | ll -295.35 | rank 4 | k_autoCns 0 | df_m 2 | chi2 25.77 | p 2.5e-06 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:z2 a:w a:_cons b:_cons | -.18357 (0) -.09179 (.03713) .01235 (.0691) 1.4896 (.07076) 0 (0) | ll -296.05 | rank 3 | k_autoCns 0 | df_m 2 | chi2 7.0335 | p .0297 | ic 20"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:z2 a:w a:_cons b:_cons | 0 (0) -.19192 (.0433) .02582 (.08062) 1 (0) .15447 (.05) | ll -314.68 | rank 3 | k_autoCns 0 | df_m 2 | chi2 22.591 | p 1.2e-05 | ic 4"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:z2 a:w a:_cons b:_cons | 0 (0) -.18357 (.01786) .01235 (.02452) 1.4896 (.11065) .05784 (.0739) | ll -295.35 | rank 2 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:z2 a:w a:_cons b:_cons | -.18357 (0) -.09179 (.03934) .01235 (.07322) 1.4896 (.07497) .05784 (.05) | ll -295.35 | rank 4 | k_autoCns 0 | df_m 2 | chi2 . | p . | ic 20"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:z2 a:w a:_cons b:_cons | -.18357 (0) -.09179 (.02999) .01235 (.06733) 1.4896 (.08436) .05784 (.05374) | ll -295.35 | rank 4 | k_autoCns 0 | df_m 2 | chi2 . | p . | ic 20"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:z b:z2 b:_cons | -.35225 (.07325) .03395 (.07034) 1.486 (.07456) -.06235 (0) -.03118 (.02408) .03819 (.05001) | ll -292.02 | rank 5 | k_autoCns 0 | df_m 2 | chi2 25.416 | p 3.0e-06 | ic 20"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:z b:z2 b:_cons | -.35225 (.06968) .03395 (.06551) 1.486 (.07473) -.06235 (0) -.03118 (.02307) .03819 (.05317) | ll -292.02 | rank 5 | k_autoCns 0 | df_m 2 | chi2 27.376 | p 1.1e-06 | ic 20"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:z b:z2 b:_cons | -.35225 (.07745) .03395 (.07822) 1.486 (.07486) -.06235 (0) -.03118 (.02662) .03819 (.04811) | ll -292.02 | rank 5 | k_autoCns 0 | df_m 2 | chi2 23.104 | p 9.6e-06 | ic 20"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:z b:z2 b:_cons | -.35225 (.00071) .03395 (.03188) 1.486 (.04482) -.06235 (0) -.03118 (.01626) .03819 (.02044) | ll -292.02 | rank 1 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 20"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:z b:z2 b:_cons | -.35225 (.00837) .03395 (.03725) 1.486 (.11502) -.06235 (0) -.03118 (.01186) .03819 (.07299) | ll -292.02 | rank 2 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 20"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:z b:z2 b:_cons | -.35225 (.07417) .03395 (.05951) 1.486 (.15665) -.06235 (0) -.03118 (.01745) .03819 (.048) | ll -292.02 | rank 3 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 20"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:z b:z2 b:_cons | -.35225 (.04711) .03395 (.06453) 1.486 (.08214) -.06235 (0) -.03118 (.02291) .03819 (.04805) | ll -292.02 | rank 4 | k_autoCns 0 | df_m 1 | chi2 . | p . | ic 20"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:z b:z2 b:_cons | -.35225 (.01559) .03395 (.03324) 1.486 (.08619) -.06235 (0) -.03118 (.02175) .03819 (.04793) | ll -292.02 | rank 5 | k_autoCns 0 | df_m 2 | chi2 535 | p 7.e-117 | ic 20"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:z b:z2 b:_cons | -.35225 (.09083) .03395 (.06524) 1.486 (.03655) -.06235 (0) -.03118 (.01958) .03819 (.07429) | ll -292.02 | rank 5 | k_autoCns 0 | df_m 2 | chi2 19.959 | p 4.6e-05 | ic 20"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:z b:z2 b:_cons | 0 (0) -.10472 (.06874) 1.4194 (.08549) -.05822 (0) -.02911 (.02532) .09353 (.05001) | ll -303.05 | rank 4 | k_autoCns 0 | df_m 1 | chi2 2.3211 | p .12763 | ic 20"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:z b:z2 b:_cons | -.1551 (.0406) -.1551 (.0406) 1.4651 (.07756) -.0558 (0) -.0279 (.02454) .06369 (.05001) | ll -297.06 | rank 4 | k_autoCns 0 | df_m 1 | chi2 14.595 | p .00013 | ic 20"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:z b:z2 b:_cons | -.35213 (.07048) .03408 (.06768) 1.4859 (.07178) -.06276 (0) -.03138 (.02317) 0 (0) | ll -292.32 | rank 4 | k_autoCns 0 | df_m 2 | chi2 27.429 | p 1.1e-06 | ic 20"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:z b:z2 b:_cons | 0 (0) -.02404 (.06894) 1 (0) -.10685 (0) -.05343 (.02411) .15009 (.05001) | ll -314.83 | rank 3 | k_autoCns 0 | df_m 1 | chi2 .12162 | p .72729 | ic 20"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:z b:z2 b:_cons | 0 (0) -.10472 (.0302) 1.4194 (.19307) -.05822 (0) -.02911 (.02616) .09353 (.05947) | ll -303.05 | rank 2 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 20"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:z b:z2 b:_cons | -.35225 (.07325) .03395 (.07034) 1.486 (.07456) -.06235 (0) -.03118 (.02408) .03819 (.05001) | ll -292.02 | rank 5 | k_autoCns 0 | df_m 3 | chi2 . | p . | ic 20"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:z b:z2 b:_cons | -.35225 (.04711) .03395 (.06453) 1.486 (.08214) -.06235 (0) -.03118 (.02291) .03819 (.04805) | ll -292.02 | rank 4 | k_autoCns 0 | df_m 2 | chi2 . | p . | ic 20"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:_cons b:_cons | -.36152 (.07126) 1.4899 (.07495) .05791 (.05) | ll -295.37 | rank 3 | k_autoCns 0 | df_m 1 | chi2 25.738 | p 3.9e-07 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:_cons b:_cons | -.36152 (.07302) 1.4899 (.07471) .05791 (.05265) | ll -295.37 | rank 3 | k_autoCns 0 | df_m 1 | chi2 24.512 | p 7.4e-07 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:_cons b:_cons | -.36152 (.07193) 1.4899 (.07774) .05791 (.04761) | ll -295.37 | rank 3 | k_autoCns 0 | df_m 1 | chi2 25.261 | p 5.0e-07 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:_cons b:_cons | -.36152 (.03454) 1.4899 (.04959) .05791 (.02777) | ll -295.37 | rank 1 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:_cons b:_cons | -.36152 (.04057) 1.4899 (.11185) .05791 (.07417) | ll -295.37 | rank 2 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:_cons b:_cons | -.36152 (.09923) 1.4899 (.15805) .05791 (.04271) | ll -295.37 | rank 3 | k_autoCns 0 | df_m 1 | chi2 13.273 | p .00027 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:_cons b:_cons | -.36152 (.07527) 1.4899 (.08519) .05791 (.0536) | ll -295.37 | rank 3 | k_autoCns 0 | df_m 1 | chi2 23.071 | p 1.6e-06 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:_cons b:_cons | -.36152 (.03057) 1.4899 (.08634) .05791 (.04943) | ll -295.37 | rank 3 | k_autoCns 0 | df_m 1 | chi2 139.89 | p 2.8e-32 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:_cons b:_cons | -.36152 (.07118) 1.4899 (.03515) .05791 (.07069) | ll -295.37 | rank 3 | k_autoCns 0 | df_m 1 | chi2 25.797 | p 3.8e-07 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:_cons b:_cons | 0 (0) 1.4986 (.0796) .11844 (.05) | ll -307.47 | rank 2 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:_cons b:_cons | -.36152 (.07126) 1.4899 (.07495) .05791 (.05) | ll -295.37 | rank 3 | k_autoCns 0 | df_m 1 | chi2 25.738 | p 3.9e-07 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:_cons b:_cons | -.36152 (.06725) 1.4899 (.07073) 0 (0) | ll -296.07 | rank 2 | k_autoCns 0 | df_m 1 | chi2 28.898 | p 7.6e-08 | ic 2"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:_cons b:_cons | 0 (0) 1 (0) .20798 (.05) | ll -325.38 | rank 1 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 3"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:_cons b:_cons | 0 (0) 1.4986 (.13646) .11844 (.05622) | ll -307.47 | rank 2 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:_cons b:_cons | -.36152 (.07126) 1.4899 (.07495) .05791 (.05) | ll -295.37 | rank 3 | k_autoCns 0 | df_m 1 | chi2 25.738 | p 3.9e-07 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:_cons b:_cons | -.36152 (.07527) 1.4899 (.08519) .05791 (.0536) | ll -295.37 | rank 3 | k_autoCns 0 | df_m 1 | chi2 23.071 | p 1.6e-06 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:1b.g a:2.g a:3.g a:4.g a:z a:_cons b:_cons | 0 (0) -.2335 (.20462) .09468 (.20463) .52979 (.20458) -.35922 (.06881) 1.3922 (.14472) .02263 (.05) | ll -288.31 | rank 6 | k_autoCns 1 | df_m 4 | chi2 42.239 | p 1.5e-08 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:1b.g a:2.g a:3.g a:4.g a:z a:_cons b:_cons | 0 (0) -.2335 (.21034) .09468 (.21836) .52979 (.21728) -.35922 (.06801) 1.3922 (.16536) .02263 (.05072) | ll -288.31 | rank 6 | k_autoCns 1 | df_m 4 | chi2 43.522 | p 8.1e-09 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:1b.g a:2.g a:3.g a:4.g a:z a:_cons b:_cons | 0 (0) -.2335 (.20681) .09468 (.19901) .52979 (.19639) -.35922 (.07265) 1.3922 (.12769) .02263 (.05101) | ll -288.31 | rank 6 | k_autoCns 1 | df_m 4 | chi2 40.192 | p 3.9e-08 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:1b.g a:2.g a:3.g a:4.g a:z a:_cons b:_cons | 0 (0) -.2335 (.00179) .09468 (.00204) .52979 (.00066) -.35922 (.0307) 1.3922 (.00185) .02263 (.06398) | ll -288.31 | rank 1 | k_autoCns 1 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:1b.g a:2.g a:3.g a:4.g a:z a:_cons b:_cons | 0 (0) -.2335 (.07328) .09468 (.20424) .52979 (.21231) -.35922 (.0396) 1.3922 (.05903) .02263 (.05698) | ll -288.31 | rank 2 | k_autoCns 1 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:1b.g a:2.g a:3.g a:4.g a:z a:_cons b:_cons | 0 (0) -.2335 (.00578) .09468 (.00661) .52979 (.00214) -.35922 (.09934) 1.3922 (.006) .02263 (.05342) | ll -288.31 | rank 2 | k_autoCns 1 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:1b.g a:2.g a:3.g a:4.g a:z a:_cons b:_cons | 0 (0) -.2335 (.20501) .09468 (.06513) .52979 (.08001) -.35922 (.06985) 1.3922 (.13005) .02263 (.05839) | ll -288.31 | rank 4 | k_autoCns 1 | df_m 2 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:1b.g a:2.g a:3.g a:4.g a:z a:_cons b:_cons | 0 (0) -.2335 (.09282) .09468 (.1825) .52979 (.24407) -.35922 (.03105) 1.3922 (.05148) .02263 (.04877) | ll -288.31 | rank 5 | k_autoCns 1 | df_m 3 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:1b.g a:2.g a:3.g a:4.g a:z a:_cons b:_cons | 0 (0) -.2335 (.23031) .09468 (.34348) .52979 (.22206) -.35922 (.0667) 1.3922 (.20139) .02263 (.0796) | ll -288.31 | rank 6 | k_autoCns 1 | df_m 4 | chi2 124.8 | p 5.0e-26 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:1b.g a:2.g a:3.g a:4.g a:z a:_cons b:_cons | 0 (0) -.2544 (.21807) .07079 (.21807) .52207 (.21807) 0 (0) 1.4139 (.1542) .0865 (.05) | ll -301.09 | rank 5 | k_autoCns 1 | df_m 3 | chi2 13.191 | p .00424 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:1b.g a:2.g a:3.g a:4.g a:z a:_cons b:_cons | 0 (0) -.2335 (.20462) .09468 (.20463) .52979 (.20458) -.35922 (.06881) 1.3922 (.14472) .02263 (.05) | ll -288.31 | rank 6 | k_autoCns 1 | df_m 4 | chi2 42.239 | p 1.5e-08 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:1b.g a:2.g a:3.g a:4.g a:z a:_cons b:_cons | 0 (0) -.2335 (.20004) .09468 (.20005) .52979 (.20001) -.35922 (.06727) 1.3922 (.14148) 0 (0) | ll -288.42 | rank 5 | k_autoCns 1 | df_m 4 | chi2 44.195 | p 5.8e-09 | ic 2"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:1b.g a:2.g a:3.g a:4.g a:z a:_cons b:_cons | 0 (0) .15954 (.15695) .48473 (.15695) .93601 (.15695) 0 (0) 1 (0) .1042 (.05) | ll -304.63 | rank 4 | k_autoCns 1 | df_m 3 | chi2 46.136 | p 5.3e-10 | ic 4"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:1b.g a:2.g a:3.g a:4.g a:z a:_cons b:_cons | 0 (0) -.2544 (.04203) .07079 (.24785) .52207 (.31958) 0 (0) 1.4139 (.04949) .0865 (.03314) | ll -301.09 | rank 2 | k_autoCns 1 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:1b.g a:2.g a:3.g a:4.g a:z a:_cons b:_cons | 0 (0) -.2335 (.20462) .09468 (.20463) .52979 (.20458) -.35922 (.06881) 1.3922 (.14472) .02263 (.05) | ll -288.31 | rank 6 | k_autoCns 1 | df_m 4 | chi2 42.239 | p 1.5e-08 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:1b.g a:2.g a:3.g a:4.g a:z a:_cons b:_cons | 0 (0) -.2335 (.20501) .09468 (.06513) .52979 (.08001) -.35922 (.06985) 1.3922 (.13005) .02263 (.05839) | ll -288.31 | rank 4 | k_autoCns 1 | df_m 2 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:1b.g a:2.g a:3.g a:4.g a:z a:_cons b:w b:_cons | 0 (0) -.23195 (.20549) .09391 (.20481) .5284 (.20531) -.35843 (.06945) 1.3925 (.14483) -.00392 (.04643) .02268 (.05001) | ll -288.31 | rank 7 | k_autoCns 1 | df_m 4 | chi2 40.263 | p 3.8e-08 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:1b.g a:2.g a:3.g a:4.g a:z a:_cons b:w b:_cons | 0 (0) -.23195 (.21473) .09391 (.21748) .5284 (.21718) -.35843 (.0671) 1.3925 (.16517) -.00392 (.05006) .02268 (.05063) | ll -288.31 | rank 7 | k_autoCns 1 | df_m 4 | chi2 42.769 | p 1.2e-08 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:1b.g a:2.g a:3.g a:4.g a:z a:_cons b:w b:_cons | 0 (0) -.23195 (.20716) .09391 (.20003) .5284 (.19801) -.35843 (.07579) 1.3925 (.1291) -.00392 (.04515) .02268 (.05183) | ll -288.31 | rank 7 | k_autoCns 1 | df_m 4 | chi2 36.738 | p 2.0e-07 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:1b.g a:2.g a:3.g a:4.g a:z a:_cons b:w b:_cons | 0 (0) -.23195 (.00691) .09391 (.00637) .5284 (.0084) -.35843 (.03456) 1.3925 (.00325) -.00392 (.02183) .02268 (.06425) | ll -288.31 | rank 1 | k_autoCns 1 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:1b.g a:2.g a:3.g a:4.g a:z a:_cons b:w b:_cons | 0 (0) -.23195 (.0578) .09391 (.21312) .5284 (.21674) -.35843 (.03252) 1.3925 (.05805) -.00392 (.05645) .02268 (.05687) | ll -288.31 | rank 2 | k_autoCns 1 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:1b.g a:2.g a:3.g a:4.g a:z a:_cons b:w b:_cons | 0 (0) -.23195 (.01499) .09391 (.01163) .5284 (.01469) -.35843 (.10108) 1.3925 (.00692) -.00392 (.03934) .02268 (.05317) | ll -288.31 | rank 3 | k_autoCns 1 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:1b.g a:2.g a:3.g a:4.g a:z a:_cons b:w b:_cons | 0 (0) -.23195 (.2041) .09391 (.06284) .5284 (.07915) -.35843 (.06867) 1.3925 (.13311) -.00392 (.03575) .02268 (.05881) | ll -288.31 | rank 4 | k_autoCns 1 | df_m 1 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:1b.g a:2.g a:3.g a:4.g a:z a:_cons b:w b:_cons | 0 (0) -.23195 (.10628) .09391 (.18794) .5284 (.23422) -.35843 (.03163) 1.3925 (.04935) -.00392 (.06041) .02268 (.04877) | ll -288.31 | rank 5 | k_autoCns 1 | df_m 2 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:1b.g a:2.g a:3.g a:4.g a:z a:_cons b:w b:_cons | 0 (0) -.23195 (.24194) .09391 (.3413) .5284 (.21573) -.35843 (.07259) 1.3925 (.20033) -.00392 (.0434) .02268 (.07945) | ll -288.31 | rank 6 | k_autoCns 1 | df_m 3 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:1b.g a:2.g a:3.g a:4.g a:z a:_cons b:w b:_cons | 0 (0) -.23857 (.21909) .06049 (.21784) .50662 (.21914) 0 (0) 1.4057 (.15497) -.0326 (.04514) .08578 (.05001) | ll -300.83 | rank 6 | k_autoCns 1 | df_m 3 | chi2 11.846 | p .00793 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:1b.g a:2.g a:3.g a:4.g a:z a:_cons b:w b:_cons | 0 (0) -.23195 (.20549) .09391 (.20481) .5284 (.20531) -.35843 (.06945) 1.3925 (.14483) -.00392 (.04643) .02268 (.05001) | ll -288.31 | rank 7 | k_autoCns 1 | df_m 4 | chi2 40.263 | p 3.8e-08 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:1b.g a:2.g a:3.g a:4.g a:z a:_cons b:w b:_cons | 0 (0) -.23209 (.20088) .09398 (.20022) .52852 (.2007) -.3585 (.06789) 1.3925 (.14158) -.00358 (.04538) 0 (0) | ll -288.41 | rank 6 | k_autoCns 1 | df_m 4 | chi2 42.154 | p 1.6e-08 | ic 4"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:1b.g a:2.g a:3.g a:4.g a:z a:_cons b:w b:_cons | 0 (0) .16927 (.15653) .46081 (.15722) .90581 (.15968) 0 (0) 1 (0) -.04192 (.04501) .10278 (.05001) | ll -304.19 | rank 5 | k_autoCns 1 | df_m 3 | chi2 41.136 | p 6.1e-09 | ic 4"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:1b.g a:2.g a:3.g a:4.g a:z a:_cons b:w b:_cons | 0 (0) -.23857 (.0232) .06049 (.257) .50662 (.30446) 0 (0) 1.4057 (.06002) -.0326 (.03757) .08578 (.0344) | ll -300.83 | rank 2 | k_autoCns 1 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:1b.g a:2.g a:3.g a:4.g a:z a:_cons b:w b:_cons | 0 (0) -.23195 (.20549) .09391 (.20481) .5284 (.20531) -.35843 (.06945) 1.3925 (.14483) -.00392 (.04643) .02268 (.05001) | ll -288.31 | rank 7 | k_autoCns 1 | df_m 5 | chi2 42.203 | p 5.4e-08 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:1b.g a:2.g a:3.g a:4.g a:z a:_cons b:w b:_cons | 0 (0) -.23195 (.2041) .09391 (.06284) .5284 (.07915) -.35843 (.06867) 1.3925 (.13311) -.00392 (.03575) .02268 (.05881) | ll -288.31 | rank 4 | k_autoCns 1 | df_m 2 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:zero a:_cons b:_cons | -.36715 (.07867) .01235 (.07322) 0 (0) 1.4896 (.07497) .05784 (.05) | ll -295.35 | rank 4 | k_autoCns 0 | df_m 2 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:zero a:_cons b:_cons | -.36715 (.07725) .01235 (.07034) 0 (0) 1.4896 (.07462) .05784 (.0527) | ll -295.35 | rank 4 | k_autoCns 0 | df_m 2 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:zero a:_cons b:_cons | -.36715 (.08348) .01235 (.07704) 0 (0) 1.4896 (.07819) .05784 (.04765) | ll -295.35 | rank 4 | k_autoCns 0 | df_m 2 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:zero a:_cons b:_cons | -.36715 (.05059) .01235 (.03588) 0 (0) 1.4896 (.04884) .05784 (.02819) | ll -295.35 | rank 1 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:zero a:_cons b:_cons | -.36715 (.03573) .01235 (.02452) 0 (0) 1.4896 (.11065) .05784 (.0739) | ll -295.35 | rank 2 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:zero a:_cons b:_cons | -.36715 (.10665) .01235 (.06796) 0 (0) 1.4896 (.15928) .05784 (.04256) | ll -295.35 | rank 3 | k_autoCns 0 | df_m 1 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:zero a:_cons b:_cons | -.36715 (.05998) .01235 (.06733) 0 (0) 1.4896 (.08436) .05784 (.05374) | ll -295.35 | rank 4 | k_autoCns 0 | df_m 2 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:zero a:_cons b:_cons | -.36715 (.03236) .01235 (.02851) 0 (0) 1.4896 (.08522) .05784 (.04928) | ll -295.35 | rank 4 | k_autoCns 0 | df_m 2 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:zero a:_cons b:_cons | -.36715 (.08849) .01235 (.06522) 0 (0) 1.4896 (.03499) .05784 (.07075) | ll -295.35 | rank 4 | k_autoCns 0 | df_m 2 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:zero a:_cons b:_cons | 0 (0) -.13249 (.06983) 0 (0) 1.5009 (.0789) .10952 (.05) | ll -305.69 | rank 3 | k_autoCns 0 | df_m 1 | chi2 3.5996 | p .05779 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:zero a:_cons b:_cons | -.16783 (.04158) -.16783 (.04158) 0 (0) 1.4976 (.07655) .07928 (.05) | ll -299.64 | rank 3 | k_autoCns 0 | df_m 1 | chi2 16.293 | p 5.4e-05 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:zero a:_cons b:_cons | -.36715 (.07425) .01235 (.0691) 0 (0) 1.4896 (.07076) 0 (0) | ll -296.05 | rank 3 | k_autoCns 0 | df_m 2 | chi2 28.93 | p 5.2e-07 | ic 2"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:zero a:_cons b:_cons | 0 (0) -.12543 (.07654) 0 (0) 1 (0) .20131 (.05) | ll -324.05 | rank 2 | k_autoCns 0 | df_m 1 | chi2 2.6859 | p .10124 | ic 4"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:zero a:_cons b:_cons | 0 (0) -.13249 (.03106) 0 (0) 1.5009 (.13869) .10952 (.0595) | ll -305.69 | rank 2 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:zero a:_cons b:_cons | -.36715 (.07867) .01235 (.07322) 0 (0) 1.4896 (.07497) .05784 (.05) | ll -295.35 | rank 4 | k_autoCns 0 | df_m 2 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:zero a:_cons b:_cons | -.36715 (.05998) .01235 (.06733) 0 (0) 1.4896 (.08436) .05784 (.05374) | ll -295.35 | rank 4 | k_autoCns 0 | df_m 2 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:zero a:_cons b:z b:_cons | 0 (0) 1.3966 (.08656) -.12742 (.04991) .09908 (.05001) | ll -304.21 | rank 3 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:zero a:_cons b:z b:_cons | 0 (0) 1.3966 (.09303) -.12742 (.0497) .09908 (.04995) | ll -304.21 | rank 3 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:zero a:_cons b:z b:_cons | 0 (0) 1.3966 (.08119) -.12742 (.05111) .09908 (.05024) | ll -304.21 | rank 3 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:zero a:_cons b:z b:_cons | 0 (0) 1.3966 (.01861) -.12742 (.03624) .09908 (.0256) | ll -304.21 | rank 1 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:zero a:_cons b:z b:_cons | 0 (0) 1.3966 (.19984) -.12742 (.04907) .09908 (.05501) | ll -304.21 | rank 2 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:zero a:_cons b:z b:_cons | 0 (0) 1.3966 (.1251) -.12742 (.02867) .09908 (.05849) | ll -304.21 | rank 3 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:zero a:_cons b:z b:_cons | 0 (0) 1.3966 (.08742) -.12742 (.05626) .09908 (.06103) | ll -304.21 | rank 3 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:zero a:_cons b:z b:_cons | 0 (0) 1.3966 (.14306) -.12742 (.04541) .09908 (.04225) | ll -304.21 | rank 3 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:zero a:_cons b:z b:_cons | 0 (0) 1.3966 (.05599) -.12742 (.03192) .09908 (.06876) | ll -304.21 | rank 3 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:zero a:_cons b:z b:_cons | 0 (0) 1.3966 (.08656) -.12742 (.04991) .09908 (.05001) | ll -304.21 | rank 3 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:zero a:_cons b:z b:_cons | 0 (0) 1.3966 (.08656) -.12742 (.04991) .09908 (.05001) | ll -304.21 | rank 3 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:zero a:_cons b:z b:_cons | 0 (0) 1.3949 (.07836) -.12956 (.0452) 0 (0) | ll -306.31 | rank 2 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 4"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:zero a:_cons b:z b:_cons | 0 (0) 1 (0) -.21705 (.04691) .15032 (.05001) | ll -314.89 | rank 2 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 4"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:zero a:_cons b:z b:_cons | 0 (0) 1.3966 (.19984) -.12742 (.04907) .09908 (.05501) | ll -304.21 | rank 2 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:zero a:_cons b:z b:_cons | 0 (0) 1.3966 (.08656) -.12742 (.04991) .09908 (.05001) | ll -304.21 | rank 3 | k_autoCns 0 | df_m 1 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:zero a:_cons b:z b:_cons | 0 (0) 1.3966 (.08742) -.12742 (.05626) .09908 (.06103) | ll -304.21 | rank 3 | k_autoCns 0 | df_m 1 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:_cons b:z b:_cons | 1.3966 (.08656) -.12742 (.04991) .09908 (.05001) | ll -304.21 | rank 3 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:_cons b:z b:_cons | 1.3966 (.09303) -.12742 (.0497) .09908 (.04995) | ll -304.21 | rank 3 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:_cons b:z b:_cons | 1.3966 (.08119) -.12742 (.05111) .09908 (.05024) | ll -304.21 | rank 3 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:_cons b:z b:_cons | 1.3966 (.01861) -.12742 (.03624) .09908 (.0256) | ll -304.21 | rank 1 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:_cons b:z b:_cons | 1.3966 (.19984) -.12742 (.04907) .09908 (.05501) | ll -304.21 | rank 2 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:_cons b:z b:_cons | 1.3966 (.1251) -.12742 (.02867) .09908 (.05849) | ll -304.21 | rank 3 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:_cons b:z b:_cons | 1.3966 (.08742) -.12742 (.05626) .09908 (.06103) | ll -304.21 | rank 3 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:_cons b:z b:_cons | 1.3966 (.14306) -.12742 (.04541) .09908 (.04225) | ll -304.21 | rank 3 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:_cons b:z b:_cons | 1.3966 (.05599) -.12742 (.03192) .09908 (.06876) | ll -304.21 | rank 3 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:_cons b:z b:_cons | 1.3966 (.08656) -.12742 (.04991) .09908 (.05001) | ll -304.21 | rank 3 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:_cons b:z b:_cons | 1.3966 (.08656) -.12742 (.04991) .09908 (.05001) | ll -304.21 | rank 3 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:_cons b:z b:_cons | 1.3949 (.07836) -.12956 (.0452) 0 (0) | ll -306.31 | rank 2 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 4"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:_cons b:z b:_cons | 1 (0) -.21705 (.04691) .15032 (.05001) | ll -314.89 | rank 2 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 4"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:_cons b:z b:_cons | 1.3966 (.19984) -.12742 (.04907) .09908 (.05501) | ll -304.21 | rank 2 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:_cons b:z b:_cons | 1.3966 (.08656) -.12742 (.04991) .09908 (.05001) | ll -304.21 | rank 3 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:_cons b:z b:_cons | 1.3966 (.08742) -.12742 (.05626) .09908 (.06103) | ll -304.21 | rank 3 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:_cons | -.39941 (.12775) .0384 (.1189) .54304 (.04099) .54304 (.04099) | ll -360.49 | rank 3 | k_autoCns 0 | df_m 2 | chi2 10.997 | p .00409 | ic 4"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:_cons | -.39941 (.10492) .0384 (.0922) .54304 (.0279) .54304 (.0279) | ll -360.49 | rank 3 | k_autoCns 0 | df_m 2 | chi2 14.944 | p .00057 | ic 4"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:_cons | -.39941 (.09829) .0384 (.04349) .54304 (.05637) .54304 (.05637) | ll -360.49 | rank 3 | k_autoCns 0 | df_m 2 | chi2 56.407 | p 5.6e-13 | ic 4"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:_cons | -.39941 (.12775) .0384 (.1189) .54304 (.04099) .54304 (.04099) | ll -360.49 | rank 3 | k_autoCns 0 | df_m 2 | chi2 10.997 | p .00409 | ic 4"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:_cons | -.39941 (.09829) .0384 (.04349) .54304 (.05637) .54304 (.05637) | ll -360.49 | rank 3 | k_autoCns 0 | df_m 2 | chi2 56.407 | p 5.6e-13 | ic 4"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:_cons | -.04005 (.04623) -.11669 (.06284) 1.4997 (.06796) -.04005 (.04623) | ll -307.91 | rank 3 | k_autoCns 0 | df_m 1 | chi2 3.4487 | p .0633 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:_cons | -.04005 (.05701) -.11669 (.07442) 1.4997 (.07851) -.04005 (.05701) | ll -307.91 | rank 3 | k_autoCns 0 | df_m 1 | chi2 2.4588 | p .11687 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:_cons | -.04005 (.03855) -.11669 (.09645) 1.4997 (.16274) -.04005 (.03855) | ll -307.91 | rank 3 | k_autoCns 0 | df_m 1 | chi2 1.4638 | p .22633 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:_cons | -.04005 (.04623) -.11669 (.06284) 1.4997 (.06796) -.04005 (.04623) | ll -307.91 | rank 3 | k_autoCns 0 | df_m 1 | chi2 3.4487 | p .0633 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:_cons | -.04005 (.03855) -.11669 (.09645) 1.4997 (.16274) -.04005 (.03855) | ll -307.91 | rank 3 | k_autoCns 0 | df_m 1 | chi2 1.4638 | p .22633 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:_cons | .33796 (.06883) .19793 (.09394) 1.2097 (.09354) .32981 (.05) | ll -349.75 | rank 3 | k_autoCns 0 | df_m 1 | chi2 4.4392 | p .03512 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:_cons | .33796 (.06422) .19793 (.09048) 1.2097 (.08428) .32981 (.05514) | ll -349.75 | rank 3 | k_autoCns 0 | df_m 1 | chi2 4.7857 | p .0287 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:_cons | .33796 (.05526) .19793 (.04143) 1.2097 (.11097) .32981 (.08826) | ll -349.75 | rank 3 | k_autoCns 0 | df_m 1 | chi2 22.828 | p 1.8e-06 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:_cons | .33796 (.06883) .19793 (.09394) 1.2097 (.09354) .32981 (.05) | ll -349.75 | rank 3 | k_autoCns 0 | df_m 1 | chi2 4.4392 | p .03512 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:_cons | .33796 (.05526) .19793 (.04143) 1.2097 (.11097) .32981 (.08826) | ll -349.75 | rank 3 | k_autoCns 0 | df_m 1 | chi2 22.828 | p 1.8e-06 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:z b:w b:_cons | .14648 (.07527) .12716 (.11368) .49376 (.03944) -.30679 (.0737) -.0071 (.07201) .49376 (.03944) | ll -358.57 | rank 4 | k_autoCns 0 | df_m 1 | chi2 1.2511 | p .26335 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:z b:w b:_cons | .14648 (.07286) .12716 (.11212) .49376 (.03176) -.30679 (.06862) -.0071 (.07111) .49376 (.03176) | ll -358.57 | rank 4 | k_autoCns 0 | df_m 1 | chi2 1.2861 | p .25677 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:z b:w b:_cons | .14648 (.04575) .12716 (.05358) .49376 (.04787) -.30679 (.0622) -.0071 (.06764) .49376 (.04787) | ll -358.57 | rank 3 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:z b:w b:_cons | .14648 (.07527) .12716 (.11368) .49376 (.03944) -.30679 (.0737) -.0071 (.07201) .49376 (.03944) | ll -358.57 | rank 4 | k_autoCns 0 | df_m 3 | chi2 34.785 | p 1.4e-07 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:z b:w b:_cons | .14648 (.04575) .12716 (.05358) .49376 (.04787) -.30679 (.0622) -.0071 (.06764) .49376 (.04787) | ll -358.57 | rank 3 | k_autoCns 0 | df_m 2 | chi2 15.345 | p .00047 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:z b:w b:_cons | -.34766 (.07697) .01565 (.07222) 1.4882 (.07492) -.0494 (.0271) -.0494 (.0271) .04919 (.05) | ll -293.68 | rank 5 | k_autoCns 0 | df_m 2 | chi2 23.694 | p 7.2e-06 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:z b:w b:_cons | -.34766 (.07294) .01565 (.06863) 1.4882 (.07469) -.0494 (.02817) -.0494 (.02817) .04919 (.05391) | ll -293.68 | rank 5 | k_autoCns 0 | df_m 2 | chi2 25.703 | p 2.6e-06 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:z b:w b:_cons | -.34766 (.08946) .01565 (.06387) 1.4882 (.15777) -.0494 (.02672) -.0494 (.02672) .04919 (.04507) | ll -293.68 | rank 3 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:z b:w b:_cons | -.34766 (.07697) .01565 (.07222) 1.4882 (.07492) -.0494 (.0271) -.0494 (.0271) .04919 (.05) | ll -293.68 | rank 5 | k_autoCns 0 | df_m 3 | chi2 30.631 | p 1.0e-06 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:z b:w b:_cons | -.34766 (.08946) .01565 (.06387) 1.4882 (.15777) -.0494 (.02672) -.0494 (.02672) .04919 (.04507) | ll -293.68 | rank 3 | k_autoCns 0 | df_m 1 | chi2 .06005 | p .80641 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:z b:w b:_cons | -.16506 (.12919) .22996 (.11637) .52645 (.04159) -.11909 (.04273) -.11909 (.04273) .52645 (.04159) | ll -358.4 | rank 4 | k_autoCns 0 | df_m 2 | chi2 4.593 | p .10061 | ic 6"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:z b:w b:_cons | -.16506 (.1192) .22996 (.09366) .52645 (.03072) -.11909 (.04712) -.11909 (.04712) .52645 (.03072) | ll -358.4 | rank 4 | k_autoCns 0 | df_m 2 | chi2 8.3805 | p .01514 | ic 6"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:z b:w b:_cons | -.16506 (.09285) .22996 (.05498) .52645 (.05211) -.11909 (.04527) -.11909 (.04527) .52645 (.05211) | ll -358.4 | rank 3 | k_autoCns 0 | df_m 1 | chi2 17.493 | p 2.9e-05 | ic 6"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:z b:w b:_cons | -.16506 (.12919) .22996 (.11637) .52645 (.04159) -.11909 (.04273) -.11909 (.04273) .52645 (.04159) | ll -358.4 | rank 4 | k_autoCns 0 | df_m 3 | chi2 16.393 | p .00094 | ic 6"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:z b:w b:_cons | -.16506 (.09285) .22996 (.05498) .52645 (.05211) -.11909 (.04527) -.11909 (.04527) .52645 (.05211) | ll -358.4 | rank 3 | k_autoCns 0 | df_m 2 | chi2 759.59 | p 1.e-165 | ic 6"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:z b:w b:_cons | -.06597 (.04308) -.08517 (.02712) 1.4298 (.0688) -.12168 (.03874) -.00011 (.04191) -.06597 (.04308) | ll -303.86 | rank 4 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:z b:w b:_cons | -.06597 (.05297) -.08517 (.03327) 1.4298 (.08015) -.12168 (.04753) -.00011 (.05266) -.06597 (.05297) | ll -303.86 | rank 4 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:z b:w b:_cons | -.06597 (.04166) -.08517 (.02381) 1.4298 (.13276) -.12168 (.03401) -.00011 (.01299) -.06597 (.04166) | ll -303.86 | rank 3 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:z b:w b:_cons | -.06597 (.04308) -.08517 (.02712) 1.4298 (.0688) -.12168 (.03874) -.00011 (.04191) -.06597 (.04308) | ll -303.86 | rank 4 | k_autoCns 0 | df_m 2 | chi2 11.549 | p .0031 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:z b:w b:_cons | -.06597 (.04166) -.08517 (.02381) 1.4298 (.13276) -.12168 (.03401) -.00011 (.01299) -.06597 (.04166) | ll -303.86 | rank 3 | k_autoCns 0 | df_m 1 | chi2 12.8 | p .00035 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:z b:w b:_cons | -.32895 (.07195) -.03112 (.01827) 1.4941 (.07444) -.04445 (.0261) -.04445 (.0261) .05034 (.05) | ll -293.91 | rank 4 | k_autoCns 0 | df_m 1 | chi2 20.901 | p 4.8e-06 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:z b:w b:_cons | -.32895 (.06807) -.03112 (.01941) 1.4941 (.07502) -.04445 (.02773) -.04445 (.02773) .05034 (.05363) | ll -293.91 | rank 4 | k_autoCns 0 | df_m 1 | chi2 23.352 | p 1.3e-06 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:z b:w b:_cons | -.32895 (.08778) -.03112 (.02133) 1.4941 (.15444) -.04445 (.03048) -.04445 (.03048) .05034 (.04564) | ll -293.91 | rank 3 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:z b:w b:_cons | -.32895 (.07195) -.03112 (.01827) 1.4941 (.07444) -.04445 (.0261) -.04445 (.0261) .05034 (.05) | ll -293.91 | rank 4 | k_autoCns 0 | df_m 2 | chi2 29.914 | p 3.2e-07 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:z b:w b:_cons | -.32895 (.08778) -.03112 (.02133) 1.4941 (.15444) -.04445 (.03048) -.04445 (.03048) .05034 (.04564) | ll -293.91 | rank 3 | k_autoCns 0 | df_m 1 | chi2 14.042 | p .00018 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:z b:w b:_cons | -.26212 (.0758) -.19603 (.04004) 1.5133 (.0786) .00397 (.04004) -.04128 (.04879) .07738 (.05002) | ll -299.1 | rank 5 | k_autoCns 0 | df_m 1 | chi2 11.96 | p .00054 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:z b:w b:_cons | -.26212 (.07439) -.19603 (.04333) 1.5133 (.08027) .00397 (.04333) -.04128 (.05383) .07738 (.05206) | ll -299.1 | rank 5 | k_autoCns 0 | df_m 1 | chi2 12.416 | p .00043 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:z b:w b:_cons | -.26212 (.10099) -.19603 (.04546) 1.5133 (.15916) .00397 (.04546) -.04128 (.02416) .07738 (.04609) | ll -299.1 | rank 3 | k_autoCns 0 | df_m 0 | chi2 . | p . | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:z b:w b:_cons | -.26212 (.0758) -.19603 (.04004) 1.5133 (.0786) .00397 (.04004) -.04128 (.04879) .07738 (.05002) | ll -299.1 | rank 5 | k_autoCns 0 | df_m 3 | chi2 14.613 | p .00218 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:z b:w b:_cons | -.26212 (.10099) -.19603 (.04546) 1.5133 (.15916) .00397 (.04546) -.04128 (.02416) .07738 (.04609) | ll -299.1 | rank 3 | k_autoCns 0 | df_m 1 | chi2 6.7367 | p .00945 | ic 5"
+            },
+            {
+              "kind": "str",
+              "value": "0 | a:z a:w a:_cons b:_cons | .39443 (.0985) .60557 (.0985) 1.4971 (.11557) .49066 (.05) | ll -381.92 | rank 3 | k_autoCns 0 | df_m 1 | chi2 37.795 | p 7.9e-10 | ic 5"
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "(16 real changes made)\n  2.     foreach o in \"\" \"vce(robust)\" \"vce(opg)\" \"vce(cluster c2)\" \"vce(cluster c3)\" \"vce(cluster c4)\" \"vce(cluster c5)\" \"vce(cluster c6)\" \"vce(cluster c7)\" \"constraints(1)\" \"constraints(2)\" \"constraints(3)\" \"constraints(1 4)\" \"constraints(1) vce(cluster\n>  c3)\" \"waldtest(2)\" \"waldtest(2) vce(cluster c5)\" {\n  3.         local sep = cond(strpos(\"`m'\", \"), \"), \" \", \", \")\n  4.         capture ml model lf2 m20_lf2 `m'`sep'`o' iterate(20) maximize search(off)\n  5.         m20_post `fits' \"`m' `o'\" `=_rc'\n  6.     }\n  7. }\n. constraint define 5 [a]_cons = [b]_cons\n. ml model lf2 m20_lf2 (a: y = z w) (b: ), constraints(11) iterate(20) maximize search(off)\n\nIteration 0:  Log likelihood = -677.56471  \nIteration 1:  Log likelihood = -581.16691  \nIteration 2:  Log likelihood = -384.46926  \nIteration 3:  Log likelihood = -381.95066  \nIteration 4:  Log likelihood = -381.92007  \nIteration 5:  Log likelihood = -381.92006  \n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -1,0 +1,1025 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2f_m10_qreg_weights_svy",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(d25_b1)": {
+        "kind": "float",
+        "value": 1.7643997156289846
+      },
+      "scalar(d25_q)": {
+        "kind": "float",
+        "value": 0.25
+      },
+      "scalar(d25_qv)": {
+        "kind": "float",
+        "value": 0.3003011719192069
+      },
+      "scalar(d25_se1)": {
+        "kind": "float",
+        "value": 0.08281420442542826
+      },
+      "scalar(fw_N)": {
+        "kind": "float",
+        "value": 240.0
+      },
+      "scalar(fw_adev)": {
+        "kind": "float",
+        "value": 46.07003352028205
+      },
+      "scalar(fw_dfr)": {
+        "kind": "float",
+        "value": 237.0
+      },
+      "scalar(fw_meta_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(fw_qv)": {
+        "kind": "float",
+        "value": 1.103842489945419
+      },
+      "scalar(fw_rdev)": {
+        "kind": "float",
+        "value": 152.44168373296534
+      },
+      "scalar(fwr25_N)": {
+        "kind": "float",
+        "value": 240.0
+      },
+      "scalar(fwr25_adev)": {
+        "kind": "float",
+        "value": 34.58545030990746
+      },
+      "scalar(fwr25_meta_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(fwr25_qv)": {
+        "kind": "float",
+        "value": 0.3003011719192069
+      },
+      "scalar(fwr25_rdev)": {
+        "kind": "float",
+        "value": 121.24941296433154
+      },
+      "scalar(iw_N)": {
+        "kind": "float",
+        "value": 80.0
+      },
+      "scalar(iw_adev)": {
+        "kind": "float",
+        "value": 36.81623958821613
+      },
+      "scalar(iw_dfr)": {
+        "kind": "float",
+        "value": 77.0
+      },
+      "scalar(iw_meta_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(iw_qv)": {
+        "kind": "float",
+        "value": 1.322766016908336
+      },
+      "scalar(iw_rdev)": {
+        "kind": "float",
+        "value": 119.8204920938985
+      },
+      "scalar(iwr75_N)": {
+        "kind": "float",
+        "value": 80.0
+      },
+      "scalar(iwr75_adev)": {
+        "kind": "float",
+        "value": 25.44320309472531
+      },
+      "scalar(iwr75_qv)": {
+        "kind": "float",
+        "value": 2.296477654812561
+      },
+      "scalar(iwr75_rdev)": {
+        "kind": "float",
+        "value": 94.56014865417777
+      },
+      "scalar(mlogit_dota_base)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(mlogit_empty_base)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pw75_N)": {
+        "kind": "float",
+        "value": 80.0
+      },
+      "scalar(pw75_adev)": {
+        "kind": "float",
+        "value": 25.44320309472531
+      },
+      "scalar(pw75_dfr)": {
+        "kind": "float",
+        "value": 77.0
+      },
+      "scalar(pw75_meta_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pw75_qv)": {
+        "kind": "float",
+        "value": 2.296477654812561
+      },
+      "scalar(pw75_rdev)": {
+        "kind": "float",
+        "value": 94.56014865417777
+      },
+      "scalar(pwbig_b1)": {
+        "kind": "float",
+        "value": 1.6885066557326351
+      },
+      "scalar(pwbig_se1)": {
+        "kind": "float",
+        "value": 0.08874105066945316
+      },
+      "scalar(pwsml_b1)": {
+        "kind": "float",
+        "value": 1.6885066557326351
+      },
+      "scalar(pwsml_se1)": {
+        "kind": "float",
+        "value": 0.08874105066945306
+      },
+      "scalar(qhat_m)": {
+        "kind": "float",
+        "value": 1.713109771910166
+      },
+      "scalar(rc_dup_q)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_mlogit_dotA)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_mlogit_dupbase)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_mlogit_nan)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_qreg_aw)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(rc_qreg_pw_iid)": {
+        "kind": "float",
+        "value": 404.0
+      },
+      "scalar(rc_svy_logit_noc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_svy_logit_noco)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_svy_mlogit_dotA)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_svy_mlogit_dupbase)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_svy_mlogit_noc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_svy_mlogit_nocon)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_uq_inf)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_uq_nan)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_uq_q1)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_uqreg_pw)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(svy_flog_nc5_b1)": {
+        "kind": "float",
+        "value": 0.7034432077407162
+      },
+      "scalar(svy_fpro_nc5_b1)": {
+        "kind": "float",
+        "value": 0.4341257197029796
+      },
+      "scalar(svy_logis_nc5_b1)": {
+        "kind": "float",
+        "value": 3.8217153754184614
+      },
+      "scalar(svy_logit_nc5_b1)": {
+        "kind": "float",
+        "value": 3.8217153754184614
+      },
+      "scalar(svy_logit_nc_b1)": {
+        "kind": "float",
+        "value": 3.8217153754184614
+      },
+      "scalar(svy_mlogit_dota_base)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(svy_mlogit_empty_base)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(svy_mlogit_nc_base)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(svy_noc_F)": {
+        "kind": "float",
+        "value": 341.3662690200803
+      },
+      "scalar(svy_noc_N)": {
+        "kind": "float",
+        "value": 80.0
+      },
+      "scalar(svy_noc_b1)": {
+        "kind": "float",
+        "value": 1.8288681368231017
+      },
+      "scalar(svy_noc_se1)": {
+        "kind": "float",
+        "value": 0.15901443749990693
+      },
+      "scalar(svy_pois_nc5_b1)": {
+        "kind": "float",
+        "value": 0.44480603327187984
+      },
+      "scalar(svy_probit_nc5_b1)": {
+        "kind": "float",
+        "value": 2.2253237113885778
+      },
+      "scalar(uq_aw_N)": {
+        "kind": "float",
+        "value": 80.0
+      },
+      "scalar(uq_aw_adev)": {
+        "kind": "float",
+        "value": 15.521998245361216
+      },
+      "scalar(uq_aw_b1)": {
+        "kind": "float",
+        "value": 1.846306774220477
+      },
+      "scalar(uq_aw_sw)": {
+        "kind": "float",
+        "value": 189.75
+      },
+      "scalar(uq_fw_N)": {
+        "kind": "float",
+        "value": 240.0
+      },
+      "scalar(uq_fw_adev)": {
+        "kind": "float",
+        "value": 46.07003352028206
+      },
+      "scalar(uq_fw_b1)": {
+        "kind": "float",
+        "value": 1.804126011476427
+      },
+      "scalar(uq_fw_sw)": {
+        "kind": "float",
+        "value": 240.0
+      },
+      "scalar(uq_iw_N)": {
+        "kind": "float",
+        "value": 190.0
+      },
+      "scalar(uq_iw_adev)": {
+        "kind": "float",
+        "value": 36.81623958821614
+      },
+      "scalar(uq_iw_b1)": {
+        "kind": "float",
+        "value": 1.8463067742204777
+      },
+      "scalar(uq_iw_sw)": {
+        "kind": "float",
+        "value": 189.74999999999997
+      },
+      "scalar(uq_qu25_q)": {
+        "kind": "float",
+        "value": 0.25
+      },
+      "scalar(uw_N)": {
+        "kind": "float",
+        "value": 80.0
+      },
+      "scalar(uw_adev)": {
+        "kind": "float",
+        "value": 15.370174775425026
+      },
+      "scalar(uw_dfr)": {
+        "kind": "float",
+        "value": 77.0
+      },
+      "scalar(uw_q)": {
+        "kind": "float",
+        "value": 0.5
+      },
+      "scalar(uw_qv)": {
+        "kind": "float",
+        "value": 1.1391526760994921
+      },
+      "scalar(uw_rdev)": {
+        "kind": "float",
+        "value": 50.4785495670901
+      },
+      "scalar(wtiny_qv)": {
+        "kind": "float",
+        "value": 1.322766016908336
+      },
+      "scalar(wtiny_r2p)": {
+        "kind": "float",
+        "value": 0.6927383710011412
+      },
+      "scalar(wtiny_rdev)": {
+        "kind": "float",
+        "value": 1.1982049209389852e-8
+      }
+    },
+    "matrices": {
+      "FWR25_B": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.7853855759536168
+          },
+          {
+            "kind": "finite",
+            "value": -0.8049488352558198
+          },
+          {
+            "kind": "finite",
+            "value": 0.8028977445550323
+          }
+        ]
+      },
+      "FWR25_V": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.002851859832059286
+          },
+          {
+            "kind": "finite",
+            "value": 0.00006842519779114137
+          },
+          {
+            "kind": "finite",
+            "value": 0.00026841956400504394
+          },
+          {
+            "kind": "finite",
+            "value": 0.00006842519779114137
+          },
+          {
+            "kind": "finite",
+            "value": 0.003429819083410915
+          },
+          {
+            "kind": "finite",
+            "value": 0.001660892186844285
+          },
+          {
+            "kind": "finite",
+            "value": 0.00026841956400504394
+          },
+          {
+            "kind": "finite",
+            "value": 0.001660892186844285
+          },
+          {
+            "kind": "finite",
+            "value": 0.0021275504004262037
+          }
+        ]
+      },
+      "FW_B": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.8041260114764273
+          },
+          {
+            "kind": "finite",
+            "value": -0.8668154839401822
+          },
+          {
+            "kind": "finite",
+            "value": 1.2464151150498566
+          }
+        ]
+      },
+      "FW_V": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.004754475668343794
+          },
+          {
+            "kind": "finite",
+            "value": 0.0003090484836734718
+          },
+          {
+            "kind": "finite",
+            "value": -0.0000622302377792382
+          },
+          {
+            "kind": "finite",
+            "value": 0.0003090484836734718
+          },
+          {
+            "kind": "finite",
+            "value": 0.005061953775026642
+          },
+          {
+            "kind": "finite",
+            "value": 0.0001635365921441891
+          },
+          {
+            "kind": "finite",
+            "value": -0.0000622302377792382
+          },
+          {
+            "kind": "finite",
+            "value": 0.0001635365921441891
+          },
+          {
+            "kind": "finite",
+            "value": 0.0026485314905272312
+          }
+        ]
+      },
+      "IWR75_B": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.6885066557326347
+          },
+          {
+            "kind": "finite",
+            "value": -0.9509199923671449
+          },
+          {
+            "kind": "finite",
+            "value": 1.6764857883085043
+          }
+        ]
+      },
+      "IWR75_V": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.00787497407391846
+          },
+          {
+            "kind": "finite",
+            "value": 0.0003106465904778169
+          },
+          {
+            "kind": "finite",
+            "value": -0.0010386847176807287
+          },
+          {
+            "kind": "finite",
+            "value": 0.0003106465904778169
+          },
+          {
+            "kind": "finite",
+            "value": 0.008390175242810745
+          },
+          {
+            "kind": "finite",
+            "value": 0.000704518408564525
+          },
+          {
+            "kind": "finite",
+            "value": -0.0010386847176807287
+          },
+          {
+            "kind": "finite",
+            "value": 0.000704518408564525
+          },
+          {
+            "kind": "finite",
+            "value": 0.004523597772953539
+          }
+        ]
+      },
+      "IW_B": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.8463067742204777
+          },
+          {
+            "kind": "finite",
+            "value": -0.8672704250558118
+          },
+          {
+            "kind": "finite",
+            "value": 1.2962114342762416
+          }
+        ]
+      },
+      "IW_V": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.002234170739637113
+          },
+          {
+            "kind": "finite",
+            "value": 0.00014407301048966235
+          },
+          {
+            "kind": "finite",
+            "value": -0.000059837772993134775
+          },
+          {
+            "kind": "finite",
+            "value": 0.00014407301048966235
+          },
+          {
+            "kind": "finite",
+            "value": 0.0027765035501200533
+          },
+          {
+            "kind": "finite",
+            "value": 0.00008323814407318917
+          },
+          {
+            "kind": "finite",
+            "value": -0.000059837772993134775
+          },
+          {
+            "kind": "finite",
+            "value": 0.00008323814407318917
+          },
+          {
+            "kind": "finite",
+            "value": 0.0012727219767671076
+          }
+        ]
+      },
+      "PW75_B": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.6885066557326347
+          },
+          {
+            "kind": "finite",
+            "value": -0.9509199923671449
+          },
+          {
+            "kind": "finite",
+            "value": 1.6764857883085043
+          }
+        ]
+      },
+      "PW75_V": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.00787497407391846
+          },
+          {
+            "kind": "finite",
+            "value": 0.0003106465904778169
+          },
+          {
+            "kind": "finite",
+            "value": -0.0010386847176807287
+          },
+          {
+            "kind": "finite",
+            "value": 0.0003106465904778169
+          },
+          {
+            "kind": "finite",
+            "value": 0.008390175242810745
+          },
+          {
+            "kind": "finite",
+            "value": 0.000704518408564525
+          },
+          {
+            "kind": "finite",
+            "value": -0.0010386847176807287
+          },
+          {
+            "kind": "finite",
+            "value": 0.000704518408564525
+          },
+          {
+            "kind": "finite",
+            "value": 0.004523597772953539
+          }
+        ]
+      },
+      "UW_B": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.7988087014098342
+          },
+          {
+            "kind": "finite",
+            "value": -0.8802163944729549
+          },
+          {
+            "kind": "finite",
+            "value": 1.2455576935160544
+          }
+        ]
+      },
+      "UW_V": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.015091675244937817
+          },
+          {
+            "kind": "finite",
+            "value": 0.00048522138238608437
+          },
+          {
+            "kind": "finite",
+            "value": -0.0001782218852377452
+          },
+          {
+            "kind": "finite",
+            "value": 0.00048522138238608437
+          },
+          {
+            "kind": "finite",
+            "value": 0.01641512697156292
+          },
+          {
+            "kind": "finite",
+            "value": 0.0002664607874108089
+          },
+          {
+            "kind": "finite",
+            "value": -0.0001782218852377452
+          },
+          {
+            "kind": "finite",
+            "value": 0.0002664607874108089
+          },
+          {
+            "kind": "finite",
+            "value": 0.008547052463889407
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 80.\n. qreg y x1 x2, q(5d-1)\n\nIteration 1:  WLS sum of weighted deviations =  15.431728\n\nIteration 1:  Sum of abs. weighted deviations =  15.393758\nIteration 2:  Sum of abs. weighted deviations =  15.370175\n\nMedian regression                                   Number of obs =         80\n  Raw sum of deviations 50.47855 (about 1.1391527)\n  Min sum of deviations 15.37017                    Pseudo R2     =     0.6955\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.798809   .1228482    14.64   0.000     1.554187    2.043431\n          x2 |  -.8802164   .1281215    -6.87   0.000    -1.135339   -.6250938\n       _cons |   1.245558   .0924503    13.47   0.000     1.061466     1.42965\n------------------------------------------------------------------------------\n\nIteration 1:  WLS sum of weighted deviations =  14.246191\n\nIteration 1:  Sum of abs. weighted deviations =  15.182148\nIteration 2:  Sum of abs. weighted deviations =  14.054033\nIteration 3:  Sum of abs. weighted deviations =  13.933402\nIteration 4:  Sum of abs. weighted deviations =  12.526981\nIteration 5:  Sum of abs. weighted deviations =  11.565481\nIteration 6:  Sum of abs. weighted deviations =  11.435031\nIteration 7:  Sum of abs. weighted deviations =  11.432327\nIteration 8:  Sum of abs. weighted deviations =  11.414589\nIteration 9:  Sum of abs. weighted deviations =   11.40984\nIteration 10: Sum of abs. weighted deviations =  11.403811\nIteration 11: Sum of abs. weighted deviations =  11.403291\n\n.25 Quantile regression                             Number of obs =         80\n  Raw sum of deviations 40.42437 (about .30030117)\n  Min sum of deviations 11.40329                    Pseudo R2     =     0.7179\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |     1.7644   .0828142    21.31   0.000     1.599496    1.929304\n          x2 |  -.8165386   .0863691    -9.45   0.000    -.9885213   -.6445558\n       _cons |    .792335   .0623224    12.71   0.000     .6682352    .9164348\n------------------------------------------------------------------------------\n. qreg y x1 x2 [fw=fw]\n\nIteration 1:  WLS sum of weighted deviations =  46.229908\n\nIteration 1:  Sum of abs. weighted deviations =  46.171861\nIteration 2:  Sum of abs. weighted deviations =  46.070034\n\nMedian regression                                   Number of obs =        240\n  Raw sum of deviations 152.4417 (about 1.1038425)\n  Min sum of deviations 46.07003                    Pseudo R2     =     0.6978\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.804126   .0689527    26.16   0.000     1.668288    1.939964\n          x2 |  -.8668155   .0711474   -12.18   0.000    -1.006978   -.7266534\n       _cons |   1.246415   .0514639    24.22   0.000      1.14503      1.3478\n------------------------------------------------------------------------------\n\nIteration 1:  WLS sum of weighted deviations =  42.448618\n\nIteration 1:  Sum of abs. weighted deviations =   44.18649\nIteration 2:  Sum of abs. weighted deviations =  40.038432\nIteration 3:  Sum of abs. weighted deviations =  38.711798\nIteration 4:  Sum of abs. weighted deviations =  34.771362\nIteration 5:  Sum of abs. weighted deviations =    34.6987\nIteration 6:  Sum of abs. weighted deviations =  34.663867\nIteration 7:  Sum of abs. weighted deviations =   34.58545\n\n.25 Quantile regression                             Number of obs =        240\n  Raw sum of deviations 121.2494 (about .30030117)\n  Min sum of deviations 34.58545                    Pseudo R2     =     0.7148\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.785386   .0534028    33.43   0.000     1.680181     1.89059\n          x2 |  -.8049488   .0585647   -13.74   0.000    -.9203226   -.6895751\n       _cons |   .8028977   .0461254    17.41   0.000     .7120296    .8937658\n------------------------------------------------------------------------------\n. qreg y x1 x2 [iw=w]\n\nIteration 1:  WLS sum of weighted deviations =  36.947407\n\nIteration 1:  Sum of abs. weighted deviations =   36.87231\nIteration 2:  Sum of abs. weighted deviations =   36.81624\n\nMedian regression                                   Number of obs =         80\n  Raw sum of deviations 119.8205 (about 1.322766)\n  Min sum of deviations 36.81624                    Pseudo R2     =     0.6927\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.846307    .047267    39.06   0.000     1.752186    1.940427\n          x2 |  -.8672704   .0526925   -16.46   0.000    -.9721947   -.7623462\n       _cons |   1.296211   .0356752    36.33   0.000     1.225173     1.36725\n------------------------------------------------------------------------------\n\nIteration 1:  WLS sum of weighted deviations =  33.873933\n\nIteration 1:  Sum of abs. weighted deviations =  34.259806\nIteration 2:  Sum of abs. weighted deviations =  30.314867\nIteration 3:  Sum of abs. weighted deviations =  28.373485\nIteration 4:  Sum of abs. weighted deviations =  27.692143\nIteration 5:  Sum of abs. weighted deviations =  25.452642\nIteration 6:  Sum of abs. weighted deviations =  25.446584\nIteration 7:  Sum of abs. weighted deviations =  25.443203\n\n.75 Quantile regression                             Number of obs =         80\n  Raw sum of deviations 94.56015 (about 2.2964777)\n  Min sum of deviations  25.4432                    Pseudo R2     =     0.7309\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.688507   .0887411    19.03   0.000     1.511801    1.865213\n          x2 |    -.95092   .0915979   -10.38   0.000    -1.133315   -.7685253\n       _cons |   1.676486   .0672577    24.93   0.000     1.542559    1.810413\n------------------------------------------------------------------------------\n. qreg y x1 x2 [pw=w], q(.75)\n\nIteration 1:  WLS sum of weighted deviations =  33.873933\n\nIteration 1:  Sum of abs. weighted deviations =  34.259806\nIteration 2:  Sum of abs. weighted deviations =  30.314867\nIteration 3:  Sum of abs. weighted deviations =  28.373485\nIteration 4:  Sum of abs. weighted deviations =  27.692143\nIteration 5:  Sum of abs. weighted deviations =  25.452642\nIteration 6:  Sum of abs. weighted deviations =  25.446584\nIteration 7:  Sum of abs. weighted deviations =  25.443203\n\n.75 Quantile regression                             Number of obs =         80\n  Raw sum of deviations 94.56015 (about 2.2964777)\n  Min sum of deviations  25.4432                    Pseudo R2     =     0.7309\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.688507   .0887411    19.03   0.000     1.511801    1.865213\n          x2 |    -.95092   .0915979   -10.38   0.000    -1.133315   -.7685253\n       _cons |   1.676486   .0672577    24.93   0.000     1.542559    1.810413\n------------------------------------------------------------------------------\n\nIteration 1:  WLS sum of weighted deviations =   33873933\n\nIteration 1:  Sum of abs. weighted deviations =   34259806\nIteration 2:  Sum of abs. weighted deviations =   30314867\nIteration 3:  Sum of abs. weighted deviations =   28373485\nIteration 4:  Sum of abs. weighted deviations =   27692143\nIteration 5:  Sum of abs. weighted deviations =   25452642\nIteration 6:  Sum of abs. weighted deviations =   25446584\nIteration 7:  Sum of abs. weighted deviations =   25443203\n\n.75 Quantile regression                             Number of obs =         80\n  Raw sum of deviations 9.46e+07 (about 2.2964777)\n  Min sum of deviations 2.54e+07                    Pseudo R2     =     0.7309\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.688507   .0887411    19.03   0.000     1.511801    1.865213\n          x2 |    -.95092   .0915979   -10.38   0.000    -1.133315   -.7685253\n       _cons |   1.676486   .0672577    24.93   0.000     1.542559    1.810413\n------------------------------------------------------------------------------\n\nIteration 1:  WLS sum of weighted deviations =  .00003387\n\nIteration 1:  Sum of abs. weighted deviations =  .00003426\nIteration 2:  Sum of abs. weighted deviations =  .00003031\nIteration 3:  Sum of abs. weighted deviations =  .00002837\nIteration 4:  Sum of abs. weighted deviations =  .00002769\nIteration 5:  Sum of abs. weighted deviations =  .00002545\nIteration 6:  Sum of abs. weighted deviations =  .00002545\nIteration 7:  Sum of abs. weighted deviations =  .00002544\n\n.75 Quantile regression                             Number of obs =         80\n  Raw sum of deviations .0000946 (about 2.2964777)\n  Min sum of deviations .0000254                    Pseudo R2     =     0.7309\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.688507   .0887411    19.03   0.000     1.511801    1.865213\n          x2 |    -.95092   .0915979   -10.38   0.000    -1.133315   -.7685253\n       _cons |   1.676486   .0672577    24.93   0.000     1.542559    1.810413\n------------------------------------------------------------------------------\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n        qhat |         80     1.71311    1.471977  -1.507404   4.601833\n. capture qreg y x1 x2 [aw=w]\n\nIteration 1:  Sum of abs. weighted deviations =  683.65031\nIteration 2:  Sum of abs. weighted deviations =  50.305225\nIteration 3:  Sum of abs. weighted deviations =  50.284741\nIteration 4:  Sum of abs. weighted deviations =  46.580006\nIteration 5:  Sum of abs. weighted deviations =   46.32938\nIteration 6:  Sum of abs. weighted deviations =   46.25846\nIteration 7:  Sum of abs. weighted deviations =  46.070034\n\n(sum of wgt is 189.75)\nIteration 1:  Sum of abs. weighted deviations =  224.75427\nIteration 2:  Sum of abs. weighted deviations =  16.974362\nIteration 3:  Sum of abs. weighted deviations =  16.412362\nIteration 4:  Sum of abs. weighted deviations =  15.919557\nIteration 5:  Sum of abs. weighted deviations =  15.521998\n\nIteration 1:  Sum of abs. weighted deviations =  533.08904\nIteration 2:  Sum of abs. weighted deviations =  40.261065\nIteration 3:  Sum of abs. weighted deviations =  38.928071\nIteration 4:  Sum of abs. weighted deviations =    37.7592\nIteration 5:  Sum of abs. weighted deviations =   36.81624\n. gen double w_tiny = w * 1e-10\n\nIteration 1:  WLS sum of weighted deviations =  3.695e-09\n\nIteration 1:  Sum of abs. weighted deviations =  3.691e-09\nIteration 2:  Sum of abs. weighted deviations =  3.682e-09\nIteration 3:  Sum of abs. weighted deviations =  3.682e-09\n\nMedian regression                                   Number of obs =         80\n  Raw sum of deviations 1.20e-08 (about 1.322766)\n  Min sum of deviations 3.68e-09                    Pseudo R2     =     0.6927\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.846307   4.73e+08     0.00   1.000    -9.41e+08    9.41e+08\n          x2 |  -.8672704   5.27e+08    -0.00   1.000    -1.05e+09    1.05e+09\n       _cons |   1.296211   3.57e+08     0.00   1.000    -7.10e+08    7.10e+08\n------------------------------------------------------------------------------\n\nIteration 1:  Sum of abs. weighted deviations =  341.38776\nIteration 2:  Sum of abs. weighted deviations =  18.045931\nIteration 3:  Sum of abs. weighted deviations =  16.665873\nIteration 4:  Sum of abs. weighted deviations =  15.628051\nIteration 5:  Sum of abs. weighted deviations =  12.586751\nIteration 6:  Sum of abs. weighted deviations =  11.703508\nIteration 7:  Sum of abs. weighted deviations =  11.435031\nIteration 8:  Sum of abs. weighted deviations =  11.432327\nIteration 9:  Sum of abs. weighted deviations =  11.414589\nIteration 10: Sum of abs. weighted deviations =   11.40984\nIteration 11: Sum of abs. weighted deviations =  11.403811\nIteration 12: Sum of abs. weighted deviations =  11.403291\n. gen int psu = ceil(_n / 8)\n\nSampling weights: w\n             VCE: linearized\n      Subpop. df: off\n     Single unit: missing\n        Strata 1: st\n Sampling unit 1: psu\n           FPC 1: <zero>\n(running regress on estimation sample)\n\nSurvey: Linear regression\n\nNumber of strata =  2                                 Number of obs   =     80\nNumber of PSUs   = 10                                 Population size = 189.75\n                                                      Design df       =      8\n                                                      F(2, 7)         = 341.37\n                                                      Prob > F        = 0.0000\n                                                      R-squared       = 0.5849\n\n------------------------------------------------------------------------------\n             |             Linearized\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.828868   .1590144    11.50   0.000      1.46218    2.195556\n          x2 |  -.9439286    .092183   -10.24   0.000    -1.156503   -.7313542\n------------------------------------------------------------------------------\n(running logit on estimation sample)\n\nSurvey: Logistic regression\n\nNumber of strata =  2                                 Number of obs   =     80\nNumber of PSUs   = 10                                 Population size = 189.75\n                                                      Design df       =      8\n                                                      F(2, 7)         =   8.29\n                                                      Prob > F        = 0.0143\n\n------------------------------------------------------------------------------\n             |             Linearized\n        ybin | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   3.821715   .9024906     4.23   0.003     1.740568    5.902862\n          x2 |  -3.028006   .7959734    -3.80   0.005    -4.863524   -1.192488\n------------------------------------------------------------------------------\n(running logistic on estimation sample)\n\nSurvey: Logistic regression\n\nNumber of strata =  2                                 Number of obs   =     80\nNumber of PSUs   = 10                                 Population size = 189.75\n                                                      Design df       =      8\n                                                      F(2, 7)         =   8.29\n                                                      Prob > F        = 0.0143\n\n------------------------------------------------------------------------------\n             |             Linearized\n        ybin | Odds ratio   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    45.6825   41.22803     4.23   0.003     5.700583    366.0838\n          x2 |   .0484121   .0385347    -3.80   0.005     .0077232    .3034652\n------------------------------------------------------------------------------\n(running probit on estimation sample)\n\nSurvey: Probit regression\n\nNumber of strata =  2                                 Number of obs   =     80\nNumber of PSUs   = 10                                 Population size = 189.75\n                                                      Design df       =      8\n                                                      F(2, 7)         =   9.51\n                                                      Prob > F        = 0.0101\n\n------------------------------------------------------------------------------\n             |             Linearized\n        ybin | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   2.225324   .4932892     4.51   0.002     1.087797    3.362851\n          x2 |  -1.767881   .4445498    -3.98   0.004    -2.793014   -.7427468\n------------------------------------------------------------------------------\n(running poisson on estimation sample)\n\nSurvey: Poisson regression\n\nNumber of strata =  2                                 Number of obs   =     80\nNumber of PSUs   = 10                                 Population size = 189.75\n                                                      Design df       =      8\n                                                      F(2, 7)         =  33.43\n                                                      Prob > F        = 0.0003\n\n------------------------------------------------------------------------------\n             |             Linearized\n        ycnt | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    .444806   .0509018     8.74   0.000     .3274263    .5621858\n          x2 |   .0510336    .050604     1.01   0.343    -.0656595    .1677267\n------------------------------------------------------------------------------\n(running fracreg on estimation sample)\n\nSurvey: Fractional logistic regression\n\nNumber of strata =  2                                Number of obs   =      80\nNumber of PSUs   = 10                                Population size =  189.75\n                                                     Design df       =       8\n                                                     F(2, 7)         = 1702.31\n                                                     Prob > F        =  0.0000\n\n------------------------------------------------------------------------------\n             |             Linearized\n       yfrac | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .7034432    .020778    33.86   0.000      .655529    .7513574\n          x2 |  -.4083711   .0159223   -25.65   0.000    -.4450879   -.3716542\n------------------------------------------------------------------------------\n(running fracreg on estimation sample)\n\nSurvey: Fractional probit regression\n\nNumber of strata =  2                                Number of obs   =      80\nNumber of PSUs   = 10                                Population size =  189.75\n                                                     Design df       =       8\n                                                     F(2, 7)         = 1689.67\n                                                     Prob > F        =  0.0000\n\n------------------------------------------------------------------------------\n             |             Linearized\n       yfrac | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .4341257   .0130121    33.36   0.000     .4041197    .4641317\n          x2 |   -.250845   .0098469   -25.47   0.000     -.273552    -.228138\n------------------------------------------------------------------------------\n(running logit on estimation sample)\n\nSurvey: Logistic regression\n\nNumber of strata =  2                                 Number of obs   =     80\nNumber of PSUs   = 10                                 Population size = 189.75\n                                                      Design df       =      8\n                                                      F(2, 7)         =   8.29\n                                                      Prob > F        = 0.0143\n\n------------------------------------------------------------------------------\n             |             Linearized\n        ybin | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   3.821715   .9024906     4.23   0.003     1.740568    5.902862\n          x2 |  -3.028006   .7959734    -3.80   0.005    -4.863524   -1.192488\n------------------------------------------------------------------------------\n(running mlogit on estimation sample)\n\nSurvey: Multinomial logistic regression\n\nNumber of strata =  2                                 Number of obs   =     80\nNumber of PSUs   = 10                                 Population size = 189.75\n                                                      Design df       =      8\n                                                      F(4, 5)         =  10.71\n                                                      Prob > F        = 0.0114\n\n------------------------------------------------------------------------------\n             |             Linearized\n        mcat | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n1            |  (base outcome)\n-------------+----------------------------------------------------------------\n2            |\n          x1 |   3.084743   1.122188     2.75   0.025     .4969735    5.672512\n          x2 |  -.4658653   .7831914    -0.59   0.568    -2.271908    1.340177\n-------------+----------------------------------------------------------------\n3            |\n          x1 |   5.331449   1.065974     5.00   0.001     2.873309    7.789588\n          x2 |  -.5629905   .6081627    -0.93   0.382    -1.965416    .8394351\n------------------------------------------------------------------------------\n\nIteration 0:  Log likelihood = -87.649664  \nIteration 1:  Log likelihood = -46.023569  \nIteration 2:  Log likelihood = -33.059282  \nIteration 3:  Log likelihood = -30.765228  \nIteration 4:  Log likelihood = -30.729319  \nIteration 5:  Log likelihood = -30.729194  \nIteration 6:  Log likelihood = -30.729194  \n\nMultinomial logistic regression                         Number of obs =     80\n                                                        LR chi2(4)    = 113.84\n                                                        Prob > chi2   = 0.0000\nLog likelihood = -30.729194                             Pseudo R2     = 0.6494\n\n------------------------------------------------------------------------------\n        mcat | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n1            |  (base outcome)\n-------------+----------------------------------------------------------------\n2            |\n          x1 |   6.268671   1.717343     3.65   0.000      2.90274    9.634601\n          x2 |  -.4435219   .6815282    -0.65   0.515    -1.779293    .8922488\n       _cons |   2.215571   .8120179     2.73   0.006     .6240448    3.807096\n-------------+----------------------------------------------------------------\n3            |\n          x1 |    12.8413    2.54986     5.04   0.000     7.843671    17.83894\n          x2 |  -.6870769   .9605355    -0.72   0.474    -2.569692    1.195538\n       _cons |  -.8899279    1.29509    -0.69   0.492    -3.428257    1.648402\n------------------------------------------------------------------------------\n\nIteration 0:  Log likelihood = -87.649664  \nIteration 1:  Log likelihood = -46.023569  \nIteration 2:  Log likelihood = -33.059282  \nIteration 3:  Log likelihood = -30.765228  \nIteration 4:  Log likelihood = -30.729319  \nIteration 5:  Log likelihood = -30.729194  \nIteration 6:  Log likelihood = -30.729194  \n\nMultinomial logistic regression                         Number of obs =     80\n                                                        LR chi2(4)    = 113.84\n                                                        Prob > chi2   = 0.0000\nLog likelihood = -30.729194                             Pseudo R2     = 0.6494\n\n------------------------------------------------------------------------------\n        mcat | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n1            |  (base outcome)\n-------------+----------------------------------------------------------------\n2            |\n          x1 |   6.268671   1.717343     3.65   0.000      2.90274    9.634601\n          x2 |  -.4435219   .6815282    -0.65   0.515    -1.779293    .8922488\n       _cons |   2.215571   .8120179     2.73   0.006     .6240448    3.807096\n-------------+----------------------------------------------------------------\n3            |\n          x1 |    12.8413    2.54986     5.04   0.000     7.843671    17.83894\n          x2 |  -.6870769   .9605355    -0.72   0.474    -2.569692    1.195538\n       _cons |  -.8899279    1.29509    -0.69   0.492    -3.428257    1.648402\n------------------------------------------------------------------------------\n(running mlogit on estimation sample)\n\nSurvey: Multinomial logistic regression\n\nNumber of strata =  2                                 Number of obs   =     80\nNumber of PSUs   = 10                                 Population size = 189.75\n                                                      Design df       =      8\n                                                      F(4, 5)         =  12.05\n                                                      Prob > F        = 0.0088\n\n------------------------------------------------------------------------------\n             |             Linearized\n        mcat | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n1            |  (base outcome)\n-------------+----------------------------------------------------------------\n2            |\n          x1 |   5.505218    1.05592     5.21   0.001     3.070263    7.940172\n          x2 |  -.4140686   .7164484    -0.58   0.579    -2.066202    1.238064\n       _cons |   2.087562   1.044808     2.00   0.081    -.3217691    4.496893\n-------------+----------------------------------------------------------------\n3            |\n          x1 |   12.41436   1.715398     7.24   0.000     8.458642    16.37007\n          x2 |  -.8160246   1.226926    -0.67   0.525     -3.64532    2.013271\n       _cons |     -1.344   1.420296    -0.95   0.372    -4.619208    1.931208\n------------------------------------------------------------------------------\n(running mlogit on estimation sample)\n\nSurvey: Multinomial logistic regression\n\nNumber of strata =  2                                 Number of obs   =     80\nNumber of PSUs   = 10                                 Population size = 189.75\n                                                      Design df       =      8\n                                                      F(4, 5)         =  12.05\n                                                      Prob > F        = 0.0088\n\n------------------------------------------------------------------------------\n             |             Linearized\n        mcat | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n1            |  (base outcome)\n-------------+----------------------------------------------------------------\n2            |\n          x1 |   5.505218    1.05592     5.21   0.001     3.070263    7.940172\n          x2 |  -.4140686   .7164484    -0.58   0.579    -2.066202    1.238064\n       _cons |   2.087562   1.044808     2.00   0.081    -.3217691    4.496893\n-------------+----------------------------------------------------------------\n3            |\n          x1 |   12.41436   1.715398     7.24   0.000     8.458642    16.37007\n          x2 |  -.8160246   1.226926    -0.67   0.525     -3.64532    2.013271\n       _cons |     -1.344   1.420296    -0.95   0.372    -4.619208    1.931208\n------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

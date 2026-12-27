@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "case_id": "mata_m1_round6_indexed_receiver_deref_range_addrof",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(r6_arr_cols)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(r6_arr_i)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(r6_p01_i)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(r6_p01_s)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(r6_p02_addr)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(r6_p02_subm1)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(r6_p02_subm2)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(r6_p02_vaddr)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(r6_p02_val)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(r6_p02_vval)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(r6_rng_col_rows)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(r6_rng_cols)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(r6_rng_el2)": {
+        "kind": "float",
+        "value": 0.30000000000000004
+      },
+      "scalar(r6_rng_rev_cols)": {
+        "kind": "float",
+        "value": 2.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: struct R6Box {\n>     real scalar x\n> }\n\n: class R6C {\n>     public:\n>         struct R6Box scalar b\n>         real scalar go()\n> }\n\n: class R6W {\n>     public:\n>         class R6C scalar c\n> }\n\n: void r6_reset_w(class R6W scalar w) {\n>     w = R6W()\n>     w.c.b.x = 5\n> }\n\n: real scalar R6C::go(transmorphic w, real scalar y) {\n>     r6_reset_w(w)\n>     b = R6Box()\n>     b.x = 11\n>     return(y)\n> }\n\n: real scalar r6_k1(real rowvector v) {\n>     v = (9, 10)\n>     return(1)\n> }\n\n: real scalar r6_k2(real rowvector v) {\n>     v = (9, 10)\n>     return(2)\n> }\n\n: void r6_run() {\n>     class R6W scalar w\n>     struct R6Box rowvector arr\n>     real rowvector v, subm, r_neg, r_rev\n>     real colvector r_col\n>     pointer scalar p, q\n>     real scalar i\n> \n>     // P0.1: scalar vs indexed receiver\n>     w = R6W()\n>     w.c.b.x = 7\n>     st_numscalar(\"r6_p01_s\", w.c.go(w, w.c.b.x))\n>     w.c.b.x = 7\n>     st_numscalar(\"r6_p01_i\", w.c[1].go(w, w.c.b.x))\n> \n>     // P0.2: (*p)[k(v)], &((*p)[k(v)]), (*p)[|...|], v[k(v)], &(v[k(v)])\n>     v = (3, 4); p = &v\n>     st_numscalar(\"r6_p02_val\", (*p)[r6_k1(v)])\n>     v = (3, 4); p = &v; q = &((*p)[r6_k1(v)])\n>     st_numscalar(\"r6_p02_addr\", *q)\n>     v = (3, 4)\n>     st_numscalar(\"r6_p02_vval\", v[r6_k1(v)])\n>     v = (3, 4); q = &(v[r6_k1(v)])\n>     st_numscalar(\"r6_p02_vaddr\", *q)\n>     v = (3, 4); p = &v\n>     subm = (*p)[|1, 1 \\ 1, r6_k2(v)|]\n>     st_numscalar(\"r6_p02_subm1\", subm[1])\n>     st_numscalar(\"r6_p02_subm2\", subm[2])\n> \n>     // Multi-element struct-slice address-of single evaluation\n>     arr = R6Box(1, 2)\n>     arr[1].x = 10\n>     arr[2].x = 20\n>     i = 1\n>     p = &(arr[i++..2])\n>     st_numscalar(\"r6_arr_i\", i)\n>     st_numscalar(\"r6_arr_cols\", cols(*p))\n> \n>     // Opposite-sign fractional ranges\n>     r_neg = (-0.7)..0.3\n>     r_rev = 0.3..(-0.7)\n>     r_col = (-0.7)::0.3\n>     st_numscalar(\"r6_rng_cols\", cols(r_neg))\n>     st_numscalar(\"r6_rng_rev_cols\", cols(r_rev))\n>     st_numscalar(\"r6_rng_col_rows\", rows(r_col))\n>     st_numscalar(\"r6_rng_el2\", r_neg[2])\n> }\n\n: r6_run()\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

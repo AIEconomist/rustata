@@ -1,0 +1,648 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2d_m10_matrix_estpost_regress_postqual",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(c_over_nc)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(c_over_nc2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ep_all_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ep_bad_c_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(ep_bad_iq_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(ep_bad_m_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(ep_bad_p2_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(ep_bad_p_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(ep_bad_s_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(ep_bad_se_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(ep_by_n)": {
+        "kind": "float",
+        "value": 24.0
+      },
+      "scalar(ep_case_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ep_med_v)": {
+        "kind": "float",
+        "value": 9.5
+      },
+      "scalar(ep_trail_n)": {
+        "kind": "float",
+        "value": 36.0
+      },
+      "scalar(h_abbrev_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(hc2_F)": {
+        "kind": "float",
+        "value": 3643.159405794259
+      },
+      "scalar(hc3_F)": {
+        "kind": "float",
+        "value": 3211.666740653709
+      },
+      "scalar(hc_F)": {
+        "kind": "float",
+        "value": 443.1493733528784
+      },
+      "scalar(hc_cn_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(hc_dfm)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(hc_dfr)": {
+        "kind": "float",
+        "value": 32.0
+      },
+      "scalar(hc_ibn_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(hc_ll0)": {
+        "kind": "float",
+        "value": -119.4374570701081
+      },
+      "scalar(hc_over_nc)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(hc_pred_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(hc_r2)": {
+        "kind": "float",
+        "value": 0.9764956155665911
+      },
+      "scalar(hc_r2a)": {
+        "kind": "float",
+        "value": 0.9742920795259591
+      },
+      "scalar(hc_rank)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(hcaw_F)": {
+        "kind": "float",
+        "value": 457.6672570082543
+      },
+      "scalar(hcaw_r2)": {
+        "kind": "float",
+        "value": 0.9772242279974778
+      },
+      "scalar(hccl_F)": {
+        "kind": "float",
+        "value": 534168.013204176
+      },
+      "scalar(hccl_dfm)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(hcclg_fmiss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(hcclg_rank)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(hcfw_F)": {
+        "kind": "float",
+        "value": 1229.9807532096872
+      },
+      "scalar(hcn_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(hcpw_F)": {
+        "kind": "float",
+        "value": 3588.8647314671875
+      },
+      "scalar(hcr_F)": {
+        "kind": "float",
+        "value": 3670.7519266319073
+      },
+      "scalar(hcr_dfm)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(hcy5_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(loop_hc3_F_1)": {
+        "kind": "float",
+        "value": 4221.1418250454335
+      },
+      "scalar(loop_hc3_F_2)": {
+        "kind": "float",
+        "value": 4221.1418250454335
+      },
+      "scalar(loop_hc_F_1)": {
+        "kind": "float",
+        "value": 443.1493733528784
+      },
+      "scalar(loop_hc_F_2)": {
+        "kind": "float",
+        "value": 443.1493733528784
+      },
+      "scalar(loop_tc_F_1)": {
+        "kind": "float",
+        "value": 15879.04261512048
+      },
+      "scalar(loop_tc_F_2)": {
+        "kind": "float",
+        "value": 15879.04261512048
+      },
+      "scalar(m_log_c)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(m_log_scal_rc)": {
+        "kind": "float",
+        "value": 509.0
+      },
+      "scalar(m_log_u)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(m_log_v1)": {
+        "kind": "float",
+        "value": 0.029516953855486677
+      },
+      "scalar(m_m1_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m_n1_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m_olo_c_rc)": {
+        "kind": "float",
+        "value": 303.0
+      },
+      "scalar(m_olo_u_rc)": {
+        "kind": "float",
+        "value": 303.0
+      },
+      "scalar(m_p1_c_rc)": {
+        "kind": "float",
+        "value": 303.0
+      },
+      "scalar(m_poi_u)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(m_poi_v1)": {
+        "kind": "float",
+        "value": -0.005810154075446501
+      },
+      "scalar(m_prb_c)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(m_prb_v1)": {
+        "kind": "float",
+        "value": 0.01852442029145755
+      },
+      "scalar(m_s1_bada_rc)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(m_s1_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m_u1_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pq_areg_if)": {
+        "kind": "float",
+        "value": 24.0
+      },
+      "scalar(pq_bad_3c_if_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(pq_bad_opt2_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(pq_corr_if)": {
+        "kind": "float",
+        "value": 24.0
+      },
+      "scalar(pq_count_err)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pq_dup_if_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(pq_dup_in_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(pq_dup_wt_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(pq_ivreg_if)": {
+        "kind": "float",
+        "value": 24.0
+      },
+      "scalar(pq_junk_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(pq_log_3c_opt)": {
+        "kind": "float",
+        "value": 36.0
+      },
+      "scalar(pq_log_alt_opt)": {
+        "kind": "float",
+        "value": 36.0
+      },
+      "scalar(pq_log_dbl)": {
+        "kind": "float",
+        "value": 36.0
+      },
+      "scalar(pq_log_empty_if)": {
+        "kind": "float",
+        "value": 24.0
+      },
+      "scalar(pq_log_if)": {
+        "kind": "float",
+        "value": 24.0
+      },
+      "scalar(pq_log_if_alt_pw)": {
+        "kind": "float",
+        "value": 24.0
+      },
+      "scalar(pq_log_if_opt)": {
+        "kind": "float",
+        "value": 24.0
+      },
+      "scalar(pq_log_if_then_pw)": {
+        "kind": "float",
+        "value": 24.0
+      },
+      "scalar(pq_log_ifparen)": {
+        "kind": "float",
+        "value": 24.0
+      },
+      "scalar(pq_log_in)": {
+        "kind": "float",
+        "value": 24.0
+      },
+      "scalar(pq_log_pw)": {
+        "kind": "float",
+        "value": 36.0
+      },
+      "scalar(pq_log_trail)": {
+        "kind": "float",
+        "value": 36.0
+      },
+      "scalar(pq_olo_trail)": {
+        "kind": "float",
+        "value": 36.0
+      },
+      "scalar(pq_poi_if)": {
+        "kind": "float",
+        "value": 24.0
+      },
+      "scalar(pq_prb_if)": {
+        "kind": "float",
+        "value": 24.0
+      },
+      "scalar(pq_sum_if)": {
+        "kind": "float",
+        "value": 24.0
+      },
+      "scalar(pq_tab_w)": {
+        "kind": "float",
+        "value": 86.0
+      },
+      "scalar(pq_user_prog_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pq_xi_log)": {
+        "kind": "float",
+        "value": 24.0
+      },
+      "scalar(pq_xtreg_if)": {
+        "kind": "float",
+        "value": 24.0
+      },
+      "scalar(r2_ep_sdmean_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_hcc5_rob_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_hco_cl_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_hco_hc2_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_hco_hc3_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_hco_rob_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_mat_coleq_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_mat_sp_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_nc0_ols_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_nct_cl_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_nct_rob_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_pq_if_glued_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r2_pq_if_mid_wt_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r2_pq_if_sub_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_pq_if_wt_first_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r2_pq_iffn_glued_rc)": {
+        "kind": "float",
+        "value": 133.0
+      },
+      "scalar(r2_pq_ifp_glued_rc)": {
+        "kind": "float",
+        "value": 133.0
+      },
+      "scalar(r2_pq_in_aw_if_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_pq_in_aw_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_pq_in_empty_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_pq_in_f_l_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_pq_in_fw_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_pq_in_wt_first_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r2_pq_sum_in_aw_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_reg_case_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_reg_dup_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_reg_pw_bad_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_reg_pw_good_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_reg_rep_cn_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r3_pq_nonparam_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rc_hc2_dup)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_hc2_vcecl)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_hc3_dup)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_tss_abbrev)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rep_c_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rep_const_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rep_hc2_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rep_hc3_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rep_hc_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rep_noc_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rep_tc_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(shc23_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(shc3_F)": {
+        "kind": "float",
+        "value": 4221.1418250454335
+      },
+      "scalar(shc3_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(shc3c_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(shc3pw_F)": {
+        "kind": "float",
+        "value": 3673.8023468298015
+      },
+      "scalar(shc3pw_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(shc3r_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(shc3v2_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(shc_F)": {
+        "kind": "float",
+        "value": 4710.679780951881
+      },
+      "scalar(shc_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(tc1_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(tc1r_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(tc_F)": {
+        "kind": "float",
+        "value": 1348.0582272348604
+      },
+      "scalar(tc_dfm)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(tc_ll0_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(tc_r2)": {
+        "kind": "float",
+        "value": 0.9753990104541216
+      },
+      "scalar(tc_r2a)": {
+        "kind": "float",
+        "value": 0.9746754519380664
+      },
+      "scalar(tccl_F)": {
+        "kind": "float",
+        "value": 12509.644469091336
+      },
+      "scalar(tccoll_F)": {
+        "kind": "float",
+        "value": 7943.148680014535
+      },
+      "scalar(tccoll_dfm)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(tchc3_F)": {
+        "kind": "float",
+        "value": 14578.822175910598
+      },
+      "scalar(tcr_F)": {
+        "kind": "float",
+        "value": 15879.04261512048
+      },
+      "scalar(tcr_dfm)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(tcrss_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(tcrss_r_F)": {
+        "kind": "float",
+        "value": 0.01689265900091605
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 36.\n\nPanel variable: id (strongly balanced)\n Time variable: t, 1 to 6\n         Delta: 1 unit\n. * 1. Matrix single-equation \":\" / \"_:\" slicing and \"_\" equation normalization\n. * ============================================================================\n. quietly logit yb x z\n. * 2. estpost tabstat statistic abbreviations & case insensitivity\n. * ============================================================================\n. estpost tabstat x, stat(me co su ma mi r sd v cv sem sk k med iqr p1 p5 p10 p25 p75 p90 p95 p99) col(var)\n\nSummary statistics: mean count sum max min range sd variance cv semean skewness kurtosis p50 iqr p1 p5 p10 p25 p75 p90 p95 p99\n     for variables: x\n\n             |      e(x) \n-------------+-----------\n        mean |  9.372222 \n       count |        36 \n         sum |     337.4 \n         max |      17.6 \n         min |       1.4 \n       range |      16.2 \n          sd |  4.403155 \n    variance |  19.38778 \n          cv |  .4698091 \n      semean |  .7338592 \n    skewness | -.0210625 \n    kurtosis |  1.970375 \n         p50 |       9.5 \n         iqr |       7.3 \n          p1 |       1.4 \n          p5 |         2 \n         p10 |       3.4 \n         p25 |       5.8 \n         p75 |      13.1 \n         p90 |      15.4 \n         p95 |      16.2 \n         p99 |      17.6 \n\nSummary statistics: count p25 p50 p75\n     for variables: x\n\n             |      e(x) \n-------------+-----------\n       count |        36 \n         p25 |       5.8 \n         p50 |       9.5 \n         p75 |      13.1 \n\nSummary statistics: p50 mean count range p25 p50 p75\n     for variables: x\n\n             |    e(p50)    e(mean)   e(count)   e(range)     e(p25)     e(p50)     e(p75) \n-------------+-----------------------------------------------------------------------------\n           x |       9.5   9.372222         36       16.2        5.8        9.5       13.1 \n\nSummary statistics: mean p50 sd skewness kurtosis p25 p50 p75\n     for variables: x\n  by categories of: g\n\n           g |   e(mean)     e(p50)      e(sd)  e(skewn~)  e(kurto~)     e(p25)     e(p50)     e(p75) \n-------------+----------------------------------------------------------------------------------------\n           2 |  9.426667       10.4   4.809607   .0235537   2.074009        4.8       10.4       13.4 \n           3 |      9.32        9.6   4.476557  -.2952253   1.824393        5.4        9.6       12.2 \n-------------+----------------------------------------------------------------------------------------\n       Total |  9.373333         10    4.54427  -.1163716   1.984337        5.4         10       12.8 \n\nSummary statistics: p50 semean range variance\n     for variables: x\n\n             |    e(p50)  e(semean)   e(range)  e(varia~) \n-------------+--------------------------------------------\n           x |       9.5   .7338592       16.2   19.38778 \n. * 3. regress options: hc2, hc3, hascons, tsscons, constant + OPT-23 loop\n. * ============================================================================\n. regress y d1 d2 d3 x, hascons\n\n      Source |       SS           df       MS      Number of obs   =        36\n-------------+----------------------------------   F(3, 32)        =    443.15\n       Model |  1567.55308         3  522.517694   Prob > F        =    0.0000\n    Residual |  37.7312193        32   1.1791006   R-squared       =    0.9765\n-------------+----------------------------------   Adj R-squared   =    0.9743\n       Total |   1605.2843        35  45.8652657   Root MSE        =    1.0859\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          d1 |   2.764374   .5157392     5.36   0.000     1.713848      3.8149\n          d2 |   1.808206   .4922928     3.67   0.001      .805438    2.810973\n          d3 |   2.145537   .4971424     4.32   0.000     1.132891    3.158183\n           x |   1.510763   .0417905    36.15   0.000     1.425639    1.595888\n------------------------------------------------------------------------------\nnote: d2 omitted because of collinearity.\n\n      Source |       SS           df       MS      Number of obs   =        36\n-------------+----------------------------------   F(3, 32)        =    443.15\n       Model |  1567.55308         3  522.517694   Prob > F        =    0.0000\n    Residual |  37.7312193        32   1.1791006   R-squared       =    0.9765\n-------------+----------------------------------   Adj R-squared   =    0.9743\n       Total |   1605.2843        35  45.8652657   Root MSE        =    1.0859\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          d1 |   .9561683   .4443127     2.15   0.039      .051133    1.861204\n          d2 |          0  (omitted)\n          d3 |   .3373313   .4433464     0.76   0.452    -.5657358    1.240398\n           x |   1.510763   .0417905    36.15   0.000     1.425639    1.595888\n       _cons |   1.808206   .4922928     3.67   0.001      .805438    2.810973\n------------------------------------------------------------------------------\n\nLinear regression                               Number of obs     =         36\n                                                F(4, 32)          =    3670.75\n                                                Prob > F          =     0.0000\n                                                R-squared         =     0.9765\n                                                Root MSE          =     1.0859\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          d1 |   2.764374   .4743848     5.83   0.000     1.798084    3.730664\n          d2 |   1.808206   .4955542     3.65   0.001     .7987947    2.817617\n          d3 |   2.145537   .6150385     3.49   0.001     .8927445    3.398329\n           x |   1.510763   .0415597    36.35   0.000     1.426109    1.595418\n------------------------------------------------------------------------------\n\nLinear regression                               Number of obs     =         36\n                                                F(4, 32)          =    3643.16\n                                                Prob > F          =     0.0000\n                                                R-squared         =     0.9765\n                                                Root MSE          =     1.0859\n\n------------------------------------------------------------------------------\n             |             Robust HC2\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          d1 |   2.764374   .4781291     5.78   0.000     1.790457    3.738291\n          d2 |   1.808206   .5025141     3.60   0.001     .7846179    2.831793\n          d3 |   2.145537   .6216487     3.45   0.002       .87928    3.411794\n           x |   1.510763    .042226    35.78   0.000     1.424752    1.596775\n------------------------------------------------------------------------------\n\nLinear regression                               Number of obs     =         36\n                                                F(4, 32)          =    3211.67\n                                                Prob > F          =     0.0000\n                                                R-squared         =     0.9765\n                                                Root MSE          =     1.0859\n\n------------------------------------------------------------------------------\n             |             Robust HC3\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          d1 |   2.764374   .5114684     5.40   0.000     1.722547    3.806201\n          d2 |   1.808206   .5407704     3.34   0.002     .7066923    2.909719\n          d3 |   2.145537   .6668514     3.22   0.003     .7872051    3.503869\n           x |   1.510763   .0455263    33.18   0.000     1.418029    1.603497\n------------------------------------------------------------------------------\n\nLinear regression                               Number of obs     =         36\n                                                F(4, 5)           >   99999.00\n                                                Prob > F          =     0.0000\n                                                R-squared         =     0.9765\n                                                Root MSE          =     1.0859\n\n                                    (Std. err. adjusted for 6 clusters in cl6)\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          d1 |   2.764374   .8308515     3.33   0.021     .6286023    4.900146\n          d2 |   1.808206    .606536     2.98   0.031     .2490554    3.367356\n          d3 |   2.145537   1.176966     1.82   0.128    -.8799493    5.171023\n           x |   1.510763   .0476604    31.70   0.000     1.388248    1.633278\n------------------------------------------------------------------------------\n\nLinear regression                               Number of obs     =         36\n                                                F(1, 2)           =          .\n                                                Prob > F          =          .\n                                                R-squared         =     0.9765\n                                                Root MSE          =     1.0859\n\n                                      (Std. err. adjusted for 3 clusters in g)\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          d1 |   2.764374   .0521166    53.04   0.000     2.540134    2.988614\n          d2 |   1.808206   .0483053    37.43   0.001     1.600365    2.016047\n          d3 |   2.145537   .0491031    43.69   0.001     1.934264     2.35681\n           x |   1.510763    .005318   284.08   0.000     1.487882    1.533645\n------------------------------------------------------------------------------\n(sum of wgt is 90)\n\n      Source |       SS           df       MS      Number of obs   =        36\n-------------+----------------------------------   F(3, 32)        =    457.67\n       Model |  1537.21107         3   512.40369   Prob > F        =    0.0000\n    Residual |  35.8271601        32  1.11959875   R-squared       =    0.9772\n-------------+----------------------------------   Adj R-squared   =    0.9751\n       Total |  1573.03823        35  44.9439494   Root MSE        =    1.0581\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          d1 |   2.555053   .4793639     5.33   0.000     1.578621    3.531486\n          d2 |   1.717989   .4918686     3.49   0.001     .7160854    2.719893\n          d3 |   2.285873   .4884568     4.68   0.000     1.290919    3.280827\n           x |   1.514942    .040898    37.04   0.000     1.431636    1.598249\n------------------------------------------------------------------------------\n\n      Source |       SS           df       MS      Number of obs   =        90\n-------------+----------------------------------   F(3, 86)        =   1229.98\n       Model |  3843.02768         3  1281.00923   Prob > F        =    0.0000\n    Residual |  89.5679002        86  1.04148721   R-squared       =    0.9772\n-------------+----------------------------------   Adj R-squared   =    0.9764\n       Total |  3932.59558        89  44.1864671   Root MSE        =    1.0205\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          d1 |   2.555053   .2924093     8.74   0.000     1.973763    3.136344\n          d2 |   1.717989   .3000371     5.73   0.000     1.121535    2.314443\n          d3 |   2.285873   .2979559     7.67   0.000     1.693556     2.87819\n           x |   1.514942   .0249476    60.73   0.000     1.465348    1.564537\n------------------------------------------------------------------------------\n(sum of wgt is 90)\n\nLinear regression                               Number of obs     =         36\n                                                F(4, 32)          =    3588.86\n                                                Prob > F          =     0.0000\n                                                R-squared         =     0.9772\n                                                Root MSE          =     1.0581\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          d1 |   2.555053   .4591823     5.56   0.000      1.61973    3.490377\n          d2 |   1.717989   .5105855     3.36   0.002     .6779604    2.758018\n          d3 |   2.285873   .6401326     3.57   0.001     .9819655     3.58978\n           x |   1.514942   .0416895    36.34   0.000     1.430024    1.599861\n------------------------------------------------------------------------------\nnote: option hascons false.\n\n      Source |       SS           df       MS      Number of obs   =        36\n-------------+----------------------------------   F(2, 33)        =   4709.11\n       Model |  1599.67927         2  799.839635   Prob > F        =    0.0000\n    Residual |  5.60503044        33  .169849407   R-squared       =    0.9965\n-------------+----------------------------------   Adj R-squared   =    0.9963\n       Total |   1605.2843        35  45.8652657   Root MSE        =    .41213\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.505335   .0158409    95.03   0.000     1.473106    1.537563\n           z |  -.7161666   .0480431   -14.91   0.000    -.8139111   -.6184221\n       _cons |   2.311597   .1636554    14.12   0.000     1.978637    2.644556\n------------------------------------------------------------------------------\n\n      Source |       SS           df       MS      Number of obs   =        36\n-------------+----------------------------------   F(3, 32)        =    443.15\n       Model |  1567.55308         3  522.517694   Prob > F        =    0.0000\n    Residual |  37.7312193        32   1.1791006   R-squared       =    0.9765\n-------------+----------------------------------   Adj R-squared   =    0.9743\n       Total |   1605.2843        35  45.8652657   Root MSE        =    1.0859\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           g |\n          1  |   2.764374   .5157392     5.36   0.000     1.713848      3.8149\n          2  |   1.808206   .4922928     3.67   0.001      .805438    2.810973\n          3  |   2.145537   .4971424     4.32   0.000     1.132891    3.158183\n             |\n           x |   1.510763   .0417905    36.15   0.000     1.425639    1.595888\n------------------------------------------------------------------------------\n\n      Source |       SS           df       MS      Number of obs   =        36\n-------------+----------------------------------   F(3, 32)        =         .\n       Model |           0         3           0   Prob > F        =         .\n    Residual |           0        32           0   R-squared       =         .\n-------------+----------------------------------   Adj R-squared   =         .\n       Total |           0        35           0   Root MSE        =         0\n\n------------------------------------------------------------------------------\n          y5 | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          d1 |          5          .        .       .            .           .\n          d2 |          5          .        .       .            .           .\n          d3 |          5          .        .       .            .           .\n           x |  -3.26e-16          .        .       .            .           .\n------------------------------------------------------------------------------\n. regress y x z, noconstant tsscons\n\n      Source |       SS           df       MS      Number of obs   =        36\n-------------+----------------------------------   F(1, 34)        =   1348.06\n       Model |  1565.79272         1  1565.79272   Prob > F        =    0.0000\n    Residual |  39.4915823        34  1.16151713   R-squared       =    0.9754\n-------------+----------------------------------   Adj R-squared   =    0.9747\n       Total |   1605.2843        35  45.8652657   Root MSE        =    1.0777\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.708413   .0173902    98.24   0.000     1.673072    1.743754\n           z |   -.679379   .1254507    -5.42   0.000    -.9343255   -.4244326\n------------------------------------------------------------------------------\n\nLinear regression                               Number of obs     =         36\n                                                F(1, 34)          =   15879.04\n                                                Prob > F          =     0.0000\n                                                R-squared         =     0.9754\n                                                Root MSE          =     1.0777\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.708413   .0135575   126.01   0.000     1.680861    1.735965\n           z |   -.679379   .1159888    -5.86   0.000    -.9150967   -.4436614\n------------------------------------------------------------------------------\n\nLinear regression                               Number of obs     =         36\n                                                F(1, 34)          =   14578.82\n                                                Prob > F          =     0.0000\n                                                R-squared         =     0.9754\n                                                Root MSE          =     1.0777\n\n------------------------------------------------------------------------------\n             |             Robust HC3\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.708413   .0141492   120.74   0.000     1.679658    1.737167\n           z |   -.679379   .1190301    -5.71   0.000    -.9212772   -.4374808\n------------------------------------------------------------------------------\n\nLinear regression                               Number of obs     =         36\n                                                F(1, 5)           =   12509.64\n                                                Prob > F          =     0.0000\n                                                R-squared         =     0.9754\n                                                Root MSE          =     1.0777\n\n                                    (Std. err. adjusted for 6 clusters in cl6)\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.708413   .0152746   111.85   0.000     1.669148    1.747678\n           z |   -.679379   .1692932    -4.01   0.010    -1.114561   -.2441971\n------------------------------------------------------------------------------\nnote: z omitted because of collinearity.\n\nLinear regression                               Number of obs     =         36\n                                                F(2, 34)          =    7943.15\n                                                Prob > F          =     0.0000\n                                                R-squared         =     0.9754\n                                                Root MSE          =     1.0777\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          z2 |  -.3396895   .0579944    -5.86   0.000    -.4575483   -.2218307\n           x |   1.708413   .0135575   126.01   0.000     1.680861    1.735965\n           z |          0  (omitted)\n------------------------------------------------------------------------------\n\n      Source |       SS           df       MS      Number of obs   =        36\n-------------+----------------------------------   F(0, 35)        =      0.00\n       Model |  1531.72808         0           .   Prob > F        =         .\n    Residual |  73.5562182        35  2.10160623   R-squared       =    0.9542\n-------------+----------------------------------   Adj R-squared   =    0.9542\n       Total |   1605.2843        35  45.8652657   Root MSE        =    1.4497\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.708617    .023392    73.04   0.000     1.661129    1.756106\n------------------------------------------------------------------------------\n\nLinear regression                               Number of obs     =         36\n                                                F(0, 35)          =       0.00\n                                                Prob > F          =          .\n                                                R-squared         =     0.9542\n                                                Root MSE          =     1.4497\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.708617   .0207573    82.31   0.000     1.666478    1.750757\n------------------------------------------------------------------------------\n\n      Source |       SS           df       MS      Number of obs   =        36\n-------------+----------------------------------   F(1, 34)        =      0.00\n       Model |           0         1           0   Prob > F        =    1.0000\n    Residual |  359735.718        34  10580.4623   R-squared       =         .\n-------------+----------------------------------   Adj R-squared   =         .\n       Total |       .0024        35  .000068571   Root MSE        =    102.86\n\n------------------------------------------------------------------------------\n      yconst | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n      xsmall |  -1.604285   12.29182    -0.13   0.897    -26.58426    23.37569\n           z |   1.638204   12.05603     0.14   0.893     -22.8626    26.13901\n------------------------------------------------------------------------------\n\nLinear regression                               Number of obs     =         36\n                                                F(1, 34)          =       0.02\n                                                Prob > F          =     0.8974\n                                                R-squared         =          .\n                                                Root MSE          =     102.86\n\n------------------------------------------------------------------------------\n             |               Robust\n      yconst | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n      xsmall |  -1.604285   12.34334    -0.13   0.897    -26.68897     23.4804\n           z |   1.638204   12.05253     0.14   0.893    -22.85549     26.1319\n------------------------------------------------------------------------------\n. regress y x z, hc\n\nLinear regression                               Number of obs     =         36\n                                                F(2, 33)          =    4710.68\n                                                Prob > F          =     0.0000\n                                                R-squared         =     0.9965\n                                                Root MSE          =     .41213\n\n------------------------------------------------------------------------------\n             |             Robust HC2\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.505335   .0167642    89.79   0.000     1.471228    1.539441\n           z |  -.7161666   .0446446   -16.04   0.000    -.8069967   -.6253366\n       _cons |   2.311597   .1724894    13.40   0.000     1.960664    2.662529\n------------------------------------------------------------------------------\n\nLinear regression                               Number of obs     =         36\n                                                F(2, 33)          =    4221.14\n                                                Prob > F          =     0.0000\n                                                R-squared         =     0.9965\n                                                Root MSE          =     .41213\n\n------------------------------------------------------------------------------\n             |             Robust HC3\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.505335   .0177419    84.85   0.000     1.469238    1.541431\n           z |  -.7161666   .0471504   -15.19   0.000    -.8120949   -.6202384\n       _cons |   2.311597   .1818422    12.71   0.000     1.941636    2.681558\n------------------------------------------------------------------------------\n\nLinear regression                               Number of obs     =         36\n                                                F(2, 33)          =    4710.68\n                                                Prob > F          =     0.0000\n                                                R-squared         =     0.9965\n                                                Root MSE          =     .41213\n\n------------------------------------------------------------------------------\n             |             Robust HC2\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.505335   .0167642    89.79   0.000     1.471228    1.539441\n           z |  -.7161666   .0446446   -16.04   0.000    -.8069967   -.6253366\n       _cons |   2.311597   .1724894    13.40   0.000     1.960664    2.662529\n------------------------------------------------------------------------------\n\nLinear regression                               Number of obs     =         36\n                                                F(2, 33)          =    4710.68\n                                                Prob > F          =     0.0000\n                                                R-squared         =     0.9965\n                                                Root MSE          =     .41213\n\n------------------------------------------------------------------------------\n             |             Robust HC2\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.505335   .0167642    89.79   0.000     1.471228    1.539441\n           z |  -.7161666   .0446446   -16.04   0.000    -.8069967   -.6253366\n       _cons |   2.311597   .1724894    13.40   0.000     1.960664    2.662529\n------------------------------------------------------------------------------\n\nLinear regression                               Number of obs     =         36\n                                                F(2, 33)          =    4811.12\n                                                Prob > F          =     0.0000\n                                                R-squared         =     0.9965\n                                                Root MSE          =     .41213\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.505335   .0165594    90.90   0.000     1.471644    1.539025\n           z |  -.7161666   .0441861   -16.21   0.000    -.8060639   -.6262693\n       _cons |   2.311597   .1710378    13.52   0.000     1.963618    2.659576\n------------------------------------------------------------------------------\n\nLinear regression                               Number of obs     =         36\n                                                F(2, 5)           =    6424.20\n                                                Prob > F          =     0.0000\n                                                R-squared         =     0.9965\n                                                Root MSE          =     .41213\n\n                                    (Std. err. adjusted for 6 clusters in cl6)\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.505335   .0140803   106.91   0.000      1.46914    1.541529\n           z |  -.7161666   .0838496    -8.54   0.000    -.9317088   -.5006245\n       _cons |   2.311597   .2080402    11.11   0.000     1.776812    2.846381\n------------------------------------------------------------------------------\n(sum of wgt is 90)\n\nLinear regression                               Number of obs     =         36\n                                                F(2, 33)          =    3673.80\n                                                Prob > F          =     0.0000\n                                                R-squared         =     0.9963\n                                                Root MSE          =     .41858\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.501283   .0182741    82.15   0.000     1.464104    1.538462\n           z |  -.6981294   .0529649   -13.18   0.000    -.8058874   -.5903715\n       _cons |   2.346913    .192695    12.18   0.000     1.954872    2.738954\n------------------------------------------------------------------------------\n\n      Source |       SS           df       MS      Number of obs   =        36\n-------------+----------------------------------   F(2, 33)        =   4709.11\n       Model |  1599.67927         2  799.839635   Prob > F        =    0.0000\n    Residual |  5.60503044        33  .169849407   R-squared       =    0.9965\n-------------+----------------------------------   Adj R-squared   =    0.9963\n       Total |   1605.2843        35  45.8652657   Root MSE        =    .41213\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.505335   .0158409    95.03   0.000     1.473106    1.537563\n           z |  -.7161666   .0480431   -14.91   0.000    -.8139111   -.6184221\n       _cons |   2.311597   .1636554    14.12   0.000     1.978637    2.644556\n------------------------------------------------------------------------------\n\n      Source |       SS           df       MS      Number of obs   =        36\n-------------+----------------------------------   F(2, 33)        =   4709.11\n       Model |  1599.67927         2  799.839635   Prob > F        =    0.0000\n    Residual |  5.60503044        33  .169849407   R-squared       =    0.9965\n-------------+----------------------------------   Adj R-squared   =    0.9963\n       Total |   1605.2843        35  45.8652657   Root MSE        =    .41213\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.505335   .0158409    95.03   0.000     1.473106    1.537563\n           z |  -.7161666   .0480431   -14.91   0.000    -.8139111   -.6184221\n       _cons |   2.311597   .1636554    14.12   0.000     1.978637    2.644556\n------------------------------------------------------------------------------\n\n      Source |       SS           df       MS      Number of obs   =        36\n-------------+----------------------------------   F(3, 32)        =    443.15\n       Model |  1567.55308         3  522.517694   Prob > F        =    0.0000\n    Residual |  37.7312193        32   1.1791006   R-squared       =    0.9765\n-------------+----------------------------------   Adj R-squared   =    0.9743\n       Total |   1605.2843        35  45.8652657   Root MSE        =    1.0859\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          d1 |   2.764374   .5157392     5.36   0.000     1.713848      3.8149\n          d2 |   1.808206   .4922928     3.67   0.001      .805438    2.810973\n          d3 |   2.145537   .4971424     4.32   0.000     1.132891    3.158183\n           x |   1.510763   .0417905    36.15   0.000     1.425639    1.595888\n------------------------------------------------------------------------------\n\n      Source |       SS           df       MS      Number of obs   =        36\n-------------+----------------------------------   F(3, 32)        =    443.15\n       Model |  1567.55308         3  522.517694   Prob > F        =    0.0000\n    Residual |  37.7312193        32   1.1791006   R-squared       =    0.9765\n-------------+----------------------------------   Adj R-squared   =    0.9743\n       Total |   1605.2843        35  45.8652657   Root MSE        =    1.0859\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          d1 |   2.764374   .5157392     5.36   0.000     1.713848      3.8149\n          d2 |   1.808206   .4922928     3.67   0.001      .805438    2.810973\n          d3 |   2.145537   .4971424     4.32   0.000     1.132891    3.158183\n           x |   1.510763   .0417905    36.15   0.000     1.425639    1.595888\n------------------------------------------------------------------------------\n\n      Source |       SS           df       MS      Number of obs   =        36\n-------------+----------------------------------   F(2, 33)        =   4709.11\n       Model |  1599.67927         2  799.839635   Prob > F        =    0.0000\n    Residual |  5.60503044        33  .169849407   R-squared       =    0.9965\n-------------+----------------------------------   Adj R-squared   =    0.9963\n       Total |   1605.2843        35  45.8652657   Root MSE        =    .41213\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.505335   .0158409    95.03   0.000     1.473106    1.537563\n           z |  -.7161666   .0480431   -14.91   0.000    -.8139111   -.6184221\n       _cons |   2.311597   .1636554    14.12   0.000     1.978637    2.644556\n------------------------------------------------------------------------------\n. forvalues k = 1/2 {\n  2.     regress y d1 d2 d3 x, hascons\n  3.     scalar loop_hc_F_`k' = e(F)\n  4.     regress y x z, hc3\n  5.     scalar loop_hc3_F_`k' = e(F)\n  6.     regress y x z, noconstant tsscons robust\n  7.     scalar loop_tc_F_`k' = e(F)\n  8. }\n\n      Source |       SS           df       MS      Number of obs   =        36\n-------------+----------------------------------   F(3, 32)        =    443.15\n       Model |  1567.55308         3  522.517694   Prob > F        =    0.0000\n    Residual |  37.7312193        32   1.1791006   R-squared       =    0.9765\n-------------+----------------------------------   Adj R-squared   =    0.9743\n       Total |   1605.2843        35  45.8652657   Root MSE        =    1.0859\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          d1 |   2.764374   .5157392     5.36   0.000     1.713848      3.8149\n          d2 |   1.808206   .4922928     3.67   0.001      .805438    2.810973\n          d3 |   2.145537   .4971424     4.32   0.000     1.132891    3.158183\n           x |   1.510763   .0417905    36.15   0.000     1.425639    1.595888\n------------------------------------------------------------------------------\n\nLinear regression                               Number of obs     =         36\n                                                F(2, 33)          =    4221.14\n                                                Prob > F          =     0.0000\n                                                R-squared         =     0.9965\n                                                Root MSE          =     .41213\n\n------------------------------------------------------------------------------\n             |             Robust HC3\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.505335   .0177419    84.85   0.000     1.469238    1.541431\n           z |  -.7161666   .0471504   -15.19   0.000    -.8120949   -.6202384\n       _cons |   2.311597   .1818422    12.71   0.000     1.941636    2.681558\n------------------------------------------------------------------------------\n\nLinear regression                               Number of obs     =         36\n                                                F(1, 34)          =   15879.04\n                                                Prob > F          =     0.0000\n                                                R-squared         =     0.9754\n                                                Root MSE          =     1.0777\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.708413   .0135575   126.01   0.000     1.680861    1.735965\n           z |   -.679379   .1159888    -5.86   0.000    -.9150967   -.4436614\n------------------------------------------------------------------------------\n\n      Source |       SS           df       MS      Number of obs   =        36\n-------------+----------------------------------   F(3, 32)        =    443.15\n       Model |  1567.55308         3  522.517694   Prob > F        =    0.0000\n    Residual |  37.7312193        32   1.1791006   R-squared       =    0.9765\n-------------+----------------------------------   Adj R-squared   =    0.9743\n       Total |   1605.2843        35  45.8652657   Root MSE        =    1.0859\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          d1 |   2.764374   .5157392     5.36   0.000     1.713848      3.8149\n          d2 |   1.808206   .4922928     3.67   0.001      .805438    2.810973\n          d3 |   2.145537   .4971424     4.32   0.000     1.132891    3.158183\n           x |   1.510763   .0417905    36.15   0.000     1.425639    1.595888\n------------------------------------------------------------------------------\n\nLinear regression                               Number of obs     =         36\n                                                F(2, 33)          =    4221.14\n                                                Prob > F          =     0.0000\n                                                R-squared         =     0.9965\n                                                Root MSE          =     .41213\n\n------------------------------------------------------------------------------\n             |             Robust HC3\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.505335   .0177419    84.85   0.000     1.469238    1.541431\n           z |  -.7161666   .0471504   -15.19   0.000    -.8120949   -.6202384\n       _cons |   2.311597   .1818422    12.71   0.000     1.941636    2.681558\n------------------------------------------------------------------------------\n\nLinear regression                               Number of obs     =         36\n                                                F(1, 34)          =   15879.04\n                                                Prob > F          =     0.0000\n                                                R-squared         =     0.9754\n                                                Root MSE          =     1.0777\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.708413   .0135575   126.01   0.000     1.680861    1.735965\n           z |   -.679379   .1159888    -5.86   0.000    -.9150967   -.4436614\n------------------------------------------------------------------------------\n. * 4. Post-option qualifiers & trailing commas across standard commands\n. * ============================================================================\n. logit yb x, cluster(id),\n\nIteration 0:  Log pseudolikelihood = -24.953299  \nIteration 1:  Log pseudolikelihood = -24.876531  \nIteration 2:  Log pseudolikelihood =  -24.87653  \n\nLogistic regression                                     Number of obs =     36\n                                                        Wald chi2(1)  =   3.16\n                                                        Prob > chi2   = 0.0756\nLog pseudolikelihood = -24.87653                        Pseudo R2     = 0.0031\n\n                                     (Std. err. adjusted for 6 clusters in id)\n------------------------------------------------------------------------------\n             |               Robust\n          yb | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .0301476   .0169697     1.78   0.076    -.0031124    .0634076\n       _cons |  -.2825536   .1643525    -1.72   0.086    -.6046787    .0395714\n------------------------------------------------------------------------------\n\nIteration 0:  Log likelihood = -24.953299  \nIteration 1:  Log likelihood = -24.876531  \nIteration 2:  Log likelihood =  -24.87653  \n\nLogistic regression                                     Number of obs =     36\n                                                        LR chi2(1)    =   0.15\n                                                        Prob > chi2   = 0.6952\nLog likelihood = -24.87653                              Pseudo R2     = 0.0031\n\n------------------------------------------------------------------------------\n          yb | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .0301476   .0771008     0.39   0.696    -.1209673    .1812625\n       _cons |  -.2825536   .7961091    -0.35   0.723    -1.842899    1.277792\n------------------------------------------------------------------------------\n\nIteration 0:  Log likelihood = -16.635532  \nIteration 1:  Log likelihood = -16.609128  \nIteration 2:  Log likelihood = -16.609128  \n\nLogistic regression                                     Number of obs =     24\n                                                        LR chi2(1)    =   0.05\n                                                        Prob > chi2   = 0.8182\nLog likelihood = -16.609128                             Pseudo R2     = 0.0016\n\n------------------------------------------------------------------------------\n          yb | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .0211391    .092091     0.23   0.818    -.1593559    .2016342\n       _cons |  -.1935997   .9372142    -0.21   0.836    -2.030506    1.643306\n------------------------------------------------------------------------------\n\nIteration 0:  Log pseudolikelihood = -16.635532  \nIteration 1:  Log pseudolikelihood = -16.609128  \nIteration 2:  Log pseudolikelihood = -16.609128  \n\nLogistic regression                                     Number of obs =     24\n                                                        Wald chi2(1)  =   0.41\n                                                        Prob > chi2   = 0.5236\nLog pseudolikelihood = -16.609128                       Pseudo R2     = 0.0016\n\n                                     (Std. err. adjusted for 6 clusters in id)\n------------------------------------------------------------------------------\n             |               Robust\n          yb | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .0211391   .0331469     0.64   0.524    -.0438276    .0861058\n       _cons |  -.1935997   .3019512    -0.64   0.521    -.7854131    .3982138\n------------------------------------------------------------------------------\n\nIteration 0:  Log pseudolikelihood = -16.635532  \nIteration 1:  Log pseudolikelihood = -16.542731  \nIteration 2:  Log pseudolikelihood = -16.542728  \nIteration 3:  Log pseudolikelihood = -16.542728  \n\nLogistic regression                                     Number of obs =     24\n                                                        Wald chi2(1)  =   1.09\n                                                        Prob > chi2   = 0.2964\nLog pseudolikelihood = -16.542728                       Pseudo R2     = 0.0056\n\n                                     (Std. err. adjusted for 4 clusters in id)\n------------------------------------------------------------------------------\n             |               Robust\n          yb | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .0547457   .0524284     1.04   0.296     -.048012    .1575034\n       _cons |  -.3877249   .3419974    -1.13   0.257    -1.058027    .2825776\n------------------------------------------------------------------------------\n\nIteration 0:  Log pseudolikelihood =  -60.57105  \nIteration 1:  Log pseudolikelihood = -60.550755  \nIteration 2:  Log pseudolikelihood = -60.550755  \n\nLogistic regression                                     Number of obs =     36\n                                                        Wald chi2(1)  =   0.13\n                                                        Prob > chi2   = 0.7211\nLog pseudolikelihood = -60.550755                       Pseudo R2     = 0.0003\n\n                                     (Std. err. adjusted for 6 clusters in id)\n------------------------------------------------------------------------------\n             |               Robust\n          yb | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .0100492   .0281494     0.36   0.721    -.0451226     .065221\n       _cons |  -.4987089   .2799384    -1.78   0.075    -1.047378    .0499603\n------------------------------------------------------------------------------\n\nIteration 0:  Log pseudolikelihood = -16.635532  \nIteration 1:  Log pseudolikelihood = -16.609128  \nIteration 2:  Log pseudolikelihood = -16.609128  \n\nLogistic regression                                     Number of obs =     24\n                                                        Wald chi2(1)  =   0.41\n                                                        Prob > chi2   = 0.5236\nLog pseudolikelihood = -16.609128                       Pseudo R2     = 0.0016\n\n                                     (Std. err. adjusted for 6 clusters in id)\n------------------------------------------------------------------------------\n             |               Robust\n          yb | Coefficient  std. err.      z    P>|z|     [90% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .0211391   .0331469     0.64   0.524    -.0333827    .0756609\n       _cons |  -.1935997   .3019512    -0.64   0.521    -.6902652    .3030658\n------------------------------------------------------------------------------\n\nIteration 0:  Log pseudolikelihood =   -40.3807  \nIteration 1:  Log pseudolikelihood = -40.380655  \nIteration 2:  Log pseudolikelihood = -40.380655  \n\nLogistic regression                                     Number of obs =     24\n                                                        Wald chi2(1)  =   0.00\n                                                        Prob > chi2   = 0.9858\nLog pseudolikelihood = -40.380655                       Pseudo R2     = 0.0000\n\n                                     (Std. err. adjusted for 6 clusters in id)\n------------------------------------------------------------------------------\n             |               Robust\n          yb | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |  -.0005614   .0315937    -0.02   0.986     -.062484    .0613611\n       _cons |  -.4002032   .3320361    -1.21   0.228    -1.050982    .2505757\n------------------------------------------------------------------------------\n\nIteration 0:  Log pseudolikelihood = -24.953299  \nIteration 1:  Log pseudolikelihood = -24.876531  \nIteration 2:  Log pseudolikelihood =  -24.87653  \n\nLogistic regression                                     Number of obs =     36\n                                                        Wald chi2(1)  =   0.15\n                                                        Prob > chi2   = 0.6969\nLog pseudolikelihood = -24.87653                        Pseudo R2     = 0.0031\n\n------------------------------------------------------------------------------\n             |               Robust\n          yb | Coefficient  std. err.      z    P>|z|     [90% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .0301476   .0773872     0.39   0.697    -.0971431    .1574382\n       _cons |  -.2825536   .7998299    -0.35   0.724    -1.598157    1.033049\n------------------------------------------------------------------------------\n\nIteration 0:  Log pseudolikelihood = -24.953299  \nIteration 1:  Log pseudolikelihood = -24.876531  \nIteration 2:  Log pseudolikelihood =  -24.87653  \n\nLogistic regression                                     Number of obs =     36\n                                                        Wald chi2(1)  =   0.15\n                                                        Prob > chi2   = 0.6969\nLog pseudolikelihood = -24.87653                        Pseudo R2     = 0.0031\n\n------------------------------------------------------------------------------\n             |               Robust\n          yb | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .0301476   .0773872     0.39   0.697    -.1215286    .1818237\n       _cons |  -.2825536   .7998299    -0.35   0.724    -1.850191    1.285084\n------------------------------------------------------------------------------\n\nIteration 0:  Log pseudolikelihood = -16.635532  \nIteration 1:  Log pseudolikelihood = -16.609128  \nIteration 2:  Log pseudolikelihood = -16.609128  \n\nLogistic regression                                     Number of obs =     24\n                                                        Wald chi2(1)  =   0.05\n                                                        Prob > chi2   = 0.8193\nLog pseudolikelihood = -16.609128                       Pseudo R2     = 0.0016\n\n------------------------------------------------------------------------------\n             |               Robust\n          yb | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .0211391   .0925382     0.23   0.819    -.1602324    .2025107\n       _cons |  -.1935997   .9436224    -0.21   0.837    -2.043066    1.655866\n------------------------------------------------------------------------------\n\nIteration 0:  Log pseudolikelihood =   -40.3807  \nIteration 1:  Log pseudolikelihood = -40.380655  \nIteration 2:  Log pseudolikelihood = -40.380655  \n\nLogistic regression                                     Number of obs =     24\n                                                        Wald chi2(1)  =   0.00\n                                                        Prob > chi2   = 0.9957\nLog pseudolikelihood = -40.380655                       Pseudo R2     = 0.0000\n\n------------------------------------------------------------------------------\n             |               Robust\n          yb | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |  -.0005614   .1031539    -0.01   0.996    -.2027393    .2016164\n       _cons |  -.4002032   1.052729    -0.38   0.704    -2.463515    1.663108\n------------------------------------------------------------------------------\n\nIteration 0:  Log pseudolikelihood = -16.635532  \nIteration 1:  Log pseudolikelihood = -16.609067  \nIteration 2:  Log pseudolikelihood = -16.609067  \n\nProbit regression                                       Number of obs =     24\n                                                        Wald chi2(1)  =   0.40\n                                                        Prob > chi2   = 0.5249\nLog pseudolikelihood = -16.609067                       Pseudo R2     = 0.0016\n\n                                     (Std. err. adjusted for 6 clusters in id)\n------------------------------------------------------------------------------\n             |               Robust\n          yb | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .0132891   .0209001     0.64   0.525    -.0276744    .0542526\n       _cons |   -.121725   .1904278    -0.64   0.523    -.4949567    .2515067\n------------------------------------------------------------------------------\n\nIteration 0:  Log pseudolikelihood = -38.930045  \nIteration 1:  Log pseudolikelihood = -38.930045  \n\nPoisson regression                                      Number of obs =     24\n                                                        Wald chi2(1)  =   0.30\nLog pseudolikelihood = -38.930045                       Prob > chi2   = 0.5847\n\n                                     (Std. err. adjusted for 6 clusters in id)\n------------------------------------------------------------------------------\n             |               Robust\n          yc | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |    .010898    .019942     0.55   0.585    -.0281875    .0499835\n       _cons |   .8153116    .200401     4.07   0.000     .4225329     1.20809\n------------------------------------------------------------------------------\n\nIteration 0:  Log pseudolikelihood = -39.550042  \nIteration 1:  Log pseudolikelihood =   -39.5001  \nIteration 2:  Log pseudolikelihood = -39.500096  \nIteration 3:  Log pseudolikelihood = -39.500096  \n\nOrdered logistic regression                             Number of obs =     36\n                                                        Wald chi2(1)  =   1.55\n                                                        Prob > chi2   = 0.2134\nLog pseudolikelihood = -39.500096                       Pseudo R2     = 0.0013\n\n                                     (Std. err. adjusted for 6 clusters in id)\n------------------------------------------------------------------------------\n             |               Robust\n           g | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   -.022038   .0177132    -1.24   0.213    -.0567552    .0126793\n-------------+----------------------------------------------------------------\n       /cut1 |  -.8996221   .1640169                     -1.221089   -.5781549\n       /cut2 |   .4897937   .1589469                      .1782634    .8013239\n------------------------------------------------------------------------------\n\nLinear regression, absorbing indicators             Number of obs     =     24\nAbsorbed variable: id                               No. of categories =      6\n                                                    F(1, 5)           = 141.81\n                                                    Prob > F          = 0.0001\n                                                    R-squared         = 0.9779\n                                                    Adj R-squared     = 0.9700\n                                                    Root MSE          = 1.1977\n\n                                     (Std. err. adjusted for 6 clusters in id)\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.576436   .1323812    11.91   0.000      1.23614    1.916733\n       _cons |   1.375417   1.212391     1.13   0.308    -1.741132    4.491967\n------------------------------------------------------------------------------\n\nFixed-effects (within) regression               Number of obs     =         24\nGroup variable: id                              Number of groups  =          6\n\nR-squared:                                      Obs per group:\n     Within  = 0.8506                                         min =          4\n     Between = 0.9999                                         avg =        4.0\n     Overall = 0.9775                                         max =          4\n\n                                                F(1, 5)           =     183.52\ncorr(u_i, Xb) = -0.9294                         Prob > F          =     0.0000\n\n                                     (Std. err. adjusted for 6 clusters in id)\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.576436   .1163695    13.55   0.000     1.277299    1.875574\n       _cons |   1.375417   1.065751     1.29   0.253    -1.364183    4.115018\n-------------+----------------------------------------------------------------\n     sigma_u |  .36176039\n     sigma_e |  1.1976996\n         rho |  .08360442   (fraction of variance due to u_i)\n------------------------------------------------------------------------------\n\nInstrumental-variables 2SLS regression            Number of obs   =         24\n                                                  Wald chi2(1)    =       0.17\n                                                  Prob > chi2     =     0.6836\n                                                  Root MSE        =     38.362\n\n                                     (Std. err. adjusted for 6 clusters in id)\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   10.13877   24.87962     0.41   0.684     -38.6244    58.90193\n       _cons |  -77.04125   229.4379    -0.34   0.737    -526.7312    372.6487\n------------------------------------------------------------------------------\nEndogenous: x\nExogenous:  z\n\n                              y\n-------------------------------------------------------------\n      Percentiles      Smallest\n 1%     2.721941       2.721941\n 5%     5.126984       5.126984\n10%     6.842494       6.842494       Obs                  24\n25%     10.78721       7.980219       Sum of wgt.          24\n\n50%     15.92955                      Mean           15.81295\n                        Largest       Std. dev.      6.919341\n75%     22.15272       23.59946\n90%       23.828         23.828       Variance       47.87728\n95%     26.42909       26.42909       Skewness      -.0654567\n99%     27.95928       27.95928       Kurtosis       2.077311\n(frequency weights assumed)\n\n          g |      Freq.     Percent        Cum.\n------------+-----------------------------------\n          1 |         30       34.88       34.88\n          2 |         28       32.56       67.44\n          3 |         28       32.56      100.00\n------------+-----------------------------------\n      Total |         86      100.00\n(obs=24)\n\n             |        y        x\n-------------+------------------\n           y |  47.8773\n           x |  31.0488  20.5982\n\ni.g               _Ig_1-3             (naturally coded; _Ig_1 omitted)\n\nnote: _Ig_3 omitted because of collinearity.\nIteration 0:  Log pseudolikelihood = -16.635532  \nIteration 1:  Log pseudolikelihood =  -16.60912  \nIteration 2:  Log pseudolikelihood =  -16.60912  \n\nLogistic regression                                     Number of obs =     24\n                                                        Wald chi2(2)  =   0.42\n                                                        Prob > chi2   = 0.8111\nLog pseudolikelihood = -16.60912                        Pseudo R2     = 0.0016\n\n                                     (Std. err. adjusted for 6 clusters in id)\n------------------------------------------------------------------------------\n             |               Robust\n          yb | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .0211453   .0331475     0.64   0.524    -.0438227    .0861133\n       _Ig_2 |   .0031913   .0120303     0.27   0.791    -.0203876    .0267703\n       _Ig_3 |          0  (omitted)\n       _cons |  -.1952518   .3034241    -0.64   0.520    -.7899521    .3994486\n------------------------------------------------------------------------------\n. capture logit yb x, robust, level(90)\n. program drop _all\n. * 5. M10 R2/R3 Fable fixes (glued post-qualifiers, hascons/tsscons/rank,\n. *    regress options, matrix coleq/spaces, estpost sdmean, nonparam relocation)\n. * ============================================================================\n. \n. * P1-1: Glued in/if/[weight] post-option qualifiers & rejections\n. quietly regress y x [aw=w] in 5/30, vce(robust)\n. quietly regress y one, hascons vce(robust)\n. capture regress y x, HC2\n. matrix _Msp = (1, 2, 3, 4)\n. quietly estpost tabstat y x, stat(sdmean)\n. quietly centile y in 5/30, centile(25 50)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

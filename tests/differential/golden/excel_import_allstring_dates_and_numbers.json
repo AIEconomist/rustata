@@ -1,0 +1,376 @@
+{
+  "schema_version": 1,
+  "case_id": "excel_import_allstring_dates_and_numbers",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 5,
+      "variables": [
+        {
+          "name": "id",
+          "storage_type": {
+            "kind": "str",
+            "width": 1
+          },
+          "label": "id",
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "1"
+            },
+            {
+              "kind": "str",
+              "value": "2"
+            },
+            {
+              "kind": "str",
+              "value": "3"
+            },
+            {
+              "kind": "str",
+              "value": "4"
+            },
+            {
+              "kind": "str",
+              "value": "5"
+            }
+          ]
+        },
+        {
+          "name": "Name",
+          "storage_type": {
+            "kind": "str",
+            "width": 17
+          },
+          "label": "Name",
+          "display_format": "%17s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "alpha"
+            },
+            {
+              "kind": "str",
+              "value": "Beta"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "delta é"
+            },
+            {
+              "kind": "str",
+              "value": "epsilon long text"
+            }
+          ]
+        },
+        {
+          "name": "score",
+          "storage_type": {
+            "kind": "str",
+            "width": 11
+          },
+          "label": "score",
+          "display_format": "%11s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "1.5"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "3.25"
+            },
+            {
+              "kind": "str",
+              "value": "-4"
+            },
+            {
+              "kind": "str",
+              "value": "10000000000"
+            }
+          ]
+        },
+        {
+          "name": "When",
+          "storage_type": {
+            "kind": "str",
+            "width": 9
+          },
+          "label": "When",
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "15jan2020"
+            },
+            {
+              "kind": "str",
+              "value": "01jan1960"
+            },
+            {
+              "kind": "str",
+              "value": "01mar1900"
+            },
+            {
+              "kind": "str",
+              "value": "29feb2000"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            }
+          ]
+        },
+        {
+          "name": "mixed",
+          "storage_type": {
+            "kind": "str",
+            "width": 4
+          },
+          "label": "mixed",
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "1"
+            },
+            {
+              "kind": "str",
+              "value": "two"
+            },
+            {
+              "kind": "str",
+              "value": "3.5"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "five"
+            }
+          ]
+        },
+        {
+          "name": "BigValue",
+          "storage_type": {
+            "kind": "str",
+            "width": 5
+          },
+          "label": "Big Value",
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "100"
+            },
+            {
+              "kind": "str",
+              "value": "200"
+            },
+            {
+              "kind": "str",
+              "value": "300"
+            },
+            {
+              "kind": "str",
+              "value": "400"
+            },
+            {
+              "kind": "str",
+              "value": "70000"
+            }
+          ]
+        },
+        {
+          "name": "ndcol",
+          "storage_type": {
+            "kind": "str",
+            "width": 2
+          },
+          "label": "2nd col",
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": ".1"
+            },
+            {
+              "kind": "str",
+              "value": ".2"
+            },
+            {
+              "kind": "str",
+              "value": ".3"
+            },
+            {
+              "kind": "str",
+              "value": ".4"
+            },
+            {
+              "kind": "str",
+              "value": ".5"
+            }
+          ]
+        },
+        {
+          "name": "H",
+          "storage_type": {
+            "kind": "str",
+            "width": 1
+          },
+          "label": null,
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "1"
+            },
+            {
+              "kind": "str",
+              "value": "2"
+            },
+            {
+              "kind": "str",
+              "value": "3"
+            },
+            {
+              "kind": "str",
+              "value": "4"
+            },
+            {
+              "kind": "str",
+              "value": "5"
+            }
+          ]
+        },
+        {
+          "name": "dup",
+          "storage_type": {
+            "kind": "str",
+            "width": 1
+          },
+          "label": "dup",
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "a"
+            },
+            {
+              "kind": "str",
+              "value": "b"
+            },
+            {
+              "kind": "str",
+              "value": "c"
+            },
+            {
+              "kind": "str",
+              "value": "d"
+            },
+            {
+              "kind": "str",
+              "value": "e"
+            }
+          ]
+        },
+        {
+          "name": "J",
+          "storage_type": {
+            "kind": "str",
+            "width": 1
+          },
+          "label": "dup",
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "9"
+            },
+            {
+              "kind": "str",
+              "value": "8"
+            },
+            {
+              "kind": "str",
+              "value": "7"
+            },
+            {
+              "kind": "str",
+              "value": "6"
+            },
+            {
+              "kind": "str",
+              "value": "5"
+            }
+          ]
+        },
+        {
+          "name": "stamp",
+          "storage_type": {
+            "kind": "str",
+            "width": 18
+          },
+          "label": "stamp",
+          "display_format": "%18s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "15jan2020 13:45:30"
+            },
+            {
+              "kind": "str",
+              "value": "16jan2020 13:45:30"
+            },
+            {
+              "kind": "str",
+              "value": "17jan2020 13:45:30"
+            },
+            {
+              "kind": "str",
+              "value": "18jan2020 13:45:30"
+            },
+            {
+              "kind": "str",
+              "value": "19jan2020 13:45:30"
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "(11 vars, 5 obs)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -1,0 +1,219 @@
+{
+  "schema_version": 1,
+  "case_id": "excel_import_date_column_classes",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 2,
+      "variables": [
+        {
+          "name": "d_frac",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": "d_frac",
+          "display_format": "%td",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 21929.75
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 21930.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "dt_int",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": "dt_int",
+          "display_format": "%tc",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1894665600000.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1894752000000.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "mix_dn",
+          "storage_type": {
+            "kind": "int"
+          },
+          "label": "mix_dn",
+          "display_format": "%td",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 21929.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -21910.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "mix_ds",
+          "storage_type": {
+            "kind": "str",
+            "width": 9
+          },
+          "label": "mix_ds",
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "15jan2020"
+            },
+            {
+              "kind": "str",
+              "value": "x"
+            }
+          ]
+        },
+        {
+          "name": "time",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": "time",
+          "display_format": "%tcHH:MM:SS",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -1893412800000.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -1893434400000.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "dt_ms",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": "dt_ms",
+          "display_format": "%tc",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1894676266666.5696
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1894708800034.5603
+              }
+            }
+          ]
+        },
+        {
+          "name": "bi14",
+          "storage_type": {
+            "kind": "int"
+          },
+          "label": "bi14",
+          "display_format": "%tdnn/dd/CCYY",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 21929.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 21930.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "mix_nd",
+          "storage_type": {
+            "kind": "int"
+          },
+          "label": "mix_nd",
+          "display_format": "%td",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -21908.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 21929.0
+              }
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "(8 vars, 2 obs)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

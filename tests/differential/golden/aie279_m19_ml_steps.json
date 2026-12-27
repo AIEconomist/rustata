@@ -1,0 +1,544 @@
+{
+  "schema_version": 1,
+  "case_id": "aie279_m19_ml_steps",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(m19_d1bfgs0)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m19_d1bfgs0_p)": {
+        "kind": "float",
+        "value": -693147.1805599453
+      },
+      "scalar(m19_d1bfgs100)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_d1bfgs100_p)": {
+        "kind": "float",
+        "value": 0.2003984409526538
+      },
+      "scalar(m19_d1nr0)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m19_d1nr0_p)": {
+        "kind": "float",
+        "value": -693147.1805599453
+      },
+      "scalar(m19_d1nr100)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_d1nr100_p)": {
+        "kind": "float",
+        "value": 0.01939880567292107
+      },
+      "scalar(m19_d2bfgs0)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m19_d2bfgs0_p)": {
+        "kind": "float",
+        "value": -693147.1805599453
+      },
+      "scalar(m19_d2bfgs100)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_d2bfgs100_p)": {
+        "kind": "float",
+        "value": 0.2003984409526538
+      },
+      "scalar(m19_d2nr0)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m19_d2nr0_p)": {
+        "kind": "float",
+        "value": -693147.1805599453
+      },
+      "scalar(m19_d2nr100)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_d2nr100_p)": {
+        "kind": "float",
+        "value": 0.01939864735511776
+      },
+      "scalar(m19_edge1)": {
+        "kind": "float",
+        "value": 1011.0
+      },
+      "scalar(m19_edge1_b)": {
+        "kind": "float",
+        "value": 0.5
+      },
+      "scalar(m19_edge1_ll)": {
+        "kind": "float",
+        "value": -99.75
+      },
+      "scalar(m19_edge1_v)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m19_edge3)": {
+        "kind": "float",
+        "value": 1031.0
+      },
+      "scalar(m19_edge3_b)": {
+        "kind": "float",
+        "value": 0.50006384
+      },
+      "scalar(m19_edge3_ll)": {
+        "kind": "float",
+        "value": -99.74993615592446
+      },
+      "scalar(m19_edge3_v)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m19_hard1_200)": {
+        "kind": "float",
+        "value": 2062.0
+      },
+      "scalar(m19_hard1_200_b)": {
+        "kind": "float",
+        "value": 1.000000000000152
+      },
+      "scalar(m19_hard1_200_ll)": {
+        "kind": "float",
+        "value": -5.0
+      },
+      "scalar(m19_hard1_200_v)": {
+        "kind": "float",
+        "value": 0.5000000050011577
+      },
+      "scalar(m19_hard1_3)": {
+        "kind": "float",
+        "value": 1032.0
+      },
+      "scalar(m19_hard1_3_b)": {
+        "kind": "float",
+        "value": 1.0913400484511082
+      },
+      "scalar(m19_hard1_3_ll)": {
+        "kind": "float",
+        "value": -5.048286063261733
+      },
+      "scalar(m19_hard1_3_v)": {
+        "kind": "float",
+        "value": 0.512654895090425
+      },
+      "scalar(m19_hard2_200)": {
+        "kind": "float",
+        "value": 2062.0
+      },
+      "scalar(m19_hard2_200_b)": {
+        "kind": "float",
+        "value": 1.0000002974068294
+      },
+      "scalar(m19_hard2_200_ll)": {
+        "kind": "float",
+        "value": -5.000000000001302
+      },
+      "scalar(m19_hard2_200_v)": {
+        "kind": "float",
+        "value": 0.5000000050013599
+      },
+      "scalar(m19_hard2_3)": {
+        "kind": "float",
+        "value": 1032.0
+      },
+      "scalar(m19_hard2_3_b)": {
+        "kind": "float",
+        "value": 0.969372752354247
+      },
+      "scalar(m19_hard2_3_ll)": {
+        "kind": "float",
+        "value": -5.013568463333561
+      },
+      "scalar(m19_hard2_3_v)": {
+        "kind": "float",
+        "value": 0.5014088085755631
+      },
+      "scalar(m19_hard3_200)": {
+        "kind": "float",
+        "value": 2072.0
+      },
+      "scalar(m19_hard3_200_b)": {
+        "kind": "float",
+        "value": 1.0000000000000808
+      },
+      "scalar(m19_hard3_200_ll)": {
+        "kind": "float",
+        "value": -5.0
+      },
+      "scalar(m19_hard3_200_v)": {
+        "kind": "float",
+        "value": 0.500000005001122
+      },
+      "scalar(m19_hard3_3)": {
+        "kind": "float",
+        "value": 1032.0
+      },
+      "scalar(m19_hard3_3_b)": {
+        "kind": "float",
+        "value": 0.9431692702641827
+      },
+      "scalar(m19_hard3_3_ll)": {
+        "kind": "float",
+        "value": -5.0039014108330075
+      },
+      "scalar(m19_hard3_3_v)": {
+        "kind": "float",
+        "value": 0.5048655320882336
+      },
+      "scalar(m19_hard4_200)": {
+        "kind": "float",
+        "value": 2072.0
+      },
+      "scalar(m19_hard4_200_b)": {
+        "kind": "float",
+        "value": 1.0000000000259872
+      },
+      "scalar(m19_hard4_200_ll)": {
+        "kind": "float",
+        "value": -5.0
+      },
+      "scalar(m19_hard4_200_v)": {
+        "kind": "float",
+        "value": 0.5000000050010301
+      },
+      "scalar(m19_hard4_3)": {
+        "kind": "float",
+        "value": 1032.0
+      },
+      "scalar(m19_hard4_3_b)": {
+        "kind": "float",
+        "value": 0.7295796216616741
+      },
+      "scalar(m19_hard4_3_ll)": {
+        "kind": "float",
+        "value": -5.151772030989094
+      },
+      "scalar(m19_hard4_3_v)": {
+        "kind": "float",
+        "value": 0.6212297557546799
+      },
+      "scalar(m19_hill1_200)": {
+        "kind": "float",
+        "value": 2102.0
+      },
+      "scalar(m19_hill1_200_b)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_hill1_200_ll)": {
+        "kind": "float",
+        "value": -5.0
+      },
+      "scalar(m19_hill1_200_v)": {
+        "kind": "float",
+        "value": 0.5
+      },
+      "scalar(m19_hill1_3)": {
+        "kind": "float",
+        "value": 1031.0
+      },
+      "scalar(m19_hill1_3_b)": {
+        "kind": "float",
+        "value": 2.570118293285728
+      },
+      "scalar(m19_hill1_3_ll)": {
+        "kind": "float",
+        "value": -6.244963019824433
+      },
+      "scalar(m19_hill1_3_v)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m19_hill2_200)": {
+        "kind": "float",
+        "value": 2062.0
+      },
+      "scalar(m19_hill2_200_b)": {
+        "kind": "float",
+        "value": 1.0000002974068294
+      },
+      "scalar(m19_hill2_200_ll)": {
+        "kind": "float",
+        "value": -5.000000000001302
+      },
+      "scalar(m19_hill2_200_v)": {
+        "kind": "float",
+        "value": 0.5000000000001327
+      },
+      "scalar(m19_hill2_3)": {
+        "kind": "float",
+        "value": 1032.0
+      },
+      "scalar(m19_hill2_3_b)": {
+        "kind": "float",
+        "value": 0.969372752354247
+      },
+      "scalar(m19_hill2_3_ll)": {
+        "kind": "float",
+        "value": -5.013568463333561
+      },
+      "scalar(m19_hill2_3_v)": {
+        "kind": "float",
+        "value": 0.501408803893995
+      },
+      "scalar(m19_hill3_200)": {
+        "kind": "float",
+        "value": 2122.0
+      },
+      "scalar(m19_hill3_200_b)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_hill3_200_ll)": {
+        "kind": "float",
+        "value": -5.0
+      },
+      "scalar(m19_hill3_200_v)": {
+        "kind": "float",
+        "value": 0.5
+      },
+      "scalar(m19_hill3_3)": {
+        "kind": "float",
+        "value": 1031.0
+      },
+      "scalar(m19_hill3_3_b)": {
+        "kind": "float",
+        "value": 1.1969776910058045
+      },
+      "scalar(m19_hill3_3_ll)": {
+        "kind": "float",
+        "value": -6.4854964333014715
+      },
+      "scalar(m19_hill3_3_v)": {
+        "kind": "float",
+        "value": 0.6525908353611478
+      },
+      "scalar(m19_hill4_200)": {
+        "kind": "float",
+        "value": 2062.0
+      },
+      "scalar(m19_hill4_200_b)": {
+        "kind": "float",
+        "value": 1.0000000830233793
+      },
+      "scalar(m19_hill4_200_ll)": {
+        "kind": "float",
+        "value": -5.000000000000012
+      },
+      "scalar(m19_hill4_200_v)": {
+        "kind": "float",
+        "value": 0.5000000000000104
+      },
+      "scalar(m19_hill4_3)": {
+        "kind": "float",
+        "value": 1032.0
+      },
+      "scalar(m19_hill4_3_b)": {
+        "kind": "float",
+        "value": 1.0966274001542606
+      },
+      "scalar(m19_hill4_3_ll)": {
+        "kind": "float",
+        "value": -5.019481698520218
+      },
+      "scalar(m19_hill4_3_v)": {
+        "kind": "float",
+        "value": 0.5141812786512984
+      },
+      "scalar(m19_slow)": {
+        "kind": "float",
+        "value": 1042.0
+      },
+      "scalar(m19_slow_b)": {
+        "kind": "float",
+        "value": 0.4389589494893813
+      },
+      "scalar(m19_slow_ll)": {
+        "kind": "float",
+        "value": -60.273678093508956
+      },
+      "scalar(m19_slow_v)": {
+        "kind": "float",
+        "value": 1.2613319668387746
+      },
+      "scalar(m19_tol1)": {
+        "kind": "float",
+        "value": 2032.0
+      },
+      "scalar(m19_tol1_b)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_tol1_ll)": {
+        "kind": "float",
+        "value": -100.00000000000699
+      },
+      "scalar(m19_tol1_v)": {
+        "kind": "float",
+        "value": 0.5000000000000814
+      },
+      "scalar(m19_tol2)": {
+        "kind": "float",
+        "value": 2032.0
+      },
+      "scalar(m19_tol2_b)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_tol2_ll)": {
+        "kind": "float",
+        "value": -100.00000000000699
+      },
+      "scalar(m19_tol2_v)": {
+        "kind": "float",
+        "value": 0.5000000000000814
+      },
+      "scalar(m19_tol3)": {
+        "kind": "float",
+        "value": 2042.0
+      },
+      "scalar(m19_tol3_b)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_tol3_ll)": {
+        "kind": "float",
+        "value": -100.0
+      },
+      "scalar(m19_tol3_v)": {
+        "kind": "float",
+        "value": 0.5000000000000814
+      },
+      "scalar(m19_tol4)": {
+        "kind": "float",
+        "value": 2052.0
+      },
+      "scalar(m19_tol4_b)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_tol4_ll)": {
+        "kind": "float",
+        "value": -100.0
+      },
+      "scalar(m19_tol4_v)": {
+        "kind": "float",
+        "value": 0.5000000000000814
+      },
+      "scalar(m19_tol5)": {
+        "kind": "float",
+        "value": 2022.0
+      },
+      "scalar(m19_tol5_b)": {
+        "kind": "float",
+        "value": 0.9999999999999666
+      },
+      "scalar(m19_tol5_ll)": {
+        "kind": "float",
+        "value": -100.00013983776637
+      },
+      "scalar(m19_tol5_v)": {
+        "kind": "float",
+        "value": 0.4999999999997873
+      },
+      "scalar(m19_valley1)": {
+        "kind": "float",
+        "value": 1012.0
+      },
+      "scalar(m19_valley1_b)": {
+        "kind": "float",
+        "value": -0.04000000023113709
+      },
+      "scalar(m19_valley1_ll)": {
+        "kind": "float",
+        "value": -10.0256
+      },
+      "scalar(m19_valley1_v)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m19_valley4)": {
+        "kind": "float",
+        "value": 1042.0
+      },
+      "scalar(m19_valley4_b)": {
+        "kind": "float",
+        "value": 0.0010622528632073889
+      },
+      "scalar(m19_valley4_ll)": {
+        "kind": "float",
+        "value": -10.000018054105873
+      },
+      "scalar(m19_valley4_v)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m19_valley9)": {
+        "kind": "float",
+        "value": 1092.0
+      },
+      "scalar(m19_valley9_b)": {
+        "kind": "float",
+        "value": -0.000011860663797534278
+      },
+      "scalar(m19_valley9_ll)": {
+        "kind": "float",
+        "value": -10.00000000225072
+      },
+      "scalar(m19_valley9_v)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m19_value0)": {
+        "kind": "float",
+        "value": 1000.0
+      },
+      "scalar(m19_value0_b)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(m19_value0_ll)": {
+        "kind": "float",
+        "value": -10.135798437050262
+      },
+      "scalar(m19_value0_v)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m19_value1)": {
+        "kind": "float",
+        "value": 1011.0
+      },
+      "scalar(m19_value1_b)": {
+        "kind": "float",
+        "value": 4.455345169385071
+      },
+      "scalar(m19_value1_ll)": {
+        "kind": "float",
+        "value": -7.560992698773078
+      },
+      "scalar(m19_value1_v)": {
+        "kind": "float",
+        "value": 0.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": ". program define m19_hill\n  1.     args todo b lnf g H\n  2.     tempname a c r s\n  3.     scalar `a' = `b'[1, 1] - 1\n  4.     scalar `c' = `b'[1, 1] + `b'[1, 2] - 3\n  5.     scalar `r' = 1 / (1 + `a'^2)\n  6.     scalar `s' = 1 / (1 + `c'^2)\n  7.     scalar `lnf' = $k + ln(`r') + ln(`s')\n  8.     if `todo' == 0 exit\n  9.     matrix `g' = (-2 * `a' * `r' - 2 * `c' * `s', -2 * `c' * `s')\n 10.     if `todo' == 1 exit\n 11.     scalar `r' = -2 * (1 - `a'^2) * `r'^2\n 12.     scalar `s' = -2 * (1 - `c'^2) * `s'^2\n 13.     matrix `H' = (`r' + `s', `s' \\ `s', `s')\n 14. end\n. global k -60\n. program define m19_edge\n  1.     args todo b lnf g H\n  2.     scalar `lnf' = -100 + `b'[1, 1]^2 - (`b'[1, 2] - 1)^2\n  3.     if `b'[1, 1] > 0.5001 scalar `lnf' = .\n  4.     if `todo' == 0 exit\n  5.     matrix `g' = (2 * `b'[1, 1], -2 * (`b'[1, 2] - 1))\n  6.     if `todo' == 1 exit\n  7.     matrix `H' = (2, 0 \\ 0, -2)\n  8. end\n. program define m19_valley\n  1.     args todo b lnf g H\n  2.     tempname s\n  3.     scalar `s' = `b'[1, 1] + `b'[1, 2]\n  4.     scalar `lnf' = -10 - 4 * `s'^2 - 2 * (`b'[1, 3] - 0.5)^2\n  5.     if `todo' == 0 exit\n  6.     matrix `g' = (-8 * `s', -8 * `s', -4 * (`b'[1, 3] - 0.5))\n  7.     if `todo' == 1 exit\n  8.     matrix `H' = (-4, -4, 0 \\ -4, -4 - 2^-30, 0 \\ 0, 0, -4)\n  9. end\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: void m19_poisson(todo, p, v, g, H)\n> {\n>     v = 2 * p[1] - exp(p[1]) + 3 * p[2] - exp(p[2])\n>     if (todo >= 1) g = (2 - exp(p[1]), 3 - exp(p[2]))\n>     if (todo == 2) H = (-exp(p[1]), 0 \\ 0, -exp(p[2]))\n> }\n\n: void m19_mata(string scalar type, string scalar tech, real scalar iter)\n> {\n>     transmorphic S\n>     real rowvector p\n>     string scalar name\n>     S = optimize_init()\n>     optimize_init_evaluator(S, &m19_poisson())\n>     optimize_init_evaluatortype(S, type)\n>     optimize_init_technique(S, tech)\n>     optimize_init_params(S, (0, 0))\n>     optimize_init_conv_maxiter(S, iter)\n>     optimize_init_conv_warning(S, \"off\")\n>     optimize_init_tracelevel(S, \"none\")\n>     p = optimize(S)\n>     name = \"m19_\" + type + tech + strofreal(iter)\n>     st_numscalar(name, optimize_result_converged(S))\n>     // How far from the maximum the fit stops, in millionths\n>     st_numscalar(name + \"_p\", 1e6 * (p[1] - ln(2)))\n> }\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

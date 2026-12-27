@@ -1,0 +1,244 @@
+{
+  "fixture_version": 1,
+  "protocol_version": "1.0",
+  "name": "files",
+  "description": "files.* methods are confined to the workspace root: listings hide escaping and dangling symlinks, reads/writes/opens/saves resolve the FINAL path (after .do/.dta inference) canonically, and any path outside the root fails with -32001 without echoing host paths.",
+  "setup": {
+    "workspace_dirs": ["sub", "data"],
+    "workspace_files": {
+      "analysis.do": "display 2+2\n",
+      "sub/keep.do": "* keep\n",
+      "data/sample.csv": "id,y\n1,10\n2,20\n3,30\n"
+    },
+    "outside_files": {
+      "secret.do": "display \"secret\"\n"
+    },
+    "symlinks": [
+      { "link": "escape.do", "target": "{outside}/secret.do" },
+      { "link": "escape_dir", "target": "{outside}" },
+      { "link": "dangling.do", "target": "{workspace}/missing.do" },
+      { "link": "inner.do", "target": "{workspace}/analysis.do" }
+    ],
+    "eval": ["set obs 2", "generate x = _n"]
+  },
+  "steps": [
+    {
+      "name": "list_root_hides_escapes",
+      "request": { "jsonrpc": "2.0", "id": 1, "method": "files.list" },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 1,
+        "result": {
+          "dir": ".",
+          "entries": [
+            { "name": "data", "path": "data", "kind": "dir", "size": null, "extension": null, "symlink": false },
+            { "name": "sub", "path": "sub", "kind": "dir", "size": null, "extension": null, "symlink": false },
+            { "name": "analysis.do", "path": "analysis.do", "kind": "file", "size": 12, "extension": "do", "symlink": false },
+            { "name": "inner.do", "path": "inner.do", "kind": "file", "size": 12, "extension": "do", "symlink": true }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    {
+      "name": "list_subdirectory",
+      "request": { "jsonrpc": "2.0", "id": 2, "method": "files.list", "params": { "dir": "sub" } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 2,
+        "result": {
+          "dir": "sub",
+          "entries": [{ "name": "keep.do", "path": "sub/keep.do", "kind": "file", "size": 7, "extension": "do", "symlink": false }],
+          "truncated": false
+        }
+      }
+    },
+    {
+      "name": "list_parent_denied",
+      "request": { "jsonrpc": "2.0", "id": 3, "method": "files.list", "params": { "dir": ".." } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 3,
+        "error": { "code": -32001, "message": "workspace root violation: cannot use directory ..: it resolves outside the workspace root", "data": { "path": "..", "access": "dir", "rc": 603 } }
+      }
+    },
+    {
+      "name": "list_symlinked_dir_denied",
+      "request": { "jsonrpc": "2.0", "id": 4, "method": "files.list", "params": { "dir": "escape_dir" } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 4,
+        "error": { "code": -32001, "message": "workspace root violation: cannot use directory escape_dir: it resolves outside the workspace root", "data": { "path": "escape_dir", "access": "dir", "rc": 603 } }
+      }
+    },
+    {
+      "name": "read_do_inferred_extension",
+      "request": { "jsonrpc": "2.0", "id": 5, "method": "files.read_do", "params": { "path": "analysis" } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 5,
+        "result": { "path": "analysis.do", "content": "display 2+2\n", "bytes": 12, "lossy": false }
+      }
+    },
+    {
+      "name": "read_do_inner_symlink_reports_target",
+      "request": { "jsonrpc": "2.0", "id": 6, "method": "files.read_do", "params": { "path": "inner.do" } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 6,
+        "result": { "path": "analysis.do", "content": "display 2+2\n", "bytes": 12, "lossy": false }
+      }
+    },
+    {
+      "name": "read_do_symlink_escape_denied",
+      "request": { "jsonrpc": "2.0", "id": 7, "method": "files.read_do", "params": { "path": "escape.do" } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 7,
+        "error": { "code": -32001, "message": "workspace root violation: cannot read escape.do: it resolves outside the workspace root", "data": { "path": "escape.do", "access": "read", "rc": 603 } }
+      }
+    },
+    {
+      "name": "read_do_dangling_symlink_denied",
+      "request": { "jsonrpc": "2.0", "id": 8, "method": "files.read_do", "params": { "path": "dangling.do" } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 8,
+        "error": { "code": -32001, "message": "workspace root violation: cannot read dangling.do: it resolves outside the workspace root", "data": { "path": "dangling.do", "access": "read", "rc": 603 } }
+      }
+    },
+    {
+      "name": "read_do_absolute_outside_denied",
+      "request": { "jsonrpc": "2.0", "id": 9, "method": "files.read_do", "params": { "path": "{outside}/secret.do" } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 9,
+        "error": { "code": -32001, "message": "$contains:: it resolves outside the workspace root", "data": { "path": "$string", "access": "read", "rc": 603 } }
+      }
+    },
+    {
+      "name": "read_do_wrong_extension",
+      "request": { "jsonrpc": "2.0", "id": 10, "method": "files.read_do", "params": { "path": "notes.txt" } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 10,
+        "error": { "code": -32602, "message": "params.path must name a .do, .ado or .doh file (got notes.txt)" }
+      }
+    },
+    {
+      "name": "read_do_missing",
+      "request": { "jsonrpc": "2.0", "id": 11, "method": "files.read_do", "params": { "path": "sub/none.do" } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 11,
+        "error": { "code": -32002, "message": "file sub/none.do not found", "data": { "rc": 601, "path": "sub/none.do" } }
+      }
+    },
+    {
+      "name": "write_do_creates",
+      "request": { "jsonrpc": "2.0", "id": 12, "method": "files.write_do", "params": { "path": "sub/new", "content": "display \"new\"\n" } },
+      "response": { "jsonrpc": "2.0", "protocol_version": "1.0", "id": 12, "result": { "path": "sub/new.do", "bytes": 14 } },
+      "files_after": { "sub/new.do": "display \"new\"\n" }
+    },
+    {
+      "name": "write_do_parent_escape_denied",
+      "request": { "jsonrpc": "2.0", "id": 13, "method": "files.write_do", "params": { "path": "../evil.do", "content": "x" } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 13,
+        "error": { "code": -32001, "message": "workspace root violation: cannot write ../evil.do: it resolves outside the workspace root", "data": { "path": "../evil.do", "access": "write", "rc": 603 } }
+      }
+    },
+    {
+      "name": "write_do_through_symlink_escape_denied",
+      "request": { "jsonrpc": "2.0", "id": 14, "method": "files.write_do", "params": { "path": "escape.do", "content": "x" } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 14,
+        "error": { "code": -32001, "message": "workspace root violation: cannot write escape.do: it resolves outside the workspace root", "data": { "path": "escape.do", "access": "write", "rc": 603 } }
+      }
+    },
+    {
+      "name": "write_do_into_symlinked_dir_denied",
+      "request": { "jsonrpc": "2.0", "id": 15, "method": "files.write_do", "params": { "path": "escape_dir/planted.do", "content": "x" } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 15,
+        "error": { "code": -32001, "message": "workspace root violation: cannot write escape_dir/planted.do: it resolves outside the workspace root", "data": { "path": "escape_dir/planted.do", "access": "write", "rc": 603 } }
+      }
+    },
+    {
+      "name": "save_dta_infers_extension",
+      "request": { "jsonrpc": "2.0", "id": 16, "method": "files.save_dta", "params": { "path": "data/out" } },
+      "response": { "jsonrpc": "2.0", "protocol_version": "1.0", "id": 16, "result": { "path": "data/out.dta", "bytes": "$number" } },
+      "files_after": { "data/out.dta": true }
+    },
+    {
+      "name": "save_dta_refuses_overwrite",
+      "request": { "jsonrpc": "2.0", "id": 17, "method": "files.save_dta", "params": { "path": "data/out.dta" } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 17,
+        "error": { "code": -32002, "message": "file data/out.dta already exists", "data": { "rc": 602, "path": "data/out.dta" } }
+      }
+    },
+    {
+      "name": "save_dta_replace",
+      "request": { "jsonrpc": "2.0", "id": 18, "method": "files.save_dta", "params": { "path": "data/out.dta", "replace": true } },
+      "response": { "jsonrpc": "2.0", "protocol_version": "1.0", "id": 18, "result": { "path": "data/out.dta", "bytes": "$number" } }
+    },
+    {
+      "name": "save_dta_outside_denied",
+      "request": { "jsonrpc": "2.0", "id": 19, "method": "files.save_dta", "params": { "path": "escape_dir/out" } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 19,
+        "error": { "code": -32001, "message": "workspace root violation: cannot write escape_dir/out.dta: it resolves outside the workspace root", "data": { "path": "escape_dir/out.dta", "access": "write", "rc": 603 } }
+      }
+    },
+    {
+      "name": "clear_dataset",
+      "request": { "jsonrpc": "2.0", "id": 20, "method": "session.eval", "params": { "code": "clear" } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 20,
+        "result": {
+          "rc": 0, "ok": true, "cancelled": false, "output": "", "output_truncated": false, "error": null,
+          "dataset_revision": "$number", "structural_revision": "$number", "n_obs": 0, "n_vars": 0,
+          "estimation_changed": false, "estimation_card": null, "plots_added": [], "duration_ms": "$number"
+        }
+      }
+    },
+    {
+      "name": "open_dta",
+      "request": { "jsonrpc": "2.0", "id": 21, "method": "files.open_dta", "params": { "path": "data/out" } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 21,
+        "result": { "path": "data/out.dta", "n_obs": 2, "n_vars": 1, "dataset_revision": "$number", "structural_revision": "$number" }
+      }
+    },
+    {
+      "name": "open_dta_missing",
+      "request": { "jsonrpc": "2.0", "id": 22, "method": "files.open_dta", "params": { "path": "data/none.dta" } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 22,
+        "error": { "code": -32002, "message": "file data/none.dta not found", "data": { "rc": 601, "path": "data/none.dta" } }
+      }
+    },
+    {
+      "name": "open_dta_outside_denied",
+      "request": { "jsonrpc": "2.0", "id": 23, "method": "files.open_dta", "params": { "path": "../x.dta" } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 23,
+        "error": { "code": -32001, "message": "workspace root violation: cannot read ../x.dta: it resolves outside the workspace root", "data": { "path": "../x.dta", "access": "read", "rc": 603 } }
+      }
+    },
+    {
+      "name": "empty_path_rejected",
+      "request": { "jsonrpc": "2.0", "id": 24, "method": "files.read_do", "params": { "path": "" } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 24,
+        "error": { "code": -32602, "message": "params.path must not be empty" }
+      }
+    },
+    {
+      "name": "import_data_csv",
+      "request": { "jsonrpc": "2.0", "id": 25, "method": "files.import_data", "params": { "path": "data/sample.csv" } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 25,
+        "result": { "path": "data/sample.csv", "n_obs": 3, "n_vars": 2, "dataset_revision": "$number", "structural_revision": "$number" }
+      }
+    },
+    {
+      "name": "import_data_outside_denied",
+      "request": { "jsonrpc": "2.0", "id": 26, "method": "files.import_data", "params": { "path": "../x.csv" } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 26,
+        "error": { "code": -32001, "message": "workspace root violation: cannot read ../x.csv: it resolves outside the workspace root", "data": { "path": "../x.csv", "access": "read", "rc": 603 } }
+      }
+    }
+  ]
+}

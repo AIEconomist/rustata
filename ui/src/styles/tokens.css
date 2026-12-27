@@ -1,0 +1,206 @@
+/*
+ * Rustata design tokens (Monograph palette). Ink on warm archival ivory, cobalt for selection
+ * and syntax, vermilion for the brand mark and Run control.
+ *
+ * Light is the default. Dark applies under `[data-theme="dark"]`, and under
+ * `prefers-color-scheme: dark` when no explicit theme is set.
+ */
+
+:root {
+  /* chrome */
+  --rs-bg-app: #f8f6f0;
+  --rs-bg-panel: #fdfcfa;
+  --rs-bg-raised: #ffffff;
+  --rs-bg-sunken: #eeebe2;
+  --rs-bg-hover: #ebe8e0;
+  --rs-bg-selected: #e3eaf8;
+  --rs-border: #dcd8ce;
+  --rs-border-strong: #cfcbc2;
+  --rs-ink: #161616;
+  --rs-ink-2: #52524e;
+  --rs-ink-3: #686761;
+  --rs-ink-disabled: #9e9d96;
+  --rs-accent: #1e4696;
+  --rs-brand: #d4381a;
+  --rs-brand-strong: #be3417;
+  --rs-danger: #a61c3c;
+  --rs-warn: #7a5200;
+  --rs-ok: #255a14;
+  --rs-esample: #edf2fb;
+  --rs-dropped: #fdf1ee;
+
+  /* figure (light tokens are also the export tokens shared with crates/rustata-kernel) */
+  --rs-fig-canvas: #ffffff;
+  --rs-fig-ink: #14181f;
+  --rs-fig-ink-2: #4a5361;
+  --rs-fig-ink-3: #667080;
+  --rs-fig-spine: #8b93a0;
+  --rs-fig-grid: #e4e7eb;
+  --rs-fig-refline: #5b6470;
+  --rs-series-0: #2953b4;
+  --rs-series-1: #c55638;
+  --rs-series-2: #2ba19d;
+  --rs-series-3: #b49100;
+  --rs-series-4: #7e3e75;
+  --rs-series-5: #325909;
+  --rs-series-6: #777dd2;
+  --rs-series-7: #303745;
+  --rs-tint-0: #6583c9;
+  --rs-tint-1: #d58570;
+  --rs-tint-2: #66bbb8;
+  --rs-tint-3: #c9b047;
+  --rs-tint-4: #a2749c;
+  --rs-tint-5: #6b874e;
+  --rs-tint-6: #9da1df;
+  --rs-tint-7: #6a6f79;
+
+  /* editor syntax: harmonized to Monograph Cobalt + archival ink hues (>= 4.5 : 1 on paper) */
+  --rs-syn-command: #1e4696;
+  --rs-syn-string: #255a14;
+  --rs-syn-macro: #7b366e;
+  --rs-syn-number: #186865;
+  --rs-syn-operator: #7a5200;
+  --rs-syn-comment: #686761;
+
+  /* type */
+  --rs-font-ui:
+    "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    sans-serif;
+  --rs-font-mono:
+    "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, Menlo, Consolas, "Liberation Mono",
+    monospace;
+  --rs-font-serif:
+    "Source Serif 4 Variable", "Source Serif 4", "Iowan Old Style", "Palatino Linotype", Georgia,
+    serif;
+  --rs-font-figure: Helvetica, Arial, "Liberation Sans", "Nimbus Sans", "DejaVu Sans", sans-serif;
+
+  /* shape: crisp Swiss statistical-instrument geometry matching rustata.org */
+  --rs-radius-badge: 2px;
+  --rs-radius-control: 2px;
+  --rs-radius-card: 2px;
+  --rs-shadow-popover: 0 8px 24px rgba(22, 22, 22, 0.12);
+
+  /* density */
+  --rs-row-h: 26px;
+  --rs-tab-h: 28px;
+  --rs-control-h: 32px;
+
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --rs-bg-app: #121210;
+  --rs-bg-panel: #181815;
+  --rs-bg-raised: #20201c;
+  --rs-bg-sunken: #0d0d0b;
+  --rs-bg-hover: #272622;
+  --rs-bg-selected: #1b2d4d;
+  --rs-border: #2c2b26;
+  --rs-border-strong: #3e3c35;
+  --rs-ink: #f2efe8;
+  --rs-ink-2: #b5b1a7;
+  --rs-ink-3: #8e8a80;
+  --rs-ink-disabled: #5e5b54;
+  --rs-accent: #7aa6f5;
+  --rs-brand: #e34b2b;
+  --rs-brand-strong: #be3417;
+  --rs-danger: #f2748b;
+  --rs-warn: #e3bc4f;
+  --rs-ok: #8ec46a;
+  --rs-esample: #18253d;
+  --rs-dropped: #2d1b18;
+
+  --rs-fig-canvas: #181815;
+  --rs-fig-ink: #f2efe8;
+  --rs-fig-ink-2: #b5b1a7;
+  --rs-fig-ink-3: #8e8a80;
+  --rs-fig-spine: #737067;
+  --rs-fig-grid: #292823;
+  --rs-fig-refline: #8e8a80;
+  --rs-series-0: #5a94eb;
+  --rs-series-1: #e34b2b;
+  --rs-series-2: #54bdb2;
+  --rs-series-3: #dbb632;
+  --rs-series-4: #b36ea1;
+  --rs-series-5: #5f9424;
+  --rs-series-6: #a4a8f7;
+  --rs-series-7: #dcd8ce;
+  --rs-tint-0: #3d6cb0;
+  --rs-tint-1: #a64632;
+  --rs-tint-2: #3f8a84;
+  --rs-tint-3: #a28723;
+  --rs-tint-4: #804f75;
+  --rs-tint-5: #40631b;
+  --rs-tint-6: #7c7fba;
+  --rs-tint-7: #a19e95;
+
+  --rs-syn-command: #7aa6f5;
+  --rs-syn-string: #8ec46a;
+  --rs-syn-macro: #cf96c3;
+  --rs-syn-number: #54bdb2;
+  --rs-syn-operator: #e3bc4f;
+  --rs-syn-comment: #8e8a80;
+
+  --rs-shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.5);
+
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --rs-bg-app: #121210;
+    --rs-bg-panel: #181815;
+    --rs-bg-raised: #20201c;
+    --rs-bg-sunken: #0d0d0b;
+    --rs-bg-hover: #272622;
+    --rs-bg-selected: #1b2d4d;
+    --rs-border: #2c2b26;
+    --rs-border-strong: #3e3c35;
+    --rs-ink: #f2efe8;
+    --rs-ink-2: #b5b1a7;
+    --rs-ink-3: #8e8a80;
+    --rs-ink-disabled: #5e5b54;
+    --rs-accent: #7aa6f5;
+    --rs-brand: #e34b2b;
+    --rs-brand-strong: #be3417;
+    --rs-danger: #f2748b;
+    --rs-warn: #e3bc4f;
+    --rs-ok: #8ec46a;
+    --rs-esample: #18253d;
+
+    --rs-fig-canvas: #181815;
+    --rs-fig-ink: #f2efe8;
+    --rs-fig-ink-2: #b5b1a7;
+    --rs-fig-ink-3: #8e8a80;
+    --rs-fig-spine: #737067;
+    --rs-fig-grid: #292823;
+    --rs-fig-refline: #8e8a80;
+    --rs-series-0: #5a94eb;
+    --rs-series-1: #e34b2b;
+    --rs-series-2: #54bdb2;
+    --rs-series-3: #dbb632;
+    --rs-series-4: #b36ea1;
+    --rs-series-5: #5f9424;
+    --rs-series-6: #a4a8f7;
+    --rs-series-7: #dcd8ce;
+    --rs-tint-0: #3d6cb0;
+    --rs-tint-1: #a64632;
+    --rs-tint-2: #3f8a84;
+    --rs-tint-3: #a28723;
+    --rs-tint-4: #804f75;
+    --rs-tint-5: #40631b;
+    --rs-tint-6: #7c7fba;
+    --rs-tint-7: #a19e95;
+
+    --rs-syn-command: #7aa6f5;
+    --rs-syn-string: #8ec46a;
+    --rs-syn-macro: #cf96c3;
+    --rs-syn-number: #54bdb2;
+    --rs-syn-operator: #e3bc4f;
+    --rs-syn-comment: #8e8a80;
+
+    --rs-shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.5);
+
+    color-scheme: dark;
+  }
+}

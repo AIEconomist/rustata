@@ -1,0 +1,372 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2c_m15_sem_latent_mimic_xcond_covstr",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(k1_b_yobsf)": {
+        "kind": "float",
+        "value": 0.5754949669006294
+      },
+      "scalar(k1_dfm)": {
+        "kind": "float",
+        "value": 13.0
+      },
+      "scalar(k1_ll)": {
+        "kind": "float",
+        "value": -2344.9007663232946
+      },
+      "scalar(k1_se_yobsf)": {
+        "kind": "float",
+        "value": 0.06865444650661776
+      },
+      "scalar(k1_xcond)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(k2_b_mf)": {
+        "kind": "float",
+        "value": 0.9475967988290489
+      },
+      "scalar(k2_b_x2c)": {
+        "kind": "float",
+        "value": 1.3155970395244245
+      },
+      "scalar(k2_ll)": {
+        "kind": "float",
+        "value": -2153.027144488874
+      },
+      "scalar(k2_se_mf)": {
+        "kind": "float",
+        "value": 0.04336801752298009
+      },
+      "scalar(k2_xcond)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(k3_b_mf)": {
+        "kind": "float",
+        "value": 0.9475967835554936
+      },
+      "scalar(k3_b_mw)": {
+        "kind": "float",
+        "value": 0.0016749876514215696
+      },
+      "scalar(k3_ll)": {
+        "kind": "float",
+        "value": -2153.027144488873
+      },
+      "scalar(k3_se_mf)": {
+        "kind": "float",
+        "value": 0.0635510885506571
+      },
+      "scalar(k4_dfm)": {
+        "kind": "float",
+        "value": 14.0
+      },
+      "scalar(k4_k)": {
+        "kind": "float",
+        "value": 15.0
+      },
+      "scalar(k5_b_f2c)": {
+        "kind": "float",
+        "value": 0.474303668095304
+      },
+      "scalar(k5_ll)": {
+        "kind": "float",
+        "value": -2993.1549342679705
+      },
+      "scalar(k5_se_f2c)": {
+        "kind": "float",
+        "value": 0.07445907655872498
+      },
+      "scalar(m1_b_vef)": {
+        "kind": "float",
+        "value": 0.2607895318082404
+      },
+      "scalar(m1_b_w1)": {
+        "kind": "float",
+        "value": 0.9264911676583567
+      },
+      "scalar(m1_c2ms)": {
+        "kind": "float",
+        "value": 6.026251711699842
+      },
+      "scalar(m1_dfm)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(m1_dfms)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(m1_ll)": {
+        "kind": "float",
+        "value": -2103.3059794809524
+      },
+      "scalar(m1_se_vef)": {
+        "kind": "float",
+        "value": 0.03467190085801934
+      },
+      "scalar(m1_se_w1)": {
+        "kind": "float",
+        "value": 0.050950334503925415
+      },
+      "scalar(m1_xcond)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m2_b_cw)": {
+        "kind": "float",
+        "value": 0.372330993763435
+      },
+      "scalar(m2_b_w1)": {
+        "kind": "float",
+        "value": 0.9264910381118033
+      },
+      "scalar(m2_dfm)": {
+        "kind": "float",
+        "value": 16.0
+      },
+      "scalar(m2_dfms)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(m2_ll)": {
+        "kind": "float",
+        "value": -2103.305979480168
+      },
+      "scalar(m2_noxcond)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m2_se_cw)": {
+        "kind": "float",
+        "value": 0.040874823474624726
+      },
+      "scalar(m2_se_w1)": {
+        "kind": "float",
+        "value": 0.050950384539081864
+      },
+      "scalar(n1_b_x2)": {
+        "kind": "float",
+        "value": 0.7532040549701657
+      },
+      "scalar(n1_dfm)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(n1_dfs)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(n1_ll)": {
+        "kind": "float",
+        "value": -1477.2104714247744
+      },
+      "scalar(n1_se_x2)": {
+        "kind": "float",
+        "value": 0.053000605119566876
+      },
+      "scalar(n2_b_fw)": {
+        "kind": "float",
+        "value": 0.9505793450488799
+      },
+      "scalar(n2_b_vef)": {
+        "kind": "float",
+        "value": 0.6854897678820837
+      },
+      "scalar(n2_ll)": {
+        "kind": "float",
+        "value": -924.5032136120627
+      },
+      "scalar(n2_se_fw)": {
+        "kind": "float",
+        "value": 0.04731815936918161
+      },
+      "scalar(n2_se_vef)": {
+        "kind": "float",
+        "value": 0.051093390627432095
+      },
+      "scalar(n3_b_vf)": {
+        "kind": "float",
+        "value": 1.45394670582642
+      },
+      "scalar(n3_dfm)": {
+        "kind": "float",
+        "value": 8.0
+      },
+      "scalar(n3_dfms)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(n3_ll)": {
+        "kind": "float",
+        "value": -1498.5230964872756
+      },
+      "scalar(n3_se_vf)": {
+        "kind": "float",
+        "value": 0.10837078882310362
+      },
+      "scalar(v1_b_cw1f1)": {
+        "kind": "float",
+        "value": 0.8306229945929614
+      },
+      "scalar(v1_dfm)": {
+        "kind": "float",
+        "value": 28.0
+      },
+      "scalar(v1_dfms)": {
+        "kind": "float",
+        "value": 21.0
+      },
+      "scalar(v1_ll)": {
+        "kind": "float",
+        "value": -4036.4619536918417
+      },
+      "scalar(v1_xcond)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(v2_b_cf1f2)": {
+        "kind": "float",
+        "value": 0.5958509136652714
+      },
+      "scalar(v2_dfm)": {
+        "kind": "float",
+        "value": 33.0
+      },
+      "scalar(v2_ll)": {
+        "kind": "float",
+        "value": -4063.367673172184
+      },
+      "scalar(v2_noxcond)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(v3_b_yobsf1)": {
+        "kind": "float",
+        "value": 0.5624219908176171
+      },
+      "scalar(v3_dfm)": {
+        "kind": "float",
+        "value": 28.0
+      },
+      "scalar(v3_ll)": {
+        "kind": "float",
+        "value": -4296.15034561688
+      },
+      "scalar(v3_noxcond)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(x1_b_cov)": {
+        "kind": "float",
+        "value": 0.8128188993951576
+      },
+      "scalar(x1_b_vf)": {
+        "kind": "float",
+        "value": 1.039359832968182
+      },
+      "scalar(x1_b_yobsf)": {
+        "kind": "float",
+        "value": 0.7872594361898
+      },
+      "scalar(x1_dfm)": {
+        "kind": "float",
+        "value": 14.0
+      },
+      "scalar(x1_dfms)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(x1_ll)": {
+        "kind": "float",
+        "value": -2153.02714448898
+      },
+      "scalar(x1_se_cov)": {
+        "kind": "float",
+        "value": 0.03889499822005581
+      },
+      "scalar(x1_se_vf)": {
+        "kind": "float",
+        "value": 0.08997910660041303
+      },
+      "scalar(x1_se_x1c)": {
+        "kind": "float",
+        "value": 0.04336800440359138
+      },
+      "scalar(x1_se_yobsc)": {
+        "kind": "float",
+        "value": 0.04101080079767339
+      },
+      "scalar(x1_se_yobsf)": {
+        "kind": "float",
+        "value": 0.10253027526548653
+      },
+      "scalar(x1_xcond)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(x2_dfm)": {
+        "kind": "float",
+        "value": 16.0
+      },
+      "scalar(x2_ll)": {
+        "kind": "float",
+        "value": -2153.027144488873
+      },
+      "scalar(x2_noxcond)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(x2_se_cov)": {
+        "kind": "float",
+        "value": 0.07199472818486524
+      },
+      "scalar(x2_se_vf)": {
+        "kind": "float",
+        "value": 0.10700068430277825
+      },
+      "scalar(x2_se_x1c)": {
+        "kind": "float",
+        "value": 0.06355108855060633
+      },
+      "scalar(x2_se_yobsc)": {
+        "kind": "float",
+        "value": 0.05494852505988328
+      },
+      "scalar(x3_se_cov)": {
+        "kind": "float",
+        "value": 0.03757869749761447
+      },
+      "scalar(x3_se_vf)": {
+        "kind": "float",
+        "value": 0.08856476061649961
+      },
+      "scalar(x3_se_yobsc)": {
+        "kind": "float",
+        "value": 0.0410696163193655
+      },
+      "scalar(x4_se_cov)": {
+        "kind": "float",
+        "value": 0.07038487408892598
+      },
+      "scalar(x4_se_vf)": {
+        "kind": "float",
+        "value": 0.10293607853351035
+      },
+      "scalar(x4_se_yobsc)": {
+        "kind": "float",
+        "value": 0.05502296150279677
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 360.\n. sem (F1 -> x1 x2 x3) (w1 w2 -> F1)\n\nEndogenous variables\n  Measurement: x1 x2 x3\n  Latent:      F1\n\nExogenous variables\n  Observed: w1 w2\n\nFitting target model:\nIteration 0:  Log likelihood = -2103.4118  \nIteration 1:  Log likelihood = -2103.3062  \nIteration 2:  Log likelihood =  -2103.306  \n\nStructural equation model                                  Number of obs = 360\nEstimation method: ml\n\nLog likelihood = -2103.306\n\n ( 1)  [x1]F1 = 1\n------------------------------------------------------------------------------\n             |                 OIM\n             | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nStructural   |\n  F1         |\n          w1 |   .9264912   .0509503    18.18   0.000     .8266303    1.026352\n          w2 |   .0588014   .0545843     1.08   0.281    -.0481818    .1657846\n-------------+----------------------------------------------------------------\nMeasurement  |\n  x1         |\n          F1 |          1  (constrained)\n       _cons |   .9473901    .043528    21.77   0.000     .8620768    1.032703\n  -----------+----------------------------------------------------------------\n  x2         |\n          F1 |   .7478692   .0505384    14.80   0.000     .6488157    .8469227\n       _cons |   2.026224   .0455876    44.45   0.000     1.936874    2.115574\n  -----------+----------------------------------------------------------------\n  x3         |\n          F1 |   1.147276   .0554786    20.68   0.000     1.038539    1.256012\n       _cons |  -.4685016   .0439142   -10.67   0.000    -.5545719   -.3824313\n-------------+----------------------------------------------------------------\n    var(e.x1)|   .4207014   .0424583                      .3451981    .5127191\n    var(e.x2)|   .6019679   .0496437                      .5121246    .7075728\n    var(e.x3)|   .3501989   .0441124                      .2735863    .4482655\n    var(e.F1)|   .2607895   .0346719                      .2009663    .3384209\n------------------------------------------------------------------------------\nLR test of model vs. saturated: chi2(4) = 6.03            Prob > chi2 = 0.1972\n\nEndogenous variables\n  Measurement: x1 x2 x3\n  Latent:      F1\n\nExogenous variables\n  Observed: w1 w2\n\nFitting conditional model:\nIteration 0:  Log likelihood = -2103.4118  \nIteration 1:  Log likelihood = -2103.3062  \nIteration 2:  Log likelihood =  -2103.306  \n\nFitting target model:\nIteration 0:  Log likelihood =  -2103.306  \nIteration 1:  Log likelihood =  -2103.306  \n\nStructural equation model                                  Number of obs = 360\nEstimation method: ml\n\nLog likelihood = -2103.306\n\n ( 1)  [x1]F1 = 1\n------------------------------------------------------------------------------\n             |                 OIM\n             | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nStructural   |\n  F1         |\n          w1 |    .926491   .0509504    18.18   0.000     .8266301    1.026352\n          w2 |   .0588013   .0545843     1.08   0.281    -.0481819    .1657845\n-------------+----------------------------------------------------------------\nMeasurement  |\n  x1         |\n          F1 |          1  (constrained)\n       _cons |   .9473901    .043528    21.77   0.000     .8620767    1.032704\n  -----------+----------------------------------------------------------------\n  x2         |\n          F1 |   .7478693   .0505385    14.80   0.000     .6488157    .8469229\n       _cons |   2.026224   .0455876    44.45   0.000     1.936874    2.115574\n  -----------+----------------------------------------------------------------\n  x3         |\n          F1 |   1.147276   .0554787    20.68   0.000     1.038539    1.256012\n       _cons |  -.4685016   .0439143   -10.67   0.000     -.554572   -.3824312\n-------------+----------------------------------------------------------------\n     mean(w1)|    .001675   .0486038     0.03   0.973    -.0935867    .0969367\n     mean(w2)|  -.0228769   .0388815    -0.59   0.556    -.0990832    .0533294\n-------------+----------------------------------------------------------------\n    var(e.x1)|   .4207028   .0424586                      .3451991    .5127211\n    var(e.x2)|    .601968   .0496437                      .5121246    .7075729\n    var(e.x3)|   .3501991   .0441125                      .2735863    .4482659\n    var(e.F1)|   .2607898    .034672                      .2009664    .3384214\n      var(w1)|   .8504383   .0633879                      .7348488    .9842096\n      var(w2)|   .5442371    .040565                      .4702657     .629844\n-------------+----------------------------------------------------------------\n   cov(w1,w2)|    .372331   .0408748     9.11   0.000     .2922178    .4524442\n------------------------------------------------------------------------------\nLR test of model vs. saturated: chi2(4) = 6.03            Prob > chi2 = 0.1972\n. sem (F1 -> x1 x2 x3) (yobs <- F1 w1)\n\nEndogenous variables\n  Observed:    yobs\n  Measurement: x1 x2 x3\n\nExogenous variables\n  Observed: w1\n  Latent:   F1\n\nFitting target model:\nIteration 0:  Log likelihood =  -2521.418  (not concave)\nIteration 1:  Log likelihood = -2422.1149  (not concave)\nIteration 2:  Log likelihood = -2372.8375  (not concave)\nIteration 3:  Log likelihood = -2231.1602  \nIteration 4:  Log likelihood =  -2215.725  \nIteration 5:  Log likelihood = -2182.2105  (not concave)\nIteration 6:  Log likelihood = -2177.9391  \nIteration 7:  Log likelihood = -2164.1463  \nIteration 8:  Log likelihood = -2155.0631  \nIteration 9:  Log likelihood = -2153.1295  \nIteration 10: Log likelihood = -2153.0272  \nIteration 11: Log likelihood = -2153.0271  \n\nStructural equation model                                  Number of obs = 360\nEstimation method: ml\n\nLog likelihood = -2153.0271\n\n ( 1)  [x1]F1 = 1\n------------------------------------------------------------------------------\n             |                 OIM\n             | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nStructural   |\n  yobs       |\n          w1 |   .4129102   .1047618     3.94   0.000     .2075808    .6182396\n          F1 |   .7872594   .1025303     7.68   0.000     .5863038    .9882151\n       _cons |   .2145309   .0410108     5.23   0.000     .1341512    .2949106\n-------------+----------------------------------------------------------------\nMeasurement  |\n  x1         |\n          F1 |          1  (constrained)\n       _cons |   .9475968    .043368    21.85   0.000     .8625971    1.032597\n  -----------+----------------------------------------------------------------\n  x2         |\n          F1 |   .7500887   .0496898    15.10   0.000     .6526985    .8474789\n       _cons |   2.026379   .0454233    44.61   0.000      1.93735    2.115407\n  -----------+----------------------------------------------------------------\n  x3         |\n          F1 |    1.13785    .053488    21.27   0.000     1.033016    1.242685\n       _cons |  -.4682645   .0442339   -10.59   0.000    -.5549613   -.3815677\n-------------+----------------------------------------------------------------\n    var(e.x1)|    .414586   .0401835                      .3428565     .501322\n    var(e.x2)|   .5950916   .0485872                      .5070912    .6983635\n    var(e.x3)|   .3645343   .0417863                      .2911829    .4563636\n  var(e.yobs)|   .4427786   .0402582                      .3705048    .5291507\n      var(F1)|    1.03936   .0899791                      .8771543    1.231561\n-------------+----------------------------------------------------------------\n   cov(w1,F1)|   .8128189    .038895    20.90   0.000     .7365861    .8890517\n------------------------------------------------------------------------------\nLR test of model vs. saturated: chi2(4) = 1.84            Prob > chi2 = 0.7648\n\nEndogenous variables\n  Observed:    yobs\n  Measurement: x1 x2 x3\n\nExogenous variables\n  Observed: w1\n  Latent:   F1\n\nFitting conditional model:\nIteration 0:  Log likelihood =  -2521.418  (not concave)\nIteration 1:  Log likelihood = -2422.1149  (not concave)\nIteration 2:  Log likelihood = -2372.8375  (not concave)\nIteration 3:  Log likelihood = -2231.1602  \nIteration 4:  Log likelihood =  -2215.725  \nIteration 5:  Log likelihood = -2182.2105  (not concave)\nIteration 6:  Log likelihood = -2177.9391  \nIteration 7:  Log likelihood = -2164.1463  \nIteration 8:  Log likelihood = -2155.0631  \nIteration 9:  Log likelihood = -2153.1295  \nIteration 10: Log likelihood = -2153.0272  \nIteration 11: Log likelihood = -2153.0271  \n\nFitting target model:\nIteration 0:  Log likelihood = -2153.0271  \nIteration 1:  Log likelihood = -2153.0271  \n\nStructural equation model                                  Number of obs = 360\nEstimation method: ml\n\nLog likelihood = -2153.0271\n\n ( 1)  [x1]F1 = 1\n------------------------------------------------------------------------------\n             |                 OIM\n             | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nStructural   |\n  yobs       |\n          w1 |   .4129098   .1047618     3.94   0.000     .2075803    .6182392\n          F1 |   .7872598   .1025303     7.68   0.000     .5863042    .9882155\n       _cons |   .2145309   .0549485     3.90   0.000     .1068338    .3222281\n-------------+----------------------------------------------------------------\nMeasurement  |\n  x1         |\n          F1 |          1  (constrained)\n       _cons |   .9475968   .0635511    14.91   0.000     .8230389    1.072155\n  -----------+----------------------------------------------------------------\n  x2         |\n          F1 |   .7500886   .0496898    15.10   0.000     .6526984    .8474788\n       _cons |   2.026379   .0572487    35.40   0.000     1.914173    2.138584\n  -----------+----------------------------------------------------------------\n  x3         |\n          F1 |    1.13785    .053488    21.27   0.000     1.033015    1.242685\n       _cons |  -.4682645   .0689242    -6.79   0.000    -.6033535   -.3331755\n-------------+----------------------------------------------------------------\n     mean(w1)|    .001675   .0486038     0.03   0.973    -.0935867    .0969367\n-------------+----------------------------------------------------------------\n    var(e.x1)|   .4145861   .0401835                      .3428566    .5013222\n    var(e.x2)|   .5950916   .0485872                      .5070912    .6983636\n    var(e.x3)|   .3645345   .0417863                       .291183    .4563638\n  var(e.yobs)|   .4427786   .0402582                      .3705048    .5291507\n      var(w1)|   .8504383   .0633879                      .7348488    .9842096\n      var(F1)|   1.039361   .1070007                       .849447    1.271734\n-------------+----------------------------------------------------------------\n   cov(w1,F1)|   .8128191   .0719947    11.29   0.000     .6717121    .9539262\n------------------------------------------------------------------------------\nLR test of model vs. saturated: chi2(4) = 1.84            Prob > chi2 = 0.7648\n\nEndogenous variables\n  Observed:    yobs\n  Measurement: x1 x2 x3\n\nExogenous variables\n  Observed: w1\n  Latent:   F1\n\nFitting target model:\nIteration 0:  Log pseudolikelihood =  -2521.418  (not concave)\nIteration 1:  Log pseudolikelihood = -2422.1149  (not concave)\nIteration 2:  Log pseudolikelihood = -2372.8375  (not concave)\nIteration 3:  Log pseudolikelihood = -2231.1602  \nIteration 4:  Log pseudolikelihood =  -2215.725  \nIteration 5:  Log pseudolikelihood = -2182.2105  (not concave)\nIteration 6:  Log pseudolikelihood = -2177.9391  \nIteration 7:  Log pseudolikelihood = -2164.1463  \nIteration 8:  Log pseudolikelihood = -2155.0631  \nIteration 9:  Log pseudolikelihood = -2153.1295  \nIteration 10: Log pseudolikelihood = -2153.0272  \nIteration 11: Log pseudolikelihood = -2153.0271  \n\nStructural equation model                                  Number of obs = 360\nEstimation method: ml\n\nLog pseudolikelihood = -2153.0271\n\n ( 1)  [x1]F1 = 1\n------------------------------------------------------------------------------\n             |               Robust\n             | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nStructural   |\n  yobs       |\n          w1 |   .4129102   .0991568     4.16   0.000     .2185665    .6072539\n          F1 |   .7872594   .0996709     7.90   0.000     .5919081    .9826108\n       _cons |   .2145309   .0410696     5.22   0.000      .134036    .2950259\n-------------+----------------------------------------------------------------\nMeasurement  |\n  x1         |\n          F1 |          1  (constrained)\n       _cons |   .9475968   .0436979    21.69   0.000     .8619505    1.033243\n  -----------+----------------------------------------------------------------\n  x2         |\n          F1 |   .7500887   .0526058    14.26   0.000     .6469832    .8531942\n       _cons |   2.026379   .0460104    44.04   0.000       1.9362    2.116557\n  -----------+----------------------------------------------------------------\n  x3         |\n          F1 |    1.13785   .0519276    21.91   0.000     1.036074    1.239626\n       _cons |  -.4682645   .0437273   -10.71   0.000    -.5539685   -.3825605\n-------------+----------------------------------------------------------------\n    var(e.x1)|    .414586   .0394599                      .3440314      .49961\n    var(e.x2)|   .5950916   .0446509                      .5137081    .6893681\n    var(e.x3)|   .3645343   .0441841                       .287453    .4622852\n  var(e.yobs)|   .4427786   .0407119                      .3697615    .5302144\n      var(F1)|    1.03936   .0885648                      .8794969    1.228281\n-------------+----------------------------------------------------------------\n   cov(w1,F1)|   .8128189   .0375787    21.63   0.000      .739166    .8864718\n------------------------------------------------------------------------------\n\nEndogenous variables\n  Observed:    yobs\n  Measurement: x1 x2 x3\n\nExogenous variables\n  Observed: w1\n  Latent:   F1\n\nFitting conditional model:\nIteration 0:  Log pseudolikelihood =  -2521.418  (not concave)\nIteration 1:  Log pseudolikelihood = -2422.1149  (not concave)\nIteration 2:  Log pseudolikelihood = -2372.8375  (not concave)\nIteration 3:  Log pseudolikelihood = -2231.1602  \nIteration 4:  Log pseudolikelihood =  -2215.725  \nIteration 5:  Log pseudolikelihood = -2182.2105  (not concave)\nIteration 6:  Log pseudolikelihood = -2177.9391  \nIteration 7:  Log pseudolikelihood = -2164.1463  \nIteration 8:  Log pseudolikelihood = -2155.0631  \nIteration 9:  Log pseudolikelihood = -2153.1295  \nIteration 10: Log pseudolikelihood = -2153.0272  \nIteration 11: Log pseudolikelihood = -2153.0271  \n\nFitting target model:\nIteration 0:  Log pseudolikelihood = -2153.0271  \nIteration 1:  Log pseudolikelihood = -2153.0271  \n\nStructural equation model                                  Number of obs = 360\nEstimation method: ml\n\nLog pseudolikelihood = -2153.0271\n\n ( 1)  [x1]F1 = 1\n------------------------------------------------------------------------------\n             |               Robust\n             | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nStructural   |\n  yobs       |\n          w1 |   .4129098   .0991568     4.16   0.000      .218566    .6072535\n          F1 |   .7872598   .0996709     7.90   0.000     .5919084    .9826113\n       _cons |   .2145309    .055023     3.90   0.000     .1066879    .3223739\n-------------+----------------------------------------------------------------\nMeasurement  |\n  x1         |\n          F1 |          1  (constrained)\n       _cons |   .9475968   .0636395    14.89   0.000     .8228656    1.072328\n  -----------+----------------------------------------------------------------\n  x2         |\n          F1 |   .7500886   .0526058    14.26   0.000     .6469831    .8531941\n       _cons |   2.026379   .0573284    35.35   0.000     1.914017     2.13874\n  -----------+----------------------------------------------------------------\n  x3         |\n          F1 |    1.13785   .0519276    21.91   0.000     1.036074    1.239626\n       _cons |  -.4682645   .0690202    -6.78   0.000    -.6035415   -.3329875\n-------------+----------------------------------------------------------------\n     mean(w1)|    .001675   .0486714     0.03   0.973    -.0937193    .0970693\n-------------+----------------------------------------------------------------\n    var(e.x1)|   .4145861   .0394599                      .3440315    .4996102\n    var(e.x2)|   .5950916   .0446509                      .5137082    .6893682\n    var(e.x3)|   .3645345   .0441841                      .2874531    .4622854\n  var(e.yobs)|   .4427786   .0407119                      .3697615    .5302144\n      var(w1)|   .8504383   .0651258                      .7319114    .9881596\n      var(F1)|   1.039361   .1029361                      .8559828    1.262024\n-------------+----------------------------------------------------------------\n   cov(w1,F1)|   .8128191   .0703849    11.55   0.000     .6748673     .950771\n------------------------------------------------------------------------------\n. sem (F1 -> x1 x2 x3) (yobs <- F1 w1), cov(w1*F1@0)\n\nEndogenous variables\n  Observed:    yobs\n  Measurement: x1 x2 x3\n\nExogenous variables\n  Observed: w1\n  Latent:   F1\n\nFitting target model:\nIteration 0:  Log likelihood =  -2521.418  (not concave)\nIteration 1:  Log likelihood = -2422.8257  (not concave)\nIteration 2:  Log likelihood = -2374.3653  \nIteration 3:  Log likelihood = -2349.9311  \nIteration 4:  Log likelihood = -2345.2268  \nIteration 5:  Log likelihood = -2344.9014  \nIteration 6:  Log likelihood = -2344.9008  \nIteration 7:  Log likelihood = -2344.9008  \n\nStructural equation model                                  Number of obs = 360\nEstimation method: ml\n\nLog likelihood = -2344.9008\n\n ( 1)  [x1]F1 = 1\n------------------------------------------------------------------------------\n             |                 OIM\n             | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nStructural   |\n  yobs       |\n          w1 |   .6797897   .0687548     9.89   0.000     .5450328    .8145466\n          F1 |    .575495   .0686544     8.38   0.000     .4409347    .7100552\n       _cons |   .2140839   .0473162     4.52   0.000     .1213459    .3068219\n-------------+----------------------------------------------------------------\nMeasurement  |\n  x1         |\n          F1 |          1  (constrained)\n       _cons |   .9475968   .0635511    14.91   0.000     .8230389    1.072155\n  -----------+----------------------------------------------------------------\n  x2         |\n          F1 |   .7516464   .0513798    14.63   0.000     .6509439    .8523489\n       _cons |   2.026379   .0572487    35.40   0.000     1.914173    2.138584\n  -----------+----------------------------------------------------------------\n  x3         |\n          F1 |   1.113142   .0600172    18.55   0.000     .9955103    1.230773\n       _cons |  -.4682645   .0689242    -6.79   0.000    -.6033535   -.3331755\n-------------+----------------------------------------------------------------\n    var(e.x1)|   .3965261   .0486664                      .3117469    .5043608\n    var(e.x2)|   .5824568   .0504294                      .4915484     .690178\n    var(e.x3)|   .3999636    .056037                      .3039224    .5263544\n  var(e.yobs)|   .4557591   .0387772                      .3857561    .5384656\n      var(F1)|   1.057421   .1112008                      .8604655    1.299458\n------------------------------------------------------------------------------\nLR test of model vs. saturated: chi2(5) = 385.59          Prob > chi2 = 0.0000\n\nEndogenous variables\n  Observed:    yobs\n  Measurement: x1 x2 x3\n\nExogenous variables\n  Observed: w1\n  Latent:   F1\n\nFitting target model:\nIteration 0:  Log likelihood =  -2521.418  (not concave)\nIteration 1:  Log likelihood = -2422.1408  (not concave)\nIteration 2:  Log likelihood = -2373.0404  (not concave)\nIteration 3:  Log likelihood = -2229.0031  \nIteration 4:  Log likelihood =  -2198.322  \nIteration 5:  Log likelihood = -2171.2304  \nIteration 6:  Log likelihood =  -2155.075  \nIteration 7:  Log likelihood = -2153.0592  \nIteration 8:  Log likelihood = -2153.0272  \nIteration 9:  Log likelihood = -2153.0271  \n\nStructural equation model                                  Number of obs = 360\nEstimation method: ml\n\nLog likelihood = -2153.0271\n\n ( 1)  [x1]F1 = 1\n ( 2)  [x1]_cons = 0\n------------------------------------------------------------------------------\n             |                 OIM\n             | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nStructural   |\n  yobs       |\n          w1 |   .4129098   .1047618     3.94   0.000     .2075804    .6182392\n          F1 |   .7872598   .1025303     7.68   0.000     .5863041    .9882154\n       _cons |  -.5314739   .1065494    -4.99   0.000     -.740307   -.3226409\n-------------+----------------------------------------------------------------\nMeasurement  |\n  x1         |\n          F1 |          1  (constrained)\n       _cons |          0  (constrained)\n  -----------+----------------------------------------------------------------\n  x2         |\n          F1 |   .7500886   .0496898    15.10   0.000     .6526984    .8474788\n       _cons |   1.315597   .0672165    19.57   0.000     1.183855    1.447339\n  -----------+----------------------------------------------------------------\n  x3         |\n          F1 |    1.13785    .053488    21.27   0.000     1.033015    1.242685\n       _cons |  -1.546488   .0712221   -21.71   0.000     -1.68608   -1.406895\n-------------+----------------------------------------------------------------\n     mean(F1)|   .9475968    .043368    21.85   0.000      .862597    1.032597\n-------------+----------------------------------------------------------------\n    var(e.x1)|   .4145861   .0401835                      .3428566    .5013222\n    var(e.x2)|   .5950916   .0485872                      .5070912    .6983636\n    var(e.x3)|   .3645345   .0417863                       .291183    .4563638\n  var(e.yobs)|   .4427786   .0402582                      .3705048    .5291507\n      var(F1)|   1.039361   .0899793                      .8771548    1.231562\n-------------+----------------------------------------------------------------\n   cov(w1,F1)|   .8128192    .038895    20.90   0.000     .7365863     .889052\n------------------------------------------------------------------------------\nLR test of model vs. saturated: chi2(4) = 1.84            Prob > chi2 = 0.7648\n\nEndogenous variables\n  Observed:    yobs\n  Measurement: x1 x2 x3\n\nExogenous variables\n  Observed: w1\n  Latent:   F1\n\nFitting conditional model:\nIteration 0:  Log likelihood =  -2521.418  (not concave)\nIteration 1:  Log likelihood = -2422.1408  (not concave)\nIteration 2:  Log likelihood = -2373.0404  (not concave)\nIteration 3:  Log likelihood = -2229.0031  \nIteration 4:  Log likelihood =  -2198.322  \nIteration 5:  Log likelihood = -2171.2304  \nIteration 6:  Log likelihood =  -2155.075  \nIteration 7:  Log likelihood = -2153.0592  \nIteration 8:  Log likelihood = -2153.0272  \nIteration 9:  Log likelihood = -2153.0271  \n\nFitting target model:\nIteration 0:  Log likelihood = -2153.0271  \nIteration 1:  Log likelihood = -2153.0271  \n\nStructural equation model                                  Number of obs = 360\nEstimation method: ml\n\nLog likelihood = -2153.0271\n\n ( 1)  [x1]F1 = 1\n ( 2)  [x1]_cons = 0\n------------------------------------------------------------------------------\n             |                 OIM\n             | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nStructural   |\n  yobs       |\n          w1 |   .4129098   .1047618     3.94   0.000     .2075803    .6182392\n          F1 |   .7872598   .1025303     7.68   0.000     .5863042    .9882155\n       _cons |   -.531474   .1065494    -4.99   0.000     -.740307   -.3226409\n-------------+----------------------------------------------------------------\nMeasurement  |\n  x1         |\n          F1 |          1  (constrained)\n       _cons |          0  (constrained)\n  -----------+----------------------------------------------------------------\n  x2         |\n          F1 |   .7500886   .0496898    15.10   0.000     .6526984    .8474788\n       _cons |   1.315597   .0672165    19.57   0.000     1.183855    1.447339\n  -----------+----------------------------------------------------------------\n  x3         |\n          F1 |    1.13785    .053488    21.27   0.000     1.033015    1.242685\n       _cons |  -1.546488   .0712221   -21.71   0.000     -1.68608   -1.406895\n-------------+----------------------------------------------------------------\n     mean(w1)|    .001675   .0486038     0.03   0.973    -.0935867    .0969367\n     mean(F1)|   .9475968   .0635511    14.91   0.000     .8230389    1.072155\n-------------+----------------------------------------------------------------\n    var(e.x1)|   .4145861   .0401835                      .3428566    .5013222\n    var(e.x2)|   .5950916   .0485872                      .5070912    .6983636\n    var(e.x3)|   .3645345   .0417863                       .291183    .4563638\n  var(e.yobs)|   .4427786   .0402582                      .3705048    .5291507\n      var(w1)|   .8504383   .0633879                      .7348488    .9842096\n      var(F1)|   1.039361   .1070007                       .849447    1.271734\n-------------+----------------------------------------------------------------\n   cov(w1,F1)|   .8128191   .0719947    11.29   0.000     .6717121    .9539262\n------------------------------------------------------------------------------\nLR test of model vs. saturated: chi2(4) = 1.84            Prob > chi2 = 0.7648\n\nEndogenous variables\n  Observed:    yobs\n  Measurement: x1 x2 x3\n\nExogenous variables\n  Observed: w1\n  Latent:   F1\n\nFitting target model:\nIteration 0:  Log likelihood =  -2521.418  (not concave)\nIteration 1:  Log likelihood = -2422.1149  (not concave)\nIteration 2:  Log likelihood = -2372.8375  (not concave)\nIteration 3:  Log likelihood = -2231.1602  \nIteration 4:  Log likelihood =  -2215.725  \nIteration 5:  Log likelihood = -2182.2105  (not concave)\nIteration 6:  Log likelihood = -2177.9391  \nIteration 7:  Log likelihood = -2164.1463  \nIteration 8:  Log likelihood = -2155.0631  \nIteration 9:  Log likelihood = -2153.1295  \nIteration 10: Log likelihood = -2153.0272  \nIteration 11: Log likelihood = -2153.0271  \n\nStructural equation model                                  Number of obs = 360\nEstimation method: ml\n\nLog likelihood = -2153.0271\n\n ( 1)  [x1]F1 = 1\n------------------------------------------------------------------------------\n             |                 OIM\n             | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nStructural   |\n  yobs       |\n          w1 |   .4129102   .1047618     3.94   0.000     .2075808    .6182396\n          F1 |   .7872594   .1025303     7.68   0.000     .5863038    .9882151\n       _cons |   .2145309   .0410108     5.23   0.000     .1341512    .2949106\n-------------+----------------------------------------------------------------\nMeasurement  |\n  x1         |\n          F1 |          1  (constrained)\n       _cons |   .9475968    .043368    21.85   0.000     .8625971    1.032597\n  -----------+----------------------------------------------------------------\n  x2         |\n          F1 |   .7500887   .0496898    15.10   0.000     .6526985    .8474789\n       _cons |   2.026379   .0454233    44.61   0.000      1.93735    2.115407\n  -----------+----------------------------------------------------------------\n  x3         |\n          F1 |    1.13785    .053488    21.27   0.000     1.033016    1.242685\n       _cons |  -.4682645   .0442339   -10.59   0.000    -.5549613   -.3815677\n-------------+----------------------------------------------------------------\n    var(e.x1)|    .414586   .0401835                      .3428565     .501322\n    var(e.x2)|   .5950916   .0485872                      .5070912    .6983635\n    var(e.x3)|   .3645343   .0417863                      .2911829    .4563636\n  var(e.yobs)|   .4427786   .0402582                      .3705048    .5291507\n      var(F1)|    1.03936   .0899791                      .8771543    1.231561\n-------------+----------------------------------------------------------------\n   cov(w1,F1)|   .8128189    .038895    20.90   0.000     .7365861    .8890517\n------------------------------------------------------------------------------\nLR test of model vs. saturated: chi2(4) = 1.84            Prob > chi2 = 0.7648\n\nEndogenous variables\n  Measurement: x1 x2 x3 y1 y2 y3\n  Latent:      F2\n\nExogenous variables\n  Latent: F1\n\nFitting target model:\nIteration 0:  Log likelihood = -3061.0125  \nIteration 1:  Log likelihood = -3018.0871  \nIteration 2:  Log likelihood = -2996.8186  \nIteration 3:  Log likelihood =   -2993.22  \nIteration 4:  Log likelihood =  -2993.155  \nIteration 5:  Log likelihood = -2993.1549  \n\nStructural equation model                                  Number of obs = 360\nEstimation method: ml\n\nLog likelihood = -2993.1549\n\n ( 1)  [y1]F2 = 1\n ( 2)  [x1]F1 = 1\n ( 3)  [y1]_cons = 0\n------------------------------------------------------------------------------\n             |                 OIM\n             | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nStructural   |\n  F2         |\n          F1 |   .6090803     .07296     8.35   0.000     .4660813    .7520792\n       _cons |   .4743037   .0744591     6.37   0.000     .3283666    .6202408\n-------------+----------------------------------------------------------------\nMeasurement  |\n  x1         |\n          F1 |          1  (constrained)\n       _cons |   .9475968   .0635511    14.91   0.000     .8230389    1.072155\n  -----------+----------------------------------------------------------------\n  x2         |\n          F1 |   .7644643   .0539057    14.18   0.000     .6588111    .8701176\n       _cons |   2.026379   .0572487    35.40   0.000     1.914173    2.138584\n  -----------+----------------------------------------------------------------\n  x3         |\n          F1 |   1.203152   .0720988    16.69   0.000     1.061841    1.344463\n       _cons |  -.4682645   .0689242    -6.79   0.000    -.6033535   -.3331755\n  -----------+----------------------------------------------------------------\n  y1         |\n          F2 |          1  (constrained)\n       _cons |          0  (constrained)\n  -----------+----------------------------------------------------------------\n  y2         |\n          F2 |   .8829617   .0467875    18.87   0.000     .7912598    .9746636\n       _cons |   1.083917   .0590499    18.36   0.000     .9681814    1.199653\n  -----------+----------------------------------------------------------------\n  y3         |\n          F2 |   1.097076   .0467561    23.46   0.000     1.005436    1.188717\n       _cons |  -1.631746   .0520587   -31.34   0.000     -1.73378   -1.529713\n-------------+----------------------------------------------------------------\n    var(e.x1)|   .4719823   .0560312                      .3740035    .5956289\n    var(e.x2)|   .6060045   .0533923                      .5098945    .7202303\n    var(e.x3)|   .2887305   .0660686                      .1843814    .4521353\n    var(e.y1)|   .4479982   .0537848                      .3540663    .5668498\n    var(e.y2)|   .7287261   .0640612                      .6133896    .8657494\n    var(e.y3)|   .2593911   .0538641                      .1726626    .3896835\n    var(e.F2)|   1.183609   .1201512                      .9700648    1.444162\n      var(F1)|   .9819644   .1113936                      .7862051    1.226466\n------------------------------------------------------------------------------\nLR test of model vs. saturated: chi2(8) = 16.77           Prob > chi2 = 0.0326\n. sem (F1 -> x1 x2 x3) (F2 -> y1 y2 y3) (yobs <- F1 F2 w1 w2), covstructure(_LEx, diagonal)\n\nEndogenous variables\n  Observed:    yobs\n  Measurement: x1 x2 x3 y1 y2 y3\n\nExogenous variables\n  Observed: w1 w2\n  Latent:   F1 F2\n\nFitting target model:\nIteration 0:  Log likelihood = -4511.4348  (not concave)\nIteration 1:  Log likelihood = -4418.2119  (not concave)\nIteration 2:  Log likelihood = -4325.0327  (not concave)\nIteration 3:  Log likelihood = -4288.7965  (not concave)\nIteration 4:  Log likelihood = -4174.0673  (not concave)\nIteration 5:  Log likelihood = -4076.7653  \nIteration 6:  Log likelihood = -4050.4833  \nIteration 7:  Log likelihood = -4037.8022  \nIteration 8:  Log likelihood = -4036.4935  \nIteration 9:  Log likelihood =  -4036.462  \nIteration 10: Log likelihood =  -4036.462  \n\nStructural equation model                                  Number of obs = 360\nEstimation method: ml\n\nLog likelihood = -4036.462\n\n ( 1)  [x1]F1 = 1\n ( 2)  [y1]F2 = 1\n------------------------------------------------------------------------------\n             |                 OIM\n             | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nStructural   |\n  yobs       |\n          w1 |   .4606357   .1033071     4.46   0.000     .2581575    .6631139\n          w2 |   -.142989   .0620994    -2.30   0.021    -.2647016   -.0212764\n          F1 |   .7555015   .0988756     7.64   0.000     .5617089    .9492941\n          F2 |   .0772585   .0351021     2.20   0.028     .0084597    .1460574\n       _cons |   .2111798   .0407486     5.18   0.000     .1313141    .2910456\n-------------+----------------------------------------------------------------\nMeasurement  |\n  x1         |\n          F1 |          1  (constrained)\n       _cons |   .9475968   .0437105    21.68   0.000     .8619257    1.033268\n  -----------+----------------------------------------------------------------\n  x2         |\n          F1 |   .7435128   .0491586    15.12   0.000     .6471638    .8398618\n       _cons |   2.026379   .0458363    44.21   0.000     1.936541    2.116216\n  -----------+----------------------------------------------------------------\n  x3         |\n          F1 |   1.120206    .053072    21.11   0.000     1.016187    1.224225\n       _cons |  -.4682645   .0456075   -10.27   0.000    -.5576535   -.3788755\n  -----------+----------------------------------------------------------------\n  y1         |\n          F2 |          1  (constrained)\n       _cons |   .4743037   .0742316     6.39   0.000     .3288124    .6197949\n  -----------+----------------------------------------------------------------\n  y2         |\n          F2 |   .8828338   .0467726    18.88   0.000     .7911611    .9745065\n       _cons |   1.502709   .0731439    20.54   0.000      1.35935    1.646068\n  -----------+----------------------------------------------------------------\n  y3         |\n          F2 |   1.092065   .0474096    23.03   0.000      .999144    1.184986\n       _cons |  -1.111399   .0765194   -14.52   0.000    -1.261374   -.9614238\n-------------+----------------------------------------------------------------\n    var(e.x1)|   .3973277   .0399989                      .3261809    .4839931\n    var(e.x2)|   .5957593   .0488147                      .5073714    .6995451\n    var(e.x3)|   .3842878   .0436098                      .3076524    .4800128\n    var(e.y1)|    .441779   .0550913                      .3459851    .5640956\n    var(e.y2)|   .7242296   .0641588                      .6087924    .8615557\n    var(e.y3)|   .2689547   .0563173                      .1784198    .4054293\n  var(e.yobs)|   .4335462   .0393048                      .3629664    .5178504\n      var(F1)|   1.103702    .096808                       .929375    1.310727\n      var(F2)|   1.554865   .1517646                      1.284133    1.882675\n-------------+----------------------------------------------------------------\n   cov(w1,F1)|    .830623   .0400953    20.72   0.000     .7520377    .9092083\n   cov(w1,F2)|   .1025024   .0415191     2.47   0.014     .0211266    .1838783\n   cov(w2,F1)|   .3908549   .0296358    13.19   0.000     .3327697      .44894\n   cov(w2,F2)|   .0301123   .0472442     0.64   0.524    -.0624846    .1227092\n------------------------------------------------------------------------------\nLR test of model vs. saturated: chi2(21) = 106.19         Prob > chi2 = 0.0000\n\nEndogenous variables\n  Observed:    yobs\n  Measurement: x1 x2 x3 y1 y2 y3\n\nExogenous variables\n  Observed: w1 w2\n  Latent:   F1 F2\n\nFitting conditional model:\nIteration 0:  Log likelihood = -4575.5132  (not concave)\nIteration 1:  Log likelihood = -4481.1989  (not concave)\nIteration 2:  Log likelihood = -4386.5731  (not concave)\nIteration 3:  Log likelihood = -4348.6925  (not concave)\nIteration 4:  Log likelihood = -4170.3195  \nIteration 5:  Log likelihood = -4138.6367  \nIteration 6:  Log likelihood = -4089.1713  \nIteration 7:  Log likelihood = -4069.3863  \nIteration 8:  Log likelihood = -4063.8995  \nIteration 9:  Log likelihood = -4063.3747  \nIteration 10: Log likelihood = -4063.3677  \nIteration 11: Log likelihood = -4063.3677  \n\nFitting target model:\nIteration 0:  Log likelihood = -4063.3677  \nIteration 1:  Log likelihood = -4063.3677  \n\nStructural equation model                                  Number of obs = 360\nEstimation method: ml\n\nLog likelihood = -4063.3677\n\n ( 1)  [x1]F1 = 1\n ( 2)  [y1]F2 = 1\n------------------------------------------------------------------------------\n             |                 OIM\n             | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nStructural   |\n  yobs       |\n          w1 |    .461485   .1048203     4.40   0.000     .2560411     .666929\n          w2 |  -.1401896   .0622109    -2.25   0.024    -.2621207   -.0182585\n          F1 |   .7825641   .1055823     7.41   0.000     .5756265    .9895017\n          F2 |   .0312765   .0374306     0.84   0.403    -.0420862    .1046392\n       _cons |   .2112425   .0546674     3.86   0.000     .1040963    .3183886\n-------------+----------------------------------------------------------------\nMeasurement  |\n  x1         |\n          F1 |          1  (constrained)\n       _cons |   .9475968   .0626429    15.13   0.000     .8248189    1.070375\n  -----------+----------------------------------------------------------------\n  x2         |\n          F1 |   .7491225   .0498192    15.04   0.000     .6514786    .8467664\n       _cons |   2.026379   .0566842    35.75   0.000      1.91528    2.137478\n  -----------+----------------------------------------------------------------\n  x3         |\n          F1 |   1.142245   .0537585    21.25   0.000      1.03688    1.247609\n       _cons |  -.4682645   .0678308    -6.90   0.000    -.6012105   -.3353185\n  -----------+----------------------------------------------------------------\n  y1         |\n          F2 |          1  (constrained)\n       _cons |   .4743037   .0744815     6.37   0.000     .3283225    .6202848\n  -----------+----------------------------------------------------------------\n  y2         |\n          F2 |   .8827658   .0466675    18.92   0.000     .7912991    .9742325\n       _cons |   1.502709   .0733416    20.49   0.000     1.358962    1.646456\n  -----------+----------------------------------------------------------------\n  y3         |\n          F2 |   1.093103   .0462995    23.61   0.000     1.002358    1.183848\n       _cons |  -1.111399   .0768086   -14.47   0.000    -1.261941   -.9608571\n-------------+----------------------------------------------------------------\n     mean(w1)|    .001675   .0486038     0.03   0.973    -.0935867    .0969367\n     mean(w2)|  -.0228769   .0388815    -0.59   0.556    -.0990832    .0533294\n-------------+----------------------------------------------------------------\n    var(e.x1)|   .4174632   .0404549                       .345248    .5047836\n    var(e.x2)|   .5982116   .0487149                      .5099621    .7017328\n    var(e.x3)|   .3578737   .0415917                      .2849733    .4494231\n    var(e.y1)|    .442995   .0531899                      .3501031    .5605337\n    var(e.y2)|   .7253637   .0637742                      .6105454    .8617746\n    var(e.y3)|    .266883   .0532216                      .1805406    .3945179\n  var(e.yobs)|    .434929   .0396272                      .3638009    .5199636\n      var(w1)|   .8504383   .0633879                      .7348488    .9842096\n      var(w2)|   .5442371    .040565                      .4702657     .629844\n      var(F1)|   .9952256    .107521                      .8053051    1.229936\n      var(F2)|   1.554104   .1576443                      1.273903    1.895937\n-------------+----------------------------------------------------------------\n   cov(w1,F1)|   .7892048   .0728885    10.83   0.000     .6463459    .9320637\n   cov(w1,F2)|   .5057736   .0793165     6.38   0.000     .3503161    .6612311\n   cov(w2,F1)|    .032493    .029838     1.09   0.276    -.0259884    .0909744\n   cov(w2,F2)|  -.0014791   .0546065    -0.03   0.978    -.1085059    .1055476\n   cov(F1,F2)|   .5958509   .0898957     6.63   0.000     .4196585    .7720433\n------------------------------------------------------------------------------\nLR test of model vs. saturated: chi2(21) = 160.00         Prob > chi2 = 0.0000\n\nEndogenous variables\n  Observed:    yobs\n  Measurement: x1 x2 x3 y1 y2 y3\n\nExogenous variables\n  Observed: w1 w2\n  Latent:   F1 F2\n\nFitting conditional model:\nIteration 0:  Log likelihood = -4575.5132  (not concave)\nIteration 1:  Log likelihood = -4480.9136  (not concave)\nIteration 2:  Log likelihood = -4386.9256  (not concave)\nIteration 3:  Log likelihood = -4350.8252  \nIteration 4:  Log likelihood = -4313.8758  \nIteration 5:  Log likelihood = -4296.7803  \nIteration 6:  Log likelihood = -4296.1523  \nIteration 7:  Log likelihood = -4296.1503  \nIteration 8:  Log likelihood = -4296.1503  \n\nFitting target model:\nIteration 0:  Log likelihood = -4296.1503  \nIteration 1:  Log likelihood = -4296.1503  \n\nStructural equation model                                  Number of obs = 360\nEstimation method: ml\n\nLog likelihood = -4296.1503\n\n ( 1)  [x1]F1 = 1\n ( 2)  [y1]F2 = 1\n------------------------------------------------------------------------------\n             |                 OIM\n             | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nStructural   |\n  yobs       |\n          w1 |   .7100265   .0723456     9.81   0.000     .5682317    .8518213\n          w2 |  -.1267402   .0599406    -2.11   0.034    -.2442216   -.0092587\n          F1 |    .562422   .0682269     8.24   0.000     .4286997    .6961443\n          F2 |   .0619505   .0345233     1.79   0.073    -.0057139    .1296148\n       _cons |   .2111338   .0468696     4.50   0.000     .1192712    .3029965\n-------------+----------------------------------------------------------------\nMeasurement  |\n  x1         |\n          F1 |          1  (constrained)\n       _cons |   .9475968   .0635511    14.91   0.000     .8230389    1.072155\n  -----------+----------------------------------------------------------------\n  x2         |\n          F1 |   .7466474    .051165    14.59   0.000     .6463659    .8469289\n       _cons |   2.026379   .0572487    35.40   0.000     1.914173    2.138584\n  -----------+----------------------------------------------------------------\n  x3         |\n          F1 |   1.101041   .0596548    18.46   0.000     .9841201    1.217963\n       _cons |  -.4682645   .0689242    -6.79   0.000    -.6033535   -.3331755\n  -----------+----------------------------------------------------------------\n  y1         |\n          F2 |          1  (constrained)\n       _cons |   .4743037   .0744591     6.37   0.000     .3283665    .6202408\n  -----------+----------------------------------------------------------------\n  y2         |\n          F2 |   .8816885   .0468036    18.84   0.000     .7899551    .9734219\n       _cons |   1.502709   .0733239    20.49   0.000     1.358997    1.646421\n  -----------+----------------------------------------------------------------\n  y3         |\n          F2 |   1.092612   .0477338    22.89   0.000     .9990553    1.186168\n       _cons |  -1.111399   .0767826   -14.47   0.000     -1.26189    -.960908\n-------------+----------------------------------------------------------------\n     mean(w1)|    .001675   .0486038     0.03   0.973    -.0935867    .0969367\n     mean(w2)|  -.0228769   .0388815    -0.59   0.556    -.0990832    .0533294\n-------------+----------------------------------------------------------------\n    var(e.x1)|   .3843639   .0488386                      .2996305    .4930593\n    var(e.x2)|   .5835966   .0505443                      .4924834    .6915664\n    var(e.x3)|   .4135508   .0566866                      .3161201    .5410104\n    var(e.y1)|   .4416057   .0556947                      .3448913    .5654408\n    var(e.y2)|   .7272357   .0643031                      .6115203    .8648475\n    var(e.y3)|   .2668917   .0570121                      .1755923    .4056623\n  var(e.yobs)|   .4458183   .0379513                      .3773093    .5267668\n      var(w1)|   .8504383   .0633879                      .7348488    .9842096\n      var(w2)|   .5442371    .040565                      .4702657     .629844\n      var(F1)|   1.069583   .1117494                      .8715281    1.312646\n      var(F2)|    1.55429   .1518755                      1.283388    1.882375\n------------------------------------------------------------------------------\nLR test of model vs. saturated: chi2(26) = 625.57         Prob > chi2 = 0.0000\n. sem (F1 -> x1 x2 x3), nomeans\n\nEndogenous variables\n  Measurement: x1 x2 x3\n\nExogenous variables\n  Latent: F1\n\nFitting target model:\nIteration 0:  Log likelihood = -1477.2105  \nIteration 1:  Log likelihood = -1477.2105  \n\nStructural equation model                                  Number of obs = 360\nEstimation method: ml\n\nLog likelihood = -1477.2105\n\n ( 1)  [x1]F1 = 1\n------------------------------------------------------------------------------\n             |                 OIM\n             | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nMeasurement  |\n  x1         |\n          F1 |          1  (constrained)\n  -----------+----------------------------------------------------------------\n  x2         |\n          F1 |   .7532041   .0530006    14.21   0.000     .6493248    .8570833\n  -----------+----------------------------------------------------------------\n  x3         |\n          F1 |   1.133052   .0693612    16.34   0.000     .9971065    1.268997\n-------------+----------------------------------------------------------------\n    var(e.x1)|   .4126124   .0575159                       .313971    .5422443\n    var(e.x2)|   .5891041   .0518489                      .4957642    .7000175\n    var(e.x3)|   .3733255   .0683202                      .2608039    .5343935\n      var(F1)|   1.041334   .1147199                      .8391054    1.292301\n------------------------------------------------------------------------------\nLR test of model vs. saturated: chi2(0) = 0.00                 Prob > chi2 = .\n\nEndogenous variables\n  Measurement: x1\n  Latent:      F1\n\nExogenous variables\n  Observed: w1\n\nFitting target model:\nIteration 0:  Log likelihood = -924.50388  \nIteration 1:  Log likelihood = -924.50321  \nIteration 2:  Log likelihood = -924.50321  \n\nStructural equation model                                  Number of obs = 360\nEstimation method: ml\n\nLog likelihood = -924.50321\n\n ( 1)  [x1]F1 = 1\n ( 2)  [/]var(e.x1) = 0\n------------------------------------------------------------------------------\n             |                 OIM\n             | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nStructural   |\n  F1         |\n          w1 |   .9505793   .0473182    20.09   0.000     .8578375    1.043321\n-------------+----------------------------------------------------------------\nMeasurement  |\n  x1         |\n          F1 |          1  (constrained)\n       _cons |   .9460046   .0436365    21.68   0.000     .8604786    1.031531\n-------------+----------------------------------------------------------------\n    var(e.x1)|          0  (constrained)\n    var(e.F1)|   .6854898   .0510934                      .5923197    .7933152\n------------------------------------------------------------------------------\nLR test of model vs. saturated: chi2(0) = 0.00                 Prob > chi2 = .\n\nEndogenous variables\n  Measurement: x1 x2 x3\n\nExogenous variables\n  Latent: F1\n\nFitting target model:\nIteration 0:  Log likelihood = -1665.3909  \nIteration 1:  Log likelihood = -1523.3992  \nIteration 2:  Log likelihood = -1499.5287  \nIteration 3:  Log likelihood = -1498.5324  \nIteration 4:  Log likelihood = -1498.5231  \nIteration 5:  Log likelihood = -1498.5231  \n\nStructural equation model                                  Number of obs = 360\nEstimation method: ml\n\nLog likelihood = -1498.5231\n\n ( 1)  [x1]F1 = 1\n ( 2)  [/]var(e.x1) = 0\n------------------------------------------------------------------------------\n             |                 OIM\n             | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nMeasurement  |\n  x1         |\n          F1 |          1  (constrained)\n       _cons |   .9475968   .0635511    14.91   0.000     .8230389    1.072155\n  -----------+----------------------------------------------------------------\n  x2         |\n          F1 |   .5394539   .0380235    14.19   0.000     .4649291    .6139787\n       _cons |   2.026379   .0572487    35.40   0.000     1.914173    2.138584\n  -----------+----------------------------------------------------------------\n  x3         |\n          F1 |   .8115056   .0379218    21.40   0.000     .7371802     .885831\n       _cons |  -.4682645   .0689242    -6.79   0.000    -.6033535   -.3331755\n-------------+----------------------------------------------------------------\n    var(e.x1)|          0  (constrained)\n    var(e.x2)|   .7567563   .0564053                      .6538998    .8757918\n    var(e.x3)|   .7527135   .0561039                      .6504065     .871113\n      var(F1)|   1.453947   .1083708                       1.25633    1.682648\n------------------------------------------------------------------------------\nLR test of model vs. saturated: chi2(1) = 42.63           Prob > chi2 = 0.0000\n",
+    "output_files": {},
+    "completed": true
+  }
+}

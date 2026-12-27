@@ -1,0 +1,36 @@
+[package]
+name = "rustata-wasm"
+version = "0.2.0-beta.9"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+description = "Browser WebAssembly (wasm32-unknown-unknown +simd128) workbench engine for Rustata"
+
+[workspace]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+path = "src/lib.rs"
+
+[dependencies]
+rustata-kernel = { path = "../rustata-kernel" }
+rustata-protocol = { path = "../rustata-protocol" }
+# A restored session must hold the same numbers to the last bit.
+serde_json = { version = "1.0", features = ["float_roundtrip"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+getrandom = { version = "0.4", features = ["wasm_js"] }
+js-sys = "0.3"
+wasm-bindgen = "=0.2.130"
+
+[patch."https://github.com/leoliu0/fixreg"]
+fixreg-core = { path = "vendor/fixreg-core" }
+
+[patch.crates-io]
+private-gemm-x86 = { path = "vendor/private-gemm-x86" }
+
+[profile.release]
+opt-level = "z"
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = "debuginfo"

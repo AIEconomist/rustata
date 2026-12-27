@@ -1,0 +1,260 @@
+{
+  "schema_version": 1,
+  "case_id": "fuzz_s4_import_ws_miss_quotes",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(m10_is_str)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m11_is_dot)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m12_is_str)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m3_is_a)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m4_is_dot)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m5_is_dot)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m6_is_z)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m9_is_dot)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(n_loose_nl)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(n_strict_nl)": {
+        "kind": "float",
+        "value": 2.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 2,
+      "variables": [
+        {
+          "name": "c_unq2",
+          "storage_type": {
+            "kind": "str",
+            "width": 2
+          },
+          "label": null,
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "1"
+            },
+            {
+              "kind": "str",
+              "value": "  "
+            }
+          ]
+        },
+        {
+          "name": "c_unq1",
+          "storage_type": {
+            "kind": "str",
+            "width": 1
+          },
+          "label": null,
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "1"
+            },
+            {
+              "kind": "str",
+              "value": " "
+            }
+          ]
+        },
+        {
+          "name": "c_emp",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": null,
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            }
+          ]
+        },
+        {
+          "name": "c_q2",
+          "storage_type": {
+            "kind": "str",
+            "width": 2
+          },
+          "label": null,
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "1"
+            },
+            {
+              "kind": "str",
+              "value": "  "
+            }
+          ]
+        },
+        {
+          "name": "c_qemp",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": null,
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            }
+          ]
+        },
+        {
+          "name": "c_tab",
+          "storage_type": {
+            "kind": "str",
+            "width": 1
+          },
+          "label": null,
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "1"
+            },
+            {
+              "kind": "str",
+              "value": "\t"
+            }
+          ]
+        },
+        {
+          "name": "c_nbsp",
+          "storage_type": {
+            "kind": "str",
+            "width": 2
+          },
+          "label": null,
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "1"
+            },
+            {
+              "kind": "str",
+              "value": " "
+            }
+          ]
+        },
+        {
+          "name": "c_padn",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": null,
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 42.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 7.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "c_pads",
+          "storage_type": {
+            "kind": "str",
+            "width": 5
+          },
+          "label": null,
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": " foo "
+            },
+            {
+              "kind": "str",
+              "value": " bar "
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "(encoding automatically selected: ISO-8859-2)\n(12 vars, 2 obs)\n(encoding automatically selected: ISO-8859-1)\nNote: Unmatched quote while processing row 2; this can be due to a formatting problem in the file or because a quoted data element spans multiple lines. You should carefully inspect your data after importing. Consider using option bindquote(strict) if\n    quoted data spans multiple lines or option bindquote(nobind) if quotes are not used for binding data.\nNote: Unmatched quote while processing row 3; this can be due to a formatting problem in the file or because a quoted data element spans multiple lines. You should carefully inspect your data after importing. Consider using option bindquote(strict) if\n    quoted data spans multiple lines or option bindquote(nobind) if quotes are not used for binding data.\n(2 vars, 4 obs)\n(encoding automatically selected: ISO-8859-1)\n(2 vars, 2 obs)\n. import delimited using \"ws.csv\", clear\n(encoding automatically selected: UTF-8)\n(9 vars, 2 obs)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

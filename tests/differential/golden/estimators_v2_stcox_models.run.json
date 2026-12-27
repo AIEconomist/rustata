@@ -1,0 +1,3358 @@
+{
+  "schema_version": 1,
+  "case_id": "estimators_v2_stcox_models",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(N)": {
+            "kind": "float",
+            "value": 40.0
+          },
+          "e(N_fail)": {
+            "kind": "float",
+            "value": 30.0
+          },
+          "e(N_sub)": {
+            "kind": "float",
+            "value": 40.0
+          },
+          "e(chi2)": {
+            "kind": "float",
+            "value": 10.382182356970162
+          },
+          "e(chi2type)": {
+            "kind": "string",
+            "value": "LR"
+          },
+          "e(cmd)": {
+            "kind": "string",
+            "value": "cox"
+          },
+          "e(cmd2)": {
+            "kind": "string",
+            "value": "stcox"
+          },
+          "e(cmdline)": {
+            "kind": "string",
+            "value": "stcox x1 x2"
+          },
+          "e(converged)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(crittype)": {
+            "kind": "string",
+            "value": "log likelihood"
+          },
+          "e(datasignaturevars)": {
+            "kind": "string",
+            "value": "_t _t0 _d x1 x2"
+          },
+          "e(depvar)": {
+            "kind": "string",
+            "value": "_t"
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(estat_cmd)": {
+            "kind": "string",
+            "value": "stcox_estat"
+          },
+          "e(footnote)": {
+            "kind": "string",
+            "value": "stcox_footnote"
+          },
+          "e(k_eform)": {
+            "kind": "string",
+            "value": "1"
+          },
+          "e(ll)": {
+            "kind": "float",
+            "value": -80.68900343111811
+          },
+          "e(ll_0)": {
+            "kind": "float",
+            "value": -85.88009460960319
+          },
+          "e(marginsfootnote)": {
+            "kind": "string",
+            "value": "_multirecordcheck"
+          },
+          "e(marginsnotok)": {
+            "kind": "string",
+            "value": "CSNell DEViance DFBeta ESR LDisplace LMax MGale SCAledsch SCHoenfeld SCores"
+          },
+          "e(marginsprop)": {
+            "kind": "string",
+            "value": "addcons allcons"
+          },
+          "e(method)": {
+            "kind": "string",
+            "value": "breslow"
+          },
+          "e(predict)": {
+            "kind": "string",
+            "value": "stcox_p"
+          },
+          "e(properties)": {
+            "kind": "string",
+            "value": "b V"
+          },
+          "e(r2_p)": {
+            "kind": "float",
+            "value": 0.060445801813364675
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(risk)": {
+            "kind": "float",
+            "value": 353.0
+          },
+          "e(t0)": {
+            "kind": "string",
+            "value": "_t0"
+          },
+          "e(ties)": {
+            "kind": "string",
+            "value": "breslow"
+          },
+          "e(vce)": {
+            "kind": "string",
+            "value": "oim"
+          }
+        },
+        "matrices": {
+          "e(V)": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.16004751542647758
+              },
+              {
+                "kind": "finite",
+                "value": -0.022771962601895502
+              },
+              {
+                "kind": "finite",
+                "value": -0.022771962601895502
+              },
+              {
+                "kind": "finite",
+                "value": 0.09111997055176393
+              }
+            ]
+          },
+          "e(b)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 1.0949811158198801
+              },
+              {
+                "kind": "finite",
+                "value": -0.6119891391406486
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 40.\n\nSurvival-time data settings\n\n         Failure event: died!=0 & died<.\nObserved time interval: (0, time]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         40  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         40  observations remaining, representing\n         30  failures in single-record/single-failure data\n        353  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        24\n\n        Failure _d: died\n  Analysis time _t: time\n\nIteration 0:  Log likelihood = -85.880095\nIteration 1:  Log likelihood = -80.690217\nIteration 2:  Log likelihood = -80.689003\nRefining estimates:\nIteration 0:  Log likelihood = -80.689003\n\nCox regression with Breslow method for ties\n\nNo. of subjects =  40                                   Number of obs =     40\nNo. of failures =  30\nTime at risk    = 353\n                                                        LR chi2(2)    =  10.38\nLog likelihood = -80.689003                             Prob > chi2   = 0.0056\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   2.989126   1.195828     2.74   0.006     1.364624    6.547499\n          x2 |   .5422711   .1636904    -2.03   0.043     .3001042     .979853\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(N)": {
+            "kind": "float",
+            "value": 40.0
+          },
+          "e(N_fail)": {
+            "kind": "float",
+            "value": 30.0
+          },
+          "e(N_sub)": {
+            "kind": "float",
+            "value": 40.0
+          },
+          "e(chi2)": {
+            "kind": "float",
+            "value": 11.512356723859426
+          },
+          "e(chi2type)": {
+            "kind": "string",
+            "value": "LR"
+          },
+          "e(cmd)": {
+            "kind": "string",
+            "value": "cox"
+          },
+          "e(cmd2)": {
+            "kind": "string",
+            "value": "stcox"
+          },
+          "e(cmdline)": {
+            "kind": "string",
+            "value": "stcox x1 x2, efron"
+          },
+          "e(converged)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(crittype)": {
+            "kind": "string",
+            "value": "log likelihood"
+          },
+          "e(datasignaturevars)": {
+            "kind": "string",
+            "value": "_t _t0 _d x1 x2"
+          },
+          "e(depvar)": {
+            "kind": "string",
+            "value": "_t"
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(estat_cmd)": {
+            "kind": "string",
+            "value": "stcox_estat"
+          },
+          "e(footnote)": {
+            "kind": "string",
+            "value": "stcox_footnote"
+          },
+          "e(k_eform)": {
+            "kind": "string",
+            "value": "1"
+          },
+          "e(ll)": {
+            "kind": "float",
+            "value": -78.88798427090289
+          },
+          "e(ll_0)": {
+            "kind": "float",
+            "value": -84.6441626328326
+          },
+          "e(marginsfootnote)": {
+            "kind": "string",
+            "value": "_multirecordcheck"
+          },
+          "e(marginsnotok)": {
+            "kind": "string",
+            "value": "CSNell DEViance DFBeta ESR LDisplace LMax MGale SCAledsch SCHoenfeld SCores"
+          },
+          "e(marginsprop)": {
+            "kind": "string",
+            "value": "addcons allcons"
+          },
+          "e(method)": {
+            "kind": "string",
+            "value": "efron"
+          },
+          "e(predict)": {
+            "kind": "string",
+            "value": "stcox_p"
+          },
+          "e(properties)": {
+            "kind": "string",
+            "value": "b V"
+          },
+          "e(r2_p)": {
+            "kind": "float",
+            "value": 0.06800443388989175
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(risk)": {
+            "kind": "float",
+            "value": 353.0
+          },
+          "e(t0)": {
+            "kind": "string",
+            "value": "_t0"
+          },
+          "e(ties)": {
+            "kind": "string",
+            "value": "efron"
+          },
+          "e(vce)": {
+            "kind": "string",
+            "value": "oim"
+          }
+        },
+        "matrices": {
+          "e(V)": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.16464743625083145
+              },
+              {
+                "kind": "finite",
+                "value": -0.02226390330120504
+              },
+              {
+                "kind": "finite",
+                "value": -0.02226390330120504
+              },
+              {
+                "kind": "finite",
+                "value": 0.0919637193269961
+              }
+            ]
+          },
+          "e(b)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 1.1598798070450844
+              },
+              {
+                "kind": "finite",
+                "value": -0.6495567340794614
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": null,
+        "stdout": "\nSurvival-time data settings\n\n         Failure event: died!=0 & died<.\nObserved time interval: (0, time]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         40  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         40  observations remaining, representing\n         30  failures in single-record/single-failure data\n        353  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        24\n\n        Failure _d: died\n  Analysis time _t: time\n\nIteration 0:  Log likelihood = -84.644163\nIteration 1:  Log likelihood = -78.888949\nIteration 2:  Log likelihood = -78.887984\nRefining estimates:\nIteration 0:  Log likelihood = -78.887984\n\nCox regression with Efron method for ties\n\nNo. of subjects =  40                                   Number of obs =     40\nNo. of failures =  30\nTime at risk    = 353\n                                                        LR chi2(2)    =  11.51\nLog likelihood = -78.887984                             Prob > chi2   = 0.0032\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    3.18955   1.294216     2.86   0.004     1.439923    7.065119\n          x2 |   .5222772   .1583833    -2.14   0.032     .2882503    .9463077\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(N)": {
+            "kind": "float",
+            "value": 40.0
+          },
+          "e(N_fail)": {
+            "kind": "float",
+            "value": 30.0
+          },
+          "e(N_sub)": {
+            "kind": "float",
+            "value": 40.0
+          },
+          "e(chi2)": {
+            "kind": "float",
+            "value": 10.38307229177654
+          },
+          "e(chi2type)": {
+            "kind": "string",
+            "value": "Wald"
+          },
+          "e(cmd)": {
+            "kind": "string",
+            "value": "cox"
+          },
+          "e(cmd2)": {
+            "kind": "string",
+            "value": "stcox"
+          },
+          "e(cmdline)": {
+            "kind": "string",
+            "value": "stcox x1 x2, vce(robust)"
+          },
+          "e(converged)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(crittype)": {
+            "kind": "string",
+            "value": "log pseudolikelihood"
+          },
+          "e(datasignaturevars)": {
+            "kind": "string",
+            "value": "_t _t0 _d x1 x2"
+          },
+          "e(depvar)": {
+            "kind": "string",
+            "value": "_t"
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(estat_cmd)": {
+            "kind": "string",
+            "value": "stcox_estat"
+          },
+          "e(footnote)": {
+            "kind": "string",
+            "value": "stcox_footnote"
+          },
+          "e(k_eform)": {
+            "kind": "string",
+            "value": "1"
+          },
+          "e(ll)": {
+            "kind": "float",
+            "value": -80.68900343111811
+          },
+          "e(ll_0)": {
+            "kind": "float",
+            "value": -85.88009460960319
+          },
+          "e(marginsfootnote)": {
+            "kind": "string",
+            "value": "_multirecordcheck"
+          },
+          "e(marginsnotok)": {
+            "kind": "string",
+            "value": "CSNell DEViance DFBeta ESR LDisplace LMax MGale SCAledsch SCHoenfeld SCores"
+          },
+          "e(marginsprop)": {
+            "kind": "string",
+            "value": "addcons allcons"
+          },
+          "e(method)": {
+            "kind": "string",
+            "value": "breslow"
+          },
+          "e(predict)": {
+            "kind": "string",
+            "value": "stcox_p"
+          },
+          "e(properties)": {
+            "kind": "string",
+            "value": "b V"
+          },
+          "e(r2_p)": {
+            "kind": "float",
+            "value": 0.060445801813364675
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(risk)": {
+            "kind": "float",
+            "value": 353.0
+          },
+          "e(t0)": {
+            "kind": "string",
+            "value": "_t0"
+          },
+          "e(ties)": {
+            "kind": "string",
+            "value": "breslow"
+          },
+          "e(vce)": {
+            "kind": "string",
+            "value": "robust"
+          },
+          "e(vcetype)": {
+            "kind": "string",
+            "value": "Robust"
+          }
+        },
+        "matrices": {
+          "e(V)": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.18387924076112616
+              },
+              {
+                "kind": "finite",
+                "value": -0.023910890549351745
+              },
+              {
+                "kind": "finite",
+                "value": -0.023910890549351745
+              },
+              {
+                "kind": "finite",
+                "value": 0.06020233453538579
+              }
+            ]
+          },
+          "e(V_modelbased)": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.16004751542647758
+              },
+              {
+                "kind": "finite",
+                "value": -0.022771962601895502
+              },
+              {
+                "kind": "finite",
+                "value": -0.022771962601895502
+              },
+              {
+                "kind": "finite",
+                "value": 0.09111997055176393
+              }
+            ]
+          },
+          "e(b)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 1.0949811158198801
+              },
+              {
+                "kind": "finite",
+                "value": -0.6119891391406486
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": null,
+        "stdout": "\nSurvival-time data settings\n\n         Failure event: died!=0 & died<.\nObserved time interval: (0, time]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         40  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         40  observations remaining, representing\n         30  failures in single-record/single-failure data\n        353  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        24\n\n        Failure _d: died\n  Analysis time _t: time\n\nIteration 0:  Log pseudolikelihood = -85.880095\nIteration 1:  Log pseudolikelihood = -80.690217\nIteration 2:  Log pseudolikelihood = -80.689003\nRefining estimates:\nIteration 0:  Log pseudolikelihood = -80.689003\n\nCox regression with Breslow method for ties\n\nNo. of subjects =  40                                   Number of obs =     40\nNo. of failures =  30\nTime at risk    = 353\n                                                        Wald chi2(2)  =  10.38\nLog pseudolikelihood = -80.689003                       Prob > chi2   = 0.0056\n\n------------------------------------------------------------------------------\n             |               Robust\n          _t | Haz. ratio   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   2.989126   1.281771     2.55   0.011      1.28985    6.927064\n          x2 |   .5422711   .1330525    -2.49   0.013     .3352465    .8771396\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(N)": {
+            "kind": "float",
+            "value": 40.0
+          },
+          "e(N_clust)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(N_fail)": {
+            "kind": "float",
+            "value": 30.0
+          },
+          "e(N_sub)": {
+            "kind": "float",
+            "value": 40.0
+          },
+          "e(chi2)": {
+            "kind": "float",
+            "value": 111.60273453297347
+          },
+          "e(chi2type)": {
+            "kind": "string",
+            "value": "Wald"
+          },
+          "e(clustvar)": {
+            "kind": "string",
+            "value": "grp"
+          },
+          "e(cmd)": {
+            "kind": "string",
+            "value": "cox"
+          },
+          "e(cmd2)": {
+            "kind": "string",
+            "value": "stcox"
+          },
+          "e(cmdline)": {
+            "kind": "string",
+            "value": "stcox x1 x2, efron vce(cluster grp)"
+          },
+          "e(converged)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(crittype)": {
+            "kind": "string",
+            "value": "log pseudolikelihood"
+          },
+          "e(datasignaturevars)": {
+            "kind": "string",
+            "value": "_t _t0 _d x1 x2 grp"
+          },
+          "e(depvar)": {
+            "kind": "string",
+            "value": "_t"
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(estat_cmd)": {
+            "kind": "string",
+            "value": "stcox_estat"
+          },
+          "e(footnote)": {
+            "kind": "string",
+            "value": "stcox_footnote"
+          },
+          "e(k_eform)": {
+            "kind": "string",
+            "value": "1"
+          },
+          "e(ll)": {
+            "kind": "float",
+            "value": -78.88798427090289
+          },
+          "e(ll_0)": {
+            "kind": "float",
+            "value": -84.6441626328326
+          },
+          "e(marginsfootnote)": {
+            "kind": "string",
+            "value": "_multirecordcheck"
+          },
+          "e(marginsnotok)": {
+            "kind": "string",
+            "value": "CSNell DEViance DFBeta ESR LDisplace LMax MGale SCAledsch SCHoenfeld SCores"
+          },
+          "e(marginsprop)": {
+            "kind": "string",
+            "value": "addcons allcons"
+          },
+          "e(method)": {
+            "kind": "string",
+            "value": "efron"
+          },
+          "e(predict)": {
+            "kind": "string",
+            "value": "stcox_p"
+          },
+          "e(properties)": {
+            "kind": "string",
+            "value": "b V"
+          },
+          "e(r2_p)": {
+            "kind": "float",
+            "value": 0.06800443388989175
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(risk)": {
+            "kind": "float",
+            "value": 353.0
+          },
+          "e(t0)": {
+            "kind": "string",
+            "value": "_t0"
+          },
+          "e(ties)": {
+            "kind": "string",
+            "value": "efron"
+          },
+          "e(vce)": {
+            "kind": "string",
+            "value": "cluster"
+          },
+          "e(vcetype)": {
+            "kind": "string",
+            "value": "Robust"
+          }
+        },
+        "matrices": {
+          "e(V)": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.012054553792259112
+              },
+              {
+                "kind": "finite",
+                "value": -0.0031152349438562563
+              },
+              {
+                "kind": "finite",
+                "value": -0.0031152349438562563
+              },
+              {
+                "kind": "finite",
+                "value": 0.0008050641212165817
+              }
+            ]
+          },
+          "e(V_modelbased)": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.16464743625083145
+              },
+              {
+                "kind": "finite",
+                "value": -0.02226390330120504
+              },
+              {
+                "kind": "finite",
+                "value": -0.02226390330120504
+              },
+              {
+                "kind": "finite",
+                "value": 0.0919637193269961
+              }
+            ]
+          },
+          "e(b)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 1.1598798070450844
+              },
+              {
+                "kind": "finite",
+                "value": -0.6495567340794614
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": null,
+        "stdout": "\nSurvival-time data settings\n\n         Failure event: died!=0 & died<.\nObserved time interval: (0, time]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         40  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         40  observations remaining, representing\n         30  failures in single-record/single-failure data\n        353  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        24\n\n        Failure _d: died\n  Analysis time _t: time\n\nIteration 0:  Log pseudolikelihood = -84.644163\nIteration 1:  Log pseudolikelihood = -78.888949\nIteration 2:  Log pseudolikelihood = -78.887984\nRefining estimates:\nIteration 0:  Log pseudolikelihood = -78.887984\n\nCox regression with Efron method for ties\n\nNo. of subjects =  40                                   Number of obs =     40\nNo. of failures =  30\nTime at risk    = 353\n                                                        Wald chi2(1)  = 111.60\nLog pseudolikelihood = -78.887984                       Prob > chi2   = 0.0000\n\n                                    (Std. err. adjusted for 2 clusters in grp)\n------------------------------------------------------------------------------\n             |               Robust\n          _t | Haz. ratio   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    3.18955    .350191    10.56   0.000     2.572013    3.955356\n          x2 |   .5222772   .0148189   -22.89   0.000     .4940255    .5521446\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(N)": {
+            "kind": "float",
+            "value": 40.0
+          },
+          "e(N_fail)": {
+            "kind": "float",
+            "value": 30.0
+          },
+          "e(N_strata)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(N_sub)": {
+            "kind": "float",
+            "value": 40.0
+          },
+          "e(chi2)": {
+            "kind": "float",
+            "value": 9.262525599351378
+          },
+          "e(chi2type)": {
+            "kind": "string",
+            "value": "LR"
+          },
+          "e(cmd)": {
+            "kind": "string",
+            "value": "cox"
+          },
+          "e(cmd2)": {
+            "kind": "string",
+            "value": "stcox"
+          },
+          "e(cmdline)": {
+            "kind": "string",
+            "value": "stcox x1 x2, strata(grp)"
+          },
+          "e(converged)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(crittype)": {
+            "kind": "string",
+            "value": "log likelihood"
+          },
+          "e(datasignaturevars)": {
+            "kind": "string",
+            "value": "_t _t0 _d x1 x2 grp"
+          },
+          "e(depvar)": {
+            "kind": "string",
+            "value": "_t"
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(estat_cmd)": {
+            "kind": "string",
+            "value": "stcox_estat"
+          },
+          "e(footnote)": {
+            "kind": "string",
+            "value": "stcox_footnote"
+          },
+          "e(k_eform)": {
+            "kind": "string",
+            "value": "1"
+          },
+          "e(ll)": {
+            "kind": "float",
+            "value": -61.171162425283505
+          },
+          "e(ll_0)": {
+            "kind": "float",
+            "value": -65.8024252249592
+          },
+          "e(marginsfootnote)": {
+            "kind": "string",
+            "value": "_multirecordcheck"
+          },
+          "e(marginsnotok)": {
+            "kind": "string",
+            "value": "CSNell DEViance DFBeta ESR LDisplace LMax MGale SCAledsch SCHoenfeld SCores"
+          },
+          "e(marginsprop)": {
+            "kind": "string",
+            "value": "addcons allcons"
+          },
+          "e(method)": {
+            "kind": "string",
+            "value": "breslow"
+          },
+          "e(predict)": {
+            "kind": "string",
+            "value": "stcox_p"
+          },
+          "e(properties)": {
+            "kind": "string",
+            "value": "b V"
+          },
+          "e(r2_p)": {
+            "kind": "float",
+            "value": 0.07038133904400579
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(risk)": {
+            "kind": "float",
+            "value": 353.0
+          },
+          "e(strata)": {
+            "kind": "string",
+            "value": "grp"
+          },
+          "e(t0)": {
+            "kind": "string",
+            "value": "_t0"
+          },
+          "e(ties)": {
+            "kind": "string",
+            "value": "breslow"
+          },
+          "e(vce)": {
+            "kind": "string",
+            "value": "oim"
+          }
+        },
+        "matrices": {
+          "e(V)": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.16632561946492785
+              },
+              {
+                "kind": "finite",
+                "value": -0.03192372357147641
+              },
+              {
+                "kind": "finite",
+                "value": -0.03192372357147641
+              },
+              {
+                "kind": "finite",
+                "value": 0.09072388657560392
+              }
+            ]
+          },
+          "e(b)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 1.0721203961286707
+              },
+              {
+                "kind": "finite",
+                "value": -0.5898285192217803
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": null,
+        "stdout": "\nSurvival-time data settings\n\n         Failure event: died!=0 & died<.\nObserved time interval: (0, time]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         40  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         40  observations remaining, representing\n         30  failures in single-record/single-failure data\n        353  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        24\n\n        Failure _d: died\n  Analysis time _t: time\n\nIteration 0:  Log likelihood = -65.802425\nIteration 1:  Log likelihood = -61.175993\nIteration 2:  Log likelihood = -61.171163\nIteration 3:  Log likelihood = -61.171162\nRefining estimates:\nIteration 0:  Log likelihood = -61.171162\n\nStratified Cox regression with Breslow method for ties\nStrata variable: grp\n\nNo. of subjects =  40                                   Number of obs =     40\nNo. of failures =  30\nTime at risk    = 353\n                                                        LR chi2(2)    =   9.26\nLog likelihood = -61.171162                             Prob > chi2   = 0.0097\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   2.921568   1.191504     2.63   0.009     1.313621    6.497732\n          x2 |   .5544223   .1669943    -1.96   0.050     .3072242    1.000521\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(N)": {
+            "kind": "float",
+            "value": 40.0
+          },
+          "e(N_fail)": {
+            "kind": "float",
+            "value": 30.0
+          },
+          "e(N_sub)": {
+            "kind": "float",
+            "value": 40.0
+          },
+          "e(chi2)": {
+            "kind": "float",
+            "value": 6.755871760342586
+          },
+          "e(chi2type)": {
+            "kind": "string",
+            "value": "LR"
+          },
+          "e(cmd)": {
+            "kind": "string",
+            "value": "cox"
+          },
+          "e(cmd2)": {
+            "kind": "string",
+            "value": "stcox"
+          },
+          "e(cmdline)": {
+            "kind": "string",
+            "value": "stcox x1 i.st2"
+          },
+          "e(converged)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(crittype)": {
+            "kind": "string",
+            "value": "log likelihood"
+          },
+          "e(datasignaturevars)": {
+            "kind": "string",
+            "value": "_t _t0 _d x1 st2"
+          },
+          "e(depvar)": {
+            "kind": "string",
+            "value": "_t"
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 3.0
+          },
+          "e(estat_cmd)": {
+            "kind": "string",
+            "value": "stcox_estat"
+          },
+          "e(footnote)": {
+            "kind": "string",
+            "value": "stcox_footnote"
+          },
+          "e(k_eform)": {
+            "kind": "string",
+            "value": "1"
+          },
+          "e(ll)": {
+            "kind": "float",
+            "value": -82.5021587294319
+          },
+          "e(ll_0)": {
+            "kind": "float",
+            "value": -85.88009460960319
+          },
+          "e(marginsfootnote)": {
+            "kind": "string",
+            "value": "_multirecordcheck"
+          },
+          "e(marginsnotok)": {
+            "kind": "string",
+            "value": "CSNell DEViance DFBeta ESR LDisplace LMax MGale SCAledsch SCHoenfeld SCores"
+          },
+          "e(marginsprop)": {
+            "kind": "string",
+            "value": "addcons allcons"
+          },
+          "e(method)": {
+            "kind": "string",
+            "value": "breslow"
+          },
+          "e(predict)": {
+            "kind": "string",
+            "value": "stcox_p"
+          },
+          "e(properties)": {
+            "kind": "string",
+            "value": "b V"
+          },
+          "e(r2_p)": {
+            "kind": "float",
+            "value": 0.039333164402377885
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 3.0
+          },
+          "e(risk)": {
+            "kind": "float",
+            "value": 353.0
+          },
+          "e(t0)": {
+            "kind": "string",
+            "value": "_t0"
+          },
+          "e(ties)": {
+            "kind": "string",
+            "value": "breslow"
+          },
+          "e(vce)": {
+            "kind": "string",
+            "value": "oim"
+          }
+        },
+        "matrices": {
+          "e(V)": {
+            "rows": 4,
+            "cols": 4,
+            "row_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "0b.st2"
+              ],
+              [
+                "",
+                "1.st2"
+              ],
+              [
+                "",
+                "2.st2"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "0b.st2"
+              ],
+              [
+                "",
+                "1.st2"
+              ],
+              [
+                "",
+                "2.st2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.14419805335802938
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0029865991389374427
+              },
+              {
+                "kind": "finite",
+                "value": 0.017825960083824758
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0029865991389374427
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.20536082443291515
+              },
+              {
+                "kind": "finite",
+                "value": 0.1044188021661191
+              },
+              {
+                "kind": "finite",
+                "value": 0.017825960083824758
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.1044188021661191
+              },
+              {
+                "kind": "finite",
+                "value": 0.20807249793078525
+              }
+            ]
+          },
+          "e(b)": {
+            "rows": 1,
+            "cols": 4,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "0b.st2"
+              ],
+              [
+                "",
+                "1.st2"
+              ],
+              [
+                "",
+                "2.st2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.9350836205425886
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": -0.3068735869601085
+              },
+              {
+                "kind": "finite",
+                "value": -0.20431711217128193
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": null,
+        "stdout": "\nSurvival-time data settings\n\n         Failure event: died!=0 & died<.\nObserved time interval: (0, time]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         40  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         40  observations remaining, representing\n         30  failures in single-record/single-failure data\n        353  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        24\n\n        Failure _d: died\n  Analysis time _t: time\n\nIteration 0:  Log likelihood = -85.880095\nIteration 1:  Log likelihood = -82.514833\nIteration 2:  Log likelihood = -82.502159\nIteration 3:  Log likelihood = -82.502159\nRefining estimates:\nIteration 0:  Log likelihood = -82.502159\n\nCox regression with Breslow method for ties\n\nNo. of subjects =  40                                   Number of obs =     40\nNo. of failures =  30\nTime at risk    = 353\n                                                        LR chi2(3)    =   6.76\nLog likelihood = -82.502159                             Prob > chi2   = 0.0801\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   2.547426   .9673449     2.46   0.014      1.21024    5.362064\n             |\n         st2 |\n          1  |   .7357436   .3334151    -0.68   0.498     .3026841    1.788395\n          2  |   .8152038   .3718549    -0.45   0.654     .3334194    1.993157\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(N)": {
+            "kind": "float",
+            "value": 40.0
+          },
+          "e(N_fail)": {
+            "kind": "float",
+            "value": 30.0
+          },
+          "e(N_sub)": {
+            "kind": "float",
+            "value": 40.0
+          },
+          "e(chi2)": {
+            "kind": "float",
+            "value": 11.512356723859313
+          },
+          "e(chi2type)": {
+            "kind": "string",
+            "value": "LR"
+          },
+          "e(cmd)": {
+            "kind": "string",
+            "value": "cox"
+          },
+          "e(cmd2)": {
+            "kind": "string",
+            "value": "stcox"
+          },
+          "e(cmdline)": {
+            "kind": "string",
+            "value": "stcox x1 x2, efron"
+          },
+          "e(converged)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(crittype)": {
+            "kind": "string",
+            "value": "log likelihood"
+          },
+          "e(datasignaturevars)": {
+            "kind": "string",
+            "value": "_t _t0 _d x1 x2"
+          },
+          "e(depvar)": {
+            "kind": "string",
+            "value": "_t"
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(estat_cmd)": {
+            "kind": "string",
+            "value": "stcox_estat"
+          },
+          "e(footnote)": {
+            "kind": "string",
+            "value": "stcox_footnote"
+          },
+          "e(k_eform)": {
+            "kind": "string",
+            "value": "1"
+          },
+          "e(ll)": {
+            "kind": "float",
+            "value": -78.88798427090295
+          },
+          "e(ll_0)": {
+            "kind": "float",
+            "value": -84.6441626328326
+          },
+          "e(marginsfootnote)": {
+            "kind": "string",
+            "value": "_multirecordcheck"
+          },
+          "e(marginsnotok)": {
+            "kind": "string",
+            "value": "CSNell DEViance DFBeta ESR LDisplace LMax MGale SCAledsch SCHoenfeld SCores"
+          },
+          "e(marginsprop)": {
+            "kind": "string",
+            "value": "addcons allcons"
+          },
+          "e(method)": {
+            "kind": "string",
+            "value": "efron"
+          },
+          "e(predict)": {
+            "kind": "string",
+            "value": "stcox_p"
+          },
+          "e(properties)": {
+            "kind": "string",
+            "value": "b V"
+          },
+          "e(r2_p)": {
+            "kind": "float",
+            "value": 0.06800443388989108
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(risk)": {
+            "kind": "float",
+            "value": 337.0
+          },
+          "e(t0)": {
+            "kind": "string",
+            "value": "_t0"
+          },
+          "e(ties)": {
+            "kind": "string",
+            "value": "efron"
+          },
+          "e(vce)": {
+            "kind": "string",
+            "value": "oim"
+          }
+        },
+        "matrices": {
+          "e(V)": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.164647436250831
+              },
+              {
+                "kind": "finite",
+                "value": -0.0222639033012049
+              },
+              {
+                "kind": "finite",
+                "value": -0.0222639033012049
+              },
+              {
+                "kind": "finite",
+                "value": 0.09196371932699604
+              }
+            ]
+          },
+          "e(b)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 1.1598798070450835
+              },
+              {
+                "kind": "finite",
+                "value": -0.6495567340794611
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": null,
+        "stdout": "\nSurvival-time data settings\n\n         Failure event: died!=0 & died<.\nObserved time interval: (0, time]\n     Enter on or after: time ent\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         40  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         40  observations remaining, representing\n         30  failures in single-record/single-failure data\n        337  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        24\n\n         Failure _d: died\n   Analysis time _t: time\n  Enter on or after: time ent\n\nIteration 0:  Log likelihood = -84.644163\nIteration 1:  Log likelihood = -78.888949\nIteration 2:  Log likelihood = -78.887984\nRefining estimates:\nIteration 0:  Log likelihood = -78.887984\n\nCox regression with Efron method for ties\n\nNo. of subjects =  40                                   Number of obs =     40\nNo. of failures =  30\nTime at risk    = 337\n                                                        LR chi2(2)    =  11.51\nLog likelihood = -78.887984                             Prob > chi2   = 0.0032\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    3.18955   1.294216     2.86   0.004     1.439923    7.065119\n          x2 |   .5222772   .1583833    -2.14   0.032     .2882503    .9463077\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(N)": {
+            "kind": "float",
+            "value": 40.0
+          },
+          "e(N_fail)": {
+            "kind": "float",
+            "value": 30.0
+          },
+          "e(N_sub)": {
+            "kind": "float",
+            "value": 40.0
+          },
+          "e(chi2)": {
+            "kind": "float",
+            "value": 10.287243784070675
+          },
+          "e(chi2type)": {
+            "kind": "string",
+            "value": "Wald"
+          },
+          "e(cmd)": {
+            "kind": "string",
+            "value": "cox"
+          },
+          "e(cmd2)": {
+            "kind": "string",
+            "value": "stcox"
+          },
+          "e(cmdline)": {
+            "kind": "string",
+            "value": "stcox x1 x2, vce(robust) efron"
+          },
+          "e(converged)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(crittype)": {
+            "kind": "string",
+            "value": "log pseudolikelihood"
+          },
+          "e(datasignaturevars)": {
+            "kind": "string",
+            "value": "_t _t0 _d x1 x2"
+          },
+          "e(depvar)": {
+            "kind": "string",
+            "value": "_t"
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(estat_cmd)": {
+            "kind": "string",
+            "value": "stcox_estat"
+          },
+          "e(footnote)": {
+            "kind": "string",
+            "value": "stcox_footnote"
+          },
+          "e(k_eform)": {
+            "kind": "string",
+            "value": "1"
+          },
+          "e(ll)": {
+            "kind": "float",
+            "value": -78.88798427090295
+          },
+          "e(ll_0)": {
+            "kind": "float",
+            "value": -84.6441626328326
+          },
+          "e(marginsfootnote)": {
+            "kind": "string",
+            "value": "_multirecordcheck"
+          },
+          "e(marginsnotok)": {
+            "kind": "string",
+            "value": "CSNell DEViance DFBeta ESR LDisplace LMax MGale SCAledsch SCHoenfeld SCores"
+          },
+          "e(marginsprop)": {
+            "kind": "string",
+            "value": "addcons allcons"
+          },
+          "e(method)": {
+            "kind": "string",
+            "value": "efron"
+          },
+          "e(predict)": {
+            "kind": "string",
+            "value": "stcox_p"
+          },
+          "e(properties)": {
+            "kind": "string",
+            "value": "b V"
+          },
+          "e(r2_p)": {
+            "kind": "float",
+            "value": 0.06800443388989108
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(risk)": {
+            "kind": "float",
+            "value": 337.0
+          },
+          "e(t0)": {
+            "kind": "string",
+            "value": "_t0"
+          },
+          "e(ties)": {
+            "kind": "string",
+            "value": "efron"
+          },
+          "e(vce)": {
+            "kind": "string",
+            "value": "robust"
+          },
+          "e(vcetype)": {
+            "kind": "string",
+            "value": "Robust"
+          }
+        },
+        "matrices": {
+          "e(V)": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.21329111366819156
+              },
+              {
+                "kind": "finite",
+                "value": -0.02816087717688877
+              },
+              {
+                "kind": "finite",
+                "value": -0.02816087717688877
+              },
+              {
+                "kind": "finite",
+                "value": 0.06563833468599856
+              }
+            ]
+          },
+          "e(V_modelbased)": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.164647436250831
+              },
+              {
+                "kind": "finite",
+                "value": -0.0222639033012049
+              },
+              {
+                "kind": "finite",
+                "value": -0.0222639033012049
+              },
+              {
+                "kind": "finite",
+                "value": 0.09196371932699604
+              }
+            ]
+          },
+          "e(b)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 1.1598798070450835
+              },
+              {
+                "kind": "finite",
+                "value": -0.6495567340794611
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": null,
+        "stdout": "\nSurvival-time data settings\n\n         Failure event: died!=0 & died<.\nObserved time interval: (0, time]\n     Enter on or after: time ent\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         40  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         40  observations remaining, representing\n         30  failures in single-record/single-failure data\n        337  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        24\n\n         Failure _d: died\n   Analysis time _t: time\n  Enter on or after: time ent\n\nIteration 0:  Log pseudolikelihood = -84.644163\nIteration 1:  Log pseudolikelihood = -78.888949\nIteration 2:  Log pseudolikelihood = -78.887984\nRefining estimates:\nIteration 0:  Log pseudolikelihood = -78.887984\n\nCox regression with Efron method for ties\n\nNo. of subjects =  40                                   Number of obs =     40\nNo. of failures =  30\nTime at risk    = 337\n                                                        Wald chi2(2)  =  10.29\nLog pseudolikelihood = -78.887984                       Prob > chi2   = 0.0058\n\n------------------------------------------------------------------------------\n             |               Robust\n          _t | Haz. ratio   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    3.18955   1.473044     2.51   0.012     1.290076    7.885762\n          x2 |   .5222772   .1338073    -2.54   0.011     .3160992    .8629363\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(N)": {
+            "kind": "float",
+            "value": 34.0
+          },
+          "e(N_clust)": {
+            "kind": "float",
+            "value": 3.0
+          },
+          "e(N_fail)": {
+            "kind": "float",
+            "value": 25.0
+          },
+          "e(N_strata)": {
+            "kind": "float",
+            "value": 6.0
+          },
+          "e(N_sub)": {
+            "kind": "float",
+            "value": 34.0
+          },
+          "e(chi2)": {
+            "kind": "float",
+            "value": 353.52117738039703
+          },
+          "e(chi2type)": {
+            "kind": "string",
+            "value": "Wald"
+          },
+          "e(clustvar)": {
+            "kind": "string",
+            "value": "st2"
+          },
+          "e(cmd)": {
+            "kind": "string",
+            "value": "cox"
+          },
+          "e(cmd2)": {
+            "kind": "string",
+            "value": "stcox"
+          },
+          "e(cmdline)": {
+            "kind": "string",
+            "value": "stcox x1 x2 if x1 > -0.8, efron strata(grp st2) vce(cluster st2)"
+          },
+          "e(converged)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(crittype)": {
+            "kind": "string",
+            "value": "log pseudolikelihood"
+          },
+          "e(datasignaturevars)": {
+            "kind": "string",
+            "value": "_t _t0 _d x1 x2 st2 grp st2"
+          },
+          "e(depvar)": {
+            "kind": "string",
+            "value": "_t"
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(estat_cmd)": {
+            "kind": "string",
+            "value": "stcox_estat"
+          },
+          "e(footnote)": {
+            "kind": "string",
+            "value": "stcox_footnote"
+          },
+          "e(k_eform)": {
+            "kind": "string",
+            "value": "1"
+          },
+          "e(ll)": {
+            "kind": "float",
+            "value": -20.949078599529997
+          },
+          "e(ll_0)": {
+            "kind": "float",
+            "value": -28.031803276132326
+          },
+          "e(marginsfootnote)": {
+            "kind": "string",
+            "value": "_multirecordcheck"
+          },
+          "e(marginsnotok)": {
+            "kind": "string",
+            "value": "CSNell DEViance DFBeta ESR LDisplace LMax MGale SCAledsch SCHoenfeld SCores"
+          },
+          "e(marginsprop)": {
+            "kind": "string",
+            "value": "addcons allcons"
+          },
+          "e(method)": {
+            "kind": "string",
+            "value": "efron"
+          },
+          "e(predict)": {
+            "kind": "string",
+            "value": "stcox_p"
+          },
+          "e(properties)": {
+            "kind": "string",
+            "value": "b V"
+          },
+          "e(r2_p)": {
+            "kind": "float",
+            "value": 0.2526674651228348
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(risk)": {
+            "kind": "float",
+            "value": 300.0
+          },
+          "e(strata)": {
+            "kind": "string",
+            "value": "grp st2"
+          },
+          "e(t0)": {
+            "kind": "string",
+            "value": "_t0"
+          },
+          "e(ties)": {
+            "kind": "string",
+            "value": "efron"
+          },
+          "e(vce)": {
+            "kind": "string",
+            "value": "cluster"
+          },
+          "e(vcetype)": {
+            "kind": "string",
+            "value": "Robust"
+          }
+        },
+        "matrices": {
+          "e(V)": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.4330460459240716
+              },
+              {
+                "kind": "finite",
+                "value": -0.35662814913161556
+              },
+              {
+                "kind": "finite",
+                "value": -0.35662814913161556
+              },
+              {
+                "kind": "finite",
+                "value": 0.2951361238981869
+              }
+            ]
+          },
+          "e(V_modelbased)": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.4370947111950815
+              },
+              {
+                "kind": "finite",
+                "value": -0.15887890468167726
+              },
+              {
+                "kind": "finite",
+                "value": -0.15887890468167726
+              },
+              {
+                "kind": "finite",
+                "value": 0.2146813211901003
+              }
+            ]
+          },
+          "e(b)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 2.1112996000459368
+              },
+              {
+                "kind": "finite",
+                "value": -1.0355256404483792
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": null,
+        "stdout": "\nSurvival-time data settings\n\n         Failure event: died!=0 & died<.\nObserved time interval: (0, time]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         40  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         40  observations remaining, representing\n         30  failures in single-record/single-failure data\n        353  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        24\n\n        Failure _d: died\n  Analysis time _t: time\n\nIteration 0:  Log pseudolikelihood = -28.031803\nIteration 1:  Log pseudolikelihood = -21.116153\nIteration 2:  Log pseudolikelihood = -20.949957\nIteration 3:  Log pseudolikelihood = -20.949079\nRefining estimates:\nIteration 0:  Log pseudolikelihood = -20.949079\n\nStratified Cox regression with Efron method for ties\nStrata variables: grp st2\n\nNo. of subjects =  34                                   Number of obs =     34\nNo. of failures =  25\nTime at risk    = 300\n                                                        Wald chi2(2)  = 353.52\nLog pseudolikelihood = -20.949079                       Prob > chi2   = 0.0000\n\n                                    (Std. err. adjusted for 3 clusters in st2)\n------------------------------------------------------------------------------\n             |               Robust\n          _t | Haz. ratio   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   8.258968   5.434916     3.21   0.001     2.273956    29.99642\n          x2 |   .3550397   .1928804    -1.91   0.057     .1224192    1.029685\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(N)": {
+            "kind": "float",
+            "value": 37.0
+          },
+          "e(N_clust)": {
+            "kind": "float",
+            "value": 20.0
+          },
+          "e(N_fail)": {
+            "kind": "float",
+            "value": 10.0
+          },
+          "e(N_sub)": {
+            "kind": "float",
+            "value": 20.0
+          },
+          "e(chi2)": {
+            "kind": "float",
+            "value": 1.3076339186953003
+          },
+          "e(chi2type)": {
+            "kind": "string",
+            "value": "Wald"
+          },
+          "e(clustvar)": {
+            "kind": "string",
+            "value": "id2"
+          },
+          "e(cmd)": {
+            "kind": "string",
+            "value": "cox"
+          },
+          "e(cmd2)": {
+            "kind": "string",
+            "value": "stcox"
+          },
+          "e(cmdline)": {
+            "kind": "string",
+            "value": "stcox x1 x2, vce(robust)"
+          },
+          "e(converged)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(crittype)": {
+            "kind": "string",
+            "value": "log pseudolikelihood"
+          },
+          "e(datasignaturevars)": {
+            "kind": "string",
+            "value": "_t _t0 _d x1 x2 id2"
+          },
+          "e(depvar)": {
+            "kind": "string",
+            "value": "_t"
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(estat_cmd)": {
+            "kind": "string",
+            "value": "stcox_estat"
+          },
+          "e(footnote)": {
+            "kind": "string",
+            "value": "stcox_footnote"
+          },
+          "e(k_eform)": {
+            "kind": "string",
+            "value": "1"
+          },
+          "e(ll)": {
+            "kind": "float",
+            "value": -23.1072436268552
+          },
+          "e(ll_0)": {
+            "kind": "float",
+            "value": -23.51456482536727
+          },
+          "e(marginsfootnote)": {
+            "kind": "string",
+            "value": "_multirecordcheck"
+          },
+          "e(marginsnotok)": {
+            "kind": "string",
+            "value": "CSNell DEViance DFBeta ESR LDisplace LMax MGale SCAledsch SCHoenfeld SCores"
+          },
+          "e(marginsprop)": {
+            "kind": "string",
+            "value": "addcons allcons"
+          },
+          "e(method)": {
+            "kind": "string",
+            "value": "breslow"
+          },
+          "e(predict)": {
+            "kind": "string",
+            "value": "stcox_p"
+          },
+          "e(properties)": {
+            "kind": "string",
+            "value": "b V"
+          },
+          "e(r2_p)": {
+            "kind": "float",
+            "value": 0.017322081081962204
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(risk)": {
+            "kind": "float",
+            "value": 203.0
+          },
+          "e(t0)": {
+            "kind": "string",
+            "value": "_t0"
+          },
+          "e(ties)": {
+            "kind": "string",
+            "value": "breslow"
+          },
+          "e(vce)": {
+            "kind": "string",
+            "value": "robust"
+          },
+          "e(vcetype)": {
+            "kind": "string",
+            "value": "Robust"
+          }
+        },
+        "matrices": {
+          "e(V)": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.4086112295745208
+              },
+              {
+                "kind": "finite",
+                "value": 0.004295288811211002
+              },
+              {
+                "kind": "finite",
+                "value": 0.004295288811211002
+              },
+              {
+                "kind": "finite",
+                "value": 0.16139048215462495
+              }
+            ]
+          },
+          "e(V_modelbased)": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.4358518005472612
+              },
+              {
+                "kind": "finite",
+                "value": -0.09048416138439448
+              },
+              {
+                "kind": "finite",
+                "value": -0.09048416138439448
+              },
+              {
+                "kind": "finite",
+                "value": 0.25659685954290223
+              }
+            ]
+          },
+          "e(b)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.09546481269876034
+              },
+              {
+                "kind": "finite",
+                "value": -0.4543886569592266
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": null,
+        "stdout": "\nSurvival-time data settings\n\n           ID variable: id2\n         Failure event: d2!=0 & d2<.\nObserved time interval: (time[_n-1], time]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         40  total observations\n          3  observations begin on or after (first) failure\n--------------------------------------------------------------------------\n         37  observations remaining, representing\n         20  subjects\n         10  failures in single-failure-per-subject data\n        203  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        24\n\n        Failure _d: d2\n  Analysis time _t: time\n       ID variable: id2\n\nIteration 0:  Log pseudolikelihood = -23.514565\nIteration 1:  Log pseudolikelihood = -23.107466\nIteration 2:  Log pseudolikelihood = -23.107244\nRefining estimates:\nIteration 0:  Log pseudolikelihood = -23.107244\n\nCox regression with Breslow method for ties\n\nNo. of subjects =  20                                   Number of obs =     37\nNo. of failures =  10\nTime at risk    = 203\n                                                        Wald chi2(2)  =   1.31\nLog pseudolikelihood = -23.107244                       Prob > chi2   = 0.5201\n\n                                   (Std. err. adjusted for 20 clusters in id2)\n------------------------------------------------------------------------------\n             |               Robust\n          _t | Haz. ratio   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    1.10017   .7032585     0.15   0.881     .3143032    3.850977\n          x2 |    .634836   .2550354    -1.13   0.258     .2888714    1.395142\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(N)": {
+            "kind": "float",
+            "value": 37.0
+          },
+          "e(N_clust)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(N_fail)": {
+            "kind": "float",
+            "value": 10.0
+          },
+          "e(N_sub)": {
+            "kind": "float",
+            "value": 20.0
+          },
+          "e(chi2)": {
+            "kind": "float",
+            "value": 3.7481663160431107
+          },
+          "e(chi2type)": {
+            "kind": "string",
+            "value": "Wald"
+          },
+          "e(clustvar)": {
+            "kind": "string",
+            "value": "grp"
+          },
+          "e(cmd)": {
+            "kind": "string",
+            "value": "cox"
+          },
+          "e(cmd2)": {
+            "kind": "string",
+            "value": "stcox"
+          },
+          "e(cmdline)": {
+            "kind": "string",
+            "value": "stcox x1 x2, vce(cluster grp)"
+          },
+          "e(converged)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(crittype)": {
+            "kind": "string",
+            "value": "log pseudolikelihood"
+          },
+          "e(datasignaturevars)": {
+            "kind": "string",
+            "value": "_t _t0 _d x1 x2 grp"
+          },
+          "e(depvar)": {
+            "kind": "string",
+            "value": "_t"
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(estat_cmd)": {
+            "kind": "string",
+            "value": "stcox_estat"
+          },
+          "e(footnote)": {
+            "kind": "string",
+            "value": "stcox_footnote"
+          },
+          "e(k_eform)": {
+            "kind": "string",
+            "value": "1"
+          },
+          "e(ll)": {
+            "kind": "float",
+            "value": -23.1072436268552
+          },
+          "e(ll_0)": {
+            "kind": "float",
+            "value": -23.51456482536727
+          },
+          "e(marginsfootnote)": {
+            "kind": "string",
+            "value": "_multirecordcheck"
+          },
+          "e(marginsnotok)": {
+            "kind": "string",
+            "value": "CSNell DEViance DFBeta ESR LDisplace LMax MGale SCAledsch SCHoenfeld SCores"
+          },
+          "e(marginsprop)": {
+            "kind": "string",
+            "value": "addcons allcons"
+          },
+          "e(method)": {
+            "kind": "string",
+            "value": "breslow"
+          },
+          "e(predict)": {
+            "kind": "string",
+            "value": "stcox_p"
+          },
+          "e(properties)": {
+            "kind": "string",
+            "value": "b V"
+          },
+          "e(r2_p)": {
+            "kind": "float",
+            "value": 0.017322081081962204
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(risk)": {
+            "kind": "float",
+            "value": 203.0
+          },
+          "e(t0)": {
+            "kind": "string",
+            "value": "_t0"
+          },
+          "e(ties)": {
+            "kind": "string",
+            "value": "breslow"
+          },
+          "e(vce)": {
+            "kind": "string",
+            "value": "cluster"
+          },
+          "e(vcetype)": {
+            "kind": "string",
+            "value": "Robust"
+          }
+        },
+        "matrices": {
+          "e(V)": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.002431463733239678
+              },
+              {
+                "kind": "finite",
+                "value": 0.0014062497129062636
+              },
+              {
+                "kind": "finite",
+                "value": 0.0014062497129062636
+              },
+              {
+                "kind": "finite",
+                "value": 0.0008133118450482011
+              }
+            ]
+          },
+          "e(V_modelbased)": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.4358518005472612
+              },
+              {
+                "kind": "finite",
+                "value": -0.09048416138439448
+              },
+              {
+                "kind": "finite",
+                "value": -0.09048416138439448
+              },
+              {
+                "kind": "finite",
+                "value": 0.25659685954290223
+              }
+            ]
+          },
+          "e(b)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.09546481269876034
+              },
+              {
+                "kind": "finite",
+                "value": -0.4543886569592266
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          false,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": null,
+        "stdout": "\nSurvival-time data settings\n\n           ID variable: id2\n         Failure event: d2!=0 & d2<.\nObserved time interval: (time[_n-1], time]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         40  total observations\n          3  observations begin on or after (first) failure\n--------------------------------------------------------------------------\n         37  observations remaining, representing\n         20  subjects\n         10  failures in single-failure-per-subject data\n        203  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        24\n\n        Failure _d: d2\n  Analysis time _t: time\n       ID variable: id2\n\nIteration 0:  Log pseudolikelihood = -23.514565\nIteration 1:  Log pseudolikelihood = -23.107466\nIteration 2:  Log pseudolikelihood = -23.107244\nRefining estimates:\nIteration 0:  Log pseudolikelihood = -23.107244\n\nCox regression with Breslow method for ties\n\nNo. of subjects =  20                                   Number of obs =     37\nNo. of failures =  10\nTime at risk    = 203\n                                                        Wald chi2(1)  =   3.75\nLog pseudolikelihood = -23.107244                       Prob > chi2   = 0.0529\n\n                                    (Std. err. adjusted for 2 clusters in grp)\n------------------------------------------------------------------------------\n             |               Robust\n          _t | Haz. ratio   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    1.10017   .0542493     1.94   0.053     .9988199    1.211804\n          x2 |    .634836   .0181046   -15.93   0.000      .600325    .6713309\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(N)": {
+            "kind": "float",
+            "value": 40.0
+          },
+          "e(N_fail)": {
+            "kind": "float",
+            "value": 30.0
+          },
+          "e(N_sub)": {
+            "kind": "float",
+            "value": 40.0
+          },
+          "e(chi2)": {
+            "kind": "float",
+            "value": 10.382182356970162
+          },
+          "e(chi2type)": {
+            "kind": "string",
+            "value": "LR"
+          },
+          "e(cmd)": {
+            "kind": "string",
+            "value": "cox"
+          },
+          "e(cmd2)": {
+            "kind": "string",
+            "value": "stcox"
+          },
+          "e(cmdline)": {
+            "kind": "string",
+            "value": "stcox x1 x2, nohr"
+          },
+          "e(converged)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "e(crittype)": {
+            "kind": "string",
+            "value": "log likelihood"
+          },
+          "e(datasignaturevars)": {
+            "kind": "string",
+            "value": "_t _t0 _d x1 x2"
+          },
+          "e(depvar)": {
+            "kind": "string",
+            "value": "_t"
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(estat_cmd)": {
+            "kind": "string",
+            "value": "stcox_estat"
+          },
+          "e(footnote)": {
+            "kind": "string",
+            "value": "stcox_footnote"
+          },
+          "e(k_eform)": {
+            "kind": "string",
+            "value": "1"
+          },
+          "e(ll)": {
+            "kind": "float",
+            "value": -80.68900343111811
+          },
+          "e(ll_0)": {
+            "kind": "float",
+            "value": -85.88009460960319
+          },
+          "e(marginsfootnote)": {
+            "kind": "string",
+            "value": "_multirecordcheck"
+          },
+          "e(marginsnotok)": {
+            "kind": "string",
+            "value": "CSNell DEViance DFBeta ESR LDisplace LMax MGale SCAledsch SCHoenfeld SCores"
+          },
+          "e(marginsprop)": {
+            "kind": "string",
+            "value": "addcons allcons"
+          },
+          "e(method)": {
+            "kind": "string",
+            "value": "breslow"
+          },
+          "e(predict)": {
+            "kind": "string",
+            "value": "stcox_p"
+          },
+          "e(properties)": {
+            "kind": "string",
+            "value": "b V"
+          },
+          "e(r2_p)": {
+            "kind": "float",
+            "value": 0.060445801813364675
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(risk)": {
+            "kind": "float",
+            "value": 353.0
+          },
+          "e(t0)": {
+            "kind": "string",
+            "value": "_t0"
+          },
+          "e(ties)": {
+            "kind": "string",
+            "value": "breslow"
+          },
+          "e(vce)": {
+            "kind": "string",
+            "value": "oim"
+          }
+        },
+        "matrices": {
+          "e(V)": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.16004751542647758
+              },
+              {
+                "kind": "finite",
+                "value": -0.022771962601895502
+              },
+              {
+                "kind": "finite",
+                "value": -0.022771962601895502
+              },
+              {
+                "kind": "finite",
+                "value": 0.09111997055176393
+              }
+            ]
+          },
+          "e(b)": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "x2"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 1.0949811158198801
+              },
+              {
+                "kind": "finite",
+                "value": -0.6119891391406486
+              }
+            ]
+          }
+        },
+        "sample": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "dataset": null,
+        "stdout": "\nSurvival-time data settings\n\n         Failure event: died!=0 & died<.\nObserved time interval: (0, time]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         40  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         40  observations remaining, representing\n         30  failures in single-record/single-failure data\n        353  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        24\n\n        Failure _d: died\n  Analysis time _t: time\n\nIteration 0:  Log likelihood = -85.880095\nIteration 1:  Log likelihood = -80.690217\nIteration 2:  Log likelihood = -80.689003\nRefining estimates:\nIteration 0:  Log likelihood = -80.689003\n\nCox regression with Breslow method for ties\n\nNo. of subjects =  40                                   Number of obs =     40\nNo. of failures =  30\nTime at risk    = 353\n                                                        LR chi2(2)    =  10.38\nLog likelihood = -80.689003                             Prob > chi2   = 0.0056\n\n------------------------------------------------------------------------------\n          _t | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.094981   .4000594     2.74   0.006     .3108791    1.879083\n          x2 |  -.6119891   .3018608    -2.03   0.043    -1.203626   -.0203528\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

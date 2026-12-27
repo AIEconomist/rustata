@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "case_id": "aie314_glm_gaussian_scale",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(r0)": {
+        "kind": "float",
+        "value": -1510.6556979691077
+      },
+      "scalar(r1)": {
+        "kind": "float",
+        "value": -2843.5406050653787
+      },
+      "scalar(r2)": {
+        "kind": "float",
+        "value": -1426.4828795397293
+      },
+      "scalar(r3)": {
+        "kind": "float",
+        "value": -2869.4051928142358
+      },
+      "scalar(r4)": {
+        "kind": "float",
+        "value": -1386.4567718937883
+      },
+      "scalar(r5)": {
+        "kind": "float",
+        "value": -2870.134431017851
+      },
+      "scalar(rc0)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc3)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc4)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc5)": {
+        "kind": "float",
+        "value": 0.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 900.\n(810 missing values generated)\n(810 real changes made)\n(371 missing values generated)\n(371 missing values generated)\n\nSurvival-time data settings\n\n         Failure event: b2!=0 & b2<.\nObserved time interval: (0, tt]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n        900  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n        900  observations remaining, representing\n        442  failures in single-record/single-failure data\n    922.985  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =  16.46815\n",
+    "output_files": {},
+    "completed": true
+  }
+}

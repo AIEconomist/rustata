@@ -1,0 +1,76 @@
+[package]
+name = "rustata-app"
+# Keep in step with `[workspace.package] version` in the root Cargo.toml and `version` in
+# tauri.conf.json (tests/ipc_wire_fixtures.rs checks all three).
+version = "0.2.0-beta.9"
+edition = "2024"
+rust-version = "1.94"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/AIEconomist/rustata"
+description = "Rustata desktop workbench: a Tauri v2 shell over an in-process rustata-protocol session"
+publish = false
+# The window. `rustata` (src/bin/rustata.rs) starts it as the command line.
+default-run = "rustata-app"
+
+# A standalone workspace: the root workspace excludes this crate
+# (`exclude = ["crates/rustata-app"]`), so its fmt/clippy/test gates never need Node, `ui/dist`
+# or the GTK/WebKit system libraries. Build it by manifest path after building `ui/dist`
+# (docs/adr/2026-12-07-desktop-workbench-tauri.md).
+[workspace]
+
+[lib]
+name = "rustata_app"
+path = "src/lib.rs"
+
+[[bin]]
+name = "rustata-app"
+path = "src/main.rs"
+
+[[test]]
+name = "native_menu_main_thread"
+harness = false
+
+[build-dependencies]
+tauri-build = { version = "2.8", features = [] }
+
+[dependencies]
+rustata-cli = { path = "../rustata-cli" }
+rustata-kernel = { path = "../rustata-kernel" }
+rustata-protocol = { path = "../rustata-protocol" }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tauri = { version = "2.13", features = ["image-png"] }
+tauri-plugin-dialog = "2.9"
+tauri-plugin-single-instance = "2.5"
+# `configure_client` hands out the plugin's own reqwest types, which a minor release may change.
+tauri-plugin-updater = "~2.14"
+ureq = { version = "3", default-features = false, features = ["rustls", "json"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# The version tauri uses: the AppImage's menu theme is a setting of the running GTK.
+gtk = "0.19"
+
+[dev-dependencies]
+# The mock runtime drives the real command layer (`invoke`) without a window or display.
+tauri = { version = "2.13", features = ["image-png", "test"] }
+tempfile = "3.23"
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+# Parse the menu's accelerator strings with the exact parser the menu uses (tauri's own
+# dependency, same features, no system libraries beyond GTK on Linux).
+muda = { version = "0.22", default-features = false, features = ["gtk3"] }
+
+[target.'cfg(not(target_os = "linux"))'.dev-dependencies]
+muda = { version = "0.22", default-features = false }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+
+# Same vendored copies as the root workspace.
+[patch."https://github.com/leoliu0/fixreg"]
+fixreg-core = { path = "../rustata-wasm/vendor/fixreg-core" }
+
+[patch.crates-io]
+private-gemm-x86 = { path = "../rustata-wasm/vendor/private-gemm-x86" }

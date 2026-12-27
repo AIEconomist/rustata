@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "case_id": "summarize_aw_plain",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "r(N)": {
+        "kind": "float",
+        "value": 22.0
+      },
+      "r(Var)": {
+        "kind": "float",
+        "value": 16.23138392857143
+      },
+      "r(max)": {
+        "kind": "float",
+        "value": 16.5
+      },
+      "r(mean)": {
+        "kind": "float",
+        "value": 9.2625
+      },
+      "r(min)": {
+        "kind": "float",
+        "value": 1.5
+      },
+      "r(sd)": {
+        "kind": "float",
+        "value": 4.028819172980022
+      },
+      "r(sum)": {
+        "kind": "float",
+        "value": 185.25
+      },
+      "r(sum_w)": {
+        "kind": "float",
+        "value": 20.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 23.\n(1 real change made, 1 to missing)\n\n    Variable |     Obs      Weight        Mean   Std. dev.       Min        Max\n-------------+-----------------------------------------------------------------\n           x |      22          20      9.2625   4.028819        1.5       16.5\n",
+    "output_files": {},
+    "completed": true
+  }
+}

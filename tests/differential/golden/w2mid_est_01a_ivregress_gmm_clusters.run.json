@@ -1,0 +1,325 @@
+{
+  "schema_version": 1,
+  "case_id": "w2mid_est_01a_ivregress_gmm_clusters",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(b_a)": {
+            "kind": "float",
+            "value": 1.995472762286691
+          },
+          "scalar(b_b)": {
+            "kind": "float",
+            "value": 2.0070710039998465
+          },
+          "scalar(b_c)": {
+            "kind": "float",
+            "value": 1.995472762286691
+          },
+          "scalar(b_d)": {
+            "kind": "float",
+            "value": 1.995472762286691
+          },
+          "scalar(b_e)": {
+            "kind": "float",
+            "value": 1.995472762286691
+          },
+          "scalar(cv_a)": {
+            "kind": "string",
+            "value": "region"
+          },
+          "scalar(cv_b)": {
+            "kind": "string",
+            "value": "region"
+          },
+          "scalar(cv_c)": {
+            "kind": "string",
+            "value": ""
+          },
+          "scalar(cv_d)": {
+            "kind": "string",
+            "value": ""
+          },
+          "scalar(cv_e)": {
+            "kind": "string",
+            "value": "firm"
+          },
+          "scalar(dfr_a)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(dfr_b)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(dfr_c)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(dfr_d)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(dfr_e)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(en_a)": {
+            "kind": "float",
+            "value": 2.1970460251339556
+          },
+          "scalar(en_b)": {
+            "kind": "float",
+            "value": 2.526872000833799
+          },
+          "scalar(en_c)": {
+            "kind": "float",
+            "value": 2.1970460251339556
+          },
+          "scalar(en_d)": {
+            "kind": "float",
+            "value": 2.1970460251339556
+          },
+          "scalar(en_e)": {
+            "kind": "float",
+            "value": 2.1970460251339556
+          },
+          "scalar(j_a)": {
+            "kind": "float",
+            "value": 3.8062355520690225
+          },
+          "scalar(j_b)": {
+            "kind": "float",
+            "value": 4.237562898703018
+          },
+          "scalar(j_c)": {
+            "kind": "float",
+            "value": 3.8062355520690225
+          },
+          "scalar(j_d)": {
+            "kind": "float",
+            "value": 3.8062355520690225
+          },
+          "scalar(j_e)": {
+            "kind": "float",
+            "value": 3.8062355520690225
+          },
+          "scalar(nc_a)": {
+            "kind": "float",
+            "value": 6.0
+          },
+          "scalar(nc_b)": {
+            "kind": "float",
+            "value": 6.0
+          },
+          "scalar(nc_c)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(nc_d)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(nc_e)": {
+            "kind": "float",
+            "value": 24.0
+          },
+          "scalar(ov_a)": {
+            "kind": "float",
+            "value": 3.8062355520690225
+          },
+          "scalar(ov_b)": {
+            "kind": "float",
+            "value": 4.237562898703018
+          },
+          "scalar(ov_c)": {
+            "kind": "float",
+            "value": 3.8062355520690225
+          },
+          "scalar(ov_d)": {
+            "kind": "float",
+            "value": 3.8062355520690225
+          },
+          "scalar(ov_e)": {
+            "kind": "float",
+            "value": 3.8062355520690225
+          },
+          "scalar(rc_a)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_b)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_c)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_d)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_e)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(s11_a)": {
+            "kind": "float",
+            "value": 90.46014692987418
+          },
+          "scalar(s11_b)": {
+            "kind": "float",
+            "value": 89.5920983917868
+          },
+          "scalar(s11_c)": {
+            "kind": "float",
+            "value": 123.94966239319052
+          },
+          "scalar(s11_d)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(s11_e)": {
+            "kind": "float",
+            "value": 138.49383266992996
+          },
+          "scalar(sc_a)": {
+            "kind": "float",
+            "value": 0.08626900463842824
+          },
+          "scalar(sc_b)": {
+            "kind": "float",
+            "value": 0.07835381834741352
+          },
+          "scalar(sc_c)": {
+            "kind": "float",
+            "value": 0.09499995067768612
+          },
+          "scalar(sc_d)": {
+            "kind": "float",
+            "value": 0.09585127383850074
+          },
+          "scalar(sc_e)": {
+            "kind": "float",
+            "value": 0.09500880016804894
+          },
+          "scalar(se_a)": {
+            "kind": "float",
+            "value": 0.027471602254544265
+          },
+          "scalar(se_b)": {
+            "kind": "float",
+            "value": 0.025314440140411607
+          },
+          "scalar(se_c)": {
+            "kind": "float",
+            "value": 0.07492016188398444
+          },
+          "scalar(se_d)": {
+            "kind": "float",
+            "value": 0.07410565805630212
+          },
+          "scalar(se_e)": {
+            "kind": "float",
+            "value": 0.07441538229510193
+          },
+          "scalar(vc_a)": {
+            "kind": "string",
+            "value": "cluster"
+          },
+          "scalar(vc_b)": {
+            "kind": "string",
+            "value": "cluster"
+          },
+          "scalar(vc_c)": {
+            "kind": "string",
+            "value": "robust"
+          },
+          "scalar(vc_d)": {
+            "kind": "string",
+            "value": "unadjusted"
+          },
+          "scalar(vc_e)": {
+            "kind": "string",
+            "value": "cluster"
+          },
+          "scalar(w11_a)": {
+            "kind": "float",
+            "value": 0.9259275438394791
+          },
+          "scalar(w11_b)": {
+            "kind": "float",
+            "value": 0.9672263218358294
+          },
+          "scalar(w11_c)": {
+            "kind": "float",
+            "value": 0.9259275438394791
+          },
+          "scalar(w11_d)": {
+            "kind": "float",
+            "value": 0.9259275438394791
+          },
+          "scalar(w11_e)": {
+            "kind": "float",
+            "value": 0.9259275438394791
+          },
+          "scalar(w23_a)": {
+            "kind": "float",
+            "value": 0.019026267916822485
+          },
+          "scalar(w23_b)": {
+            "kind": "float",
+            "value": -0.020663624732158214
+          },
+          "scalar(w23_c)": {
+            "kind": "float",
+            "value": 0.019026267916822485
+          },
+          "scalar(w23_d)": {
+            "kind": "float",
+            "value": 0.019026267916822485
+          },
+          "scalar(w23_e)": {
+            "kind": "float",
+            "value": 0.019026267916822485
+          },
+          "scalar(wm_a)": {
+            "kind": "string",
+            "value": "cluster firm"
+          },
+          "scalar(wm_b)": {
+            "kind": "string",
+            "value": "robust"
+          },
+          "scalar(wm_c)": {
+            "kind": "string",
+            "value": "cluster firm"
+          },
+          "scalar(wm_d)": {
+            "kind": "string",
+            "value": "cluster firm"
+          },
+          "scalar(wm_e)": {
+            "kind": "string",
+            "value": "cluster firm"
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 120.\n\nInstrumental-variables GMM regression             Number of obs   =        120\n                                                  Wald chi2(1)    =    5276.23\n                                                  Prob > chi2     =     0.0000\n                                                  R-squared       =     0.9027\nGMM weight matrix: Cluster (firm)                 Root MSE        =     1.0163\n\n                                 (Std. err. adjusted for 6 clusters in region)\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.995473   .0274716    72.64   0.000     1.941629    2.049316\n       _cons |  -.0144712    .086269    -0.17   0.867    -.1835553    .1546129\n------------------------------------------------------------------------------\nEndogenous: x\nExogenous:  z z2\n\n  Test of overidentifying restriction:\n\n  Hansen's J chi2(1) = 3.80624 (p = 0.0511)\n\n  Test of endogeneity (orthogonality conditions)\n  H0: Variables are exogenous\n\n  GMM C statistic chi2(1) =  2.19705  (p = 0.1383)\n\nInstrumental-variables GMM regression             Number of obs   =        120\n                                                  Wald chi2(1)    =    6286.21\n                                                  Prob > chi2     =     0.0000\n                                                  R-squared       =     0.9026\nGMM weight matrix: Robust                         Root MSE        =     1.0168\n\n                                 (Std. err. adjusted for 6 clusters in region)\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   2.007071   .0253144    79.29   0.000     1.957456    2.056686\n       _cons |   .0229538   .0783538     0.29   0.770    -.1306169    .1765245\n------------------------------------------------------------------------------\nEndogenous: x\nExogenous:  z z2\n\n  Test of overidentifying restriction:\n\n  Hansen's J chi2(1) = 4.23756 (p = 0.0395)\n\n  Test of endogeneity (orthogonality conditions)\n  H0: Variables are exogenous\n\n  GMM C statistic chi2(1) =  2.52687  (p = 0.1119)\n\nInstrumental-variables GMM regression             Number of obs   =        120\n                                                  Wald chi2(1)    =     709.40\n                                                  Prob > chi2     =     0.0000\n                                                  R-squared       =     0.9027\nGMM weight matrix: Cluster (firm)                 Root MSE        =     1.0163\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.995473   .0749202    26.63   0.000     1.848632    2.142314\n       _cons |  -.0144712       .095    -0.15   0.879    -.2006677    .1717253\n------------------------------------------------------------------------------\nEndogenous: x\nExogenous:  z z2\n\n  Test of overidentifying restriction:\n\n  Hansen's J chi2(1) = 3.80624 (p = 0.0511)\n\n  Test of endogeneity (orthogonality conditions)\n  H0: Variables are exogenous\n\n  GMM C statistic chi2(1) =  2.19705  (p = 0.1383)\n\nInstrumental-variables GMM regression             Number of obs   =        120\n                                                  Wald chi2(1)    =     725.08\n                                                  Prob > chi2     =     0.0000\n                                                  R-squared       =     0.9027\nGMM weight matrix: Cluster (firm)                 Root MSE        =     1.0163\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.995473   .0741057    26.93   0.000     1.850228    2.140717\n       _cons |  -.0144712   .0958513    -0.15   0.880    -.2023362    .1733938\n------------------------------------------------------------------------------\nEndogenous: x\nExogenous:  z z2\n\n  Test of overidentifying restriction:\n\n  Hansen's J chi2(1) = 3.80624 (p = 0.0511)\n\n  Test of endogeneity (orthogonality conditions)\n  H0: Variables are exogenous\n\n  GMM C statistic chi2(1) =  2.19705  (p = 0.1383)\n\nInstrumental-variables GMM regression             Number of obs   =        120\n                                                  Wald chi2(1)    =     719.06\n                                                  Prob > chi2     =     0.0000\n                                                  R-squared       =     0.9027\nGMM weight matrix: Cluster (firm)                 Root MSE        =     1.0163\n\n                                  (Std. err. adjusted for 24 clusters in firm)\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.995473   .0744154    26.82   0.000     1.849621    2.141324\n       _cons |  -.0144712   .0950088    -0.15   0.879     -.200685    .1717426\n------------------------------------------------------------------------------\nEndogenous: x\nExogenous:  z z2\n\n  Test of overidentifying restriction:\n\n  Hansen's J chi2(1) = 3.80624 (p = 0.0511)\n\n  Test of endogeneity (orthogonality conditions)\n  H0: Variables are exogenous\n\n  GMM C statistic chi2(1) =  2.19705  (p = 0.1383)\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

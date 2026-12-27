@@ -1,0 +1,844 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2d_m14_cii_and_coefplot_value_opts",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(cii_abbr_var_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(cii_amb_nosc_rc)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(cii_amb_sc_n)": {
+        "kind": "float",
+        "value": 15.0
+      },
+      "scalar(cii_amb_sc_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(cii_konly_n)": {
+        "kind": "float",
+        "value": 25.0
+      },
+      "scalar(cii_m_frac05_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(cii_m_frac15_rc)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(cii_m_neg15_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(cii_m_neg16_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(cii_m_qstr_rc)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(cii_m_unk1_rc)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(cii_m_unk2_rc)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(cii_m_unk3_rc)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(cii_pamb_rc)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(cii_po_neg15_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(cii_po_neg16_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(cii_po_unk1_rc)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(cii_po_unk2_rc)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(cii_pr_kneg_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(cii_pr_neg15_rc)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(cii_pr_neg16_rc)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(cii_pr_unk1_rc)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(cii_pr_unk2_rc)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(cii_pvar_n)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(cii_pyu_n)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(cii_shad_var_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(cii_uabbr_sc_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(cii_va_frac15_rc)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(cii_va_neg15_rc)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(cii_va_neg16_rc)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(cii_va_unk1_rc)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(cii_va_unk2_rc)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(cp_axm_m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cp_bc1_at1)": {
+        "kind": "float",
+        "value": 0.8333333134651184
+      },
+      "scalar(cp_bc1_at2)": {
+        "kind": "float",
+        "value": 1.1666666269302368
+      },
+      "scalar(cp_bc1_by1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cp_bc1_by4)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(cp_bc1_np)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(cp_bc1_ns)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(cp_bc1_p1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cp_bc1_p4)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(cp_bc2_at1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cp_bc2_at4)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(cp_bc2_by4)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cp_bc2_np)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cp_bc2_ns)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(cp_bs1_b1)": {
+        "kind": "float",
+        "value": 2.518090009689331
+      },
+      "scalar(cp_bs1_b2)": {
+        "kind": "float",
+        "value": 20.593671798706055
+      },
+      "scalar(cp_bs1_np)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cp_bs1_ns)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cp_bs1_p2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cp_bs2_b1)": {
+        "kind": "float",
+        "value": 2.518090009689331
+      },
+      "scalar(cp_bs2_b2)": {
+        "kind": "float",
+        "value": 2.5006372928619385
+      },
+      "scalar(cp_bs2_np)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cp_ca_ll1)": {
+        "kind": "float",
+        "value": 0.20743519067764282
+      },
+      "scalar(cp_ca_ll2)": {
+        "kind": "float",
+        "value": -0.13572412729263306
+      },
+      "scalar(cp_ca_ul1)": {
+        "kind": "float",
+        "value": 0.29514870047569275
+      },
+      "scalar(cp_cg_ll1)": {
+        "kind": "float",
+        "value": 0.2115372121334076
+      },
+      "scalar(cp_cg_ll2_m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cp_cg_ul1)": {
+        "kind": "float",
+        "value": 0.2997475862503052
+      },
+      "scalar(cp_ci_bad_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(cp_ci_logi_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(cp_ci_nor_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(cp_ci_norm_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(cp_ci_up_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(cp_cl_ll1)": {
+        "kind": "float",
+        "value": 0.2105008363723755
+      },
+      "scalar(cp_cl_ll2_m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cp_cl_ul1)": {
+        "kind": "float",
+        "value": 0.29816198348999023
+      },
+      "scalar(cp_cle_b1)": {
+        "kind": "float",
+        "value": 1.2863503694534302
+      },
+      "scalar(cp_cle_ll1)": {
+        "kind": "float",
+        "value": 1.2342960834503174
+      },
+      "scalar(cp_cle_ul1)": {
+        "kind": "float",
+        "value": 1.3473800420761108
+      },
+      "scalar(cp_clr_ll1)": {
+        "kind": "float",
+        "value": 2.105008363723755
+      },
+      "scalar(cp_cp_ll1)": {
+        "kind": "float",
+        "value": 0.21001332998275757
+      },
+      "scalar(cp_cp_ll2_m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cp_cp_ul1)": {
+        "kind": "float",
+        "value": 0.29762592911720276
+      },
+      "scalar(cp_cs4_ll1)": {
+        "kind": "float",
+        "value": 0.21781300008296967
+      },
+      "scalar(cp_cs4_ll2)": {
+        "kind": "float",
+        "value": 0.24837832152843475
+      },
+      "scalar(cp_cs4_ll3)": {
+        "kind": "float",
+        "value": 0.23236067593097687
+      },
+      "scalar(cp_cs4_ll4)": {
+        "kind": "float",
+        "value": 0.24113403260707855
+      },
+      "scalar(cp_cs4_nci)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(cp_cs50_ll1)": {
+        "kind": "float",
+        "value": 0.19299939274787903
+      },
+      "scalar(cp_cs50_nci)": {
+        "kind": "float",
+        "value": 50.0
+      },
+      "scalar(cp_cs50_ul1)": {
+        "kind": "float",
+        "value": 0.3106186091899872
+      },
+      "scalar(cp_cs_frac_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(cp_cs_n3_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(cp_cs_zero_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(cp_csl_ll1)": {
+        "kind": "float",
+        "value": 0.21781300008296967
+      },
+      "scalar(cp_csl_ll5)": {
+        "kind": "float",
+        "value": 0.20792625844478607
+      },
+      "scalar(cp_csl_ll6)": {
+        "kind": "float",
+        "value": 0.21527037024497986
+      },
+      "scalar(cp_csl_nci)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(cp_csln_nci)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(cp_csn_nci)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(cp_d1_df)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(cp_d1_ll1)": {
+        "kind": "float",
+        "value": 0.19613602757453918
+      },
+      "scalar(cp_d1_p1)": {
+        "kind": "float",
+        "value": 0.00008264047937700525
+      },
+      "scalar(cp_d2_df_m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cp_d2_ll1)": {
+        "kind": "float",
+        "value": 0.20936061441898346
+      },
+      "scalar(cp_d2_p1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(cp_d3_df)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(cp_d3_ll1_m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cp_d3_p1_m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cp_d4_df)": {
+        "kind": "float",
+        "value": -5.0
+      },
+      "scalar(cp_d4_ll1_m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cp_d4_p1_m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cp_d5_df_m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cp_ea_aux1)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(cp_ea_aux2)": {
+        "kind": "float",
+        "value": 22.0
+      },
+      "scalar(cp_ea_df1)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(cp_ea_df2)": {
+        "kind": "float",
+        "value": 25.0
+      },
+      "scalar(cp_ea_ll1)": {
+        "kind": "float",
+        "value": 0.04294181615114212
+      },
+      "scalar(cp_ea_p2)": {
+        "kind": "float",
+        "value": 0.006038179621100426
+      },
+      "scalar(cp_ek_ns_m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cp_ek_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(cp_em_b1)": {
+        "kind": "float",
+        "value": 0.2518090009689331
+      },
+      "scalar(cp_em_b3)": {
+        "kind": "float",
+        "value": 0.5001487731933594
+      },
+      "scalar(cp_em_n)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(cp_gen_bad_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(cp_gen_dup_rc)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(cp_gen_freshrepl_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(cp_gen_repl_b1)": {
+        "kind": "float",
+        "value": 1.2590450048446655
+      },
+      "scalar(cp_gen_replabbr_rc)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(cp_ml_m1_ll1)": {
+        "kind": "float",
+        "value": 0.20792625844478607
+      },
+      "scalar(cp_ml_m1_ll2)": {
+        "kind": "float",
+        "value": 0.21527037024497986
+      },
+      "scalar(cp_ml_m2_ll1)": {
+        "kind": "float",
+        "value": 0.19535379111766815
+      },
+      "scalar(cp_ml_m2_ll2_m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cp_ml_nci)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(cp_mod_bogus_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(cp_mod_re_abbr_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(cp_msub_np)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(cp_msub_ns)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(cp_mx1_aux1)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(cp_mx1_b1)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(cp_mx1_df1)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(cp_mx1_ll1)": {
+        "kind": "float",
+        "value": 1.6728073358535767
+      },
+      "scalar(cp_mx1_se1)": {
+        "kind": "float",
+        "value": 0.05000000074505806
+      },
+      "scalar(cp_mx1_ul1)": {
+        "kind": "float",
+        "value": 4.776218414306641
+      },
+      "scalar(cp_mx2_aux2)": {
+        "kind": "float",
+        "value": 8.0
+      },
+      "scalar(cp_mx2_df1)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(cp_mx2_df2)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(cp_mx_badslice_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(cp_no_at1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cp_no_at2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cp_of_at1)": {
+        "kind": "float",
+        "value": 0.800000011920929
+      },
+      "scalar(cp_of_at2)": {
+        "kind": "float",
+        "value": 1.2000000476837158
+      },
+      "scalar(cp_p3_at1)": {
+        "kind": "float",
+        "value": 0.75
+      },
+      "scalar(cp_p3_at2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cp_p3_at4)": {
+        "kind": "float",
+        "value": 2.25
+      },
+      "scalar(cp_pp1_b1)": {
+        "kind": "float",
+        "value": 2.518090009689331
+      },
+      "scalar(cp_pp1_b2)": {
+        "kind": "float",
+        "value": 25.00637435913086
+      },
+      "scalar(cp_pp1_by1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cp_pp1_by2)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(cp_pp1_np)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cp_pp1_ns)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(cp_pp2_b1)": {
+        "kind": "float",
+        "value": 2.518090009689331
+      },
+      "scalar(cp_pp2_b2)": {
+        "kind": "float",
+        "value": 2.5006372928619385
+      },
+      "scalar(cp_pp3_b1)": {
+        "kind": "float",
+        "value": 2.518090009689331
+      },
+      "scalar(cp_pp3_b2)": {
+        "kind": "float",
+        "value": 25.00637435913086
+      },
+      "scalar(cp_r1_V1)": {
+        "kind": "float",
+        "value": 0.0004690574132837355
+      },
+      "scalar(cp_r1_b1)": {
+        "kind": "float",
+        "value": 2.518090009689331
+      },
+      "scalar(cp_r1_df1)": {
+        "kind": "float",
+        "value": 37.0
+      },
+      "scalar(cp_r1_gr_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cp_r1_ll1)": {
+        "kind": "float",
+        "value": 2.0792624950408936
+      },
+      "scalar(cp_r1_nci)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cp_r1_np)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cp_r1_ns)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cp_r1_p1)": {
+        "kind": "float",
+        "value": 6.462996912821872e-14
+      },
+      "scalar(cp_r1_se1)": {
+        "kind": "float",
+        "value": 0.021657733246684074
+      },
+      "scalar(cp_r1_t1)": {
+        "kind": "float",
+        "value": 11.626747131347656
+      },
+      "scalar(cp_r1_ul1)": {
+        "kind": "float",
+        "value": 2.9569172859191895
+      },
+      "scalar(cp_re_abbr_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(cp_re_empty_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(cp_re_expr_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(cp_re_up_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(cp_rf_b1)": {
+        "kind": "float",
+        "value": 2.518090009689331
+      },
+      "scalar(cp_rm_b1)": {
+        "kind": "float",
+        "value": 2.518090009689331
+      },
+      "scalar(cp_rm_b2)": {
+        "kind": "float",
+        "value": -1.0004992485046387
+      },
+      "scalar(cp_rm_b3)": {
+        "kind": "float",
+        "value": 0.5001487731933594
+      },
+      "scalar(cp_rn_b1)": {
+        "kind": "float",
+        "value": -0.5036180019378662
+      },
+      "scalar(cp_rn_ll1)": {
+        "kind": "float",
+        "value": -0.41585251688957214
+      },
+      "scalar(cp_rn_se1)": {
+        "kind": "float",
+        "value": 0.021657733246684074
+      },
+      "scalar(cp_rn_ul1)": {
+        "kind": "float",
+        "value": -0.5913834571838379
+      },
+      "scalar(cp_ro_b1)": {
+        "kind": "float",
+        "value": 2.518090009689331
+      },
+      "scalar(cp_ro_b2)": {
+        "kind": "float",
+        "value": 0.5001274943351746
+      },
+      "scalar(cp_rp_b1)": {
+        "kind": "float",
+        "value": 2.518090009689331
+      },
+      "scalar(cp_rp_b2)": {
+        "kind": "float",
+        "value": -2.0009984970092773
+      },
+      "scalar(cp_rp_b3)": {
+        "kind": "float",
+        "value": 0.5001487731933594
+      },
+      "scalar(cp_t1_b1)": {
+        "kind": "float",
+        "value": 0.5036180019378662
+      },
+      "scalar(cp_t1_b2)": {
+        "kind": "float",
+        "value": -0.3001497983932495
+      },
+      "scalar(cp_t1_b3)": {
+        "kind": "float",
+        "value": 0.5001487731933594
+      },
+      "scalar(cp_t1_ll1)": {
+        "kind": "float",
+        "value": 0.41585251688957214
+      },
+      "scalar(cp_t1_se1)": {
+        "kind": "float",
+        "value": 0.021657733246684074
+      },
+      "scalar(cp_t2_b1)": {
+        "kind": "float",
+        "value": -1.3790844678878784
+      },
+      "scalar(cp_t2_b2_m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cp_t3_b1)": {
+        "kind": "float",
+        "value": -0.2518090009689331
+      },
+      "scalar(cp_t3_ll1)": {
+        "kind": "float",
+        "value": -0.20792625844478607
+      },
+      "scalar(cp_t3_ul1)": {
+        "kind": "float",
+        "value": -0.29569172859191895
+      },
+      "scalar(cp_te1_b1)": {
+        "kind": "float",
+        "value": 112.8635025024414
+      },
+      "scalar(cp_te1_ll1)": {
+        "kind": "float",
+        "value": 112.31122589111328
+      },
+      "scalar(cp_te2_b1)": {
+        "kind": "float",
+        "value": 112.8635025024414
+      },
+      "scalar(cp_te3_b1)": {
+        "kind": "float",
+        "value": 2.5727007389068604
+      },
+      "scalar(cp_te3_b2)": {
+        "kind": "float",
+        "value": 1.2841072082519531
+      },
+      "scalar(cp_tr_noeq_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(cp_tr_sp_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(cp_tw_opts_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(cp_zs_ll1)": {
+        "kind": "float",
+        "value": 0.30000001192092896
+      },
+      "scalar(cp_zs_t_m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cp_zs_ul1)": {
+        "kind": "float",
+        "value": 0.30000001192092896
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": ". * 1. cii M13-R2 [P2-R2-1] & [P3-R2-1]: bare var abbrevs, variable-shadowed\n. *    scalars, r(111) vs r(7), and negative/non-integer precedence\n. * =====================================================================\n. set obs 5\nNumber of observations (_N) was 0, now 5.\n\n    Variable |        Obs        Mean    Std. err.       [95% conf. interval]\n-------------+---------------------------------------------------------------\n             |         25           5          .2         4.58722     5.41278\n\n    Variable |        Obs        Mean    Std. err.       [95% conf. interval]\n-------------+---------------------------------------------------------------\n             |         10           5    .3162278        4.284643    5.715357\n\n    Variable |        Obs        Mean    Std. err.       [95% conf. interval]\n-------------+---------------------------------------------------------------\n             |         12           5    .2886751         4.36463     5.63537\n. * 2. coefplot value options: rescale, transform, df, citype, cismooth,\n. *    aux, bycoefs, generate/replace, || subgraphs, levels, r() returns\n. * =====================================================================\n. clear\nNumber of observations (_N) was 0, now 40.\n. *     first-match-wins, empty, model override, and error codes\n. coefplot m1, rescale(10) generate(r1_) nodraw\n\nGenerated variables:\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\nr1_by           byte    %9.0g      r1_by      subgraph ID\nr1_plot         byte    %9.0g      r1_plot    plot ID\nr1_at           byte    %9.0g                 plot position (category axis)\nr1_mlbl         str1    %9s                   marker label\nr1_mlpos        byte    %9.0g                 marker label position\nr1_b            float   %9.0g                 coefficient\nr1_V            float   %9.0g                 variance\nr1_se           float   %9.0g                 standard error\nr1_t            float   %9.0g                 t or z statistic\nr1_df           byte    %9.0g                 degrees of freedom\nr1_pval         float   %9.0g                 p-value\nr1_ll1          float   %9.0g                 CI1: lower limit\nr1_ul1          float   %9.0g                 CI1: upper limit\n\nGenerated variables:\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\nrn_by           byte    %9.0g      rn_by      subgraph ID\nrn_plot         byte    %9.0g      rn_plot    plot ID\nrn_at           byte    %9.0g                 plot position (category axis)\nrn_mlbl         str1    %9s                   marker label\nrn_mlpos        byte    %9.0g                 marker label position\nrn_b            float   %9.0g                 coefficient\nrn_V            float   %9.0g                 variance\nrn_se           float   %9.0g                 standard error\nrn_t            float   %9.0g                 t or z statistic\nrn_df           byte    %9.0g                 degrees of freedom\nrn_pval         float   %9.0g                 p-value\nrn_ll1          float   %9.0g                 CI1: lower limit\nrn_ul1          float   %9.0g                 CI1: upper limit\n\nGenerated variables:\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\nrp_by           byte    %9.0g      rp_by      subgraph ID\nrp_plot         byte    %9.0g      rp_plot    plot ID\nrp_at           byte    %9.0g                 plot position (category axis)\nrp_mlbl         str1    %9s                   marker label\nrp_mlpos        byte    %9.0g                 marker label position\nrp_b            float   %9.0g                 coefficient\nrp_V            float   %9.0g                 variance\nrp_se           float   %9.0g                 standard error\nrp_t            float   %9.0g                 t or z statistic\nrp_df           byte    %9.0g                 degrees of freedom\nrp_pval         float   %9.0g                 p-value\nrp_ll1          float   %9.0g                 CI1: lower limit\nrp_ul1          float   %9.0g                 CI1: upper limit\n\nGenerated variables:\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\nrm_by           byte    %9.0g      rm_by      subgraph ID\nrm_plot         byte    %9.0g      rm_plot    plot ID\nrm_at           byte    %9.0g                 plot position (category axis)\nrm_mlbl         str1    %9s                   marker label\nrm_mlpos        byte    %9.0g                 marker label position\nrm_b            float   %9.0g                 coefficient\nrm_V            float   %9.0g                 variance\nrm_se           float   %9.0g                 standard error\nrm_t            float   %9.0g                 t or z statistic\nrm_df           byte    %9.0g                 degrees of freedom\nrm_pval         float   %9.0g                 p-value\nrm_ll1          float   %9.0g                 CI1: lower limit\nrm_ul1          float   %9.0g                 CI1: upper limit\n\nGenerated variables:\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\nrf_by           byte    %9.0g      rf_by      subgraph ID\nrf_plot         byte    %9.0g      rf_plot    plot ID\nrf_at           byte    %9.0g                 plot position (category axis)\nrf_mlbl         str1    %9s                   marker label\nrf_mlpos        byte    %9.0g                 marker label position\nrf_b            float   %9.0g                 coefficient\nrf_V            float   %9.0g                 variance\nrf_se           float   %9.0g                 standard error\nrf_t            float   %9.0g                 t or z statistic\nrf_df           byte    %9.0g                 degrees of freedom\nrf_pval         float   %9.0g                 p-value\nrf_ll1          float   %9.0g                 CI1: lower limit\nrf_ul1          float   %9.0g                 CI1: upper limit\n\nGenerated variables:\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\nro_by           byte    %9.0g      ro_by      subgraph ID\nro_plot         byte    %9.0g      ro_plot    plot ID\nro_at           float   %9.0g                 plot position (category axis)\nro_mlbl         str1    %9s                   marker label\nro_mlpos        byte    %9.0g                 marker label position\nro_b            float   %9.0g                 coefficient\nro_V            float   %9.0g                 variance\nro_se           float   %9.0g                 standard error\nro_t            float   %9.0g                 t or z statistic\nro_df           byte    %9.0g                 degrees of freedom\nro_pval         float   %9.0g                 p-value\nro_ll1          float   %9.0g                 CI1: lower limit\nro_ul1          float   %9.0g                 CI1: upper limit\n. coefplot m1, transform(x = 2*@ z = 3*@) generate(t1_) nodraw\n\nGenerated variables:\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\nt1_by           byte    %9.0g      t1_by      subgraph ID\nt1_plot         byte    %9.0g      t1_plot    plot ID\nt1_at           byte    %9.0g                 plot position (category axis)\nt1_mlbl         str1    %9s                   marker label\nt1_mlpos        byte    %9.0g                 marker label position\nt1_b            float   %9.0g                 coefficient\nt1_V            float   %9.0g                 variance\nt1_se           float   %9.0g                 standard error\nt1_t            float   %9.0g                 t or z statistic\nt1_df           byte    %9.0g                 degrees of freedom\nt1_pval         float   %9.0g                 p-value\nt1_ll1          float   %9.0g                 CI1: lower limit\nt1_ul1          float   %9.0g                 CI1: upper limit\n(transform missing for some coefficients or CIs)\n\nGenerated variables:\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\nt2_by           byte    %9.0g      t2_by      subgraph ID\nt2_plot         byte    %9.0g      t2_plot    plot ID\nt2_at           byte    %9.0g                 plot position (category axis)\nt2_mlbl         str1    %9s                   marker label\nt2_mlpos        byte    %9.0g                 marker label position\nt2_b            float   %9.0g                 coefficient\nt2_V            float   %9.0g                 variance\nt2_se           float   %9.0g                 standard error\nt2_t            float   %9.0g                 t or z statistic\nt2_df           byte    %9.0g                 degrees of freedom\nt2_pval         float   %9.0g                 p-value\nt2_ll1          float   %9.0g                 CI1: lower limit\nt2_ul1          float   %9.0g                 CI1: upper limit\n\nGenerated variables:\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\nt3_by           byte    %9.0g      t3_by      subgraph ID\nt3_plot         byte    %9.0g      t3_plot    plot ID\nt3_at           byte    %9.0g                 plot position (category axis)\nt3_mlbl         str1    %9s                   marker label\nt3_mlpos        byte    %9.0g                 marker label position\nt3_b            float   %9.0g                 coefficient\nt3_V            float   %9.0g                 variance\nt3_se           float   %9.0g                 standard error\nt3_t            float   %9.0g                 t or z statistic\nt3_df           byte    %9.0g                 degrees of freedom\nt3_pval         float   %9.0g                 p-value\nt3_ll1          float   %9.0g                 CI1: lower limit\nt3_ul1          float   %9.0g                 CI1: upper limit\n\nGenerated variables:\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\nte1_by          byte    %9.0g      te1_by     subgraph ID\nte1_plot        byte    %9.0g      te1_plot   plot ID\nte1_at          byte    %9.0g                 plot position (category axis)\nte1_mlbl        str1    %9s                   marker label\nte1_mlpos       byte    %9.0g                 marker label position\nte1_b           float   %9.0g                 coefficient\nte1_V           float   %9.0g                 variance\nte1_se          float   %9.0g                 standard error\nte1_t           float   %9.0g                 t or z statistic\nte1_df          byte    %9.0g                 degrees of freedom\nte1_pval        float   %9.0g                 p-value\nte1_ll1         float   %9.0g                 CI1: lower limit\nte1_ul1         float   %9.0g                 CI1: upper limit\n\nGenerated variables:\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\nte2_by          byte    %9.0g      te2_by     subgraph ID\nte2_plot        byte    %9.0g      te2_plot   plot ID\nte2_at          byte    %9.0g                 plot position (category axis)\nte2_mlbl        str1    %9s                   marker label\nte2_mlpos       byte    %9.0g                 marker label position\nte2_b           float   %9.0g                 coefficient\nte2_V           float   %9.0g                 variance\nte2_se          float   %9.0g                 standard error\nte2_t           float   %9.0g                 t or z statistic\nte2_df          byte    %9.0g                 degrees of freedom\nte2_pval        float   %9.0g                 p-value\nte2_ll1         float   %9.0g                 CI1: lower limit\nte2_ul1         float   %9.0g                 CI1: upper limit\n\nGenerated variables:\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\nte3_by          byte    %9.0g      te3_by     subgraph ID\nte3_plot        byte    %9.0g      te3_plot   plot ID\nte3_at          float   %9.0g                 plot position (category axis)\nte3_mlbl        str1    %9s                   marker label\nte3_mlpos       byte    %9.0g                 marker label position\nte3_b           float   %9.0g                 coefficient\nte3_V           float   %9.0g                 variance\nte3_se          float   %9.0g                 standard error\nte3_t           float   %9.0g                 t or z statistic\nte3_df          byte    %9.0g                 degrees of freedom\nte3_pval        float   %9.0g                 p-value\nte3_ll1         float   %9.0g                 CI1: lower limit\nte3_ul1         float   %9.0g                 CI1: upper limit\n. coefplot m1, df(5) generate(d1_) nodraw\n\nGenerated variables:\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\nd1_by           byte    %9.0g      d1_by      subgraph ID\nd1_plot         byte    %9.0g      d1_plot    plot ID\nd1_at           byte    %9.0g                 plot position (category axis)\nd1_mlbl         str1    %9s                   marker label\nd1_mlpos        byte    %9.0g                 marker label position\nd1_b            float   %9.0g                 coefficient\nd1_V            float   %9.0g                 variance\nd1_se           float   %9.0g                 standard error\nd1_t            float   %9.0g                 t or z statistic\nd1_df           byte    %9.0g                 degrees of freedom\nd1_pval         float   %9.0g                 p-value\nd1_ll1          float   %9.0g                 CI1: lower limit\nd1_ul1          float   %9.0g                 CI1: upper limit\n\nGenerated variables:\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\nd2_by           byte    %9.0g      d2_by      subgraph ID\nd2_plot         byte    %9.0g      d2_plot    plot ID\nd2_at           byte    %9.0g                 plot position (category axis)\nd2_mlbl         str1    %9s                   marker label\nd2_mlpos        byte    %9.0g                 marker label position\nd2_b            float   %9.0g                 coefficient\nd2_V            float   %9.0g                 variance\nd2_se           float   %9.0g                 standard error\nd2_t            float   %9.0g                 t or z statistic\nd2_df           byte    %9.0g                 degrees of freedom\nd2_pval         float   %9.0g                 p-value\nd2_ll1          float   %9.0g                 CI1: lower limit\nd2_ul1          float   %9.0g                 CI1: upper limit\n(m1: could not determine CI1)\n\nGenerated variables:\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\nd3_by           byte    %9.0g      d3_by      subgraph ID\nd3_plot         byte    %9.0g      d3_plot    plot ID\nd3_at           byte    %9.0g                 plot position (category axis)\nd3_mlbl         str1    %9s                   marker label\nd3_mlpos        byte    %9.0g                 marker label position\nd3_b            float   %9.0g                 coefficient\nd3_V            float   %9.0g                 variance\nd3_se           float   %9.0g                 standard error\nd3_t            float   %9.0g                 t or z statistic\nd3_df           byte    %9.0g                 degrees of freedom\nd3_pval         float   %9.0g                 p-value\nd3_ll1          float   %9.0g                 CI1: lower limit\nd3_ul1          float   %9.0g                 CI1: upper limit\n(m1: could not determine CI1)\n\nGenerated variables:\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\nd4_by           byte    %9.0g      d4_by      subgraph ID\nd4_plot         byte    %9.0g      d4_plot    plot ID\nd4_at           byte    %9.0g                 plot position (category axis)\nd4_mlbl         str1    %9s                   marker label\nd4_mlpos        byte    %9.0g                 marker label position\nd4_b            float   %9.0g                 coefficient\nd4_V            float   %9.0g                 variance\nd4_se           float   %9.0g                 standard error\nd4_t            float   %9.0g                 t or z statistic\nd4_df           byte    %9.0g                 degrees of freedom\nd4_pval         float   %9.0g                 p-value\nd4_ll1          float   %9.0g                 CI1: lower limit\nd4_ul1          float   %9.0g                 CI1: upper limit\n(m1: e(nonexistent_df) not found)\n\nGenerated variables:\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\nd5_by           byte    %9.0g      d5_by      subgraph ID\nd5_plot         byte    %9.0g      d5_plot    plot ID\nd5_at           byte    %9.0g                 plot position (category axis)\nd5_mlbl         str1    %9s                   marker label\nd5_mlpos        byte    %9.0g                 marker label position\nd5_b            float   %9.0g                 coefficient\nd5_V            float   %9.0g                 variance\nd5_se           float   %9.0g                 standard error\nd5_t            float   %9.0g                 t or z statistic\nd5_df           byte    %9.0g                 degrees of freedom\nd5_pval         float   %9.0g                 p-value\nd5_ll1          float   %9.0g                 CI1: lower limit\nd5_ul1          float   %9.0g                 CI1: upper limit\n. coefplot m1, citype(logit) generate(cl_) nodraw\n(m1: CI1 missing for some coefficients)\n\nGenerated variables:\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\ncl_by           byte    %9.0g      cl_by      subgraph ID\ncl_plot         byte    %9.0g      cl_plot    plot ID\ncl_at           byte    %9.0g                 plot position (category axis)\ncl_mlbl         str1    %9s                   marker label\ncl_mlpos        byte    %9.0g                 marker label position\ncl_b            float   %9.0g                 coefficient\ncl_V            float   %9.0g                 variance\ncl_se           float   %9.0g                 standard error\ncl_t            float   %9.0g                 t or z statistic\ncl_df           byte    %9.0g                 degrees of freedom\ncl_pval         float   %9.0g                 p-value\ncl_ll1          float   %9.0g                 CI1: lower limit\ncl_ul1          float   %9.0g                 CI1: upper limit\n(m1: CI1 missing for some coefficients)\n\nGenerated variables:\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\ncp_by           byte    %9.0g      cp_by      subgraph ID\ncp_plot         byte    %9.0g      cp_plot    plot ID\ncp_at           byte    %9.0g                 plot position (category axis)\ncp_mlbl         str1    %9s                   marker label\ncp_mlpos        byte    %9.0g                 marker label position\ncp_b            float   %9.0g                 coefficient\ncp_V            float   %9.0g                 variance\ncp_se           float   %9.0g                 standard error\ncp_t            float   %9.0g                 t or z statistic\ncp_df           byte    %9.0g                 degrees of freedom\ncp_pval         float   %9.0g                 p-value\ncp_ll1          float   %9.0g                 CI1: lower limit\ncp_ul1          float   %9.0g                 CI1: upper limit\n\nGenerated variables:\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\nca_by           byte    %9.0g      ca_by      subgraph ID\nca_plot         byte    %9.0g      ca_plot    plot ID\nca_at           byte    %9.0g                 plot position (category axis)\nca_mlbl         str1    %9s                   marker label\nca_mlpos        byte    %9.0g                 marker label position\nca_b            float   %9.0g                 coefficient\nca_V            float   %9.0g                 variance\nca_se           float   %9.0g                 standard error\nca_t            float   %9.0g                 t or z statistic\nca_df           byte    %9.0g                 degrees of freedom\nca_pval         float   %9.0g                 p-value\nca_ll1          float   %9.0g                 CI1: lower limit\nca_ul1          float   %9.0g                 CI1: upper limit\n(m1: CI1 missing for some coefficients)\n\nGenerated variables:\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\ncg_by           byte    %9.0g      cg_by      subgraph ID\ncg_plot         byte    %9.0g      cg_plot    plot ID\ncg_at           byte    %9.0g                 plot position (category axis)\ncg_mlbl         str1    %9s                   marker label\ncg_mlpos        byte    %9.0g                 marker label position\ncg_b            float   %9.0g                 coefficient\ncg_V            float   %9.0g                 variance\ncg_se           float   %9.0g                 standard error\ncg_t            float   %9.0g                 t or z statistic\ncg_df           byte    %9.0g                 degrees of freedom\ncg_pval         float   %9.0g                 p-value\ncg_ll1          float   %9.0g                 CI1: lower limit\ncg_ul1          float   %9.0g                 CI1: upper limit\n(m1: CI1 missing for some coefficients)\n\nGenerated variables:\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\ncle_by          byte    %9.0g      cle_by     subgraph ID\ncle_plot        byte    %9.0g      cle_plot   plot ID\ncle_at          byte    %9.0g                 plot position (category axis)\ncle_mlbl        str1    %9s                   marker label\ncle_mlpos       byte    %9.0g                 marker label position\ncle_b           float   %9.0g                 coefficient\ncle_V           float   %9.0g                 variance\ncle_se          float   %9.0g                 standard error\ncle_t           float   %9.0g                 t or z statistic\ncle_df          byte    %9.0g                 degrees of freedom\ncle_pval        float   %9.0g                 p-value\ncle_ll1         float   %9.0g                 CI1: lower limit\ncle_ul1         float   %9.0g                 CI1: upper limit\n(m1: CI1 missing for some coefficients)\n\nGenerated variables:\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\nclr_by          byte    %9.0g      clr_by     subgraph ID\nclr_plot        byte    %9.0g      clr_plot   plot ID\nclr_at          byte    %9.0g                 plot position (category axis)\nclr_mlbl        str1    %9s                   marker label\nclr_mlpos       byte    %9.0g                 marker label position\nclr_b           float   %9.0g                 coefficient\nclr_V           float   %9.0g                 variance\nclr_se          float   %9.0g                 standard error\nclr_t           float   %9.0g                 t or z statistic\nclr_df          byte    %9.0g                 degrees of freedom\nclr_pval        float   %9.0g                 p-value\nclr_ll1         float   %9.0g                 CI1: lower limit\nclr_ul1         float   %9.0g                 CI1: upper limit\n. coefplot m1, cismooth(n(4)) generate(cs4_) nodraw\n\nGenerated variables:\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\ncs4_by          byte    %9.0g      cs4_by     subgraph ID\ncs4_plot        byte    %9.0g      cs4_plot   plot ID\ncs4_at          byte    %9.0g                 plot position (category axis)\ncs4_mlbl        str1    %9s                   marker label\ncs4_mlpos       byte    %9.0g                 marker label position\ncs4_b           float   %9.0g                 coefficient\ncs4_V           float   %9.0g                 variance\ncs4_se          float   %9.0g                 standard error\ncs4_t           float   %9.0g                 t or z statistic\ncs4_df          byte    %9.0g                 degrees of freedom\ncs4_pval        float   %9.0g                 p-value\ncs4_ll1         float   %9.0g                 CI1: lower limit\ncs4_ul1         float   %9.0g                 CI1: upper limit\ncs4_ll2         float   %9.0g                 CI2: lower limit\ncs4_ul2         float   %9.0g                 CI2: upper limit\ncs4_ll3         float   %9.0g                 CI3: lower limit\ncs4_ul3         float   %9.0g                 CI3: upper limit\ncs4_ll4         float   %9.0g                 CI4: lower limit\ncs4_ul4         float   %9.0g                 CI4: upper limit\n\nGenerated variables:\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\ncs50_by         byte    %9.0g      cs50_by    subgraph ID\ncs50_plot       byte    %9.0g      cs50_plot\n                                              plot ID\ncs50_at         byte    %9.0g                 plot position (category axis)\ncs50_mlbl       str1    %9s                   marker label\ncs50_mlpos      byte    %9.0g                 marker label position\ncs50_b          float   %9.0g                 coefficient\ncs50_V          float   %9.0g                 variance\ncs50_se         float   %9.0g                 standard error\ncs50_t          float   %9.0g                 t or z statistic\ncs50_df         byte    %9.0g                 degrees of freedom\ncs50_pval       float   %9.0g                 p-value\ncs50_ll1        float   %9.0g                 CI1: lower limit\ncs50_ul1        float   %9.0g                 CI1: upper limit\ncs50_ll2        float   %9.0g                 CI2: lower limit\ncs50_ul2        float   %9.0g                 CI2: upper limit\ncs50_ll3        float   %9.0g                 CI3: lower limit\ncs50_ul3        float   %9.0g                 CI3: upper limit\ncs50_ll4        float   %9.0g                 CI4: lower limit\ncs50_ul4        float   %9.0g                 CI4: upper limit\ncs50_ll5        float   %9.0g                 CI5: lower limit\ncs50_ul5        float   %9.0g                 CI5: upper limit\ncs50_ll6        float   %9.0g                 CI6: lower limit\ncs50_ul6        float   %9.0g                 CI6: upper limit\ncs50_ll7        float   %9.0g                 CI7: lower limit\ncs50_ul7        float   %9.0g                 CI7: upper limit\ncs50_ll8        float   %9.0g                 CI8: lower limit\ncs50_ul8        float   %9.0g                 CI8: upper limit\ncs50_ll9        float   %9.0g                 CI9: lower limit\ncs50_ul9        float   %9.0g                 CI9: upper limit\ncs50_ll10       float   %9.0g                 CI10: lower limit\ncs50_ul10       float   %9.0g                 CI10: upper limit\ncs50_ll11       float   %9.0g                 CI11: lower limit\ncs50_ul11       float   %9.0g                 CI11: upper limit\ncs50_ll12       float   %9.0g                 CI12: lower limit\ncs50_ul12       float   %9.0g                 CI12: upper limit\ncs50_ll13       float   %9.0g                 CI13: lower limit\ncs50_ul13       float   %9.0g                 CI13: upper limit\ncs50_ll14       float   %9.0g                 CI14: lower limit\ncs50_ul14       float   %9.0g                 CI14: upper limit\ncs50_ll15       float   %9.0g                 CI15: lower limit\ncs50_ul15       float   %9.0g                 CI15: upper limit\ncs50_ll16       float   %9.0g                 CI16: lower limit\ncs50_ul16       float   %9.0g                 CI16: upper limit\ncs50_ll17       float   %9.0g                 CI17: lower limit\ncs50_ul17       float   %9.0g                 CI17: upper limit\ncs50_ll18       float   %9.0g                 CI18: lower limit\ncs50_ul18       float   %9.0g                 CI18: upper limit\ncs50_ll19       float   %9.0g                 CI19: lower limit\ncs50_ul19       float   %9.0g                 CI19: upper limit\ncs50_ll20       float   %9.0g                 CI20: lower limit\ncs50_ul20       float   %9.0g                 CI20: upper limit\ncs50_ll21       float   %9.0g                 CI21: lower limit\ncs50_ul21       float   %9.0g                 CI21: upper limit\ncs50_ll22       float   %9.0g                 CI22: lower limit\ncs50_ul22       float   %9.0g                 CI22: upper limit\ncs50_ll23       float   %9.0g                 CI23: lower limit\ncs50_ul23       float   %9.0g                 CI23: upper limit\ncs50_ll24       float   %9.0g                 CI24: lower limit\ncs50_ul24       float   %9.0g                 CI24: upper limit\ncs50_ll25       float   %9.0g                 CI25: lower limit\ncs50_ul25       float   %9.0g                 CI25: upper limit\ncs50_ll26       float   %9.0g                 CI26: lower limit\ncs50_ul26       float   %9.0g                 CI26: upper limit\ncs50_ll27       float   %9.0g                 CI27: lower limit\ncs50_ul27       float   %9.0g                 CI27: upper limit\ncs50_ll28       float   %9.0g                 CI28: lower limit\ncs50_ul28       float   %9.0g                 CI28: upper limit\ncs50_ll29       float   %9.0g                 CI29: lower limit\ncs50_ul29       float   %9.0g                 CI29: upper limit\ncs50_ll30       float   %9.0g                 CI30: lower limit\ncs50_ul30       float   %9.0g                 CI30: upper limit\ncs50_ll31       float   %9.0g                 CI31: lower limit\ncs50_ul31       float   %9.0g                 CI31: upper limit\ncs50_ll32       float   %9.0g                 CI32: lower limit\ncs50_ul32       float   %9.0g                 CI32: upper limit\ncs50_ll33       float   %9.0g                 CI33: lower limit\ncs50_ul33       float   %9.0g                 CI33: upper limit\ncs50_ll34       float   %9.0g                 CI34: lower limit\ncs50_ul34       float   %9.0g                 CI34: upper limit\ncs50_ll35       float   %9.0g                 CI35: lower limit\ncs50_ul35       float   %9.0g                 CI35: upper limit\ncs50_ll36       float   %9.0g                 CI36: lower limit\ncs50_ul36       float   %9.0g                 CI36: upper limit\ncs50_ll37       float   %9.0g                 CI37: lower limit\ncs50_ul37       float   %9.0g                 CI37: upper limit\ncs50_ll38       float   %9.0g                 CI38: lower limit\ncs50_ul38       float   %9.0g                 CI38: upper limit\ncs50_ll39       float   %9.0g                 CI39: lower limit\ncs50_ul39       float   %9.0g                 CI39: upper limit\ncs50_ll40       float   %9.0g                 CI40: lower limit\ncs50_ul40       float   %9.0g                 CI40: upper limit\ncs50_ll41       float   %9.0g                 CI41: lower limit\ncs50_ul41       float   %9.0g                 CI41: upper limit\ncs50_ll42       float   %9.0g                 CI42: lower limit\ncs50_ul42       float   %9.0g                 CI42: upper limit\ncs50_ll43       float   %9.0g                 CI43: lower limit\ncs50_ul43       float   %9.0g                 CI43: upper limit\ncs50_ll44       float   %9.0g                 CI44: lower limit\ncs50_ul44       float   %9.0g                 CI44: upper limit\ncs50_ll45       float   %9.0g                 CI45: lower limit\ncs50_ul45       float   %9.0g                 CI45: upper limit\ncs50_ll46       float   %9.0g                 CI46: lower limit\ncs50_ul46       float   %9.0g                 CI46: upper limit\ncs50_ll47       float   %9.0g                 CI47: lower limit\ncs50_ul47       float   %9.0g                 CI47: upper limit\ncs50_ll48       float   %9.0g                 CI48: lower limit\ncs50_ul48       float   %9.0g                 CI48: upper limit\ncs50_ll49       float   %9.0g                 CI49: lower limit\ncs50_ul49       float   %9.0g                 CI49: upper limit\ncs50_ll50       float   %9.0g                 CI50: lower limit\ncs50_ul50       float   %9.0g                 CI50: upper limit\n\nGenerated variables:\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\ncsn_by          byte    %9.0g      csn_by     subgraph ID\ncsn_plot        byte    %9.0g      csn_plot   plot ID\ncsn_at          byte    %9.0g                 plot position (category axis)\ncsn_mlbl        str1    %9s                   marker label\ncsn_mlpos       byte    %9.0g                 marker label position\ncsn_b           float   %9.0g                 coefficient\ncsn_V           float   %9.0g                 variance\ncsn_se          float   %9.0g                 standard error\ncsn_t           float   %9.0g                 t or z statistic\ncsn_df          byte    %9.0g                 degrees of freedom\ncsn_pval        float   %9.0g                 p-value\ncsn_ll1         float   %9.0g                 CI1: lower limit\ncsn_ul1         float   %9.0g                 CI1: upper limit\ncsn_ll2         float   %9.0g                 CI2: lower limit\ncsn_ul2         float   %9.0g                 CI2: upper limit\ncsn_ll3         float   %9.0g                 CI3: lower limit\ncsn_ul3         float   %9.0g                 CI3: upper limit\ncsn_ll4         float   %9.0g                 CI4: lower limit\ncsn_ul4         float   %9.0g                 CI4: upper limit\n\nGenerated variables:\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\ncsl_by          byte    %9.0g      csl_by     subgraph ID\ncsl_plot        byte    %9.0g      csl_plot   plot ID\ncsl_at          byte    %9.0g                 plot position (category axis)\ncsl_mlbl        str1    %9s                   marker label\ncsl_mlpos       byte    %9.0g                 marker label position\ncsl_b           float   %9.0g                 coefficient\ncsl_V           float   %9.0g                 variance\ncsl_se          float   %9.0g                 standard error\ncsl_t           float   %9.0g                 t or z statistic\ncsl_df          byte    %9.0g                 degrees of freedom\ncsl_pval        float   %9.0g                 p-value\ncsl_ll1         float   %9.0g                 CI1: lower limit\ncsl_ul1         float   %9.0g                 CI1: upper limit\ncsl_ll2         float   %9.0g                 CI2: lower limit\ncsl_ul2         float   %9.0g                 CI2: upper limit\ncsl_ll3         float   %9.0g                 CI3: lower limit\ncsl_ul3         float   %9.0g                 CI3: upper limit\ncsl_ll4         float   %9.0g                 CI4: lower limit\ncsl_ul4         float   %9.0g                 CI4: upper limit\ncsl_ll5         float   %9.0g                 CI5: lower limit\ncsl_ul5         float   %9.0g                 CI5: upper limit\ncsl_ll6         float   %9.0g                 CI6: lower limit\ncsl_ul6         float   %9.0g                 CI6: upper limit\n\nGenerated variables:\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\ncsln_by         byte    %9.0g      csln_by    subgraph ID\ncsln_plot       byte    %9.0g      csln_plot\n                                              plot ID\ncsln_at         byte    %9.0g                 plot position (category axis)\ncsln_mlbl       str1    %9s                   marker label\ncsln_mlpos      byte    %9.0g                 marker label position\ncsln_b          float   %9.0g                 coefficient\ncsln_V          float   %9.0g                 variance\ncsln_se         float   %9.0g                 standard error\ncsln_t          float   %9.0g                 t or z statistic\ncsln_df         byte    %9.0g                 degrees of freedom\ncsln_pval       float   %9.0g                 p-value\ncsln_ll1        float   %9.0g                 CI1: lower limit\ncsln_ul1        float   %9.0g                 CI1: upper limit\ncsln_ll2        float   %9.0g                 CI2: lower limit\ncsln_ul2        float   %9.0g                 CI2: upper limit\ncsln_ll3        float   %9.0g                 CI3: lower limit\ncsln_ul3        float   %9.0g                 CI3: upper limit\ncsln_ll4        float   %9.0g                 CI4: lower limit\ncsln_ul4        float   %9.0g                 CI4: upper limit\ncsln_ll5        float   %9.0g                 CI5: lower limit\ncsln_ul5        float   %9.0g                 CI5: upper limit\ncsln_ll6        float   %9.0g                 CI6: lower limit\ncsln_ul6        float   %9.0g                 CI6: upper limit\n. coefplot (m1, levels(95 90)) (m2, level(99)), generate(ml_) nodraw\n\nGenerated variables:\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\nml_by           byte    %9.0g      ml_by      subgraph ID\nml_plot         byte    %9.0g      ml_plot    plot ID\nml_at           float   %9.0g                 plot position (category axis)\nml_mlbl         str1    %9s                   marker label\nml_mlpos        byte    %9.0g                 marker label position\nml_b            float   %9.0g                 coefficient\nml_V            float   %9.0g                 variance\nml_se           float   %9.0g                 standard error\nml_t            float   %9.0g                 t or z statistic\nml_df           byte    %9.0g                 degrees of freedom\nml_pval         float   %9.0g                 p-value\nml_ll1          float   %9.0g                 CI1: lower limit\nml_ul1          float   %9.0g                 CI1: upper limit\nml_ll2          float   %9.0g                 CI2: lower limit\nml_ul2          float   %9.0g                 CI2: upper limit\n. program define _w2d_m14_post_eaux, eclass\n  1.     tempname b V a d\n  2.     matrix `b' = (0.3, 0.6)\n  3.     matrix colnames `b' = x z\n  4.     matrix `V' = (0.01, 0 \\ 0, 0.04)\n  5.     matrix rownames `V' = x z\n  6.     matrix colnames `V' = x z\n  7.     matrix `a' = (11, 22)\n  8.     matrix colnames `a' = x z\n  9.     matrix `d' = (5, 25)\n 10.     matrix colnames `d' = x z\n 11.     ereturn post `b' `V'\n 12.     ereturn matrix myaux = `a'\n 13.     ereturn matrix mydf = `d'\n 14. end\n\nGenerated variables:\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\nea_by           byte    %9.0g      ea_by      subgraph ID\nea_plot         byte    %9.0g      ea_plot    plot ID\nea_at           byte    %9.0g                 plot position (category axis)\nea_mlbl         str1    %9s                   marker label\nea_mlpos        byte    %9.0g                 marker label position\nea_b            float   %9.0g                 coefficient\nea_V            float   %9.0g                 variance\nea_se           float   %9.0g                 standard error\nea_t            float   %9.0g                 t or z statistic\nea_df           byte    %9.0g                 degrees of freedom\nea_pval         float   %9.0g                 p-value\nea_ll1          float   %9.0g                 CI1: lower limit\nea_ul1          float   %9.0g                 CI1: upper limit\nea_aux1         float   %9.0g                 Auxiliary variable 1\n(m1: e(no_such_aux) not found)\n\nGenerated variables:\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\naxm_by          byte    %9.0g      axm_by     subgraph ID\naxm_plot        byte    %9.0g      axm_plot   plot ID\naxm_at          byte    %9.0g                 plot position (category axis)\naxm_mlbl        str1    %9s                   marker label\naxm_mlpos       byte    %9.0g                 marker label position\naxm_b           float   %9.0g                 coefficient\naxm_V           float   %9.0g                 variance\naxm_se          float   %9.0g                 standard error\naxm_t           float   %9.0g                 t or z statistic\naxm_df          byte    %9.0g                 degrees of freedom\naxm_pval        float   %9.0g                 p-value\naxm_ll1         float   %9.0g                 CI1: lower limit\naxm_ul1         float   %9.0g                 CI1: upper limit\naxm_aux1        float   %9.0g                 Auxiliary variable 1\n\nGenerated variables:\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\nmx1_by          byte    %9.0g      mx1_by     subgraph ID\nmx1_plot        byte    %9.0g      mx1_plot   plot ID\nmx1_at          byte    %9.0g                 plot position (category axis)\nmx1_mlbl        str1    %9s                   marker label\nmx1_mlpos       byte    %9.0g                 marker label position\nmx1_b           float   %9.0g                 coefficient\nmx1_V           float   %9.0g                 variance\nmx1_se          float   %9.0g                 standard error\nmx1_t           float   %9.0g                 t or z statistic\nmx1_df          byte    %9.0g                 degrees of freedom\nmx1_pval        float   %9.0g                 p-value\nmx1_ll1         float   %9.0g                 CI1: lower limit\nmx1_ul1         float   %9.0g                 CI1: upper limit\nmx1_aux1        float   %9.0g                 Auxiliary variable 1\n\nGenerated variables:\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\nmx2_by          byte    %9.0g      mx2_by     subgraph ID\nmx2_plot        byte    %9.0g      mx2_plot   plot ID\nmx2_at          byte    %9.0g                 plot position (category axis)\nmx2_mlbl        str1    %9s                   marker label\nmx2_mlpos       byte    %9.0g                 marker label position\nmx2_b           float   %9.0g                 coefficient\nmx2_V           float   %9.0g                 variance\nmx2_se          float   %9.0g                 standard error\nmx2_t           float   %9.0g                 t or z statistic\nmx2_df          byte    %9.0g                 degrees of freedom\nmx2_pval        float   %9.0g                 p-value\nmx2_ll1         float   %9.0g                 CI1: lower limit\nmx2_ul1         float   %9.0g                 CI1: upper limit\nmx2_aux1        float   %9.0g                 Auxiliary variable 1\n\nGenerated variables:\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\nzs_by           byte    %9.0g      zs_by      subgraph ID\nzs_plot         byte    %9.0g      zs_plot    plot ID\nzs_at           byte    %9.0g                 plot position (category axis)\nzs_mlbl         str1    %9s                   marker label\nzs_mlpos        byte    %9.0g                 marker label position\nzs_b            float   %9.0g                 coefficient\nzs_V            float   %9.0g                 variance\nzs_se           float   %9.0g                 standard error\nzs_t            float   %9.0g                 t or z statistic\nzs_df           byte    %9.0g                 degrees of freedom\nzs_pval         float   %9.0g                 p-value\nzs_ll1          float   %9.0g                 CI1: lower limit\nzs_ul1          float   %9.0g                 CI1: upper limit\n. coefplot m1 m2, bycoefs generate(bc1_) nodraw\n\nGenerated variables:\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\nbc1_by          byte    %9.0g      bc1_by     subgraph ID\nbc1_plot        byte    %9.0g      bc1_plot   plot ID\nbc1_at          float   %9.0g                 plot position (category axis)\nbc1_mlbl        str1    %9s                   marker label\nbc1_mlpos       byte    %9.0g                 marker label position\nbc1_b           float   %9.0g                 coefficient\nbc1_V           float   %9.0g                 variance\nbc1_se          float   %9.0g                 standard error\nbc1_t           float   %9.0g                 t or z statistic\nbc1_df          byte    %9.0g                 degrees of freedom\nbc1_pval        float   %9.0g                 p-value\nbc1_ll1         float   %9.0g                 CI1: lower limit\nbc1_ul1         float   %9.0g                 CI1: upper limit\n\nGenerated variables:\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\nbc2_by          byte    %9.0g      bc2_by     subgraph ID\nbc2_plot        byte    %9.0g      bc2_plot   plot ID\nbc2_at          byte    %9.0g                 plot position (category axis)\nbc2_mlbl        str1    %9s                   marker label\nbc2_mlpos       byte    %9.0g                 marker label position\nbc2_b           float   %9.0g                 coefficient\nbc2_V           float   %9.0g                 variance\nbc2_se          float   %9.0g                 standard error\nbc2_t           float   %9.0g                 t or z statistic\nbc2_df          byte    %9.0g                 degrees of freedom\nbc2_pval        float   %9.0g                 p-value\nbc2_ll1         float   %9.0g                 CI1: lower limit\nbc2_ul1         float   %9.0g                 CI1: upper limit\n\nGenerated variables:\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\npp1_by          byte    %9.0g      pp1_by     subgraph ID\npp1_plot        byte    %9.0g      pp1_plot   plot ID\npp1_at          byte    %9.0g                 plot position (category axis)\npp1_mlbl        str1    %9s                   marker label\npp1_mlpos       byte    %9.0g                 marker label position\npp1_b           float   %9.0g                 coefficient\npp1_V           float   %9.0g                 variance\npp1_se          float   %9.0g                 standard error\npp1_t           float   %9.0g                 t or z statistic\npp1_df          byte    %9.0g                 degrees of freedom\npp1_pval        float   %9.0g                 p-value\npp1_ll1         float   %9.0g                 CI1: lower limit\npp1_ul1         float   %9.0g                 CI1: upper limit\n\nGenerated variables:\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\npp2_by          byte    %9.0g      pp2_by     subgraph ID\npp2_plot        byte    %9.0g      pp2_plot   plot ID\npp2_at          byte    %9.0g                 plot position (category axis)\npp2_mlbl        str1    %9s                   marker label\npp2_mlpos       byte    %9.0g                 marker label position\npp2_b           float   %9.0g                 coefficient\npp2_V           float   %9.0g                 variance\npp2_se          float   %9.0g                 standard error\npp2_t           float   %9.0g                 t or z statistic\npp2_df          byte    %9.0g                 degrees of freedom\npp2_pval        float   %9.0g                 p-value\npp2_ll1         float   %9.0g                 CI1: lower limit\npp2_ul1         float   %9.0g                 CI1: upper limit\n\nGenerated variables:\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\npp3_by          byte    %9.0g      pp3_by     subgraph ID\npp3_plot        byte    %9.0g      pp3_plot   plot ID\npp3_at          byte    %9.0g                 plot position (category axis)\npp3_mlbl        str1    %9s                   marker label\npp3_mlpos       byte    %9.0g                 marker label position\npp3_b           float   %9.0g                 coefficient\npp3_V           float   %9.0g                 variance\npp3_se          float   %9.0g                 standard error\npp3_t           float   %9.0g                 t or z statistic\npp3_df          byte    %9.0g                 degrees of freedom\npp3_pval        float   %9.0g                 p-value\npp3_ll1         float   %9.0g                 CI1: lower limit\npp3_ul1         float   %9.0g                 CI1: upper limit\n\nGenerated variables:\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\np3_by           byte    %9.0g      p3_by      subgraph ID\np3_plot         byte    %9.0g      p3_plot    plot ID\np3_at           float   %9.0g                 plot position (category axis)\np3_mlbl         str1    %9s                   marker label\np3_mlpos        byte    %9.0g                 marker label position\np3_b            float   %9.0g                 coefficient\np3_V            float   %9.0g                 variance\np3_se           float   %9.0g                 standard error\np3_t            float   %9.0g                 t or z statistic\np3_df           byte    %9.0g                 degrees of freedom\np3_pval         float   %9.0g                 p-value\np3_ll1          float   %9.0g                 CI1: lower limit\np3_ul1          float   %9.0g                 CI1: upper limit\n\nGenerated variables:\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\nno_by           byte    %9.0g      no_by      subgraph ID\nno_plot         byte    %9.0g      no_plot    plot ID\nno_at           byte    %9.0g                 plot position (category axis)\nno_mlbl         str1    %9s                   marker label\nno_mlpos        byte    %9.0g                 marker label position\nno_b            float   %9.0g                 coefficient\nno_V            float   %9.0g                 variance\nno_se           float   %9.0g                 standard error\nno_t            float   %9.0g                 t or z statistic\nno_df           byte    %9.0g                 degrees of freedom\nno_pval         float   %9.0g                 p-value\nno_ll1          float   %9.0g                 CI1: lower limit\nno_ul1          float   %9.0g                 CI1: upper limit\n\nGenerated variables:\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\nof_by           byte    %9.0g      of_by      subgraph ID\nof_plot         byte    %9.0g      of_plot    plot ID\nof_at           float   %9.0g                 plot position (category axis)\nof_mlbl         str1    %9s                   marker label\nof_mlpos        byte    %9.0g                 marker label position\nof_b            float   %9.0g                 coefficient\nof_V            float   %9.0g                 variance\nof_se           float   %9.0g                 standard error\nof_t            float   %9.0g                 t or z statistic\nof_df           byte    %9.0g                 degrees of freedom\nof_pval         float   %9.0g                 p-value\nof_ll1          float   %9.0g                 CI1: lower limit\nof_ul1          float   %9.0g                 CI1: upper limit\n. capture coefplot m1, generate(1bad) nodraw\n\nGenerated variables:\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\nr1_by           byte    %9.0g      r1_by      subgraph ID\nr1_plot         byte    %9.0g      r1_plot    plot ID\nr1_at           byte    %9.0g                 plot position (category axis)\nr1_mlbl         str1    %9s                   marker label\nr1_mlpos        byte    %9.0g                 marker label position\nr1_b            float   %9.0g                 coefficient\nr1_V            float   %9.0g                 variance\nr1_se           float   %9.0g                 standard error\nr1_t            float   %9.0g                 t or z statistic\nr1_df           byte    %9.0g                 degrees of freedom\nr1_pval         float   %9.0g                 p-value\nr1_ll1          float   %9.0g                 CI1: lower limit\nr1_ul1          float   %9.0g                 CI1: upper limit\n. coefplot (m1, rescale(10) keep(x) \\ m2, rescale(100) keep(w)), generate(bs1_) nodraw\n\nGenerated variables:\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\nbs1_by          byte    %9.0g      bs1_by     subgraph ID\nbs1_plot        byte    %9.0g      bs1_plot   plot ID\nbs1_at          byte    %9.0g                 plot position (category axis)\nbs1_mlbl        str1    %9s                   marker label\nbs1_mlpos       byte    %9.0g                 marker label position\nbs1_b           float   %9.0g                 coefficient\nbs1_V           float   %9.0g                 variance\nbs1_se          float   %9.0g                 standard error\nbs1_t           float   %9.0g                 t or z statistic\nbs1_df          byte    %9.0g                 degrees of freedom\nbs1_pval        float   %9.0g                 p-value\nbs1_ll1         float   %9.0g                 CI1: lower limit\nbs1_ul1         float   %9.0g                 CI1: upper limit\n\nGenerated variables:\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\nbs2_by          byte    %9.0g      bs2_by     subgraph ID\nbs2_plot        byte    %9.0g      bs2_plot   plot ID\nbs2_at          byte    %9.0g                 plot position (category axis)\nbs2_mlbl        str1    %9s                   marker label\nbs2_mlpos       byte    %9.0g                 marker label position\nbs2_b           float   %9.0g                 coefficient\nbs2_V           float   %9.0g                 variance\nbs2_se          float   %9.0g                 standard error\nbs2_t           float   %9.0g                 t or z statistic\nbs2_df          byte    %9.0g                 degrees of freedom\nbs2_pval        float   %9.0g                 p-value\nbs2_ll1         float   %9.0g                 CI1: lower limit\nbs2_ul1         float   %9.0g                 CI1: upper limit\nneed to create additional observations; press break to abort\nNumber of observations (_N) was 0, now 3.\n\nGenerated variables:\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n__by            byte    %9.0g      __by       subgraph ID\n__plot          byte    %9.0g      __plot     plot ID\n__at            byte    %9.0g                 plot position (category axis)\n__mlbl          str1    %9s                   marker label\n__mlpos         byte    %9.0g                 marker label position\n__b             float   %9.0g                 coefficient\n__V             float   %9.0g                 variance\n__se            float   %9.0g                 standard error\n__t             float   %9.0g                 t or z statistic\n__df            byte    %9.0g                 degrees of freedom\n__pval          float   %9.0g                 p-value\n__ll1           float   %9.0g                 CI1: lower limit\n__ul1           float   %9.0g                 CI1: upper limit\n",
+    "output_files": {},
+    "completed": true
+  }
+}

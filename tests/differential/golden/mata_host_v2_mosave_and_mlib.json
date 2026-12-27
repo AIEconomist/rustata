@@ -1,0 +1,260 @@
+{
+  "schema_version": 1,
+  "case_id": "mata_host_v2_mosave_and_mlib",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(call_cuse)": {
+        "kind": "float",
+        "value": 105.0
+      },
+      "scalar(call_f_after_clear)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(call_f_mo)": {
+        "kind": "float",
+        "value": 8.0
+      },
+      "scalar(call_g_subm)": {
+        "kind": "float",
+        "value": 15.0
+      },
+      "scalar(call_h1)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(call_k)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(call_k_again)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(call_q_subm)": {
+        "kind": "float",
+        "value": 14.0
+      },
+      "scalar(call_ssum)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(call_ssum_mo)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(class_get)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(mc_exists)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(mo_dir_exists)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(mo_exists)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rc_call_cuse)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_call_f_after_clear)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_call_f_mo)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_call_f_unlinked)": {
+        "kind": "float",
+        "value": 3499.0
+      },
+      "scalar(rc_call_g_offpath)": {
+        "kind": "float",
+        "value": 3499.0
+      },
+      "scalar(rc_call_g_subm)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_call_h1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_call_k)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_call_k_again)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_call_q_offpath)": {
+        "kind": "float",
+        "value": 3499.0
+      },
+      "scalar(rc_call_q_subm)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_call_ssum)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_call_ssum_mo)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_drop_f)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_drop_k)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_drop_ssum)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_index)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_index_subm)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ma_again)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(rc_ma_class)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ma_dir)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ma_first)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ma_nolib)": {
+        "kind": "float",
+        "value": 601.0
+      },
+      "scalar(rc_ma_noparen)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_ma_struct)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ma_unknown)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_ma_wild)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ma_wild_none)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_mc_again)": {
+        "kind": "float",
+        "value": 602.0
+      },
+      "scalar(rc_mc_baddir)": {
+        "kind": "float",
+        "value": 603.0
+      },
+      "scalar(rc_mc_badprefix)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_mc_dir)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_mc_first)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_mc_noname)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_mc_replace)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_mc_twonames)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(rc_mlib_bogus)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_mlib_index_args)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_mo_again)": {
+        "kind": "float",
+        "value": 602.0
+      },
+      "scalar(rc_mo_baddir)": {
+        "kind": "float",
+        "value": 603.0
+      },
+      "scalar(rc_mo_badname)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_mo_dir)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_mo_first)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_mo_noargs)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_mo_replace)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_mo_ssum)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_mo_unknown)": {
+        "kind": "float",
+        "value": 111.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: real scalar aie113f(real scalar x) return(2 * x)\n\n: real scalar aie113g(real scalar x) return(3 * x)\n\n: real scalar aie113h1(real scalar x) return(x + 1)\n\n: real scalar aie113h2(real scalar x) return(x + 2)\n\n: struct aie113_s {\n>     real scalar a, b\n> }\n\n: real scalar aie113_ssum(real scalar a, real scalar b)\n> {\n>     struct aie113_s scalar s\n>     s.a = a\n>     s.b = b\n>     return(s.a + s.b)\n> }\n\n: class aie113_C {\n>     real scalar v\n>     real scalar get()\n> }\n\n: real scalar aie113_C::get() return(v + 100)\n\n: real scalar aie113_cuse()\n> {\n>     class aie113_C scalar c\n>     c.v = 5\n>     return(c.get())\n> }\n\n: real scalar aie113k(real scalar x) return(x * 10)\n\n: real scalar aie113q(real scalar x) return(x * 7)\n\n: real scalar aie113m(real scalar x) return(x - 1)\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n  [1]  (BASE)      \"/usr/local/stata19/ado/base/\"\n  [2]  (SITE)      \"/usr/local/ado/\"\n  [3]              \".\"\n  [4]  (PERSONAL)  \"~/ado/personal/\"\n  [5]  (PLUS)      \"~/ado/plus/\"\n  [6]  (OLDPLACE)  \"~/ado/\"\n  [7]              \"subm\"\n",
+    "output_files": {},
+    "completed": true
+  }
+}

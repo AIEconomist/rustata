@@ -1,0 +1,548 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2c_m11_glm_irls_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(bpo_b1)": {
+        "kind": "float",
+        "value": 0.6195884241109408
+      },
+      "scalar(bpo_se1)": {
+        "kind": "float",
+        "value": 0.10821961395019498
+      },
+      "scalar(c3_bic)": {
+        "kind": "float",
+        "value": -834.9768861755891
+      },
+      "scalar(c3_df)": {
+        "kind": "float",
+        "value": 178.0
+      },
+      "scalar(c3_dfm)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(c3_ncl)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(c3_rank)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(gcl_meta_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(gcl_se1)": {
+        "kind": "float",
+        "value": 0.041513233259902395
+      },
+      "scalar(gopg_se1)": {
+        "kind": "float",
+        "value": 0.06807753704709
+      },
+      "scalar(gr_meta_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(gr_mu_b1)": {
+        "kind": "float",
+        "value": 0.4625354502595947
+      },
+      "scalar(gr_mu_se1)": {
+        "kind": "float",
+        "value": 0.06516477169513893
+      },
+      "scalar(gr_se1)": {
+        "kind": "float",
+        "value": 0.03410794059641689
+      },
+      "scalar(gs2_se1)": {
+        "kind": "float",
+        "value": 0.0991061739395788
+      },
+      "scalar(gsdev_se1)": {
+        "kind": "float",
+        "value": 0.0343871749645705
+      },
+      "scalar(iaw_b1)": {
+        "kind": "float",
+        "value": 0.27740858875048247
+      },
+      "scalar(iaw_dev)": {
+        "kind": "float",
+        "value": 177.09971208001028
+      },
+      "scalar(iaw_se1)": {
+        "kind": "float",
+        "value": 0.06745604065860322
+      },
+      "scalar(ib_ansc1)": {
+        "kind": "float",
+        "value": 0.8405109881316409
+      },
+      "scalar(ib_ansc2)": {
+        "kind": "float",
+        "value": 1.4674804834589377
+      },
+      "scalar(ib_b1)": {
+        "kind": "float",
+        "value": 1.0563246142988805
+      },
+      "scalar(ib_dev)": {
+        "kind": "float",
+        "value": 197.03733051240775
+      },
+      "scalar(ib_se1)": {
+        "kind": "float",
+        "value": 0.1967975110174289
+      },
+      "scalar(ibn_ansc1)": {
+        "kind": "float",
+        "value": 0.6006718797785007
+      },
+      "scalar(ibn_b1)": {
+        "kind": "float",
+        "value": 0.5023365833020923
+      },
+      "scalar(ibn_dev)": {
+        "kind": "float",
+        "value": 78.64468039512255
+      },
+      "scalar(ibn_phi)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ibn_se1)": {
+        "kind": "float",
+        "value": 0.04827740208856631
+      },
+      "scalar(ibp_b1)": {
+        "kind": "float",
+        "value": 0.6195870454019824
+      },
+      "scalar(ibp_dev)": {
+        "kind": "float",
+        "value": 197.39763599550784
+      },
+      "scalar(ibp_se1)": {
+        "kind": "float",
+        "value": 0.1093920720710356
+      },
+      "scalar(ico_a)": {
+        "kind": "float",
+        "value": 0.5288910575417254
+      },
+      "scalar(ico_b0)": {
+        "kind": "float",
+        "value": 0.9490805558387726
+      },
+      "scalar(ico_se0)": {
+        "kind": "float",
+        "value": 0.07133525446130626
+      },
+      "scalar(ief_b1)": {
+        "kind": "float",
+        "value": 0.30872193892583516
+      },
+      "scalar(ief_bdup)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(ief_rtab_b1)": {
+        "kind": "float",
+        "value": 1.3616836866286628
+      },
+      "scalar(ief_rtab_ef)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ifw_N)": {
+        "kind": "float",
+        "value": 360.0
+      },
+      "scalar(ifw_b1)": {
+        "kind": "float",
+        "value": 0.3573736114839748
+      },
+      "scalar(ifw_se1)": {
+        "kind": "float",
+        "value": 0.03551581551528914
+      },
+      "scalar(ig_ansc1)": {
+        "kind": "float",
+        "value": 0.26294565822828053
+      },
+      "scalar(ig_b1)": {
+        "kind": "float",
+        "value": 1.1139297060772697
+      },
+      "scalar(ig_bic)": {
+        "kind": "float",
+        "value": -731.0491623848982
+      },
+      "scalar(ig_dev)": {
+        "kind": "float",
+        "value": 188.10420022266914
+      },
+      "scalar(ig_disp)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ig_ic)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ig_meta_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ig_omit_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ig_phi)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ig_se1)": {
+        "kind": "float",
+        "value": 0.07224342474201348
+      },
+      "scalar(igm_ansc1)": {
+        "kind": "float",
+        "value": -0.1816184080349036
+      },
+      "scalar(igm_b1)": {
+        "kind": "float",
+        "value": 0.25394386250547857
+      },
+      "scalar(igm_dev)": {
+        "kind": "float",
+        "value": 42.61817401135611
+      },
+      "scalar(igm_devps)": {
+        "kind": "float",
+        "value": 49.31964666663676
+      },
+      "scalar(igm_devs)": {
+        "kind": "float",
+        "value": 42.61817401135611
+      },
+      "scalar(igm_disp)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(igm_phi)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(igm_se1)": {
+        "kind": "float",
+        "value": 0.03699210605477205
+      },
+      "scalar(iig_ansc1)": {
+        "kind": "float",
+        "value": 0.43464437889542157
+      },
+      "scalar(iig_b1)": {
+        "kind": "float",
+        "value": 0.18438613060715167
+      },
+      "scalar(iig_dev)": {
+        "kind": "float",
+        "value": 6.758686980088819
+      },
+      "scalar(iig_se1)": {
+        "kind": "float",
+        "value": 0.017010622443096684
+      },
+      "scalar(iini_abb_b1)": {
+        "kind": "float",
+        "value": 0.3550482120326532
+      },
+      "scalar(iinit_empty_b1)": {
+        "kind": "float",
+        "value": 0.35504821203276765
+      },
+      "scalar(iiw_N)": {
+        "kind": "float",
+        "value": 180.0
+      },
+      "scalar(iiw_dev)": {
+        "kind": "float",
+        "value": 1759.9609079355505
+      },
+      "scalar(iiw_df)": {
+        "kind": "float",
+        "value": 177.0
+      },
+      "scalar(iiw_se1)": {
+        "kind": "float",
+        "value": 0.02139825031167039
+      },
+      "scalar(ilnoff_b1)": {
+        "kind": "float",
+        "value": 0.3443869438884093
+      },
+      "scalar(ilnoff_off_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ilt0_b1)": {
+        "kind": "float",
+        "value": 0.3550482120326531
+      },
+      "scalar(ilt_b1)": {
+        "kind": "float",
+        "value": 0.3869120057135301
+      },
+      "scalar(ilt_se1)": {
+        "kind": "float",
+        "value": 0.05108456720572644
+      },
+      "scalar(iltn_b1)": {
+        "kind": "float",
+        "value": 0.35504821203276765
+      },
+      "scalar(imu1_b0)": {
+        "kind": "float",
+        "value": 2.09861228866811
+      },
+      "scalar(imu1_b1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(imu_N)": {
+        "kind": "float",
+        "value": 180.0
+      },
+      "scalar(imu_b1)": {
+        "kind": "float",
+        "value": 0.3550482119403426
+      },
+      "scalar(imu_empty_b1)": {
+        "kind": "float",
+        "value": 0.35504821203276765
+      },
+      "scalar(imu_se1)": {
+        "kind": "float",
+        "value": 0.050413189793321274
+      },
+      "scalar(imuml_b1)": {
+        "kind": "float",
+        "value": 0.3550482119403425
+      },
+      "scalar(imup0_b1)": {
+        "kind": "float",
+        "value": 0.35259475726764494
+      },
+      "scalar(imup_N)": {
+        "kind": "float",
+        "value": 180.0
+      },
+      "scalar(imup_b1)": {
+        "kind": "float",
+        "value": 0.35504821202498954
+      },
+      "scalar(inb_ansc1)": {
+        "kind": "float",
+        "value": -2.0525937680056754
+      },
+      "scalar(inb_b1)": {
+        "kind": "float",
+        "value": 0.3129015895466318
+      },
+      "scalar(inb_dev)": {
+        "kind": "float",
+        "value": 176.85255409865087
+      },
+      "scalar(inb_se1)": {
+        "kind": "float",
+        "value": 0.06812166727804708
+      },
+      "scalar(inbi_a)": {
+        "kind": "float",
+        "value": 0.3825996723070991
+      },
+      "scalar(inbi_b1)": {
+        "kind": "float",
+        "value": 0.6653749529533421
+      },
+      "scalar(inbi_se1)": {
+        "kind": "float",
+        "value": 0.14056279360509258
+      },
+      "scalar(inbm_a)": {
+        "kind": "float",
+        "value": 0.3825996723070991
+      },
+      "scalar(inbm_b1)": {
+        "kind": "float",
+        "value": 0.31267284589563527
+      },
+      "scalar(inbm_dev)": {
+        "kind": "float",
+        "value": 197.6724086907272
+      },
+      "scalar(inbm_nbml)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(inbm_se1)": {
+        "kind": "float",
+        "value": 0.06355314633986213
+      },
+      "scalar(inc_b1)": {
+        "kind": "float",
+        "value": 0.4766559424896348
+      },
+      "scalar(inc_off_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(inc_se1)": {
+        "kind": "float",
+        "value": 0.0765434804505879
+      },
+      "scalar(ip_ansc1)": {
+        "kind": "float",
+        "value": 0.6292289102331012
+      },
+      "scalar(ip_b1)": {
+        "kind": "float",
+        "value": 0.35504821203276765
+      },
+      "scalar(ip_dev)": {
+        "kind": "float",
+        "value": 89.3694332828683
+      },
+      "scalar(ip_devp)": {
+        "kind": "float",
+        "value": 85.82278595034568
+      },
+      "scalar(ip_dv1)": {
+        "kind": "float",
+        "value": 0.4873090009499141
+      },
+      "scalar(ip_mu1)": {
+        "kind": "float",
+        "value": 2.2331861123871932
+      },
+      "scalar(ip_se1)": {
+        "kind": "float",
+        "value": 0.050413527481308125
+      },
+      "scalar(ip_st1)": {
+        "kind": "float",
+        "value": 0.07546884647447294
+      },
+      "scalar(ip_xb1)": {
+        "kind": "float",
+        "value": 0.8034293157293735
+      },
+      "scalar(ipm_b1)": {
+        "kind": "float",
+        "value": 0.7867210787035925
+      },
+      "scalar(ipm_se1)": {
+        "kind": "float",
+        "value": 0.11171592730219977
+      },
+      "scalar(ipw_meta_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ipw_se1)": {
+        "kind": "float",
+        "value": 0.034434404105398976
+      },
+      "scalar(ipwc_meta_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ipwc_se1)": {
+        "kind": "float",
+        "value": 0.07408991437462628
+      },
+      "scalar(ipwo_meta_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ipwo_se1)": {
+        "kind": "float",
+        "value": 0.06696952386606468
+      },
+      "scalar(irep_opt_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(nbopg_se1)": {
+        "kind": "float",
+        "value": 0.07237276202877016
+      },
+      "scalar(nbr_meta_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(nbr_mu_b1)": {
+        "kind": "float",
+        "value": 0.8082122163285143
+      },
+      "scalar(nbr_mu_se1)": {
+        "kind": "float",
+        "value": 0.18025252313700216
+      },
+      "scalar(nbr_se1)": {
+        "kind": "float",
+        "value": 0.06491047005473369
+      },
+      "scalar(nsdev_oim_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(nsdev_oim_se1)": {
+        "kind": "float",
+        "value": 0.068891002493613
+      },
+      "scalar(popg_se1)": {
+        "kind": "float",
+        "value": 0.07687478051720043
+      },
+      "scalar(pr_meta_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pr_se1)": {
+        "kind": "float",
+        "value": 0.033659514547736066
+      },
+      "scalar(ps2_se1)": {
+        "kind": "float",
+        "value": 0.07129549429113469
+      },
+      "scalar(psdev_se1)": {
+        "kind": "float",
+        "value": 0.035822422789661655
+      },
+      "scalar(psx2_phi)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(psx2_se1)": {
+        "kind": "float",
+        "value": 0.03510441640498007
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 180.\n. glm y_gaus x1 x2, family(gaussian) irls\n\nIteration 1:  Deviance =  188.1042\n\nGeneralized linear models                         Number of obs   =        180\nOptimization     : MQL Fisher scoring             Residual df     =        177\n                   (IRLS EIM)                     Scale parameter =          1\nDeviance         =  188.1042002                   (1/df) Deviance =   1.062736\nPearson          =  188.1042002                   (1/df) Pearson  =   1.062736\n\nVariance function: V(u) = 1                       [Gaussian]\nLink function    : g(u) = u                       [Identity]\n\n                                                  BIC             =  -731.0492\n\n------------------------------------------------------------------------------\n             |                 EIM\n      y_gaus | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    1.11393   .0722434    15.42   0.000     .9723352    1.255524\n          x2 |   -.632534   .0903989    -7.00   0.000    -.8097126   -.4553554\n       _cons |   2.003819   .0771052    25.99   0.000     1.852695    2.154942\n------------------------------------------------------------------------------\n\nIteration 1:  Deviance =  197.3407\nIteration 2:  Deviance =  197.0382\nIteration 3:  Deviance =  197.0373\nIteration 4:  Deviance =  197.0373\n\nGeneralized linear models                         Number of obs   =        180\nOptimization     : MQL Fisher scoring             Residual df     =        177\n                   (IRLS EIM)                     Scale parameter =          1\nDeviance         =  197.0373305                   (1/df) Deviance =   1.113205\nPearson          =   188.206154                   (1/df) Pearson  =   1.063312\n\nVariance function: V(u) = u*(1-u)                 [Bernoulli]\nLink function    : g(u) = ln(u/(1-u))             [Logit]\n\n                                                  BIC             =   -722.116\n\n------------------------------------------------------------------------------\n             |                 EIM\n       y_bin | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.056325   .1967975     5.37   0.000     .6706086    1.442041\n          x2 |  -.6268889    .221619    -2.83   0.005    -1.061254   -.1925237\n       _cons |   .5135496   .1750914     2.93   0.003     .1703768    .8567225\n------------------------------------------------------------------------------\n\nIteration 1:  Deviance =  197.6202\nIteration 2:  Deviance =  197.3982\nIteration 3:  Deviance =  197.3976\nIteration 4:  Deviance =  197.3976\n\nGeneralized linear models                         Number of obs   =        180\nOptimization     : MQL Fisher scoring             Residual df     =        177\n                   (IRLS EIM)                     Scale parameter =          1\nDeviance         =   197.397636                   (1/df) Deviance =   1.115241\nPearson          =  193.9770547                   (1/df) Pearson  =   1.095916\n\nVariance function: V(u) = u*(1-u)                 [Bernoulli]\nLink function    : g(u) = invnorm(u)              [Probit]\n\n                                                  BIC             =  -721.7557\n\n------------------------------------------------------------------------------\n             |                 EIM\n       y_bin | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    .619587   .1093921     5.66   0.000     .4051825    .8339916\n          x2 |  -.3716861   .1279191    -2.91   0.004    -.6224029   -.1209693\n       _cons |   .3005279   .1032468     2.91   0.004     .0981678    .5028879\n------------------------------------------------------------------------------\n\nIteration 1:  Deviance =  78.85691\nIteration 2:  Deviance =  78.64471\nIteration 3:  Deviance =  78.64468\nIteration 4:  Deviance =  78.64468\n\nGeneralized linear models                         Number of obs   =        180\nOptimization     : MQL Fisher scoring             Residual df     =        177\n                   (IRLS EIM)                     Scale parameter =          1\nDeviance         =   78.6446804                   (1/df) Deviance =   .4443202\nPearson          =  68.77379642                   (1/df) Pearson  =   .3885525\n\nVariance function: V(u) = u*(1-u/n_bin)           [Binomial]\nLink function    : g(u) = ln(u/(n_bin-u))         [Logit]\n\n                                                  BIC             =  -840.5087\n\n------------------------------------------------------------------------------\n             |                 EIM\n      y_binn | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .5023366   .0482774    10.41   0.000     .4077146    .5969586\n          x2 |  -.3195358   .0589592    -5.42   0.000    -.4350937    -.203978\n       _cons |   .2062728   .0489222     4.22   0.000      .110387    .3021586\n------------------------------------------------------------------------------\n(Standard errors scaled using square root of deviance-based dispersion.)\n\nIteration 1:  Deviance =  90.34591\nIteration 2:  Deviance =  89.37005\nIteration 3:  Deviance =  89.36943\nIteration 4:  Deviance =  89.36943\n\nGeneralized linear models                         Number of obs   =        180\nOptimization     : MQL Fisher scoring             Residual df     =        177\n                   (IRLS EIM)                     Scale parameter =          1\nDeviance         =  89.36943328                   (1/df) Deviance =   .5049121\nPearson          =  85.82278595                   (1/df) Pearson  =   .4848745\n\nVariance function: V(u) = u                       [Poisson]\nLink function    : g(u) = ln(u)                   [Log]\n\n                                                  BIC             =  -829.7839\n\n------------------------------------------------------------------------------\n             |                 EIM\n      y_pois | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3550482   .0504135     7.04   0.000     .2562395    .4538569\n          x2 |  -.2825262   .0605153    -4.67   0.000     -.401134   -.1639183\n       _cons |   .5828552   .0587635     9.92   0.000     .4676808    .6980296\n------------------------------------------------------------------------------\n\nIteration 1:  Deviance =  43.70732\nIteration 2:  Deviance =  42.62318\nIteration 3:  Deviance =   42.6182\nIteration 4:  Deviance =  42.61817\nIteration 5:  Deviance =  42.61817\n\nGeneralized linear models                         Number of obs   =        180\nOptimization     : MQL Fisher scoring             Residual df     =        177\n                   (IRLS EIM)                     Scale parameter =          1\nDeviance         =  42.61817401                   (1/df) Deviance =   .2407806\nPearson          =  49.31964667                   (1/df) Pearson  =   .2786421\n\nVariance function: V(u) = u^2                     [Gamma]\nLink function    : g(u) = ln(u)                   [Log]\n\n                                                  BIC             =  -876.5352\n\n------------------------------------------------------------------------------\n             |                 EIM\n       y_gam | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .2539439   .0369921     6.86   0.000     .1814407    .3264471\n          x2 |  -.2918786   .0462886    -6.31   0.000    -.3826026   -.2011547\n       _cons |   .5095022   .0394816    12.90   0.000     .4321197    .5868847\n------------------------------------------------------------------------------\n\nIteration 1:  Deviance =  6.940853\nIteration 2:  Deviance =  6.758759\nIteration 3:  Deviance =  6.758687\nIteration 4:  Deviance =  6.758687\n\nGeneralized linear models                         Number of obs   =        180\nOptimization     : MQL Fisher scoring             Residual df     =        177\n                   (IRLS EIM)                     Scale parameter =          1\nDeviance         =   6.75868698                   (1/df) Deviance =   .0381847\nPearson          =  6.307079965                   (1/df) Pearson  =   .0356332\n\nVariance function: V(u) = u^3                     [Inverse Gaussian]\nLink function    : g(u) = ln(u)                   [Log]\n\n                                                  BIC             =  -912.3947\n\n------------------------------------------------------------------------------\n             |                 EIM\n        y_ig | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .1843861   .0170106    10.84   0.000     .1510459    .2177263\n          x2 |  -.0843516   .0213654    -3.95   0.000     -.126227   -.0424761\n       _cons |   .5050971   .0182167    27.73   0.000      .469393    .5408012\n------------------------------------------------------------------------------\n\nIteration 1:  Deviance =  178.7367\nIteration 2:  Deviance =  176.8599\nIteration 3:  Deviance =  176.8526\nIteration 4:  Deviance =  176.8526\nIteration 5:  Deviance =  176.8526\n\nGeneralized linear models                         Number of obs   =        180\nOptimization     : MQL Fisher scoring             Residual df     =        177\n                   (IRLS EIM)                     Scale parameter =          1\nDeviance         =  176.8525541                   (1/df) Deviance =    .999167\nPearson          =  159.2786159                   (1/df) Pearson  =   .8998792\n\nVariance function: V(u) = u+(.5)u^2               [Neg. Binomial]\nLink function    : g(u) = ln(u)                   [Log]\n\n                                                  BIC             =  -742.3008\n\n------------------------------------------------------------------------------\n             |                 EIM\n        y_nb | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3129016   .0681217     4.59   0.000     .1793856    .4464176\n          x2 |  -.2031063   .0836101    -2.43   0.015    -.3669791   -.0392335\n       _cons |   .8548385    .073428    11.64   0.000     .7109223    .9987547\n------------------------------------------------------------------------------\n. gen double mu_start = max(0.5, y_pois + 0.5)\n(5 real changes made, 5 to missing)\n\nIteration 1:  Deviance =   93.0028\nIteration 2:  Deviance =  89.37867\nIteration 3:  Deviance =  89.36943\nIteration 4:  Deviance =  89.36943\n\nGeneralized linear models                         Number of obs   =        180\nOptimization     : MQL Fisher scoring             Residual df     =        177\n                   (IRLS EIM)                     Scale parameter =          1\nDeviance         =  89.36943328                   (1/df) Deviance =   .5049121\nPearson          =  85.82157015                   (1/df) Pearson  =   .4848676\n\nVariance function: V(u) = u                       [Poisson]\nLink function    : g(u) = ln(u)                   [Log]\n\n                                                  BIC             =  -829.7839\n\n------------------------------------------------------------------------------\n             |                 EIM\n      y_pois | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3550482   .0504132     7.04   0.000     .2562402    .4538562\n          x2 |  -.2825262    .060515    -4.67   0.000    -.4011334    -.163919\n       _cons |   .5828552    .058763     9.92   0.000     .4676819    .6980285\n------------------------------------------------------------------------------\n\nIteration 0:  Log likelihood = -263.76421  \nIteration 1:  Log likelihood = -261.95214  \nIteration 2:  Log likelihood = -261.94752  \nIteration 3:  Log likelihood = -261.94752  \n\nGeneralized linear models                         Number of obs   =        180\nOptimization     : ML                             Residual df     =        177\n                                                  Scale parameter =          1\nDeviance         =  89.36943328                   (1/df) Deviance =   .5049121\nPearson          =  85.82285553                   (1/df) Pearson  =   .4848749\n\nVariance function: V(u) = u                       [Poisson]\nLink function    : g(u) = ln(u)                   [Log]\n\n                                                  AIC             =   2.943861\nLog likelihood   =  -261.947523                   BIC             =  -829.7839\n\n------------------------------------------------------------------------------\n             |                 OIM\n      y_pois | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3550482   .0504135     7.04   0.000     .2562395    .4538569\n          x2 |  -.2825262   .0605154    -4.67   0.000    -.4011341   -.1639182\n       _cons |   .5828552   .0587635     9.92   0.000     .4676808    .6980296\n------------------------------------------------------------------------------\n\nIteration 1:  Deviance =  198.9969\nIteration 2:  Deviance =   197.676\nIteration 3:  Deviance =  197.6724\nIteration 4:  Deviance =  197.6724\n\nGeneralized linear models                         Number of obs   =        180\nOptimization     : MQL Fisher scoring             Residual df     =        177\n                   (IRLS EIM)                     Scale parameter =          1\nDeviance         =  197.6724087                   (1/df) Deviance =   1.116793\nPearson          =  182.3439601                   (1/df) Pearson  =   1.030192\n\nVariance function: V(u) = u+(.3826)u^2            [Neg. Binomial]\nLink function    : g(u) = ln(u)                   [Log]\n\n                                                  BIC             =   -721.481\n\n------------------------------------------------------------------------------\n             |                 EIM\n        y_nb | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3126728   .0635531     4.92   0.000      .188111    .4372347\n          x2 |  -.2044614   .0778204    -2.63   0.009    -.3569866   -.0519362\n       _cons |   .8547718   .0687964    12.42   0.000     .7199332    .9896103\n------------------------------------------------------------------------------\nNote: Negative binomial parameter estimated via ML and treated as fixed once\n      estimated.\n\nIteration 1:  Deviance =  268.0473\nIteration 2:  Deviance =  200.4782\nIteration 3:  Deviance =   200.319\nIteration 4:  Deviance =  200.2824\nIteration 5:  Deviance =   200.272\nIteration 6:  Deviance =  200.2694\nIteration 7:  Deviance =  200.2686\nIteration 8:  Deviance =  200.2685\nIteration 9:  Deviance =  200.2684\nIteration 10: Deviance =  200.2684\nIteration 11: Deviance =  200.2684\nIteration 12: Deviance =  200.2684\n\nGeneralized linear models                         Number of obs   =        180\nOptimization     : MQL Fisher scoring             Residual df     =        177\n                   (IRLS EIM)                     Scale parameter =          1\nDeviance         =   200.268387                   (1/df) Deviance =    1.13146\nPearson          =   186.245152                   (1/df) Pearson  =   1.052232\n\nVariance function: V(u) = u+(.3826)u^2            [Neg. Binomial]\nLink function    : g(u) = u                       [Identity]\n\n                                                  BIC             =   -718.885\n\n------------------------------------------------------------------------------\n             |                 EIM\n        y_nb | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    .665375   .1405628     4.73   0.000     .3898769     .940873\n          x2 |  -.3643736   .1781625    -2.05   0.041    -.7135657   -.0151816\n       _cons |   2.504078   .1662691    15.06   0.000     2.178196    2.829959\n------------------------------------------------------------------------------\nNote: Negative binomial parameter estimated via ML and treated as fixed once\n      estimated.\n. glm y_pois x1 x2, family(poisson) irls scale(x2)\n\nIteration 1:  Deviance =  90.34591\nIteration 2:  Deviance =  89.37005\nIteration 3:  Deviance =  89.36943\nIteration 4:  Deviance =  89.36943\n\nGeneralized linear models                         Number of obs   =        180\nOptimization     : MQL Fisher scoring             Residual df     =        177\n                   (IRLS EIM)                     Scale parameter =          1\nDeviance         =  89.36943328                   (1/df) Deviance =   .5049121\nPearson          =  85.82278595                   (1/df) Pearson  =   .4848745\n\nVariance function: V(u) = u                       [Poisson]\nLink function    : g(u) = ln(u)                   [Log]\n\n                                                  BIC             =  -829.7839\n\n------------------------------------------------------------------------------\n             |                 EIM\n      y_pois | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3550482   .0351044    10.11   0.000     .2862448    .4238516\n          x2 |  -.2825262   .0421386    -6.70   0.000    -.3651163    -.199936\n       _cons |   .5828552   .0409188    14.24   0.000     .5026559    .6630545\n------------------------------------------------------------------------------\n(Standard errors scaled using square root of Pearson X2-based dispersion.)\n\nIteration 1:  Deviance =  90.34591\nIteration 2:  Deviance =  89.37005\nIteration 3:  Deviance =  89.36943\nIteration 4:  Deviance =  89.36943\n\nGeneralized linear models                         Number of obs   =        180\nOptimization     : MQL Fisher scoring             Residual df     =        177\n                   (IRLS EIM)                     Scale parameter =          1\nDeviance         =  89.36943328                   (1/df) Deviance =   .5049121\nPearson          =  85.82278595                   (1/df) Pearson  =   .4848745\n\nVariance function: V(u) = u                       [Poisson]\nLink function    : g(u) = ln(u)                   [Log]\n\n                                                  BIC             =  -829.7839\n\n------------------------------------------------------------------------------\n             |                 EIM\n      y_pois | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3550482   .0358224     9.91   0.000     .2848376    .4252589\n          x2 |  -.2825262   .0430005    -6.57   0.000    -.3668056   -.1982468\n       _cons |   .5828552   .0417557    13.96   0.000     .5010155    .6646948\n------------------------------------------------------------------------------\n(Standard errors scaled using square root of deviance-based dispersion.)\n\nIteration 1:  Deviance =  90.34591\nIteration 2:  Deviance =  89.37005\nIteration 3:  Deviance =  89.36943\nIteration 4:  Deviance =  89.36943\n\nGeneralized linear models                         Number of obs   =        180\nOptimization     : MQL Fisher scoring             Residual df     =        177\n                   (IRLS EIM)                     Scale parameter =          1\nDeviance         =  89.36943328                   (1/df) Deviance =   .5049121\nPearson          =  85.82278595                   (1/df) Pearson  =   .4848745\n\nVariance function: V(u) = u                       [Poisson]\nLink function    : g(u) = ln(u)                   [Log]\n\n                                                  BIC             =  -829.7839\n\n------------------------------------------------------------------------------\n             |                 EIM\n      y_pois | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3550482   .0712955     4.98   0.000     .2153116    .4947848\n          x2 |  -.2825262   .0855816    -3.30   0.001     -.450263   -.1147893\n       _cons |   .5828552   .0831042     7.01   0.000      .419974    .7457364\n------------------------------------------------------------------------------\n(Standard errors scaled using dispersion equal to square root of 2.)\n\nIteration 1:  Deviance =  43.70732\nIteration 2:  Deviance =  42.62318\nIteration 3:  Deviance =   42.6182\nIteration 4:  Deviance =  42.61817\nIteration 5:  Deviance =  42.61817\n\nGeneralized linear models                         Number of obs   =        180\nOptimization     : MQL Fisher scoring             Residual df     =        177\n                   (IRLS EIM)                     Scale parameter =          1\nDeviance         =  42.61817401                   (1/df) Deviance =   .2407806\nPearson          =  49.31964667                   (1/df) Pearson  =   .2786421\n\nVariance function: V(u) = u^2                     [Gamma]\nLink function    : g(u) = ln(u)                   [Log]\n\n                                                  BIC             =  -876.5352\n\n------------------------------------------------------------------------------\n             |                 EIM\n       y_gam | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .2539439   .0343872     7.38   0.000     .1865462    .3213415\n          x2 |  -.2918786    .043029    -6.78   0.000    -.3762139   -.2075433\n       _cons |   .5095022   .0367014    13.88   0.000     .4375689    .5814355\n------------------------------------------------------------------------------\n(Standard errors scaled using square root of deviance-based dispersion.)\n\nIteration 1:  Deviance =  43.70732\nIteration 2:  Deviance =  42.62318\nIteration 3:  Deviance =   42.6182\nIteration 4:  Deviance =  42.61817\nIteration 5:  Deviance =  42.61817\n\nGeneralized linear models                         Number of obs   =        180\nOptimization     : MQL Fisher scoring             Residual df     =        177\n                   (IRLS EIM)                     Scale parameter =          1\nDeviance         =  42.61817401                   (1/df) Deviance =   .2407806\nPearson          =  49.31964667                   (1/df) Pearson  =   .2786421\n\nVariance function: V(u) = u^2                     [Gamma]\nLink function    : g(u) = ln(u)                   [Log]\n\n                                                  BIC             =  -876.5352\n\n------------------------------------------------------------------------------\n             |                 EIM\n       y_gam | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .2539439   .0991062     2.56   0.010     .0596993    .4481884\n          x2 |  -.2918786   .1240125    -2.35   0.019    -.5349387   -.0488186\n       _cons |   .5095022   .1057758     4.82   0.000     .3021855     .716819\n------------------------------------------------------------------------------\n(Standard errors scaled using dispersion equal to square root of 2.)\n\nIteration 1:  Deviance =  178.7367\nIteration 2:  Deviance =  176.8599\nIteration 3:  Deviance =  176.8526\nIteration 4:  Deviance =  176.8526\nIteration 5:  Deviance =  176.8526\n\nGeneralized linear models                         Number of obs   =        180\nOptimization     : MQL Newton–Raphson             Residual df     =        177\n                   (IRLS OIM)                     Scale parameter =          1\nDeviance         =  176.8525541                   (1/df) Deviance =    .999167\nPearson          =  159.2786159                   (1/df) Pearson  =   .8998792\n\nVariance function: V(u) = u+(.5)u^2               [Neg. Binomial]\nLink function    : g(u) = ln(u)                   [Log]\n\n                                                  BIC             =  -742.3008\n\n------------------------------------------------------------------------------\n             |                 OIM\n        y_nb | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3129016    .068891     4.54   0.000     .1778777    .4479255\n          x2 |  -.2031063   .0828536    -2.45   0.014    -.3654964   -.0407162\n       _cons |   .8548385   .0734119    11.64   0.000     .7109538    .9987233\n------------------------------------------------------------------------------\n(Standard errors scaled using square root of deviance-based dispersion.)\n. glm y_bin x1 x2, family(binomial) link(probit) irls vce(oim) ltol(1e-10)\n\nIteration 1:  Deviance =  197.6202\nIteration 2:  Deviance =  197.3982\nIteration 3:  Deviance =  197.3976\nIteration 4:  Deviance =  197.3976\nIteration 5:  Deviance =  197.3976\nIteration 6:  Deviance =  197.3976\n\nGeneralized linear models                         Number of obs   =        180\nOptimization     : MQL Newton–Raphson             Residual df     =        177\n                   (IRLS OIM)                     Scale parameter =          1\nDeviance         =   197.397636                   (1/df) Deviance =   1.115241\nPearson          =  193.9773483                   (1/df) Pearson  =   1.095917\n\nVariance function: V(u) = u*(1-u)                 [Bernoulli]\nLink function    : g(u) = invnorm(u)              [Probit]\n\n                                                  BIC             =  -721.7557\n\n------------------------------------------------------------------------------\n             |                 OIM\n       y_bin | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .6195884   .1082196     5.73   0.000     .4074819     .831695\n          x2 |  -.3716885   .1291002    -2.88   0.004    -.6247203   -.1186567\n       _cons |   .3005268   .1032651     2.91   0.004      .098131    .5029226\n------------------------------------------------------------------------------\n\nIteration 1:  Deviance =  90.34591\nIteration 2:  Deviance =  89.37005\nIteration 3:  Deviance =  89.36943\nIteration 4:  Deviance =  89.36943\n\nGeneralized linear models                         Number of obs   =        180\nOptimization     : MQL Fisher scoring             Residual df     =        177\n                   (IRLS EIM)                     Scale parameter =          1\nDeviance         =  89.36943328                   (1/df) Deviance =   .5049121\nPearson          =  85.82278595                   (1/df) Pearson  =   .4848745\n\nVariance function: V(u) = u                       [Poisson]\nLink function    : g(u) = ln(u)                   [Log]\n\n                                                  BIC             =  -829.7839\n\n------------------------------------------------------------------------------\n             |                 OPG\n      y_pois | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3550482   .0768748     4.62   0.000     .2043764      .50572\n          x2 |  -.2825262   .0763012    -3.70   0.000    -.4320737   -.1329786\n       _cons |   .5828552   .0895873     6.51   0.000     .4072672    .7584431\n------------------------------------------------------------------------------\n\nIteration 1:  Deviance =  188.1042\n\nGeneralized linear models                         Number of obs   =        180\nOptimization     : MQL Fisher scoring             Residual df     =        177\n                   (IRLS EIM)                     Scale parameter =          1\nDeviance         =  188.1042002                   (1/df) Deviance =   1.062736\nPearson          =  188.1042002                   (1/df) Pearson  =   1.062736\n\nVariance function: V(u) = 1                       [Gaussian]\nLink function    : g(u) = u                       [Identity]\n\n                                                  BIC             =  -731.0492\n\n------------------------------------------------------------------------------\n             |                 OPG\n      y_gaus | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    1.11393   .0680775    16.36   0.000     .9805002    1.247359\n          x2 |   -.632534   .0931066    -6.79   0.000    -.8150196   -.4500484\n       _cons |   2.003819   .0774787    25.86   0.000     1.851963    2.155674\n------------------------------------------------------------------------------\n\nIteration 1:  Deviance =  178.7367\nIteration 2:  Deviance =  176.8599\nIteration 3:  Deviance =  176.8526\nIteration 4:  Deviance =  176.8526\nIteration 5:  Deviance =  176.8526\n\nGeneralized linear models                         Number of obs   =        180\nOptimization     : MQL Fisher scoring             Residual df     =        177\n                   (IRLS EIM)                     Scale parameter =          1\nDeviance         =  176.8525541                   (1/df) Deviance =    .999167\nPearson          =  159.2786159                   (1/df) Pearson  =   .8998792\n\nVariance function: V(u) = u+(.5)u^2               [Neg. Binomial]\nLink function    : g(u) = ln(u)                   [Log]\n\n                                                  BIC             =  -742.3008\n\n------------------------------------------------------------------------------\n             |                 OPG\n        y_nb | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3129016   .0723728     4.32   0.000     .1710536    .4547496\n          x2 |  -.2031063   .0839319    -2.42   0.016    -.3676098   -.0386028\n       _cons |   .8548385   .0778113    10.99   0.000     .7023312    1.007346\n------------------------------------------------------------------------------\n\nIteration 1:  Deviance =  90.34591\nIteration 2:  Deviance =  89.37005\nIteration 3:  Deviance =  89.36943\nIteration 4:  Deviance =  89.36943\n\nGeneralized linear models                         Number of obs   =        180\nOptimization     : MQL Fisher scoring             Residual df     =        177\n                   (IRLS EIM)                     Scale parameter =          1\nDeviance         =  89.36943328                   (1/df) Deviance =   .5049121\nPearson          =  85.82278595                   (1/df) Pearson  =   .4848745\n\nVariance function: V(u) = u                       [Poisson]\nLink function    : g(u) = ln(u)                   [Log]\n\n                                                  BIC             =  -829.7839\n\n------------------------------------------------------------------------------\n             |               Robust\n      y_pois | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3550482   .0336595    10.55   0.000     .2890768    .4210196\n          x2 |  -.2825262    .048412    -5.84   0.000     -.377412   -.1876403\n       _cons |   .5828552   .0392167    14.86   0.000     .5059919    .6597185\n------------------------------------------------------------------------------\n\nIteration 1:  Deviance =  43.70732\nIteration 2:  Deviance =  42.62318\nIteration 3:  Deviance =   42.6182\nIteration 4:  Deviance =  42.61817\nIteration 5:  Deviance =  42.61817\nIteration 6:  Deviance =  42.61817\nIteration 7:  Deviance =  42.61817\n\nGeneralized linear models                         Number of obs   =        180\nOptimization     : MQL Fisher scoring             Residual df     =        177\n                   (IRLS EIM)                     Scale parameter =          1\nDeviance         =  42.61817401                   (1/df) Deviance =   .2407806\nPearson          =  49.32032788                   (1/df) Pearson  =   .2786459\n\nVariance function: V(u) = u^2                     [Gamma]\nLink function    : g(u) = ln(u)                   [Log]\n\n                                                  BIC             =  -876.5352\n\n------------------------------------------------------------------------------\n             |             Semirobust\n       y_gam | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .2539434   .0341079     7.45   0.000     .1870931    .3207937\n          x2 |  -.2918822   .0559288    -5.22   0.000    -.4015006   -.1822639\n       _cons |   .5095021   .0391706    13.01   0.000     .4327292     .586275\n------------------------------------------------------------------------------\n\nAverage marginal effects                                   Number of obs = 180\n\nExpression: Predicted mean y_gam, predict()\ndy/dx wrt:  x1\n\n------------------------------------------------------------------------------\n             |            Unconditional\n             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .4625355   .0651648     7.10   0.000     .3348148    .5902561\n------------------------------------------------------------------------------\n\nIteration 1:  Deviance =  178.7367\nIteration 2:  Deviance =  176.8599\nIteration 3:  Deviance =  176.8526\nIteration 4:  Deviance =  176.8526\nIteration 5:  Deviance =  176.8526\nIteration 6:  Deviance =  176.8526\n\nGeneralized linear models                         Number of obs   =        180\nOptimization     : MQL Fisher scoring             Residual df     =        177\n                   (IRLS EIM)                     Scale parameter =          1\nDeviance         =  176.8525541                   (1/df) Deviance =    .999167\nPearson          =  159.2786373                   (1/df) Pearson  =   .8998793\n\nVariance function: V(u) = u+(.5)u^2               [Neg. Binomial]\nLink function    : g(u) = ln(u)                   [Log]\n\n                                                  BIC             =  -742.3008\n\n------------------------------------------------------------------------------\n             |             Semirobust\n        y_nb | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3129016   .0649105     4.82   0.000     .1856794    .4401238\n          x2 |  -.2031063   .0837248    -2.43   0.015    -.3672039   -.0390088\n       _cons |   .8548385   .0701558    12.18   0.000     .7173356    .9923415\n------------------------------------------------------------------------------\n\nAverage marginal effects                                   Number of obs = 180\n\nExpression: Predicted mean y_nb, predict()\ndy/dx wrt:  x1\n\n------------------------------------------------------------------------------\n             |            Unconditional\n             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .8082122   .1802525     4.48   0.000     .4549238    1.161501\n------------------------------------------------------------------------------\n\nIteration 1:  Deviance =  43.70732\nIteration 2:  Deviance =  42.62318\nIteration 3:  Deviance =   42.6182\nIteration 4:  Deviance =  42.61817\nIteration 5:  Deviance =  42.61817\nIteration 6:  Deviance =  42.61817\nIteration 7:  Deviance =  42.61817\n\nGeneralized linear models                         Number of obs   =        180\nOptimization     : MQL Fisher scoring             Residual df     =        177\n                   (IRLS EIM)                     Scale parameter =          1\nDeviance         =  42.61817401                   (1/df) Deviance =   .2407806\nPearson          =  49.32032788                   (1/df) Pearson  =   .2786459\n\nVariance function: V(u) = u^2                     [Gamma]\nLink function    : g(u) = ln(u)                   [Log]\n\n                                                  BIC             =  -876.5352\n\n                                     (Std. err. adjusted for 18 clusters in g)\n------------------------------------------------------------------------------\n             |             Semirobust\n       y_gam | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .2539434   .0415132     6.12   0.000      .172579    .3353078\n          x2 |  -.2918822   .0544838    -5.36   0.000    -.3986685    -.185096\n       _cons |   .5095021   .0320783    15.88   0.000     .4466298    .5723743\n------------------------------------------------------------------------------\n\nIteration 1:  Deviance =  90.34591\nIteration 2:  Deviance =  89.37005\nIteration 3:  Deviance =  89.36943\nIteration 4:  Deviance =  89.36943\n\nGeneralized linear models                         Number of obs   =        180\nOptimization     : MQL Fisher scoring             Residual df     =        178\n                   (IRLS EIM)                     Scale parameter =          1\nDeviance         =  89.36943328                   (1/df) Deviance =   .5020755\nPearson          =  85.82278595                   (1/df) Pearson  =   .4821505\n\nVariance function: V(u) = u                       [Poisson]\nLink function    : g(u) = ln(u)                   [Log]\n\n                                                  BIC             =  -834.9769\n\n                                     (Std. err. adjusted for 3 clusters in c3)\n------------------------------------------------------------------------------\n             |               Robust\n      y_pois | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3550482   .0121518    29.22   0.000     .3312311    .3788653\n          x2 |  -.2825262   .0770082    -3.67   0.000    -.4334594   -.1315929\n       _cons |   .5828552   .0361764    16.11   0.000     .5119508    .6537596\n------------------------------------------------------------------------------\n. glm y_pois x1 x2 [fw=fw], family(poisson) irls\n\nIteration 1:  Deviance =  181.6042\nIteration 2:  Deviance =  179.7831\nIteration 3:  Deviance =  179.7821\nIteration 4:  Deviance =  179.7821\n\nGeneralized linear models                         Number of obs   =        360\nOptimization     : MQL Fisher scoring             Residual df     =        357\n                   (IRLS EIM)                     Scale parameter =          1\nDeviance         =   179.782068                   (1/df) Deviance =   .5035912\nPearson          =  170.3745373                   (1/df) Pearson  =   .4772396\n\nVariance function: V(u) = u                       [Poisson]\nLink function    : g(u) = ln(u)                   [Log]\n\n                                                  BIC             =  -1921.557\n\n------------------------------------------------------------------------------\n             |                 EIM\n      y_pois | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3573736   .0355158    10.06   0.000     .2877639    .4269833\n          x2 |  -.2659277   .0416772    -6.38   0.000    -.3476135   -.1842418\n       _cons |   .5934231   .0411274    14.43   0.000      .512815    .6740312\n------------------------------------------------------------------------------\n\nIteration 1:  Deviance =  87.49718\nIteration 2:  Deviance =  86.49753\nIteration 3:  Deviance =  86.49689\nIteration 4:  Deviance =  86.49689\n\nGeneralized linear models                         Number of obs   =        180\nOptimization     : MQL Fisher scoring             Residual df     =        177\n                   (IRLS EIM)                     Scale parameter =          1\nDeviance         =  86.49688685                   (1/df) Deviance =    .488683\nPearson          =  81.77435943                   (1/df) Pearson  =    .462002\n\nVariance function: V(u) = u                       [Poisson]\nLink function    : g(u) = ln(u)                   [Log]\n\n                                                  BIC             =  -832.6565\n\n------------------------------------------------------------------------------\n             |               Robust\n      y_pois | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3586752   .0344344    10.42   0.000      .291185    .4261654\n          x2 |  -.2964709   .0465865    -6.36   0.000    -.3877788   -.2051629\n       _cons |   .5717007   .0395709    14.45   0.000     .4941432    .6492582\n------------------------------------------------------------------------------\n(Standard errors scaled using square root of deviance-based dispersion.)\n\nIteration 1:  Deviance =  177.8939\nIteration 2:  Deviance =  176.0034\nIteration 3:  Deviance =  175.9961\nIteration 4:  Deviance =  175.9961\nIteration 5:  Deviance =  175.9961\nIteration 6:  Deviance =  175.9961\n\nGeneralized linear models                         Number of obs   =        180\nOptimization     : MQL Newton–Raphson             Residual df     =        177\n                   (IRLS OIM)                     Scale parameter =          1\nDeviance         =  175.9960908                   (1/df) Deviance =   .9943282\nPearson          =  160.4717797                   (1/df) Pearson  =   .9066202\n\nVariance function: V(u) = u+(.5)u^2               [Neg. Binomial]\nLink function    : g(u) = ln(u)                   [Log]\n\n                                                  BIC             =  -743.1573\n\n------------------------------------------------------------------------------\n             |               Robust\n        y_nb | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .2774086   .0669695     4.14   0.000     .1461507    .4086664\n          x2 |  -.2199373   .0817427    -2.69   0.007    -.3801501   -.0597246\n       _cons |   .8271242   .0720508    11.48   0.000     .6859071    .9683412\n------------------------------------------------------------------------------\n\nIteration 1:  Deviance =  177.8939\nIteration 2:  Deviance =  176.0034\nIteration 3:  Deviance =  175.9961\nIteration 4:  Deviance =  175.9961\nIteration 5:  Deviance =  175.9961\nIteration 6:  Deviance =  175.9961\n\nGeneralized linear models                         Number of obs   =        180\nOptimization     : MQL Fisher scoring             Residual df     =        177\n                   (IRLS EIM)                     Scale parameter =          1\nDeviance         =  175.9960908                   (1/df) Deviance =   .9943282\nPearson          =  160.4717797                   (1/df) Pearson  =   .9066202\n\nVariance function: V(u) = u+(.5)u^2               [Neg. Binomial]\nLink function    : g(u) = ln(u)                   [Log]\n\n                                                  BIC             =  -743.1573\n\n                                     (Std. err. adjusted for 18 clusters in g)\n------------------------------------------------------------------------------\n             |             Semirobust\n        y_nb | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .2774086   .0740899     3.74   0.000      .132195    .4226222\n          x2 |  -.2199373   .0865025    -2.54   0.011    -.3894791   -.0503955\n       _cons |   .8271242   .0753277    10.98   0.000     .6794845    .9747638\n------------------------------------------------------------------------------\n(sum of wgt is 178.8783051692811)\n\nIteration 1:  Deviance =  179.0094\nIteration 2:  Deviance =  177.1071\nIteration 3:  Deviance =  177.0997\nIteration 4:  Deviance =  177.0997\nIteration 5:  Deviance =  177.0997\nIteration 6:  Deviance =  177.0997\n\nGeneralized linear models                         Number of obs   =        180\nOptimization     : MQL Fisher scoring             Residual df     =        177\n                   (IRLS EIM)                     Scale parameter =          1\nDeviance         =  177.0997121                   (1/df) Deviance =   1.000563\nPearson          =  161.4780525                   (1/df) Pearson  =   .9123054\n\nVariance function: V(u) = u+(.5)u^2               [Neg. Binomial]\nLink function    : g(u) = ln(u)                   [Log]\n\n                                                  BIC             =  -742.0537\n\n------------------------------------------------------------------------------\n             |                 EIM\n        y_nb | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .2774086    .067456     4.11   0.000     .1451972      .40962\n          x2 |  -.2199373   .0825721    -2.66   0.008    -.3817757    -.058099\n       _cons |   .8271242   .0736852    11.23   0.000     .6827038    .9715445\n------------------------------------------------------------------------------\n\nIteration 1:  Deviance =  1778.939\nIteration 2:  Deviance =  1760.034\nIteration 3:  Deviance =  1759.961\nIteration 4:  Deviance =  1759.961\nIteration 5:  Deviance =  1759.961\nIteration 6:  Deviance =  1759.961\n\nGeneralized linear models                         Number of obs   =        180\nOptimization     : MQL Fisher scoring             Residual df     =        177\n                   (IRLS EIM)                     Scale parameter =          1\nDeviance         =  1759.960908                   (1/df) Deviance =   9.943282\nPearson          =  1604.717797                   (1/df) Pearson  =   9.066202\n\nVariance function: V(u) = u+(.5)u^2               [Neg. Binomial]\nLink function    : g(u) = ln(u)                   [Log]\n\n                                                  BIC             =   840.8075\n\n------------------------------------------------------------------------------\n             |                 EIM\n        y_nb | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .2774086   .0213983    12.96   0.000     .2354688    .3193484\n          x2 |  -.2199373   .0261933    -8.40   0.000    -.2712753   -.1685993\n       _cons |   .8271242   .0233743    35.39   0.000     .7813115    .8729369\n------------------------------------------------------------------------------\n. glm y_pois x1 x2, family(poisson) irls ltolerance(1e-10) offset(off)\n\nIteration 1:  Deviance =    93.625\nIteration 2:  Deviance =  92.30731\nIteration 3:  Deviance =  92.30621\nIteration 4:  Deviance =  92.30621\nIteration 5:  Deviance =  92.30621\n\nGeneralized linear models                         Number of obs   =        180\nOptimization     : MQL Fisher scoring             Residual df     =        177\n                   (IRLS EIM)                     Scale parameter =          1\nDeviance         =  92.30621246                   (1/df) Deviance =    .521504\nPearson          =  88.29257845                   (1/df) Pearson  =   .4988281\n\nVariance function: V(u) = u                       [Poisson]\nLink function    : g(u) = ln(u)                   [Log]\n\n                                                  BIC             =  -826.8472\n\n------------------------------------------------------------------------------\n             |                 EIM\n      y_pois | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    .386912   .0510846     7.57   0.000     .2867881    .4870359\n          x2 |  -.2813629   .0613088    -4.59   0.000    -.4015259   -.1611998\n       _cons |    .565487   .0588817     9.60   0.000     .4500809     .680893\n         off |          1  (offset)\n------------------------------------------------------------------------------\n\nAverage marginal effects                                   Number of obs = 180\nModel VCE: EIM\n\nExpression: Predicted mean y_pois, predict()\ndy/dx wrt:  x1 x2\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .7867211   .1117159     7.04   0.000     .5677619     1.00568\n          x2 |  -.5721045   .1281979    -4.46   0.000    -.8233678   -.3208412\n------------------------------------------------------------------------------\n\nIteration 1:  Deviance =  90.34591\nIteration 2:  Deviance =  89.37005\nIteration 3:  Deviance =  89.36943\nIteration 4:  Deviance =  89.36943\nIteration 5:  Deviance =  89.36943\nIteration 6:  Deviance =  89.36943\nIteration 7:  Deviance =  89.36943\nIteration 8:  Deviance =  89.36943\nIteration 9:  Deviance =  89.36943\n\nGeneralized linear models                         Number of obs   =        180\nOptimization     : MQL Fisher scoring             Residual df     =        177\n                   (IRLS EIM)                     Scale parameter =          1\nDeviance         =  89.36943328                   (1/df) Deviance =   .5049121\nPearson          =  85.82285554                   (1/df) Pearson  =   .4848749\n\nVariance function: V(u) = u                       [Poisson]\nLink function    : g(u) = ln(u)                   [Log]\n\n                                                  BIC             =  -829.7839\n\n------------------------------------------------------------------------------\n             |                 EIM\n      y_pois | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3550482   .0504135     7.04   0.000     .2562395    .4538569\n          x2 |  -.2825262   .0605154    -4.67   0.000    -.4011341   -.1639182\n       _cons |   .5828552   .0587635     9.92   0.000     .4676808    .6980296\n------------------------------------------------------------------------------\n\nIteration 1:  Deviance =  90.34591\nIteration 2:  Deviance =  89.37005\nIteration 3:  Deviance =  89.36943\nIteration 4:  Deviance =  89.36943\n\nGeneralized linear models                         Number of obs   =        180\nOptimization     : MQL Fisher scoring             Residual df     =        177\n                   (IRLS EIM)                     Scale parameter =          1\nDeviance         =  89.36943328                   (1/df) Deviance =   .5049121\nPearson          =  85.82278595                   (1/df) Pearson  =   .4848745\n\nVariance function: V(u) = u                       [Poisson]\nLink function    : g(u) = ln(u)                   [Log]\n\n                                                  BIC             =  -829.7839\n\n------------------------------------------------------------------------------\n             |                 EIM\n      y_pois | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3550482   .0504135     7.04   0.000     .2562395    .4538569\n          x2 |  -.2825262   .0605153    -4.67   0.000     -.401134   -.1639183\n       _cons |   .5828552   .0587635     9.92   0.000     .4676808    .6980296\n------------------------------------------------------------------------------\n\nIteration 1:  Deviance =  275.6289\nIteration 2:  Deviance =   272.167\nIteration 3:  Deviance =  271.7462\nIteration 4:  Deviance =  271.7228\nIteration 5:  Deviance =  271.7208\nIteration 6:  Deviance =  271.7206\nIteration 7:  Deviance =  271.7206\nIteration 8:  Deviance =  271.7206\nIteration 9:  Deviance =  271.7206\n\nGeneralized linear models                         Number of obs   =        180\nOptimization     : MQL Fisher scoring             Residual df     =        178\n                   (IRLS EIM)                     Scale parameter =          1\nDeviance         =  271.7205901                   (1/df) Deviance =    1.52652\nPearson          =  607.1675173                   (1/df) Pearson  =   3.411053\n\nVariance function: V(u) = u+(.5)u^2               [Neg. Binomial]\nLink function    : g(u) = ln(u)                   [Log]\n\n                                                  BIC             =  -652.6257\n\n------------------------------------------------------------------------------\n             |                 EIM\n        y_nb | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .4766559   .0765435     6.23   0.000     .3266335    .6266784\n          x2 |  -.3355456   .0957652    -3.50   0.000    -.5232419   -.1478492\n    ln(expv) |          1  (exposure)\n------------------------------------------------------------------------------\n\nIteration 1:  Deviance =  201.1456\nIteration 2:  Deviance =  197.4663\nIteration 3:  Deviance =  197.4474\nIteration 4:  Deviance =  197.4474\n\nGeneralized linear models                         Number of obs   =        180\nOptimization     : MQL Fisher scoring             Residual df     =        179\n                   (IRLS EIM)                     Scale parameter =          1\nDeviance         =  197.4474397                   (1/df) Deviance =   1.103058\nPearson          =  185.4530437                   (1/df) Pearson  =   1.036051\n\nVariance function: V(u) = u+(.5289)u^2            [Neg. Binomial]\nLink function    : g(u) = ln(u)                   [Log]\n\n                                                  BIC             =  -732.0918\n\n------------------------------------------------------------------------------\n             |                 EIM\n        y_nb | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   .9490806   .0713353    13.30   0.000      .809266    1.088895\n------------------------------------------------------------------------------\nNote: Negative binomial parameter estimated via ML and treated as fixed once\n      estimated.\n\nIteration 1:  Deviance =  90.34591\nIteration 2:  Deviance =  89.37005\nIteration 3:  Deviance =  89.36943\nIteration 4:  Deviance =  89.36943\n\nGeneralized linear models                         Number of obs   =        180\nOptimization     : MQL Fisher scoring             Residual df     =        177\n                   (IRLS EIM)                     Scale parameter =          1\nDeviance         =  89.36943328                   (1/df) Deviance =   .5049121\nPearson          =  85.82278595                   (1/df) Pearson  =   .4848745\n\nVariance function: V(u) = u                       [Poisson]\nLink function    : g(u) = ln(u)                   [Log]\n\n                                                  BIC             =  -829.7839\n\n------------------------------------------------------------------------------\n             |                 EIM\n      y_pois | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3550482   .0504135     7.04   0.000     .2562395    .4538569\n          x2 |  -.2825262   .0605153    -4.67   0.000     -.401134   -.1639183\n       _cons |   .5828552   .0587635     9.92   0.000     .4676808    .6980296\n------------------------------------------------------------------------------\n\nIteration 1:  Deviance =  93.41321\nIteration 2:  Deviance =  92.10698\nIteration 3:  Deviance =  92.10588\nIteration 4:  Deviance =  92.10588\n\nGeneralized linear models                         Number of obs   =        180\nOptimization     : MQL Fisher scoring             Residual df     =        177\n                   (IRLS EIM)                     Scale parameter =          1\nDeviance         =  92.10588375                   (1/df) Deviance =   .5203722\nPearson          =  88.57214396                   (1/df) Pearson  =   .5004076\n\nVariance function: V(u) = u                       [Poisson]\nLink function    : g(u) = ln(u)                   [Log]\n\n                                                  BIC             =  -827.0475\n\n------------------------------------------------------------------------------\n             |                 EIM\n      y_pois | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3443869   .0501517     6.87   0.000     .2460915    .4426824\n          x2 |  -.2904087   .0604788    -4.80   0.000     -.408945   -.1718725\n       _cons |   .3824463   .0587658     6.51   0.000     .2672675    .4976252\n    ln(expv) |          1  (exposure)\n------------------------------------------------------------------------------\n\nIteration 1:  Deviance =  90.34591\nIteration 2:  Deviance =  89.37005\nIteration 3:  Deviance =  89.36943\nIteration 4:  Deviance =  89.36943\n\nGeneralized linear models                         Number of obs   =        180\nOptimization     : MQL Fisher scoring             Residual df     =        177\n                   (IRLS EIM)                     Scale parameter =          1\nDeviance         =  89.36943328                   (1/df) Deviance =   .5049121\nPearson          =  85.82278595                   (1/df) Pearson  =   .4848745\n\nVariance function: V(u) = u                       [Poisson]\nLink function    : g(u) = ln(u)                   [Log]\n\n                                                  BIC             =  -829.7839\n\n------------------------------------------------------------------------------\n             |                 EIM\n      y_pois | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3550482   .0504135     7.04   0.000     .2562395    .4538569\n          x2 |  -.2825262   .0605153    -4.67   0.000     -.401134   -.1639183\n       _cons |   .5828552   .0587635     9.92   0.000     .4676808    .6980296\n------------------------------------------------------------------------------\n\nIteration 1:  Deviance =  94.20113\nIteration 2:  Deviance =  89.39835\nIteration 3:  Deviance =  89.36943\nIteration 4:  Deviance =  89.36943\nIteration 5:  Deviance =  89.36943\n\nGeneralized linear models                         Number of obs   =        180\nOptimization     : MQL Fisher scoring             Residual df     =        177\n                   (IRLS EIM)                     Scale parameter =          1\nDeviance         =  89.36943328                   (1/df) Deviance =   .5049121\nPearson          =  85.82285536                   (1/df) Pearson  =   .4848749\n\nVariance function: V(u) = u                       [Poisson]\nLink function    : g(u) = ln(u)                   [Log]\n\n                                                  BIC             =  -829.7839\n\n------------------------------------------------------------------------------\n             |                 EIM\n      y_pois | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3550482   .0504135     7.04   0.000     .2562395    .4538569\n          x2 |  -.2825262   .0605154    -4.67   0.000    -.4011341   -.1639182\n       _cons |   .5828552   .0587635     9.92   0.000     .4676808    .6980296\n------------------------------------------------------------------------------\n(5 missing values generated)\n\nIteration 1:  Deviance =  92.53039\nIteration 2:  Deviance =  89.37572\nIteration 3:  Deviance =  89.36943\nIteration 4:  Deviance =  89.36943\n\nGeneralized linear models                         Number of obs   =        180\nOptimization     : MQL Fisher scoring             Residual df     =        177\n                   (IRLS EIM)                     Scale parameter =          1\nDeviance         =  89.36943328                   (1/df) Deviance =   .5049121\nPearson          =  85.82217058                   (1/df) Pearson  =    .484871\n\nVariance function: V(u) = u                       [Poisson]\nLink function    : g(u) = ln(u)                   [Log]\n\n                                                  BIC             =  -829.7839\n\n------------------------------------------------------------------------------\n             |                 EIM\n      y_pois | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3550482   .0504133     7.04   0.000     .2562399    .4538565\n          x2 |  -.2825262   .0605151    -4.67   0.000    -.4011336   -.1639187\n       _cons |   .5828552   .0587633     9.92   0.000     .4676812    .6980292\n------------------------------------------------------------------------------\n\nIteration 0:  Log likelihood =   -263.528  \nconvergence not achieved\n\nGeneralized linear models                         Number of obs   =        180\nOptimization     : ML                             Residual df     =        177\n                                                  Scale parameter =          1\nDeviance         =  92.53039142                   (1/df) Deviance =   .5227706\nPearson          =  81.56140063                   (1/df) Pearson  =   .4607989\n\nVariance function: V(u) = u                       [Poisson]\nLink function    : g(u) = ln(u)                   [Log]\n\n                                                  AIC             =   2.961422\nLog likelihood   = -263.5280021                   BIC             =   -826.623\n\n------------------------------------------------------------------------------\n             |                 OIM\n      y_pois | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3525948   .0481454     7.32   0.000     .2582315    .4469581\n          x2 |   -.292825   .0578166    -5.06   0.000    -.4061435   -.1795065\n       _cons |   .6726936    .056197    11.97   0.000     .5625495    .7828378\n------------------------------------------------------------------------------\nWarning: Convergence not achieved.\n(179 missing values generated)\n\nIteration 0:  Log likelihood = -888.62881  \nconvergence not achieved\n\nGeneralized linear models                         Number of obs   =        180\nOptimization     : ML                             Residual df     =        177\n                                                  Scale parameter =          1\nDeviance         =  1342.732007                   (1/df) Deviance =   7.586057\nPearson          =  866.3467625                   (1/df) Pearson  =   4.894614\n\nVariance function: V(u) = u                       [Poisson]\nLink function    : g(u) = ln(u)                   [Log]\n\n                                                  AIC             =   9.906987\nLog likelihood   =   -888.62881                   BIC             =   423.5786\n\n------------------------------------------------------------------------------\n             |                 OIM\n      y_pois | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |          0   .0245402     0.00   1.000    -.0480979    .0480979\n          x2 |          0   .0307074     0.00   1.000    -.0601853    .0601853\n       _cons |   2.098612   .0261917    80.13   0.000     2.047278    2.149947\n------------------------------------------------------------------------------\nWarning: Convergence not achieved.\nnote: x1dup omitted because of collinearity.\n\nIteration 1:  Deviance =  181.3124\nIteration 2:  Deviance =  179.1492\nIteration 3:  Deviance =  179.1413\nIteration 4:  Deviance =  179.1413\nIteration 5:  Deviance =  179.1413\n\nGeneralized linear models                         Number of obs   =        180\nOptimization     : MQL Fisher scoring             Residual df     =        176\n                   (IRLS EIM)                     Scale parameter =          1\nDeviance         =  179.1412976                   (1/df) Deviance =   1.017848\nPearson          =  168.5436213                   (1/df) Pearson  =   .9576342\n\nVariance function: V(u) = u+(.5)u^2               [Neg. Binomial]\nLink function    : g(u) = ln(u)                   [Log]\n\n                                                  BIC             =  -734.8191\n\n------------------------------------------------------------------------------\n             |                 EIM\n        y_nb |        IRR   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.361684   .0924921     4.55   0.000     1.191951    1.555586\n       x1dup |          1  (omitted)\n             |\n           f |\n          2  |   .9422255   .1611546    -0.35   0.728     .6738583    1.317471\n          3  |   .7214718   .1279375    -1.84   0.066      .509656    1.021319\n             |\n       _cons |   2.711535   .3283081     8.24   0.000     2.138716    3.437773\n------------------------------------------------------------------------------\nNote: _cons estimates baseline incidence rate.\n\nGeneralized linear models                         Number of obs   =        180\nOptimization     : MQL Fisher scoring             Residual df     =        176\n                   (IRLS EIM)                     Scale parameter =          1\nDeviance         =  179.1412976                   (1/df) Deviance =   1.017848\nPearson          =  168.5436213                   (1/df) Pearson  =   .9576342\n\nVariance function: V(u) = u+(.5)u^2               [Neg. Binomial]\nLink function    : g(u) = ln(u)                   [Log]\n\n                                                  BIC             =  -734.8191\n\n------------------------------------------------------------------------------\n             |                 EIM\n        y_nb |        IRR   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.361684   .0924921     4.55   0.000     1.191951    1.555586\n       x1dup |          1  (omitted)\n             |\n           f |\n          2  |   .9422255   .1611546    -0.35   0.728     .6738583    1.317471\n          3  |   .7214718   .1279375    -1.84   0.066      .509656    1.021319\n             |\n       _cons |   2.711535   .3283081     8.24   0.000     2.138716    3.437773\n------------------------------------------------------------------------------\nNote: _cons estimates baseline incidence rate.\n",
+    "output_files": {},
+    "completed": true
+  }
+}

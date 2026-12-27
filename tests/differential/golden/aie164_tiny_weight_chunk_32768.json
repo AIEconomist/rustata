@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "case_id": "aie164_tiny_weight_chunk_32768",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "e(N)": {
+        "kind": "float",
+        "value": 32768.0
+      },
+      "e(rank)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "e(rss)": {
+        "kind": "float",
+        "value": 16384.6219605596
+      }
+    },
+    "matrices": {
+      "e(V)": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 7.630615654265112e-6
+          },
+          {
+            "kind": "finite",
+            "value": -0.00001526029983689274
+          },
+          {
+            "kind": "finite",
+            "value": -0.00001526029983689274
+          },
+          {
+            "kind": "finite",
+            "value": 0.000045779036567403256
+          }
+        ]
+      },
+      "e(b)": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.0001301514959846
+          },
+          {
+            "kind": "finite",
+            "value": -0.00028199990316535306
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 32,768.\n(sum of wgt is 16,384)\n\n      Source |       SS           df       MS      Number of obs   =    32,768\n-------------+----------------------------------   F(1, 32766)     >  99999.00\n       Model |  65549.0588         1  65549.0588   Prob > F        =    0.0000\n    Residual |   16384.622    32,766  .500049501   R-squared       =    0.8000\n-------------+----------------------------------   Adj R-squared   =    0.8000\n       Total |  81933.6808    32,767  2.50049381   Root MSE        =    .70714\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |    1.00013   .0027624   362.06   0.000     .9947158    1.005544\n       _cons |   -.000282    .006766    -0.04   0.967    -.0135436    .0129796\n------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

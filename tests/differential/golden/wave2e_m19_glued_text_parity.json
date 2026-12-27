@@ -1,0 +1,180 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2e_m19_glued_text_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(glu_0)": {
+        "kind": "string",
+        "value": "0|0 if s == \"a\"w||||20 20 / 0 20"
+      },
+      "scalar(glu_1)": {
+        "kind": "string",
+        "value": "0|0 if s == \"a\"w & x > 3||||19 19 / 0 19"
+      },
+      "scalar(glu_10)": {
+        "kind": "string",
+        "value": "0|0 if s == `\"a\"'w||||20 20 / 0 20"
+      },
+      "scalar(glu_11)": {
+        "kind": "string",
+        "value": "0|0 if s == \"a\"(\")\")||||20 20 / 0 20"
+      },
+      "scalar(glu_12)": {
+        "kind": "string",
+        "value": "0|198  / 0 20"
+      },
+      "scalar(glu_13)": {
+        "kind": "string",
+        "value": "0|198  / 0 20"
+      },
+      "scalar(glu_14)": {
+        "kind": "string",
+        "value": "0|0 if (s == \"a\" (x))||||20 20 / 0 20"
+      },
+      "scalar(glu_15)": {
+        "kind": "string",
+        "value": "0|0 if (s == \"a\" [x])||||20 20 / 0 20"
+      },
+      "scalar(glu_16)": {
+        "kind": "string",
+        "value": "0|0 if inlist(s, \"a\"[1], \"c\"w)||||20 20 / 0 20"
+      },
+      "scalar(glu_17)": {
+        "kind": "string",
+        "value": "0|0 if \"a\"(1) == s||||20 20 / 0 20"
+      },
+      "scalar(glu_18)": {
+        "kind": "string",
+        "value": "0|0 if length(\"ab\"(1)) == 2||||60 60 / 0 60"
+      },
+      "scalar(glu_19)": {
+        "kind": "string",
+        "value": "0|0 if length(\"ab\"\"c d\") == 2||||60 60 / 0 60"
+      },
+      "scalar(glu_2)": {
+        "kind": "string",
+        "value": "0|0 if s == \"a\"[aw=w]||||20 20 / 0 20"
+      },
+      "scalar(glu_20)": {
+        "kind": "string",
+        "value": "0|198  / 109 "
+      },
+      "scalar(glu_21)": {
+        "kind": "string",
+        "value": "0|198  / 0 20"
+      },
+      "scalar(glu_22)": {
+        "kind": "string",
+        "value": "0|0 if s == \"a\";||||20 20 / 0 20"
+      },
+      "scalar(glu_23)": {
+        "kind": "string",
+        "value": "0|0 if s == \"a\"\\x||||20 20 / 0 20"
+      },
+      "scalar(glu_24)": {
+        "kind": "string",
+        "value": "0|0 if s == \"a\"@||||20 20 / 0 20"
+      },
+      "scalar(glu_25)": {
+        "kind": "string",
+        "value": "0|0 if s == \"a\"#x||||20 20 / 0 20"
+      },
+      "scalar(glu_26)": {
+        "kind": "string",
+        "value": "0|0 if s == \"a\"%3||||20 20 / 0 20"
+      },
+      "scalar(glu_27)": {
+        "kind": "string",
+        "value": "0|0 if s == \"a\"()||||20 20 / 0 20"
+      },
+      "scalar(glu_28)": {
+        "kind": "string",
+        "value": "0|0 if s == \"a\"[]||||20 20 / 0 20"
+      },
+      "scalar(glu_29)": {
+        "kind": "string",
+        "value": "0|0 if s != \"a\"[2]||||40 40 / 0 40"
+      },
+      "scalar(glu_3)": {
+        "kind": "string",
+        "value": "0|0 if s == \"a\"[aw=w] & x > 3||||19 19 / 0 19"
+      },
+      "scalar(glu_30)": {
+        "kind": "string",
+        "value": "0|0 if cond(s == \"a\"(1), x, 0) > 2||||20 20 / 0 20"
+      },
+      "scalar(glu_31)": {
+        "kind": "string",
+        "value": "0|0 if s == \"a\"[aw=w] |in 1/3|||1 1 / 109 "
+      },
+      "scalar(glu_32)": {
+        "kind": "string",
+        "value": "0|0 if s == \"a\"(x) ||aweight= w||20 20 / 0 20"
+      },
+      "scalar(glu_33)": {
+        "kind": "string",
+        "value": "0|0 if s == \"a\" && x > 3||||19 19 / 0 19"
+      },
+      "scalar(glu_34)": {
+        "kind": "string",
+        "value": "0|111  / 111 "
+      },
+      "scalar(glu_35)": {
+        "kind": "string",
+        "value": "0|0 if s == \"a\" || x > 5||||56 56 / 0 56"
+      },
+      "scalar(glu_36)": {
+        "kind": "string",
+        "value": "0|0 if s == \"a\"~x||||20 20 / 0 20"
+      },
+      "scalar(glu_37)": {
+        "kind": "string",
+        "value": "0|0 if s == \"a\"!w & x > 3||||19 19 / 0 19"
+      },
+      "scalar(glu_38)": {
+        "kind": "string",
+        "value": "0|0 if \"a\"~w == s||||20 20 / 0 20"
+      },
+      "scalar(glu_39)": {
+        "kind": "string",
+        "value": "0|0 if s == \"a\"!(x) | x == 2||||21 21 / 0 21"
+      },
+      "scalar(glu_4)": {
+        "kind": "string",
+        "value": "0|0 if s == \"a\"(x w)||||20 20 / 0 20"
+      },
+      "scalar(glu_40)": {
+        "kind": "string",
+        "value": "0|198  / 0 40"
+      },
+      "scalar(glu_5)": {
+        "kind": "string",
+        "value": "0|0 if s == \"a\"(x)[w]z | x == 2||||21 21 / 0 21"
+      },
+      "scalar(glu_6)": {
+        "kind": "string",
+        "value": "0|0 if s == \"a\"\"b\"||||20 20 / 0 20"
+      },
+      "scalar(glu_7)": {
+        "kind": "string",
+        "value": "0|0 if s == \"a\"\"b c\"||||20 20 / 0 20"
+      },
+      "scalar(glu_8)": {
+        "kind": "string",
+        "value": "0|0 if s == \"a\"`\"b c\"'||||20 20 / 0 20"
+      },
+      "scalar(glu_9)": {
+        "kind": "string",
+        "value": "0|0 if s == `\"a\"'(x)||||20 20 / 0 20"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n(5 missing values generated)\n. program define m19_ri, rclass\n  1.     return add\n  2.     matrix X = return(b)\n  3.     return scalar inner = X[1, 2] + return(s)\n  4. end\n",
+    "output_files": {},
+    "completed": true
+  }
+}

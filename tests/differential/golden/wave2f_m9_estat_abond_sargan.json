@@ -1,0 +1,665 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2f_m9_estat_abond_sargan",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(ab1s_eart)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(ab1sr1_rows)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ab1sr1_z1)": {
+        "kind": "float",
+        "value": -4.792137997868432
+      },
+      "scalar(ab1sr_earm1)": {
+        "kind": "float",
+        "value": -4.792137997868432
+      },
+      "scalar(ab1sr_earm2)": {
+        "kind": "float",
+        "value": -4.721219146742536
+      },
+      "scalar(ab1sr_eart)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(ab1sr_meta_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ab2s_earm1)": {
+        "kind": "float",
+        "value": -4.816638510892921
+      },
+      "scalar(ab2s_earm2)": {
+        "kind": "float",
+        "value": -4.723728902121401
+      },
+      "scalar(ab2s_eart)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(ab2sr_earm1)": {
+        "kind": "float",
+        "value": -4.729582746355643
+      },
+      "scalar(ab2sr_earm2)": {
+        "kind": "float",
+        "value": -4.720114538020685
+      },
+      "scalar(ab2sr_eart)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(abpre_earm3)": {
+        "kind": "float",
+        "value": 4.684901021884227
+      },
+      "scalar(abpre_eart)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(bnd_arm4_e_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(bnd_arm4_listed)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(bnd_m4_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(bnd_m5_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(bnd_rows5)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(bnd_z3)": {
+        "kind": "float",
+        "value": 3.643823703871192
+      },
+      "scalar(gap_z4)": {
+        "kind": "float",
+        "value": -2.836884066973839
+      },
+      "scalar(p23_droptv_rows)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(p23_droptv_z1)": {
+        "kind": "float",
+        "value": -4.792137997868432
+      },
+      "scalar(p23_e1)": {
+        "kind": "float",
+        "value": -4.792137997868432
+      },
+      "scalar(p23_muty_rows)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(p23_muty_z1)": {
+        "kind": "float",
+        "value": -4.792137997868432
+      },
+      "scalar(p23_sort_rows)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(p23_sort_z2)": {
+        "kind": "float",
+        "value": -4.721219146742536
+      },
+      "scalar(p23_store_rows)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rc_ab1s)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_ab_badopt)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_ab_reg)": {
+        "kind": "float",
+        "value": 321.0
+      },
+      "scalar(rc_ar0)": {
+        "kind": "float",
+        "value": 125.0
+      },
+      "scalar(rc_ar6)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(rc_gap_ar5)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(rc_gap_xtab3)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(rc_p23_droptv)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_sar_abbr)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_sg1s)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_sg1sr)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_sg2s)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_sg2sr)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_sg_reg)": {
+        "kind": "float",
+        "value": 321.0
+      },
+      "scalar(rc_xtab1s_ar5)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(rc_xtab_ar5)": {
+        "kind": "float",
+        "value": 498.0
+      }
+    },
+    "matrices": {
+      "ARM_1SR": {
+        "rows": 2,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "order"
+          ],
+          [
+            "",
+            "arstat"
+          ],
+          [
+            "",
+            "p-values"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": -4.792137997868432
+          },
+          {
+            "kind": "finite",
+            "value": 1.65013334279e-6
+          },
+          {
+            "kind": "finite",
+            "value": 2.0
+          },
+          {
+            "kind": "finite",
+            "value": -4.721219146742536
+          },
+          {
+            "kind": "finite",
+            "value": 2.34435179598e-6
+          }
+        ]
+      },
+      "ARM_1SR3": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ],
+          [
+            "",
+            "r3"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "order"
+          ],
+          [
+            "",
+            "arstat"
+          ],
+          [
+            "",
+            "p-values"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": -4.792137997868432
+          },
+          {
+            "kind": "finite",
+            "value": 1.65013334279e-6
+          },
+          {
+            "kind": "finite",
+            "value": 2.0
+          },
+          {
+            "kind": "finite",
+            "value": -4.721219146742536
+          },
+          {
+            "kind": "finite",
+            "value": 2.34435179598e-6
+          },
+          {
+            "kind": "finite",
+            "value": 3.0
+          },
+          {
+            "kind": "finite",
+            "value": 4.99424562366519
+          },
+          {
+            "kind": "finite",
+            "value": 5.90661859821e-7
+          }
+        ]
+      },
+      "ARM_2S": {
+        "rows": 2,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "order"
+          ],
+          [
+            "",
+            "arstat"
+          ],
+          [
+            "",
+            "p-values"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": -4.816638510892921
+          },
+          {
+            "kind": "finite",
+            "value": 1.45996831892e-6
+          },
+          {
+            "kind": "finite",
+            "value": 2.0
+          },
+          {
+            "kind": "finite",
+            "value": -4.723728902121401
+          },
+          {
+            "kind": "finite",
+            "value": 2.31559052772e-6
+          }
+        ]
+      },
+      "ARM_2SR": {
+        "rows": 2,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "order"
+          ],
+          [
+            "",
+            "arstat"
+          ],
+          [
+            "",
+            "p-values"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": -4.729582746355643
+          },
+          {
+            "kind": "finite",
+            "value": 2.24981744907e-6
+          },
+          {
+            "kind": "finite",
+            "value": 2.0
+          },
+          {
+            "kind": "finite",
+            "value": -4.720114538020685
+          },
+          {
+            "kind": "finite",
+            "value": 2.35711879632e-6
+          }
+        ]
+      },
+      "ARM_PRE": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ],
+          [
+            "",
+            "r3"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "order"
+          ],
+          [
+            "",
+            "arstat"
+          ],
+          [
+            "",
+            "p-values"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": -4.557553040756613
+          },
+          {
+            "kind": "finite",
+            "value": 5.17530235019e-6
+          },
+          {
+            "kind": "finite",
+            "value": 2.0
+          },
+          {
+            "kind": "finite",
+            "value": -4.744246385250446
+          },
+          {
+            "kind": "finite",
+            "value": 2.09283996982e-6
+          },
+          {
+            "kind": "finite",
+            "value": 3.0
+          },
+          {
+            "kind": "finite",
+            "value": 4.684901021884227
+          },
+          {
+            "kind": "finite",
+            "value": 2.80095253906e-6
+          }
+        ]
+      },
+      "ARM_UB1R": {
+        "rows": 2,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "order"
+          ],
+          [
+            "",
+            "arstat"
+          ],
+          [
+            "",
+            "p-values"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": -4.494297060714409
+          },
+          {
+            "kind": "finite",
+            "value": 6.98001330631e-6
+          },
+          {
+            "kind": "finite",
+            "value": 2.0
+          },
+          {
+            "kind": "finite",
+            "value": -4.522851480446315
+          },
+          {
+            "kind": "finite",
+            "value": 6.10120529861e-6
+          }
+        ]
+      },
+      "ARM_UB2": {
+        "rows": 2,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "order"
+          ],
+          [
+            "",
+            "arstat"
+          ],
+          [
+            "",
+            "p-values"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": -4.568508753855859
+          },
+          {
+            "kind": "finite",
+            "value": 4.91206557545e-6
+          },
+          {
+            "kind": "finite",
+            "value": 2.0
+          },
+          {
+            "kind": "finite",
+            "value": -4.520447565230847
+          },
+          {
+            "kind": "finite",
+            "value": 6.17090286709e-6
+          }
+        ]
+      },
+      "ARM_UB2R": {
+        "rows": 2,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "order"
+          ],
+          [
+            "",
+            "arstat"
+          ],
+          [
+            "",
+            "p-values"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": -4.539406921631363
+          },
+          {
+            "kind": "finite",
+            "value": 5.64126755426e-6
+          },
+          {
+            "kind": "finite",
+            "value": 2.0
+          },
+          {
+            "kind": "finite",
+            "value": -4.518463327379743
+          },
+          {
+            "kind": "finite",
+            "value": 6.22900593769e-6
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 200.\n\nPanel variable: id (strongly balanced)\n Time variable: t, 1 to 8\n         Delta: 1 unit\n(200 real changes made)\n. xtabond y x1 x2\n\nArellano–Bond dynamic panel-data estimation     Number of obs     =        150\nGroup variable: id                              Number of groups  =         25\nTime variable: t\n                                                Obs per group:\n                                                              min =          6\n                                                              avg =          6\n                                                              max =          6\n\nNumber of instruments =     24                  Wald chi2(3)      =    1703.27\n                                                Prob > chi2       =     0.0000\nOne-step results\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           y |\n         L1. |   .4740886   .0295317    16.05   0.000     .4162075    .5319697\n             |\n          x1 |   .8116304   .0379236    21.40   0.000     .7373014    .8859593\n          x2 |  -.4000471   .0472868    -8.46   0.000    -.4927275   -.3073666\n       _cons |  -.0138055   .0197746    -0.70   0.485     -.052563     .024952\n------------------------------------------------------------------------------\nInstruments for differenced equation\n        GMM-type: L(2/.).y\n        Standard: D.x1 D.x2\nInstruments for level equation\n        Standard: _cons\n. xtabond y x1 x2, vce(robust)\n\nArellano–Bond dynamic panel-data estimation     Number of obs     =        150\nGroup variable: id                              Number of groups  =         25\nTime variable: t\n                                                Obs per group:\n                                                              min =          6\n                                                              avg =          6\n                                                              max =          6\n\nNumber of instruments =     24                  Wald chi2(3)      =   11274.97\n                                                Prob > chi2       =     0.0000\nOne-step results\n                                     (Std. err. adjusted for clustering on id)\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           y |\n         L1. |   .4740886   .0133797    35.43   0.000     .4478649    .5003122\n             |\n          x1 |   .8116304   .0205047    39.58   0.000     .7714419    .8518189\n          x2 |  -.4000471   .0402432    -9.94   0.000    -.4789224   -.3211718\n       _cons |  -.0138055   .0299874    -0.46   0.645    -.0725797    .0449687\n------------------------------------------------------------------------------\nInstruments for differenced equation\n        GMM-type: L(2/.).y\n        Standard: D.x1 D.x2\nInstruments for level equation\n        Standard: _cons\n\nArellano–Bond test for zero autocorrelation in first-differenced errors\nH0: No autocorrelation \n\nOrder         z   Prob > z\n--------------------------\n    1   -4.7921     0.0000\n    2   -4.7212     0.0000\n--------------------------\n\nDynamic panel-data estimation                   Number of obs     =        175\nGroup variable: id                              Number of groups  =         25\nTime variable: t\n                                                Obs per group:\n                                                              min =          7\n                                                              avg =          7\n                                                              max =          7\n\nNumber of instruments =     24                  Wald chi2(3)      =   11274.97\n                                                Prob > chi2       =     0.0000\nOne-step results\n                                     (Std. err. adjusted for clustering on id)\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           y |\n         L1. |   .4740886   .0133797    35.43   0.000     .4478649    .5003122\n             |\n          x1 |   .8116304   .0205047    39.58   0.000     .7714419    .8518189\n          x2 |  -.4000471   .0402432    -9.94   0.000    -.4789224   -.3211718\n       _cons |  -.0138055   .0299874    -0.46   0.645    -.0725797    .0449687\n------------------------------------------------------------------------------\nInstruments for differenced equation\n        GMM-type: L(2/.).y\n        Standard: D.x1 D.x2\nInstruments for level equation\n        Standard: _cons\n\nArellano–Bond test for zero autocorrelation in first-differenced errors\nH0: No autocorrelation \n\nOrder         z   Prob > z\n--------------------------\n    1   -4.7921     0.0000\n    2   -4.7212     0.0000\n    3   4.9942      0.0000\n--------------------------\n\nArellano–Bond test for zero autocorrelation in first-differenced errors\nH0: No autocorrelation \n\nOrder         z   Prob > z\n--------------------------\n    1   -4.7921     0.0000\n--------------------------\n. xtabond y x1 x2, twostep\n\nArellano–Bond dynamic panel-data estimation     Number of obs     =        150\nGroup variable: id                              Number of groups  =         25\nTime variable: t\n                                                Obs per group:\n                                                              min =          6\n                                                              avg =          6\n                                                              max =          6\n\nNumber of instruments =     24                  Wald chi2(3)      =   5.64e+07\n                                                Prob > chi2       =     0.0000\nTwo-step results\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           y |\n         L1. |   .4741038   .0005786   819.35   0.000     .4729697    .4752379\n             |\n          x1 |   .8116491   .0006785  1196.24   0.000     .8103193    .8129789\n          x2 |  -.3999495   .0035304  -113.29   0.000     -.406869     -.39303\n       _cons |  -.0139944    .009218    -1.52   0.129    -.0320613    .0040725\n------------------------------------------------------------------------------\nWarning: gmm two-step standard errors are biased; robust standard \n         errors are recommended.\nInstruments for differenced equation\n        GMM-type: L(2/.).y\n        Standard: D.x1 D.x2\nInstruments for level equation\n        Standard: _cons\n\nArellano–Bond test for zero autocorrelation in first-differenced errors\nH0: No autocorrelation \n\nOrder         z   Prob > z\n--------------------------\n    1   -4.8166     0.0000\n    2   -4.7237     0.0000\n--------------------------\n\nArellano–Bond dynamic panel-data estimation     Number of obs     =        150\nGroup variable: id                              Number of groups  =         25\nTime variable: t\n                                                Obs per group:\n                                                              min =          6\n                                                              avg =          6\n                                                              max =          6\n\nNumber of instruments =     24                  Wald chi2(3)      =    4956.34\n                                                Prob > chi2       =     0.0000\nTwo-step results\n                                     (Std. err. adjusted for clustering on id)\n------------------------------------------------------------------------------\n             |              WC-robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           y |\n         L1. |   .4741038   .0257289    18.43   0.000     .4236761    .5245316\n             |\n          x1 |   .8116491   .0307892    26.36   0.000     .7513033    .8719949\n          x2 |  -.3999495   .0455554    -8.78   0.000    -.4892364   -.3106626\n       _cons |  -.0139944   .0340683    -0.41   0.681     -.080767    .0527782\n------------------------------------------------------------------------------\nInstruments for differenced equation\n        GMM-type: L(2/.).y\n        Standard: D.x1 D.x2\nInstruments for level equation\n        Standard: _cons\n\nArellano–Bond test for zero autocorrelation in first-differenced errors\nH0: No autocorrelation \n\nOrder         z   Prob > z\n--------------------------\n    1   -4.7296     0.0000\n    2   -4.7201     0.0000\n--------------------------\n. xtabond y x1, pre(x2, lag(0, 2)) lags(2) noconstant vce(robust) artests(3)\n\nArellano–Bond dynamic panel-data estimation     Number of obs     =        125\nGroup variable: id                              Number of groups  =         25\nTime variable: t\n                                                Obs per group:\n                                                              min =          5\n                                                              avg =          5\n                                                              max =          5\n\nNumber of instruments =     31                  Wald chi2(4)      =   20770.59\n                                                Prob > chi2       =     0.0000\nOne-step results\n                                     (Std. err. adjusted for clustering on id)\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           y |\n         L1. |    .264394   .0300388     8.80   0.000      .205519    .3232689\n         L2. |   .1984483   .0247719     8.01   0.000     .1498964    .2470003\n             |\n          x2 |  -.4799998   .0319758   -15.01   0.000    -.5426712   -.4173283\n          x1 |   .9687948   .0192581    50.31   0.000     .9310496     1.00654\n------------------------------------------------------------------------------\nInstruments for differenced equation\n        GMM-type: L(2/.).y L(1/2).x2\n        Standard: D.x1\n\nArellano–Bond test for zero autocorrelation in first-differenced errors\nH0: No autocorrelation \n\nOrder         z   Prob > z\n--------------------------\n    1   -4.5576     0.0000\n    2   -4.7442     0.0000\n    3   4.6849      0.0000\n--------------------------\n. capture estat abond, artests(0)\nNumber of observations (_N) was 0, now 120.\n\nPanel variable: id (strongly balanced)\n Time variable: t, 1 to 6\n         Delta: 1 unit\n(120 real changes made)\n\nArellano–Bond dynamic panel-data estimation     Number of obs     =         80\nGroup variable: id                              Number of groups  =         20\nTime variable: t\n                                                Obs per group:\n                                                              min =          4\n                                                              avg =          4\n                                                              max =          4\n\nNumber of instruments =     12                  Wald chi2(2)      =    4124.05\n                                                Prob > chi2       =     0.0000\nOne-step results\n                                     (Std. err. adjusted for clustering on id)\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           y |\n         L1. |   .4622055   .0499948     9.25   0.000     .3642175    .5601935\n             |\n          x1 |   .8036891   .0406772    19.76   0.000     .7239632     .883415\n       _cons |   .0095717   .0182751     0.52   0.600    -.0262467    .0453902\n------------------------------------------------------------------------------\nInstruments for differenced equation\n        GMM-type: L(2/.).y\n        Standard: D.x1\nInstruments for level equation\n        Standard: _cons\n\nArellano–Bond dynamic panel-data estimation     Number of obs     =         80\nGroup variable: id                              Number of groups  =         20\nTime variable: t\n                                                Obs per group:\n                                                              min =          4\n                                                              avg =          4\n                                                              max =          4\n\nNumber of instruments =     12                  Wald chi2(2)      =    4124.05\n                                                Prob > chi2       =     0.0000\nOne-step results\n                                     (Std. err. adjusted for clustering on id)\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           y |\n         L1. |   .4622055   .0499948     9.25   0.000     .3642175    .5601935\n             |\n          x1 |   .8036891   .0406772    19.76   0.000     .7239632     .883415\n       _cons |   .0095717   .0182751     0.52   0.600    -.0262467    .0453902\n------------------------------------------------------------------------------\nInstruments for differenced equation\n        GMM-type: L(2/.).y\n        Standard: D.x1\nInstruments for level equation\n        Standard: _cons\n\nDynamic panel-data estimation                   Number of obs     =        100\nGroup variable: id                              Number of groups  =         20\nTime variable: t\n                                                Obs per group:\n                                                              min =          5\n                                                              avg =          5\n                                                              max =          5\n\nNumber of instruments =     12                  Wald chi2(2)      =    4124.05\n                                                Prob > chi2       =     0.0000\nOne-step results\n                                     (Std. err. adjusted for clustering on id)\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           y |\n         L1. |   .4622055   .0499948     9.25   0.000     .3642175    .5601935\n             |\n          x1 |   .8036891   .0406772    19.76   0.000     .7239632     .883415\n       _cons |   .0095717   .0182751     0.52   0.600    -.0262467    .0453902\n------------------------------------------------------------------------------\nInstruments for differenced equation\n        GMM-type: L(2/.).y\n        Standard: D.x1\nInstruments for level equation\n        Standard: _cons\n\nArellano–Bond test for zero autocorrelation in first-differenced errors\nH0: No autocorrelation \n\nOrder         z   Prob > z\n--------------------------\n    1   -4.2202     0.0000\n    2   -3.565      0.0004\n    3   3.6438      0.0003\n--------------------------\n\nDynamic panel-data estimation                   Number of obs     =        100\nGroup variable: id                              Number of groups  =         20\nTime variable: t\n                                                Obs per group:\n                                                              min =          5\n                                                              avg =          5\n                                                              max =          5\n\nNumber of instruments =     12                  Wald chi2(2)      =    4124.05\n                                                Prob > chi2       =     0.0000\nOne-step results\n                                     (Std. err. adjusted for clustering on id)\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           y |\n         L1. |   .4622055   .0499948     9.25   0.000     .3642175    .5601935\n             |\n          x1 |   .8036891   .0406772    19.76   0.000     .7239632     .883415\n       _cons |   .0095717   .0182751     0.52   0.600    -.0262467    .0453902\n------------------------------------------------------------------------------\nInstruments for differenced equation\n        GMM-type: L(2/.).y\n        Standard: D.x1\nInstruments for level equation\n        Standard: _cons\n\nArellano–Bond test for zero autocorrelation in first-differenced errors\nH0: No autocorrelation \n\nOrder         z   Prob > z\n--------------------------\n    1   -4.2202     0.0000\n    2   -3.565      0.0004\n    3   3.6438      0.0003\n    4   .                .\n    5   .                .\n--------------------------\n. clear\nNumber of observations (_N) was 0, now 140.\n(20 observations deleted)\n\nPanel variable: id (strongly balanced)\n Time variable: t, 1 to 7, but with gaps\n         Delta: 1 unit\n\nArellano–Bond dynamic panel-data estimation     Number of obs     =         40\nGroup variable: id                              Number of groups  =         20\nTime variable: t\n                                                Obs per group:\n                                                              min =          2\n                                                              avg =          2\n                                                              max =          2\n\nNumber of instruments =      7                  Wald chi2(2)      =      36.50\n                                                Prob > chi2       =     0.0000\nOne-step results\n                                     (Std. err. adjusted for clustering on id)\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           y |\n         L1. |  -.1265986   .1495991    -0.85   0.397    -.4198074    .1666101\n             |\n          x1 |   .8711631   .1619672     5.38   0.000     .5537133    1.188613\n       _cons |   1.354778   .1784243     7.59   0.000     1.005072    1.704483\n------------------------------------------------------------------------------\nInstruments for differenced equation\n        GMM-type: L(2/.).y\n        Standard: D.x1\nInstruments for level equation\n        Standard: _cons\n\nDynamic panel-data estimation                   Number of obs     =         80\nGroup variable: id                              Number of groups  =         20\nTime variable: t\n                                                Obs per group:\n                                                              min =          4\n                                                              avg =          4\n                                                              max =          4\n\nNumber of instruments =      7                  Wald chi2(2)      =      36.50\n                                                Prob > chi2       =     0.0000\nOne-step results\n                                     (Std. err. adjusted for clustering on id)\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           y |\n         L1. |  -.1265986   .1495991    -0.85   0.397    -.4198074    .1666101\n             |\n          x1 |   .8711631   .1619672     5.38   0.000     .5537133    1.188613\n       _cons |   1.354778   .1784243     7.59   0.000     1.005072    1.704483\n------------------------------------------------------------------------------\nInstruments for differenced equation\n        GMM-type: L(2/.).y\n        Standard: D.x1\nInstruments for level equation\n        Standard: _cons\n\nArellano–Bond test for zero autocorrelation in first-differenced errors\nH0: No autocorrelation \n\nOrder         z   Prob > z\n--------------------------\n    1   .                .\n    2   .                .\n    3   .                .\n    4   -2.8369     0.0046\n--------------------------\n. preserve\n\nArellano–Bond dynamic panel-data estimation     Number of obs     =        150\nGroup variable: id                              Number of groups  =         25\nTime variable: t\n                                                Obs per group:\n                                                              min =          6\n                                                              avg =          6\n                                                              max =          6\n\nNumber of instruments =     24                  Wald chi2(3)      =   11274.97\n                                                Prob > chi2       =     0.0000\nOne-step results\n                                     (Std. err. adjusted for clustering on id)\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           y |\n         L1. |   .4740886   .0133797    35.43   0.000     .4478649    .5003122\n             |\n          x1 |   .8116304   .0205047    39.58   0.000     .7714419    .8518189\n    __000000 |  -.4000471   .0402432    -9.94   0.000    -.4789224   -.3211718\n       _cons |  -.0138055   .0299874    -0.46   0.645    -.0725797    .0449687\n------------------------------------------------------------------------------\nInstruments for differenced equation\n        GMM-type: L(2/.).y\n        Standard: D.x1 D.__000000\nInstruments for level equation\n        Standard: _cons\n\nDynamic panel-data estimation                   Number of obs     =        175\nGroup variable: id                              Number of groups  =         25\nTime variable: t\n                                                Obs per group:\n                                                              min =          7\n                                                              avg =          7\n                                                              max =          7\n\nNumber of instruments =     24                  Wald chi2(3)      =   11274.97\n                                                Prob > chi2       =     0.0000\nOne-step results\n                                     (Std. err. adjusted for clustering on id)\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           y |\n         L1. |   .4740886   .0133797    35.43   0.000     .4478649    .5003122\n             |\n          x1 |   .8116304   .0205047    39.58   0.000     .7714419    .8518189\n    __000000 |  -.4000471   .0402432    -9.94   0.000    -.4789224   -.3211718\n       _cons |  -.0138055   .0299874    -0.46   0.645    -.0725797    .0449687\n------------------------------------------------------------------------------\nInstruments for differenced equation\n        GMM-type: L(2/.).y\n        Standard: D.x1 D.__000000\nInstruments for level equation\n        Standard: _cons\n\nArellano–Bond test for zero autocorrelation in first-differenced errors\nH0: No autocorrelation \n\nOrder         z   Prob > z\n--------------------------\n    1   -4.7921     0.0000\n    2   -4.7212     0.0000\n    3   4.9942      0.0000\n--------------------------\n\nPanel variable: id (strongly balanced)\n Time variable: t, 1 to 8\n         Delta: 1 unit\n(200 real changes made)\nthe data have changed; cannot compute additional AR tests\ndisplaying AR tests computed during estimation\n\nArellano–Bond test for zero autocorrelation in first-differenced errors\nH0: No autocorrelation \n\nOrder         z   Prob > z\n--------------------------\n    1   -4.7921     0.0000\n--------------------------\n\nArellano–Bond dynamic panel-data estimation     Number of obs     =        150\nGroup variable: id                              Number of groups  =         25\nTime variable: t\n                                                Obs per group:\n                                                              min =          6\n                                                              avg =          6\n                                                              max =          6\n\nNumber of instruments =     24                  Wald chi2(3)      =   11274.97\n                                                Prob > chi2       =     0.0000\nOne-step results\n                                     (Std. err. adjusted for clustering on id)\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           y |\n         L1. |   .4740886   .0133797    35.43   0.000     .4478649    .5003122\n             |\n          x1 |   .8116304   .0205047    39.58   0.000     .7714419    .8518189\n          x2 |  -.4000471   .0402432    -9.94   0.000    -.4789224   -.3211718\n       _cons |  -.0138055   .0299874    -0.46   0.645    -.0725797    .0449687\n------------------------------------------------------------------------------\nInstruments for differenced equation\n        GMM-type: L(2/.).y\n        Standard: D.x1 D.x2\nInstruments for level equation\n        Standard: _cons\nthe data have changed; cannot compute additional AR tests\ndisplaying AR tests computed during estimation\n\nArellano–Bond test for zero autocorrelation in first-differenced errors\nH0: No autocorrelation \n\nOrder         z   Prob > z\n--------------------------\n    1   -4.7921     0.0000\n--------------------------\n. preserve\n(1 observation deleted)\n(1 observation deleted)\n\nPanel variable: id (unbalanced)\n Time variable: t, 1 to 8, but with gaps\n         Delta: 1 unit\n(198 real changes made)\n(198 real changes made)\n\nArellano–Bond dynamic panel-data estimation     Number of obs     =        144\nGroup variable: id                              Number of groups  =         25\nTime variable: t\n                                                Obs per group:\n                                                              min =          3\n                                                              avg =       5.76\n                                                              max =          6\n\nNumber of instruments =     24                  Wald chi2(3)      =    6687.59\n                                                Prob > chi2       =     0.0000\nOne-step results\n                                     (Std. err. adjusted for clustering on id)\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           y |\n         L1. |   .4825495   .0161831    29.82   0.000     .4508312    .5142678\n             |\n          x1 |    .807211   .0250409    32.24   0.000     .7581316    .8562903\n          x2 |  -.4105822   .0433898    -9.46   0.000    -.4956246   -.3255397\n       _cons |  -.0165819   .0295991    -0.56   0.575    -.0745952    .0414313\n------------------------------------------------------------------------------\nInstruments for differenced equation\n        GMM-type: L(2/.).y\n        Standard: D.x1 D.x2\nInstruments for level equation\n        Standard: _cons\n\nArellano–Bond test for zero autocorrelation in first-differenced errors\nH0: No autocorrelation \n\nOrder         z   Prob > z\n--------------------------\n    1   -4.4943     0.0000\n    2   -4.5229     0.0000\n--------------------------\n\nArellano–Bond dynamic panel-data estimation     Number of obs     =        144\nGroup variable: id                              Number of groups  =         25\nTime variable: t\n                                                Obs per group:\n                                                              min =          3\n                                                              avg =       5.76\n                                                              max =          6\n\nNumber of instruments =     24                  Wald chi2(3)      =   4.39e+07\n                                                Prob > chi2       =     0.0000\nTwo-step results\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           y |\n         L1. |   .4825494   .0002638  1829.15   0.000     .4820323    .4830664\n             |\n          x1 |   .8072112   .0001338  6033.12   0.000     .8069489    .8074734\n          x2 |  -.4105811   .0004892  -839.29   0.000    -.4115399   -.4096223\n       _cons |   -.016583   .0043883    -3.78   0.000    -.0251839   -.0079822\n------------------------------------------------------------------------------\nWarning: gmm two-step standard errors are biased; robust standard \n         errors are recommended.\nInstruments for differenced equation\n        GMM-type: L(2/.).y\n        Standard: D.x1 D.x2\nInstruments for level equation\n        Standard: _cons\n\nArellano–Bond test for zero autocorrelation in first-differenced errors\nH0: No autocorrelation \n\nOrder         z   Prob > z\n--------------------------\n    1   -4.5685     0.0000\n    2   -4.5204     0.0000\n--------------------------\n\nArellano–Bond dynamic panel-data estimation     Number of obs     =        144\nGroup variable: id                              Number of groups  =         25\nTime variable: t\n                                                Obs per group:\n                                                              min =          3\n                                                              avg =       5.76\n                                                              max =          6\n\nNumber of instruments =     24                  Wald chi2(3)      =    7131.23\n                                                Prob > chi2       =     0.0000\nTwo-step results\n                                     (Std. err. adjusted for clustering on id)\n------------------------------------------------------------------------------\n             |              WC-robust\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           y |\n         L1. |   .4825494   .0163034    29.60   0.000     .4505953    .5145034\n             |\n          x1 |   .8072112   .0235742    34.24   0.000     .7610066    .8534157\n          x2 |  -.4105811   .0436573    -9.40   0.000    -.4961478   -.3250144\n       _cons |   -.016583   .0305324    -0.54   0.587    -.0764255    .0432594\n------------------------------------------------------------------------------\nInstruments for differenced equation\n        GMM-type: L(2/.).y\n        Standard: D.x1 D.x2\nInstruments for level equation\n        Standard: _cons\n\nArellano–Bond test for zero autocorrelation in first-differenced errors\nH0: No autocorrelation \n\nOrder         z   Prob > z\n--------------------------\n    1   -4.5394     0.0000\n    2   -4.5185     0.0000\n--------------------------\n. regress y x1 x2\n\n      Source |       SS           df       MS      Number of obs   =       200\n-------------+----------------------------------   F(2, 197)       =    254.68\n       Model |  150.814122         2  75.4070611   Prob > F        =    0.0000\n    Residual |  58.3290924       197  .296086763   R-squared       =    0.7211\n-------------+----------------------------------   Adj R-squared   =    0.7183\n       Total |  209.143215       199  1.05097093   Root MSE        =    .54414\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    1.04907   .0545336    19.24   0.000     .9415252    1.156614\n          x2 |  -.6026016   .0543475   -11.09   0.000    -.7097792    -.495424\n       _cons |   .0645485   .0384981     1.68   0.095    -.0113728    .1404698\n------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -1,0 +1,213 @@
+{
+  "schema_version": 1,
+  "case_id": "w2mid_est_24b_hac_zero_crossing_grids",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(n_b1)": {
+            "kind": "float",
+            "value": 7.0
+          },
+          "scalar(n_b2)": {
+            "kind": "float",
+            "value": 7.0
+          },
+          "scalar(n_b3)": {
+            "kind": "float",
+            "value": 7.0
+          },
+          "scalar(n_b5)": {
+            "kind": "float",
+            "value": 7.0
+          },
+          "scalar(n_c1)": {
+            "kind": "float",
+            "value": 7.0
+          },
+          "scalar(n_c2)": {
+            "kind": "float",
+            "value": 7.0
+          },
+          "scalar(n_c3)": {
+            "kind": "float",
+            "value": 7.0
+          },
+          "scalar(n_c4)": {
+            "kind": "float",
+            "value": 7.0
+          },
+          "scalar(n_d1)": {
+            "kind": "float",
+            "value": 7.0
+          },
+          "scalar(n_d2)": {
+            "kind": "float",
+            "value": 7.0
+          },
+          "scalar(n_e1)": {
+            "kind": "float",
+            "value": 7.0
+          },
+          "scalar(n_e2)": {
+            "kind": "float",
+            "value": 7.0
+          },
+          "scalar(n_f1)": {
+            "kind": "float",
+            "value": 7.0
+          },
+          "scalar(n_f2)": {
+            "kind": "float",
+            "value": 7.0
+          },
+          "scalar(n_g2)": {
+            "kind": "float",
+            "value": 12.0
+          },
+          "scalar(rc_b1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_b2)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_b3)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_b5)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_b6)": {
+            "kind": "float",
+            "value": 2001.0
+          },
+          "scalar(rc_c1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_c2)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_c3)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_c4)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_d1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_d2)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_e1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_e2)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_f1)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_f2)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_g1)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_g2)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(se_b1)": {
+            "kind": "float",
+            "value": 0.9172186693823661
+          },
+          "scalar(se_b2)": {
+            "kind": "float",
+            "value": 0.8502593499039722
+          },
+          "scalar(se_b3)": {
+            "kind": "float",
+            "value": 0.8127032152237289
+          },
+          "scalar(se_b5)": {
+            "kind": "float",
+            "value": 0.8420222430114002
+          },
+          "scalar(se_c1)": {
+            "kind": "float",
+            "value": 0.8885494111580424
+          },
+          "scalar(se_c2)": {
+            "kind": "float",
+            "value": 0.9010256919271261
+          },
+          "scalar(se_c3)": {
+            "kind": "float",
+            "value": 0.9010256919271206
+          },
+          "scalar(se_c4)": {
+            "kind": "float",
+            "value": 0.8978352049241821
+          },
+          "scalar(se_d1)": {
+            "kind": "float",
+            "value": 0.8502593499039722
+          },
+          "scalar(se_d2)": {
+            "kind": "float",
+            "value": 0.8885494111580424
+          },
+          "scalar(se_e1)": {
+            "kind": "float",
+            "value": 0.8502593499039722
+          },
+          "scalar(se_e2)": {
+            "kind": "float",
+            "value": 0.8885494111580424
+          },
+          "scalar(se_f1)": {
+            "kind": "float",
+            "value": 0.8557386456959918
+          },
+          "scalar(se_f2)": {
+            "kind": "float",
+            "value": 0.8964325732693832
+          },
+          "scalar(se_g2)": {
+            "kind": "float",
+            "value": 1.0705838591252714
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 7.\n\nRegression with Newey–West standard errors      Number of obs     =          7\nMaximum lag = 1                                 F(  1,         5) =      74.72\n                                                Prob > F          =     0.0003\n\n------------------------------------------------------------------------------\n             |             Newey–West\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   7.928571   .9172187     8.64   0.000     5.570786    10.28636\n       _cons |  -10.71429   4.197875    -2.55   0.051    -21.50527    .0766964\n------------------------------------------------------------------------------\n. scalar se_b1 = _se[x]\n. scalar n_b1 = e(N)\n. }\n\nRegression with Newey–West standard errors      Number of obs     =          7\nMaximum lag = 2                                 F(  1,         5) =      86.95\n                                                Prob > F          =     0.0002\n\n------------------------------------------------------------------------------\n             |             Newey–West\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   7.928571   .8502593     9.32   0.000      5.74291    10.11423\n       _cons |  -10.71429   3.858276    -2.78   0.039     -20.6323   -.7962703\n------------------------------------------------------------------------------\n. scalar se_b2 = _se[x]\n. scalar n_b2 = e(N)\n. }\n\nRegression with Newey–West standard errors      Number of obs     =          7\nMaximum lag = 3                                 F(  1,         5) =      95.18\n                                                Prob > F          =     0.0002\n\n------------------------------------------------------------------------------\n             |             Newey–West\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   7.928571   .8127032     9.76   0.000     5.839451    10.01769\n       _cons |  -10.71429   3.594537    -2.98   0.031    -19.95434   -1.474233\n------------------------------------------------------------------------------\n. scalar se_b3 = _se[x]\n. scalar n_b3 = e(N)\n. }\n\nRegression with Newey–West standard errors      Number of obs     =          7\nMaximum lag = 5                                 F(  1,         5) =      88.66\n                                                Prob > F          =     0.0002\n\n------------------------------------------------------------------------------\n             |             Newey–West\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   7.928571   .8420222     9.42   0.000     5.764084    10.09306\n       _cons |  -10.71429   3.537718    -3.03   0.029    -19.80828   -1.620291\n------------------------------------------------------------------------------\n. scalar se_b5 = _se[x]\n. scalar n_b5 = e(N)\n. }\ninsufficient observations\n. scalar se_b6 = _se[x]\n. scalar n_b6 = e(N)\n. }\n\nInstrumental-variables 2SLS regression            Number of obs   =          7\n                                                  Wald chi2(1)    =      83.61\n                                                  Prob > chi2     =     0.0000\n                                                  R-squared       =     0.9519\n                                                  Root MSE        =     3.5645\n\n------------------------------------------------------------------------------\n             |                 HAC\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |      8.125   .8885494     9.14   0.000     6.383475    9.866525\n       _cons |      -11.5    4.20959    -2.73   0.006    -19.75065   -3.249355\n------------------------------------------------------------------------------\nEndogenous: x\nExogenous:  z\nHAC VCE:    Bartlett kernel with 2 lags\n. scalar se_c1 = _se[x]\n. scalar n_c1 = e(N)\n. }\n\nInstrumental-variables 2SLS regression            Number of obs   =          7\n                                                  Wald chi2(1)    =      81.32\n                                                  Prob > chi2     =     0.0000\n                                                  R-squared       =     0.9519\n                                                  Root MSE        =     3.5645\n\n------------------------------------------------------------------------------\n             |                 HAC\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |      8.125   .9010257     9.02   0.000     6.359022    9.890978\n       _cons |      -11.5   4.274586    -2.69   0.007    -19.87803   -3.121966\n------------------------------------------------------------------------------\nEndogenous: x\nExogenous:  z\nHAC VCE:    Bartlett kernel with 1 lag\n. scalar se_c2 = _se[x]\n. scalar n_c2 = e(N)\n. }\n\nInstrumental-variables GMM regression             Number of obs   =          7\n                                                  Wald chi2(1)    =      81.32\n                                                  Prob > chi2     =     0.0000\n                                                  R-squared       =     0.9519\nGMM weight matrix: HAC Bartlett 1                 Root MSE        =     3.5645\n\n------------------------------------------------------------------------------\n             |                 HAC\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |      8.125   .9010257     9.02   0.000     6.359022    9.890978\n       _cons |      -11.5   4.274586    -2.69   0.007    -19.87803   -3.121966\n------------------------------------------------------------------------------\nEndogenous: x\nExogenous:  z\nHAC VCE:    Bartlett kernel with 1 lag\n. scalar se_c3 = _se[x]\n. scalar n_c3 = e(N)\n. }\n\nInstrumental-variables 2SLS regression            Number of obs   =          7\n                                                  Wald chi2(1)    =      81.89\n                                                  Prob > chi2     =     0.0000\n                                                  R-squared       =     0.9519\n                                                  Root MSE        =     3.5645\n\n------------------------------------------------------------------------------\n             |                 HAC\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |      8.125   .8978352     9.05   0.000     6.365275    9.884725\n       _cons |      -11.5   4.268153    -2.69   0.007    -19.86543   -3.134575\n------------------------------------------------------------------------------\nEndogenous: x\nExogenous:  z\nHAC VCE:    Parzen kernel with 2 lags\n. scalar se_c4 = _se[x]\n. scalar n_c4 = e(N)\n. }\n\nRegression with Newey–West standard errors      Number of obs     =          7\nMaximum lag = 2                                 F(  1,         5) =      86.95\n                                                Prob > F          =     0.0002\n\n------------------------------------------------------------------------------\n             |             Newey–West\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   7.928571   .8502593     9.32   0.000      5.74291    10.11423\n       _cons |  -10.71429   3.858276    -2.78   0.039     -20.6323   -.7962703\n------------------------------------------------------------------------------\n. scalar se_d1 = _se[x]\n. scalar n_d1 = e(N)\n. }\n\nInstrumental-variables 2SLS regression            Number of obs   =          7\n                                                  Wald chi2(1)    =      83.61\n                                                  Prob > chi2     =     0.0000\n                                                  R-squared       =     0.9519\n                                                  Root MSE        =     3.5645\n\n------------------------------------------------------------------------------\n             |                 HAC\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |      8.125   .8885494     9.14   0.000     6.383475    9.866525\n       _cons |      -11.5    4.20959    -2.73   0.006    -19.75065   -3.249355\n------------------------------------------------------------------------------\nEndogenous: x\nExogenous:  z\nHAC VCE:    Bartlett kernel with 2 lags\n. scalar se_d2 = _se[x]\n. scalar n_d2 = e(N)\n. }\n\nRegression with Newey–West standard errors      Number of obs     =          7\nMaximum lag = 2                                 F(  1,         5) =      86.95\n                                                Prob > F          =     0.0002\n\n------------------------------------------------------------------------------\n             |             Newey–West\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   7.928571   .8502593     9.32   0.000      5.74291    10.11423\n       _cons |  -10.71429   3.858276    -2.78   0.039     -20.6323   -.7962703\n------------------------------------------------------------------------------\n. scalar se_e1 = _se[x]\n. scalar n_e1 = e(N)\n. }\n\nInstrumental-variables 2SLS regression            Number of obs   =          7\n                                                  Wald chi2(1)    =      83.61\n                                                  Prob > chi2     =     0.0000\n                                                  R-squared       =     0.9519\n                                                  Root MSE        =     3.5645\n\n------------------------------------------------------------------------------\n             |                 HAC\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |      8.125   .8885494     9.14   0.000     6.383475    9.866525\n       _cons |      -11.5    4.20959    -2.73   0.006    -19.75065   -3.249355\n------------------------------------------------------------------------------\nEndogenous: x\nExogenous:  z\nHAC VCE:    Bartlett kernel with 2 lags\n. scalar se_e2 = _se[x]\n. scalar n_e2 = e(N)\n. }\n\nRegression with Newey–West standard errors      Number of obs     =          7\nMaximum lag = 2                                 F(  1,         5) =      85.84\n                                                Prob > F          =     0.0002\n\n------------------------------------------------------------------------------\n             |             Newey–West\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   7.928571   .8557386     9.27   0.000     5.728825    10.12832\n       _cons |  -10.71429   3.802868    -2.82   0.037    -20.48987   -.9387014\n------------------------------------------------------------------------------\n. scalar se_f1 = _se[x]\n. scalar n_f1 = e(N)\n. }\n\nInstrumental-variables 2SLS regression            Number of obs   =          7\n                                                  Wald chi2(1)    =      82.15\n                                                  Prob > chi2     =     0.0000\n                                                  R-squared       =     0.9519\n                                                  Root MSE        =     3.5645\n\n------------------------------------------------------------------------------\n             |                 HAC\n           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |      8.125   .8964326     9.06   0.000     6.368024    9.881976\n       _cons |      -11.5   4.205638    -2.73   0.006     -19.7429     -3.2571\n------------------------------------------------------------------------------\nEndogenous: x\nExogenous:  z\nHAC VCE:    Bartlett kernel with 2 lags\n. scalar se_f2 = _se[x]\n. scalar n_f2 = e(N)\n. }\nNumber of observations (_N) was 0, now 12.\n\nPanel variable: g (strongly balanced)\n Time variable: t, -5 to 5\n         Delta: 2 units\nt is not regularly spaced\n. scalar se_g1 = _se[x]\n. scalar n_g1 = e(N)\n. }\n\nRegression with Newey–West standard errors      Number of obs     =         12\nMaximum lag = 2                                 F(  1,        10) =     146.82\n                                                Prob > F          =     0.0000\n\n------------------------------------------------------------------------------\n             |             Newey–West\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   12.97203   1.070584    12.12   0.000     10.58662    15.35744\n       _cons |  -29.15152   7.751927    -3.76   0.004    -46.42388   -11.87915\n------------------------------------------------------------------------------\n. scalar se_g2 = _se[x]\n. scalar n_g2 = e(N)\n. }\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "case_id": "mata_v2_class_runtime",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(cl_child)": {
+        "kind": "float",
+        "value": 1122202.0
+      },
+      "scalar(cl_copy)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cl_dispatch)": {
+        "kind": "float",
+        "value": 1002.0
+      },
+      "scalar(cl_holder)": {
+        "kind": "float",
+        "value": 323.0
+      },
+      "scalar(cl_outer)": {
+        "kind": "float",
+        "value": 6097.0
+      },
+      "scalar(cl_pointer)": {
+        "kind": "float",
+        "value": 62.0
+      },
+      "scalar(cl_rc_nofield)": {
+        "kind": "float",
+        "value": 3000.0
+      },
+      "scalar(cl_rc_private)": {
+        "kind": "float",
+        "value": 3000.0
+      },
+      "scalar(cl_static)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(cl_types)": {
+        "kind": "float",
+        "value": 11111.0
+      },
+      "scalar(cl_vector)": {
+        "kind": "float",
+        "value": 210.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: class cl_Base {\n>     public:\n>     real scalar x\n>     static real scalar count\n>     real matrix M\n>     string scalar s\n>     void new()\n>     virtual real scalar v()\n>     real scalar nv()\n>     real scalar callv()\n>     real scalar callnv()\n>     private:\n>     real scalar secret\n> }\n\n: void cl_Base::new()\n> {\n>     x = 10\n>     count = (count == . ? 1 : count + 1)\n>     secret = 7\n> }\n\n: real scalar cl_Base::v() return(1)\n\n: real scalar cl_Base::nv() return(100)\n\n: real scalar cl_Base::callv() return(v())\n\n: real scalar cl_Base::callnv() return(nv())\n\n: class cl_Child extends cl_Base {\n>     public:\n>     real scalar y\n>     void new()\n>     virtual real scalar v()\n>     real scalar nv()\n>     real scalar sup()\n> }\n\n: void cl_Child::new()\n> {\n>     y = x + 1\n> }\n\n: real scalar cl_Child::v() return(2)\n\n: real scalar cl_Child::nv() return(200)\n\n: real scalar cl_Child::sup() return(super.v() * 1000 + this.v())\n\n: struct cl_mat {\n>     real matrix M\n> }\n\n: class cl_Holder {\n>     public:\n>     pointer(class cl_Base scalar) scalar pb\n>     struct cl_mat rowvector arr\n>     real scalar k\n>     void fill()\n> }\n\n: void cl_Holder::fill()\n> {\n>     pointer(struct cl_mat scalar) scalar ps\n>     arr = cl_mat(3)\n>     arr[2].M = (1, 2)\n>     ps = &(arr[3])\n>     ps->M = (5, 6, 7)\n>     k = cols(arr[3].M)\n> }\n\n: class cl_Inner {\n>     public:\n>     real scalar v\n>     real scalar get()\n>     void bump()\n> }\n\n: real scalar cl_Inner::get() return(v)\n\n: void cl_Inner::bump() v = v + 1\n\n: class cl_Outer {\n>     public:\n>     class cl_Inner scalar in\n>     class cl_Inner rowvector ins\n>     real scalar k\n>     void work()\n>     real scalar total()\n> }\n\n: void cl_incr(x) x = x + 1\n\n: void cl_Outer::work()\n> {\n>     in.v = 5\n>     in.bump()\n>     ins = cl_Inner(2)\n>     ins[2].v = 7\n>     ins[2].bump()\n>     k = in.get() * 100 + ins[2].get()\n>     cl_incr(k)\n> }\n\n: real scalar cl_Outer::total() return(k)\n\n: real scalar cl_copy()\n> {\n>     class cl_Base scalar a, b\n>     a.x = 1\n>     b = a\n>     b.x = 99\n>     return(a.x)\n> }\n\n: real scalar cl_dispatch()\n> {\n>     class cl_Base scalar q\n>     q = cl_Child()\n>     return(q.nv() * 10 + q.v())\n> }\n\n: real scalar cl_child()\n> {\n>     class cl_Child scalar c\n>     return(c.y * 100000 + c.callv() * 10000 + c.callnv() * 10 + c.sup() + c.nv())\n> }\n\n: real scalar cl_types()\n> {\n>     class cl_Child scalar c\n>     struct cl_mat scalar s\n>     return((eltype(c) == \"class\") * 10000 + (orgtype(c) == \"scalar\") * 1000\n>         + (classname(c) == \"cl_Child\") * 100 + (eltype(s) == \"struct\") * 10\n>         + (structname(s) == \"cl_mat\"))\n> }\n\n: real scalar cl_holder()\n> {\n>     class cl_Holder scalar h\n>     h.fill()\n>     return(h.k * 100 + cols(h.arr[2].M) * 10 + cols(h.arr))\n> }\n\n: real scalar cl_pointer()\n> {\n>     class cl_Child scalar c\n>     pointer(class cl_Base scalar) scalar p\n>     p = &c\n>     p->x = 5\n>     (*p).x = (*p).x + 1\n>     return(c.x * 10 + p->v())\n> }\n\n: real scalar cl_outer()\n> {\n>     class cl_Outer scalar o\n>     o.work()\n>     o.in.bump()\n>     return(o.total() * 10 + o.in.get())\n> }\n\n: real scalar cl_static()\n> {\n>     class cl_Base scalar a, b\n>     return((a.count > 0) * 10 + (a.count == b.count))\n> }\n\n: real scalar cl_vector()\n> {\n>     class cl_Base rowvector z\n>     z = cl_Base(2)\n>     return(cols(z) * 100 + z[2].x)\n> }\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

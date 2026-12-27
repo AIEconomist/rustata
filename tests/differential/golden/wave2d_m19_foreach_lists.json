@@ -1,0 +1,644 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2d_m19_foreach_lists",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(m19_fits)": {
+        "kind": "float",
+        "value": 4991.0
+      },
+      "scalar(m19_k)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(m19_macro)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(m19_ok_0)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_10)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_11)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_12)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_13)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_14)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_15)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_16)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_17)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_18)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_19)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_20)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_21)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_22)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_23)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_24)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_25)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_26)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_27)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_28)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_29)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_3)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_30)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_31)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_32)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_33)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_34)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_35)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_36)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_37)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_38)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_39)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_4)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_40)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_41)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_42)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_43)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_44)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_45)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_46)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_47)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_48)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_49)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_5)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_50)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_51)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_52)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_53)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_54)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_55)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_56)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_57)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_58)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_59)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_6)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_60)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_61)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_62)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_63)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_64)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_65)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_66)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_67)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_68)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_69)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_7)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_70)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_71)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_72)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_73)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_74)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_75)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_76)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_8)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_ok_9)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_rc_0)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m19_rc_1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m19_rc_10)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(m19_rc_11)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(m19_rc_12)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(m19_rc_13)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(m19_rc_14)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(m19_rc_15)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m19_rc_16)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m19_rc_17)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m19_rc_18)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m19_rc_19)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m19_rc_2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m19_rc_20)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m19_rc_21)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m19_rc_22)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m19_rc_23)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m19_rc_24)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(m19_rc_25)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(m19_rc_26)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(m19_rc_27)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(m19_rc_28)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(m19_rc_29)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(m19_rc_3)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m19_rc_30)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m19_rc_31)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m19_rc_32)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m19_rc_33)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m19_rc_34)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m19_rc_35)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m19_rc_36)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m19_rc_37)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m19_rc_38)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m19_rc_39)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m19_rc_4)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m19_rc_40)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m19_rc_41)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m19_rc_42)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m19_rc_43)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m19_rc_44)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m19_rc_45)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(m19_rc_46)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(m19_rc_47)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(m19_rc_48)": {
+        "kind": "float",
+        "value": 900.0
+      },
+      "scalar(m19_rc_49)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(m19_rc_5)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m19_rc_50)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(m19_rc_51)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(m19_rc_52)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(m19_rc_53)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(m19_rc_54)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(m19_rc_55)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m19_rc_56)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(m19_rc_57)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(m19_rc_58)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(m19_rc_59)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m19_rc_6)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m19_rc_60)": {
+        "kind": "float",
+        "value": 900.0
+      },
+      "scalar(m19_rc_61)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(m19_rc_62)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(m19_rc_63)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(m19_rc_64)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m19_rc_65)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m19_rc_66)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m19_rc_67)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m19_rc_68)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m19_rc_69)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m19_rc_7)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(m19_rc_70)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m19_rc_71)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m19_rc_72)": {
+        "kind": "float",
+        "value": 181.0
+      },
+      "scalar(m19_rc_73)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(m19_rc_74)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m19_rc_75)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(m19_rc_76)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(m19_rc_8)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(m19_rc_9)": {
+        "kind": "float",
+        "value": 111.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 1.\n",
+    "output_files": {},
+    "completed": true
+  }
+}

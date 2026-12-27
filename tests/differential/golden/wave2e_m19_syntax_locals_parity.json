@@ -1,0 +1,428 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2e_m19_syntax_locals_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(loc_0)": {
+        "kind": "string",
+        "value": "0|<0 x y|||||||old||5><0 |||||||x y||old><100 |||||||old|old|old>"
+      },
+      "scalar(loc_1)": {
+        "kind": "string",
+        "value": "0|<111 |||||||old|old|old><0 |||||||x nosuch||old><111 |||||||old|old|old>"
+      },
+      "scalar(loc_10)": {
+        "kind": "string",
+        "value": "0|<198 x|if x > 2||||||old||5><0 |if x > 2|||||k(a)|x||old><101 |||||||old|old|old>"
+      },
+      "scalar(loc_100)": {
+        "kind": "string",
+        "value": "0|<198 x|||||||old|foo|5><0 ||||||* a b *|x|foo|old><101 |||||||old|old|old>"
+      },
+      "scalar(loc_101)": {
+        "kind": "string",
+        "value": "0|<198 x|||||||old||5><0 ||||||a <= b c == d e != f|x||old><101 |||||||old|old|old>"
+      },
+      "scalar(loc_102)": {
+        "kind": "string",
+        "value": "0|<198 x|||||||old||5><0 ||||||x [ 1 ] * w - * k|x||old><101 |||||||old|old|old>"
+      },
+      "scalar(loc_11)": {
+        "kind": "string",
+        "value": "0|<198 x|if x > 2||||||old||3><0 |if x > 2|||||k(3) bar|x||old><101 |||||||old|old|old>"
+      },
+      "scalar(loc_12)": {
+        "kind": "string",
+        "value": "0|<111 |||||||old|old|old><0 |if x > 2||||||nosuch|foo|old><111 |||||||old|old|old>"
+      },
+      "scalar(loc_13)": {
+        "kind": "string",
+        "value": "0|<111 |||||||old|old|old><111 |||||||nosuch|old|old><111 |||||||old|old|old>"
+      },
+      "scalar(loc_14)": {
+        "kind": "string",
+        "value": "0|<101 |||||||old|old|old><0 |if x||using `\"f\"'||||x||old><101 |||||||old|old|old>"
+      },
+      "scalar(loc_15)": {
+        "kind": "string",
+        "value": "0|<101 |||||||old|old|old><0 |||using `\"f.dta\"'||||x|foo|old><101 |||||||old|old|old>"
+      },
+      "scalar(loc_16)": {
+        "kind": "string",
+        "value": "0|<101 |||||||old|old|old><0 |if x||using `\"a b\"'||||x||old><101 |||||||old|old|old>"
+      },
+      "scalar(loc_17)": {
+        "kind": "string",
+        "value": "0|<101 |||||||old|old|old><198 |||||||x|old|old><198 |||||||old|old|old>"
+      },
+      "scalar(loc_18)": {
+        "kind": "string",
+        "value": "0|<101 |||||||old|old|old><198 |||||||x|old|old><198 |||||||old|old|old>"
+      },
+      "scalar(loc_19)": {
+        "kind": "string",
+        "value": "0|<198 |||||||old|old|old><101 |||||||x|old|old><100 |||||||old|old|old>"
+      },
+      "scalar(loc_2)": {
+        "kind": "string",
+        "value": "0|<0 x|if x > 2 |in 1/3|||||old||5><101 |||||||x|old|old><101 |||||||old|old|old>"
+      },
+      "scalar(loc_20)": {
+        "kind": "string",
+        "value": "0|<198 |||||||old|old|old><101 |||||||x|old|old><101 |||||||old|old|old>"
+      },
+      "scalar(loc_21)": {
+        "kind": "string",
+        "value": "0|<111 |||||||old|old|old><101 |||||||x|old|old><111 |||||||old|old|old>"
+      },
+      "scalar(loc_22)": {
+        "kind": "string",
+        "value": "0|<0 x||||aweight|= w||old||5><101 |||||||x|old|old><101 |||||||old|old|old>"
+      },
+      "scalar(loc_23)": {
+        "kind": "string",
+        "value": "0|<0 x|if x > 2|||aweight|= w||old|foo|5><101 |||||||x|old|old><101 |||||||old|old|old>"
+      },
+      "scalar(loc_24)": {
+        "kind": "string",
+        "value": "0|<101 |||||||old|old|old><101 |||||||x|old|old><101 |||||||old|old|old>"
+      },
+      "scalar(loc_25)": {
+        "kind": "string",
+        "value": "0|<111 |||||||old|old|old><101 |||||||x|old|old><101 |||||||old|old|old>"
+      },
+      "scalar(loc_26)": {
+        "kind": "string",
+        "value": "0|<0 x||||aweight|= w||old||5><101 |||||||x|old|old><101 |||||||old|old|old>"
+      },
+      "scalar(loc_27)": {
+        "kind": "string",
+        "value": "0|<0 x||in 2/2||aweight|= w||old||5><101 |||||||x|old|old><101 |||||||old|old|old>"
+      },
+      "scalar(loc_28)": {
+        "kind": "string",
+        "value": "0|<0 x b y y2 g bg yb w w0 nw z h m s big one zero pg two str||in 2/2|||||old||5><101 ||||||||old|old><100 |||||||old|old|old>"
+      },
+      "scalar(loc_29)": {
+        "kind": "string",
+        "value": "0|<0 x b y y2 g bg yb w w0 nw z h m s big one zero pg two str|if x||||||old||5><0 |if x||||||||old><100 |||||||old|old|old>"
+      },
+      "scalar(loc_3)": {
+        "kind": "string",
+        "value": "0|<111 |||||||old|old|old><111 |||||||x|old|old><101 |||||||old|old|old>"
+      },
+      "scalar(loc_30)": {
+        "kind": "string",
+        "value": "0|<0 x b y y2 g bg yb w w0 nw z h m s big one zero pg two str|||||||old|foo|5><0 ||||||||foo|old><100 |||||||old|old|old>"
+      },
+      "scalar(loc_31)": {
+        "kind": "string",
+        "value": "0|<0 x b y y2 g bg yb w w0 nw z h m s big one zero pg two str|||||||old||9><0 ||||||k(9)|||old><100 |||||||old|old|old>"
+      },
+      "scalar(loc_32)": {
+        "kind": "string",
+        "value": "0|<198 x b y y2 g bg yb w w0 nw z h m s big one zero pg two str|||||||old||5><0 ||||||bar|||old><100 |||||||old|old|old>"
+      },
+      "scalar(loc_33)": {
+        "kind": "string",
+        "value": "0|<0 x y|||||||old||5><0 |||||||(x y)||old><100 |||||||old|old|old>"
+      },
+      "scalar(loc_34)": {
+        "kind": "string",
+        "value": "0|<111 |||||||old|old|old><0 |||||||(x nosuch)||old><111 |||||||old|old|old>"
+      },
+      "scalar(loc_35)": {
+        "kind": "string",
+        "value": "0|<198 |||||||old|old|old><0 |||||||(x = y)||old><198 |||||||old|old|old>"
+      },
+      "scalar(loc_36)": {
+        "kind": "string",
+        "value": "0|<111 |||||||old|old|old><0 |||||||(nosuch = y)||old><111 |||||||old|old|old>"
+      },
+      "scalar(loc_37)": {
+        "kind": "string",
+        "value": "0|<0 x y|||||||old||5><0 |||||||(x) y||old><100 |||||||old|old|old>"
+      },
+      "scalar(loc_38)": {
+        "kind": "string",
+        "value": "0|<101 |||||||old|old|old><0 |||||||x(y)||old><101 |||||||old|old|old>"
+      },
+      "scalar(loc_39)": {
+        "kind": "string",
+        "value": "0|<198 x|||||||old|foo|1><0 ||||||k(1) foo|x|foo|old><101 |||||||old|old|old>"
+      },
+      "scalar(loc_4)": {
+        "kind": "string",
+        "value": "0|<198 |||||||old|old|old><101 |||||||x|old|old><198 |||||||old|old|old>"
+      },
+      "scalar(loc_40)": {
+        "kind": "string",
+        "value": "0|<198 |||||||old|old|old><198 |||||||x|old|old><101 |||||||old|old|old>"
+      },
+      "scalar(loc_41)": {
+        "kind": "string",
+        "value": "0|<198 |||||||old|old|old><198 |||||||x|old|old><101 |||||||old|old|old>"
+      },
+      "scalar(loc_42)": {
+        "kind": "string",
+        "value": "0|<198 |||||||old|old|old><198 |||||||x|old|old><101 |||||||old|old|old>"
+      },
+      "scalar(loc_43)": {
+        "kind": "string",
+        "value": "0|<198 |||||||old|old|old><101 |||||||x|old|old><198 |||||||old|old|old>"
+      },
+      "scalar(loc_44)": {
+        "kind": "string",
+        "value": "0|<198 |||||||old|old|old><198 |||||||x|old|old><101 |||||||old|old|old>"
+      },
+      "scalar(loc_45)": {
+        "kind": "string",
+        "value": "0|<198 |||||||old|old|old><101 |||||||x|old|old><198 |||||||old|old|old>"
+      },
+      "scalar(loc_46)": {
+        "kind": "string",
+        "value": "0|<198 |||||||old|old|old><198 |||||||x|old|old><101 |||||||old|old|old>"
+      },
+      "scalar(loc_47)": {
+        "kind": "string",
+        "value": "0|<111 |||||||old|old|old><111 |||||||x|old|old><101 |||||||old|old|old>"
+      },
+      "scalar(loc_48)": {
+        "kind": "string",
+        "value": "0|<0 x|if x |in 1/2|||||old|foo|7><101 |||||||x|old|old><101 |||||||old|old|old>"
+      },
+      "scalar(loc_49)": {
+        "kind": "string",
+        "value": "0|<0 x b y|||||||old||5><0 |||||||x-y||old><100 |||||||old|old|old>"
+      },
+      "scalar(loc_5)": {
+        "kind": "string",
+        "value": "0|<198 |||||||old|old|old><101 |||||||x|old|old><101 |||||||old|old|old>"
+      },
+      "scalar(loc_50)": {
+        "kind": "string",
+        "value": "0|<111 |||||||old|old|old><0 |||||||y-x||old><111 |||||||old|old|old>"
+      },
+      "scalar(loc_51)": {
+        "kind": "string",
+        "value": "0|<198 |||||||old|old|old><0 |||||||x-||old><198 |||||||old|old|old>"
+      },
+      "scalar(loc_52)": {
+        "kind": "string",
+        "value": "0|<198 |||||||old|old|old><0 |||||||-x||old><198 |||||||old|old|old>"
+      },
+      "scalar(loc_53)": {
+        "kind": "string",
+        "value": "0|<111 |||||||old|old|old><0 |||||||x-nosuch||old><111 |||||||old|old|old>"
+      },
+      "scalar(loc_54)": {
+        "kind": "string",
+        "value": "0|<198 |||||||old|old|old><0 |||||||x-y-w||old><198 |||||||old|old|old>"
+      },
+      "scalar(loc_55)": {
+        "kind": "string",
+        "value": "0|<111 |||||||old|old|old><0 |||||||w~||old><111 |||||||old|old|old>"
+      },
+      "scalar(loc_56)": {
+        "kind": "string",
+        "value": "0|<0 x|||||||old||5><0 |||||||x~||old><100 |||||||old|old|old>"
+      },
+      "scalar(loc_57)": {
+        "kind": "string",
+        "value": "0|<0 x|||||||old||5><0 |||||||~x||old><100 |||||||old|old|old>"
+      },
+      "scalar(loc_58)": {
+        "kind": "string",
+        "value": "0|<111 |||||||old|old|old><0 |||||||nosuch~||old><111 |||||||old|old|old>"
+      },
+      "scalar(loc_59)": {
+        "kind": "string",
+        "value": "0|<111 |||||||old|old|old><0 |||||||x~y||old><111 |||||||old|old|old>"
+      },
+      "scalar(loc_6)": {
+        "kind": "string",
+        "value": "0|<198 |||||||old|old|old><198 |||||||x|old|old><101 |||||||old|old|old>"
+      },
+      "scalar(loc_60)": {
+        "kind": "string",
+        "value": "0|<0 w w0|||||||old||5><0 |||||||w*||old><100 |||||||old|old|old>"
+      },
+      "scalar(loc_61)": {
+        "kind": "string",
+        "value": "0|<111 |||||||old|old|old><0 |||||||nosuch*||old><111 |||||||old|old|old>"
+      },
+      "scalar(loc_62)": {
+        "kind": "string",
+        "value": "0|<0 x b y y2 g bg yb w w0 nw z h m s big one zero pg two str|||||||old||5><0 |||||||*||old><100 |||||||old|old|old>"
+      },
+      "scalar(loc_63)": {
+        "kind": "string",
+        "value": "0|<111 |||||||old|old|old><0 |||||||x?||old><111 |||||||old|old|old>"
+      },
+      "scalar(loc_64)": {
+        "kind": "string",
+        "value": "0|<0 x b y g w z h m s|||||||old||5><0 |||||||?||old><100 |||||||old|old|old>"
+      },
+      "scalar(loc_65)": {
+        "kind": "string",
+        "value": "0|<198 |||||||old|old|old><0 |||||||x!||old><198 |||||||old|old|old>"
+      },
+      "scalar(loc_66)": {
+        "kind": "string",
+        "value": "0|<198 |||||||old|old|old><0 |||||||x@||old><198 |||||||old|old|old>"
+      },
+      "scalar(loc_67)": {
+        "kind": "string",
+        "value": "0|<101 |||||||old|old|old><0 |||||||x.y||old><101 |||||||old|old|old>"
+      },
+      "scalar(loc_68)": {
+        "kind": "string",
+        "value": "0|<198 |||||||old|old|old><0 |||||||2x||old><198 |||||||old|old|old>"
+      },
+      "scalar(loc_69)": {
+        "kind": "string",
+        "value": "0|<198 |||||||old|old|old><0 |||||||x 2||old><198 |||||||old|old|old>"
+      },
+      "scalar(loc_7)": {
+        "kind": "string",
+        "value": "0|<0 x|if x > 2||||||old|foo|5><0 |if x > 2||||||x|foo|old><101 |||||||old|old|old>"
+      },
+      "scalar(loc_70)": {
+        "kind": "string",
+        "value": "0|<198 |||||||old|old|old><0 |||||||x \"y\"||old><198 |||||||old|old|old>"
+      },
+      "scalar(loc_71)": {
+        "kind": "string",
+        "value": "0|<198 |||||||old|old|old><0 |||||||\"x\"||old><198 |||||||old|old|old>"
+      },
+      "scalar(loc_72)": {
+        "kind": "string",
+        "value": "0|<0 x|if s == \"a\"||||||old|foo|5><0 |if s == \"a\"||||||x|foo|old><101 |||||||old|old|old>"
+      },
+      "scalar(loc_73)": {
+        "kind": "string",
+        "value": "0|<111 |||||||old|old|old><111 |||||||x|old|old><101 |||||||old|old|old>"
+      },
+      "scalar(loc_74)": {
+        "kind": "string",
+        "value": "0|<198 |||||||old|old|old><198 |||||||x|old|old><101 |||||||old|old|old>"
+      },
+      "scalar(loc_75)": {
+        "kind": "string",
+        "value": "0|<111 |||||||old|old|old><111 |||||||x|old|old><101 |||||||old|old|old>"
+      },
+      "scalar(loc_76)": {
+        "kind": "string",
+        "value": "0|<111 |||||||old|old|old><101 |||||||x|old|old><111 |||||||old|old|old>"
+      },
+      "scalar(loc_77)": {
+        "kind": "string",
+        "value": "0|<111 |||||||old|old|old><101 |||||||x|old|old><111 |||||||old|old|old>"
+      },
+      "scalar(loc_78)": {
+        "kind": "string",
+        "value": "0|<111 |||||||old|old|old><101 |||||||x|old|old><111 |||||||old|old|old>"
+      },
+      "scalar(loc_79)": {
+        "kind": "string",
+        "value": "0|<101 |||||||old|old|old><101 ||||||||old|old><101 |||||||old|old|old>"
+      },
+      "scalar(loc_8)": {
+        "kind": "string",
+        "value": "0|<198 x|if x > 2||||||old||5><0 |if x > 2|||||bar|x||old><101 |||||||old|old|old>"
+      },
+      "scalar(loc_80)": {
+        "kind": "string",
+        "value": "0|<111 |||||||old|old|old><101 ||||||||old|old><111 |||||||old|old|old>"
+      },
+      "scalar(loc_81)": {
+        "kind": "string",
+        "value": "0|<0 x b y y2 g bg yb w w0 nw z h m s big one zero pg two str||in 58/60|||||old||5><101 ||||||||old|old><100 |||||||old|old|old>"
+      },
+      "scalar(loc_82)": {
+        "kind": "string",
+        "value": "0|<0 x b y y2 g bg yb w w0 nw z h m s big one zero pg two str||in 58/60|||||old||5><101 ||||||||old|old><100 |||||||old|old|old>"
+      },
+      "scalar(loc_83)": {
+        "kind": "string",
+        "value": "0|<0 x b y y2 g bg yb w w0 nw z h m s big one zero pg two str||in 1/3|||||old||5><101 ||||||||old|old><100 |||||||old|old|old>"
+      },
+      "scalar(loc_84)": {
+        "kind": "string",
+        "value": "0|<0 x b y y2 g bg yb w w0 nw z h m s big one zero pg two str||in 3/3|||||old||5><101 ||||||||old|old><100 |||||||old|old|old>"
+      },
+      "scalar(loc_85)": {
+        "kind": "string",
+        "value": "0|<198 |||||||old|old|old><101 ||||||||old|old><100 |||||||old|old|old>"
+      },
+      "scalar(loc_86)": {
+        "kind": "string",
+        "value": "0|<198 |||||||old|old|old><101 ||||||||old|old><100 |||||||old|old|old>"
+      },
+      "scalar(loc_87)": {
+        "kind": "string",
+        "value": "0|<198 |||||||old|old|old><101 ||||||||old|old><100 |||||||old|old|old>"
+      },
+      "scalar(loc_88)": {
+        "kind": "string",
+        "value": "0|<198 |||||||old|old|old><101 ||||||||old|old><100 |||||||old|old|old>"
+      },
+      "scalar(loc_89)": {
+        "kind": "string",
+        "value": "0|<0 x b y y2 g bg yb w w0 nw z h m s big one zero pg two str||in 1/2|||||old||5><101 ||||||||old|old><100 |||||||old|old|old>"
+      },
+      "scalar(loc_9)": {
+        "kind": "string",
+        "value": "0|<0 x|if x > 2||||||old||2><0 |if x > 2|||||k(2)|x||old><101 |||||||old|old|old>"
+      },
+      "scalar(loc_90)": {
+        "kind": "string",
+        "value": "0|<0 x b y y2 g bg yb w w0 nw z h m s big one zero pg two str||in 1/2|||||old||5><101 ||||||||old|old><100 |||||||old|old|old>"
+      },
+      "scalar(loc_91)": {
+        "kind": "string",
+        "value": "0|<198 |||||||old|old|old><101 ||||||||old|old><100 |||||||old|old|old>"
+      },
+      "scalar(loc_92)": {
+        "kind": "string",
+        "value": "0|<198 |||||||old|old|old><101 ||||||||old|old><100 |||||||old|old|old>"
+      },
+      "scalar(loc_93)": {
+        "kind": "string",
+        "value": "0|<198 |||||||old|old|old><0 |||||||x?~||old><198 |||||||old|old|old>"
+      },
+      "scalar(loc_94)": {
+        "kind": "string",
+        "value": "0|<198 |||||||old|old|old><0 |||||||y w x-w~ nosuch||old><198 |||||||old|old|old>"
+      },
+      "scalar(loc_95)": {
+        "kind": "string",
+        "value": "0|<198 |||||||old|old|old><0 |||||||w*-y||old><198 |||||||old|old|old>"
+      },
+      "scalar(loc_96)": {
+        "kind": "string",
+        "value": "0|<111 |||||||old|old|old><0 |||||||y~=w||old><111 |||||||old|old|old>"
+      },
+      "scalar(loc_97)": {
+        "kind": "string",
+        "value": "0|<111 |||||||old|old|old><101 |||||||y~=|old|old><111 |||||||old|old|old>"
+      },
+      "scalar(loc_98)": {
+        "kind": "string",
+        "value": "0|<111 |||||||old|old|old><0 |||||||y ~=nosuch||old><111 |||||||old|old|old>"
+      },
+      "scalar(loc_99)": {
+        "kind": "string",
+        "value": "0|<198 |||||||old|old|old><101 |||||||x !=|old|old><198 |||||||old|old|old>"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n(5 missing values generated)\n. program define m19_ri, rclass\n  1.     return add\n  2.     matrix X = return(b)\n  3.     return scalar inner = X[1, 2] + return(s)\n  4. end\n",
+    "output_files": {},
+    "completed": true
+  }
+}

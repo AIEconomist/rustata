@@ -1,0 +1,175 @@
+{
+  "schema_version": "1.0",
+  "command": "ppmlhdfe",
+  "safe_name": "ppmlhdfe",
+  "manual": "ssc",
+  "toc_title": "ppmlhdfe",
+  "page_range": [],
+  "min_abbrev": "ppmlhdfe",
+  "aliases": [],
+  "syntax_flags": {
+    "allows_by": false,
+    "allows_if": true,
+    "allows_in": true,
+    "allowed_weights": [
+      "fw",
+      "pw"
+    ],
+    "allows_factor_vars": true,
+    "allows_ts_ops": true,
+    "allowed_prefixes": []
+  },
+  "subcommands": [],
+  "options": [
+    {
+      "name": "absorb",
+      "min_abbrev": "a",
+      "arg_kind": "varlist",
+      "group": "HDFE"
+    },
+    {
+      "name": "vce",
+      "min_abbrev": "vce",
+      "arg_kind": "subopts",
+      "group": "SE/Robust"
+    },
+    {
+      "name": "robust",
+      "min_abbrev": "r",
+      "arg_kind": "flag",
+      "group": "SE/Robust"
+    },
+    {
+      "name": "cluster",
+      "min_abbrev": "cl",
+      "arg_kind": "varlist",
+      "group": "SE/Robust"
+    },
+    {
+      "name": "d",
+      "min_abbrev": "d",
+      "arg_kind": "varname",
+      "group": "HDFE"
+    },
+    {
+      "name": "exposure",
+      "min_abbrev": "exp",
+      "arg_kind": "varname",
+      "group": "Model"
+    },
+    {
+      "name": "offset",
+      "min_abbrev": "off",
+      "arg_kind": "varname",
+      "group": "Model"
+    },
+    {
+      "name": "separation",
+      "min_abbrev": "sep",
+      "arg_kind": "string",
+      "group": "HDFE",
+      "keywords": [
+        "fe",
+        "simplex",
+        "ir",
+        "relu",
+        "none"
+      ]
+    },
+    {
+      "name": "keepsingletons",
+      "min_abbrev": "keepsingletons",
+      "arg_kind": "flag",
+      "group": "HDFE"
+    },
+    {
+      "name": "tolerance",
+      "min_abbrev": "tol",
+      "arg_kind": "num",
+      "group": "HDFE"
+    },
+    {
+      "name": "maxiterations",
+      "min_abbrev": "maxiter",
+      "arg_kind": "num",
+      "group": "HDFE"
+    },
+    {
+      "name": "level",
+      "min_abbrev": "l",
+      "arg_kind": "num",
+      "group": "Reporting"
+    },
+    {
+      "name": "nolog",
+      "min_abbrev": "nolog",
+      "arg_kind": "flag",
+      "group": "Reporting"
+    }
+  ],
+  "option_groups_referenced": [],
+  "stored_results": {
+    "result_class": "e",
+    "scalars": [
+      "N",
+      "N_full",
+      "N_dropped",
+      "num_singletons",
+      "df",
+      "df_a",
+      "df_m",
+      "rank",
+      "ll",
+      "ll_0",
+      "deviance",
+      "r2_p",
+      "chi2",
+      "p",
+      "N_clust",
+      "N_clust1",
+      "N_clust2",
+      "N_hdfe",
+      "ic",
+      "converged",
+      "sumweights"
+    ],
+    "macros": [
+      "cmd",
+      "cmdline",
+      "depvar",
+      "absvars",
+      "vce",
+      "vcetype",
+      "clustvar",
+      "chi2type",
+      "wtype",
+      "wexp",
+      "offset",
+      "d",
+      "predict",
+      "properties"
+    ],
+    "matrices": [
+      "b",
+      "V"
+    ],
+    "functions": [
+      "sample"
+    ]
+  },
+  "postestimation_commands": [
+    "estimates",
+    "lincom",
+    "nlcom",
+    "predict",
+    "test",
+    "testparm"
+  ],
+  "boundary_tags": [
+    "rejects_aweight_rc_101",
+    "fe_and_relu_separation_drop",
+    "d_option_enables_mu_xbd_predict",
+    "clears_e_on_entry",
+    "weights_x_vce_1way_2way_cluster"
+  ]
+}

@@ -1,0 +1,249 @@
+{
+  "schema_version": 1,
+  "case_id": "rdrobust_rdbwselect_all_full",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "e(N)": {
+        "kind": "float",
+        "value": 1500.0
+      },
+      "e(N_l)": {
+        "kind": "float",
+        "value": 943.0
+      },
+      "e(N_r)": {
+        "kind": "float",
+        "value": 557.0
+      },
+      "e(b_cercomb1)": {
+        "kind": "float",
+        "value": 13.260972699579774
+      },
+      "e(b_cercomb2_l)": {
+        "kind": "float",
+        "value": 14.286919505283782
+      },
+      "e(b_cercomb2_r)": {
+        "kind": "float",
+        "value": 13.52017505282232
+      },
+      "e(b_cerrd)": {
+        "kind": "float",
+        "value": 13.260972699579774
+      },
+      "e(b_cersum)": {
+        "kind": "float",
+        "value": 14.286919505283782
+      },
+      "e(b_certwo_l)": {
+        "kind": "float",
+        "value": 26.431894479370538
+      },
+      "e(b_certwo_r)": {
+        "kind": "float",
+        "value": 13.52017505282232
+      },
+      "e(b_msecomb1)": {
+        "kind": "float",
+        "value": 13.260972699579774
+      },
+      "e(b_msecomb2_l)": {
+        "kind": "float",
+        "value": 14.286919505283782
+      },
+      "e(b_msecomb2_r)": {
+        "kind": "float",
+        "value": 13.52017505282232
+      },
+      "e(b_mserd)": {
+        "kind": "float",
+        "value": 13.260972699579774
+      },
+      "e(b_msesum)": {
+        "kind": "float",
+        "value": 14.286919505283782
+      },
+      "e(b_msetwo_l)": {
+        "kind": "float",
+        "value": 26.431894479370538
+      },
+      "e(b_msetwo_r)": {
+        "kind": "float",
+        "value": 13.52017505282232
+      },
+      "e(c)": {
+        "kind": "float",
+        "value": 59.1968
+      },
+      "e(cmd)": {
+        "kind": "string",
+        "value": "rdbwselect"
+      },
+      "e(cmdline)": {
+        "kind": "string",
+        "value": "rdbwselect y x, c(59.1968) all"
+      },
+      "e(depvar)": {
+        "kind": "string",
+        "value": "y"
+      },
+      "e(h_cercomb1)": {
+        "kind": "float",
+        "value": 5.762845920348124
+      },
+      "e(h_cercomb2_l)": {
+        "kind": "float",
+        "value": 6.306615288157054
+      },
+      "e(h_cercomb2_r)": {
+        "kind": "float",
+        "value": 6.16169270271289
+      },
+      "e(h_cerrd)": {
+        "kind": "float",
+        "value": 5.762845920348124
+      },
+      "e(h_cersum)": {
+        "kind": "float",
+        "value": 6.306615288157054
+      },
+      "e(h_certwo_l)": {
+        "kind": "float",
+        "value": 12.117143989232291
+      },
+      "e(h_certwo_r)": {
+        "kind": "float",
+        "value": 6.16169270271289
+      },
+      "e(h_msecomb1)": {
+        "kind": "float",
+        "value": 8.30694951502665
+      },
+      "e(h_msecomb2_l)": {
+        "kind": "float",
+        "value": 9.090774859073653
+      },
+      "e(h_msecomb2_r)": {
+        "kind": "float",
+        "value": 8.881873802631894
+      },
+      "e(h_mserd)": {
+        "kind": "float",
+        "value": 8.30694951502665
+      },
+      "e(h_msesum)": {
+        "kind": "float",
+        "value": 9.090774859073653
+      },
+      "e(h_msetwo_l)": {
+        "kind": "float",
+        "value": 17.466457506603053
+      },
+      "e(h_msetwo_r)": {
+        "kind": "float",
+        "value": 8.881873802631894
+      },
+      "e(kernel)": {
+        "kind": "string",
+        "value": "Triangular"
+      },
+      "e(p)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "e(precision)": {
+        "kind": "string",
+        "value": "double"
+      },
+      "e(q)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "e(runningvar)": {
+        "kind": "string",
+        "value": "x"
+      },
+      "e(title)": {
+        "kind": "string",
+        "value": "RD bandwidth selection (sharp)"
+      },
+      "e(vce_select)": {
+        "kind": "string",
+        "value": "nn"
+      },
+      "e(vce_type)": {
+        "kind": "string",
+        "value": "NN"
+      }
+    },
+    "matrices": {
+      "e(mat_b)": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 14.286919505283782
+          },
+          {
+            "kind": "finite",
+            "value": 13.52017505282232
+          }
+        ]
+      },
+      "e(mat_h)": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 6.306615288157054
+          },
+          {
+            "kind": "finite",
+            "value": 6.16169270271289
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 1,500.\n\nBandwidth estimators for sharp RD local polynomial regression.\n\n Cutoff c = 59.1968 | Left of c Right of c            Number of obs =       1500\n-------------------+----------------------            Kernel        = Triangular\n     Number of obs |       943         557            VCE method    =         NN\n          Min of x |    15.010      59.333\n          Max of x |    59.131      84.856\n    Order est. (p) |         1           1\n    Order bias (q) |         2           2\n\nOutcome: y. Running variable: x.\n--------------------------------------------------------------------------------\n                   |         BW est. (h)          |        BW bias (b)\n            Method | Left of c         Right of c | Left of c        Right of c\n-------------------+------------------------------+-----------------------------\n             mserd |     8.307              8.307 |    13.261            13.261\n            msetwo |    17.466              8.882 |    26.432            13.520\n            msesum |     9.091              9.091 |    14.287            14.287\n          msecomb1 |     8.307              8.307 |    13.261            13.261\n          msecomb2 |     9.091              8.882 |    14.287            13.520\n-------------------+------------------------------+-----------------------------\n             cerrd |     5.763              5.763 |    13.261            13.261\n            certwo |    12.117              6.162 |    26.432            13.520\n            cersum |     6.307              6.307 |    14.287            14.287\n          cercomb1 |     5.763              5.763 |    13.261            13.261\n          cercomb2 |     6.307              6.162 |    14.287            13.520\n--------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

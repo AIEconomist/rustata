@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "case_id": "mata_m1_member_arg_aliasing_and_replacement",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(m1_bx)": {
+        "kind": "float",
+        "value": 99.0
+      },
+      "scalar(m1_mo_11)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(m1_mo_21)": {
+        "kind": "float",
+        "value": 77.0
+      },
+      "scalar(m1_nc_s)": {
+        "kind": "float",
+        "value": 42.0
+      },
+      "scalar(m1_ns_b)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(m1_ns_s)": {
+        "kind": "float",
+        "value": 99.0
+      },
+      "scalar(m1_r11_11)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(m1_r23_13)": {
+        "kind": "float",
+        "value": 13.0
+      },
+      "scalar(m1_r23_21)": {
+        "kind": "float",
+        "value": 21.0
+      },
+      "scalar(m1_re_val)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(m1_sm_x)": {
+        "kind": "float",
+        "value": 77.0
+      },
+      "scalar(m1_sm_z)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(m1_sr_x)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(m1_w_in)": {
+        "kind": "float",
+        "value": 99.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: struct m1B {\n>     real scalar x, z\n> }\n\n: real scalar m1_alias_pair(real scalar v, real scalar w) {\n>     v = 99\n>     return(w)\n> }\n\n: void m1_replace_2x3(struct m1B matrix a, real scalar y) {\n>     a = m1B(2, 3)\n>     a[1, 3].x = 13\n>     a[2, 1].x = 21\n>     y = 77\n> }\n\n: void m1_replace_1x1(struct m1B matrix a, real scalar y) {\n>     a = m1B(1, 1)\n>     a[1, 1].x = 11\n>     y = 77\n> }\n\n: void m1_replace_real(transmorphic a, real scalar y) {\n>     a = 5\n>     y = 77\n> }\n\n: void m1_mutate_other(struct m1B matrix a, real scalar y) {\n>     a[1, 1].x = 5\n>     y = 77\n> }\n\n: void m1_scalar_replace(struct m1B scalar s, real scalar y) {\n>     s = m1B()\n>     s.x = 5\n>     y = 77\n> }\n\n: void m1_scalar_mutate_other(struct m1B scalar s, real scalar y) {\n>     s.z = 5\n>     y = 77\n> }\n\n: real scalar m1_as_real(transmorphic v) {\n>     return(v)\n> }\n\n: void m1_run() {\n>     struct m1B scalar b, s\n>     struct m1B matrix a\n>     real scalar w_in\n> \n>     b = m1B()\n>     b.x = 7\n>     w_in = m1_alias_pair(b.x, b.x)\n>     st_numscalar(\"m1_w_in\", w_in)\n>     st_numscalar(\"m1_bx\", b.x)\n> \n>     a = m1B(2, 2)\n>     m1_replace_2x3(a, a[2, 1].x)\n>     st_numscalar(\"m1_r23_13\", a[1, 3].x)\n>     st_numscalar(\"m1_r23_21\", a[2, 1].x)\n> \n>     a = m1B(2, 2)\n>     m1_replace_1x1(a, a[2, 1].x)\n>     st_numscalar(\"m1_r11_11\", a[1, 1].x)\n> \n>     a = m1B(2, 2)\n>     m1_replace_real(a, a[2, 1].x)\n>     st_numscalar(\"m1_re_val\", m1_as_real(a))\n> \n>     a = m1B(2, 2)\n>     m1_mutate_other(a, a[2, 1].x)\n>     st_numscalar(\"m1_mo_11\", a[1, 1].x)\n>     st_numscalar(\"m1_mo_21\", a[2, 1].x)\n> \n>     b = m1B()\n>     b.x = 7\n>     m1_scalar_replace(b, b.x)\n>     st_numscalar(\"m1_sr_x\", b.x)\n> \n>     b = m1B()\n>     b.x = 7\n>     b.z = 1\n>     m1_scalar_mutate_other(b, b.x)\n>     st_numscalar(\"m1_sm_x\", b.x)\n>     st_numscalar(\"m1_sm_z\", b.z)\n> \n>     b = m1B()\n>     b.x = 11\n>     (s = b).x = 99\n>     st_numscalar(\"m1_ns_s\", s.x)\n>     st_numscalar(\"m1_ns_b\", b.x)\n> \n>     (s = m1B()).x = 42\n>     st_numscalar(\"m1_nc_s\", s.x)\n> }\n\n: m1_run()\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

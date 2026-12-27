@@ -1,0 +1,263 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2e_m4_plural_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(dead_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(fp_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(is_0_plural)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(is_1_sing)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(is_m1_plural)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(is_miss_plur)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m1x1_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ok_ascii)": {
+        "kind": "float",
+        "value": 127.0
+      },
+      "scalar(ok_nums)": {
+        "kind": "float",
+        "value": 17.0
+      },
+      "scalar(ok_words)": {
+        "kind": "float",
+        "value": 21.0
+      },
+      "scalar(rc_00_n)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_00_s)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_0arg)": {
+        "kind": "float",
+        "value": 3001.0
+      },
+      "scalar(rc_1_rmat)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_1arg)": {
+        "kind": "float",
+        "value": 3001.0
+      },
+      "scalar(rc_3arg)": {
+        "kind": "float",
+        "value": 3001.0
+      },
+      "scalar(rc_3arg_plus)": {
+        "kind": "float",
+        "value": 3001.0
+      },
+      "scalar(rc_4arg)": {
+        "kind": "float",
+        "value": 3001.0
+      },
+      "scalar(rc_cplx_n)": {
+        "kind": "float",
+        "value": 3253.0
+      },
+      "scalar(rc_dead_3arg)": {
+        "kind": "float",
+        "value": 3001.0
+      },
+      "scalar(rc_mat_n)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_mat_s)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_matn_nums)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_num_s1)": {
+        "kind": "float",
+        "value": 3254.0
+      },
+      "scalar(rc_num_s2)": {
+        "kind": "float",
+        "value": 3254.0
+      },
+      "scalar(rc_ptr_n)": {
+        "kind": "float",
+        "value": 3253.0
+      },
+      "scalar(rc_smatn_nums)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_str_mat)": {
+        "kind": "float",
+        "value": 3253.0
+      },
+      "scalar(rc_str_n)": {
+        "kind": "float",
+        "value": 3253.0
+      },
+      "scalar(rc_v1x1_n2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_v2x1_n)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_v2x1_s)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(v1x1_n2_ok)": {
+        "kind": "float",
+        "value": 1.0
+      }
+    },
+    "matrices": {
+      "nul1_bytes": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 97.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 98.0
+          }
+        ]
+      },
+      "nul2_bytes": {
+        "rows": 1,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ],
+          [
+            "",
+            "c4"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 97.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 98.0
+          },
+          {
+            "kind": "finite",
+            "value": 115.0
+          }
+        ]
+      },
+      "raw255_bytes": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 255.0
+          },
+          {
+            "kind": "finite",
+            "value": 115.0
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 2.\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: mata set matastrict on\n\n: string scalar m4_strict_plural(real scalar n, string scalar s) {\n>     return(plural(n, s))\n> }\n\n: string scalar m4_dead_3arg(real scalar flag) {\n>     if (flag) return(plural(2, \"cat\", \"cats\"))\n>     return(plural(2, \"cat\"))\n> }\n\n: void m4_run_plural_checks() {\n>     real rowvector nums\n>     string rowvector words\n>     real scalar i, ok_nums, ok_words, ok_ascii\n>     string scalar expected, got, r255, rnul1, rnul2\n>     real matrix m1, m2\n>     string matrix sm1, sm2\n>     pointer(function) scalar fp\n> \n>     // 1. Numeric boundary matrix\n>     nums = (0, 1, -1, 2, -2, 0.5, -0.5, 1.0, -1.0, 1.5, 1 + 1e-12, 1 - 1e-12, 1e15, -1e15, ., .a, .z)\n>     ok_nums = 0\n>     for (i = 1; i <= cols(nums); i++) {\n>         expected = (nums[i] == 1 ? \"cat\" : \"cats\")\n>         if (plural(nums[i], \"cat\") == expected & m4_strict_plural(nums[i], \"cat\") == expected) {\n>             ok_nums = ok_nums + 1\n>         }\n>     }\n>     st_numscalar(\"ok_nums\", ok_nums)\n>     st_numscalar(\"is_m1_plural\", plural(-1, \"cat\") == \"cats\")\n>     st_numscalar(\"is_0_plural\",  plural(0, \"cat\") == \"cats\")\n>     st_numscalar(\"is_1_sing\",    plural(1, \"cat\") == \"cat\")\n>     st_numscalar(\"is_miss_plur\", plural(., \"cat\") == \"cats\")\n> \n>     // 2. String rule matrix (always appends \"s\" when n != 1)\n>     words = (\"\", \" \", \"s\", \"S\", \"x\", \"z\", \"o\", \"y\", \"cat\", \"cats\", \"box\", \"bus\", \"city\",\n>              \"church\", \"dish\", \"hero\", \"CAT\", \"+es\", \"-s\", \"observation\", \"café\")\n>     ok_words = 0\n>     for (i = 1; i <= cols(words); i++) {\n>         if (plural(1, words[i]) == words[i] & plural(2, words[i]) == words[i] + \"s\") {\n>             ok_words = ok_words + 1\n>         }\n>     }\n>     st_numscalar(\"ok_words\", ok_words)\n> \n>     // Every printable/control ASCII byte 1..127\n>     ok_ascii = 0\n>     for (i = 1; i <= 127; i++) {\n>         if (plural(2, char(i)) == char(i) + \"s\" & plural(1, char(i)) == char(i)) {\n>             ok_ascii = ok_ascii + 1\n>         }\n>     }\n>     st_numscalar(\"ok_ascii\", ok_ascii)\n> \n>     // Raw non-UTF-8 byte & embedded NUL preservation\n>     r255 = plural(2, char(255))\n>     st_matrix(\"raw255_bytes\", ascii(r255))\n>     rnul1 = plural(1, \"a\" + char(0) + \"b\")\n>     rnul2 = plural(2, \"a\" + char(0) + \"b\")\n>     st_matrix(\"nul1_bytes\", ascii(rnul1))\n>     st_matrix(\"nul2_bytes\", ascii(rnul2))\n> \n>     // 1x1 matrices\n>     m1 = J(1, 1, 1); m2 = J(1, 1, 2)\n>     sm1 = J(1, 1, \"item\"); sm2 = J(1, 1, \"item\")\n>     st_numscalar(\"m1x1_ok\", plural(m1, sm1) == \"item\" & plural(m2, sm2) == \"items\")\n> \n>     // Function pointer &plural()\n>     fp = &plural()\n>     st_numscalar(\"fp_ok\", fp != NULL & (*fp)(1, \"dog\") == \"dog\" & (*fp)(2, \"dog\") == \"dogs\" & (*fp)(-1, \"dog\") == \"dogs\")\n> \n>     // Dead-branch 3-arg compiles cleanly when branch not taken\n>     got = m4_dead_3arg(0)\n>     st_numscalar(\"dead_ok\", got == \"cats\")\n> }\n\n: m4_run_plural_checks()\n\n: mata set matastrict off\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. capture mata: st_view(V=., 2, \"x\"); st_sview(SV=., 2, \"w\"); st_numscalar(\"v1x1_n2_ok\", plural(V, SV) == \"dogs\")\n. capture mata: _r = plural()\n",
+    "output_files": {},
+    "completed": true
+  }
+}

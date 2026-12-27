@@ -1,0 +1,207 @@
+{
+  "schema_version": 1,
+  "case_id": "mata_v2_files_timers_dataset",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(ds_kept)": {
+        "kind": "string",
+        "value": "ww"
+      },
+      "scalar(ds_name2)": {
+        "kind": "string",
+        "value": "w"
+      },
+      "scalar(ds_nobs1)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(ds_nobs2)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(ds_nobs3)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ds_nvar1)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(ds_nvar2)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(ds_nvar3)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ds_renamed)": {
+        "kind": "string",
+        "value": "ww"
+      },
+      "scalar(ds_sumx)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(ds_x)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(io_gone)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(io_l1)": {
+        "kind": "string",
+        "value": "line one"
+      },
+      "scalar(io_l2)": {
+        "kind": "string",
+        "value": "abc"
+      },
+      "scalar(io_l3)": {
+        "kind": "string",
+        "value": "tail"
+      },
+      "scalar(io_nl)": {
+        "kind": "string",
+        "value": "line one\n"
+      },
+      "scalar(io_rc_missing)": {
+        "kind": "float",
+        "value": 601.0
+      },
+      "scalar(io_read)": {
+        "kind": "string",
+        "value": "ne o"
+      },
+      "scalar(io_size)": {
+        "kind": "float",
+        "value": 22.0
+      },
+      "scalar(io_st0)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(io_tail)": {
+        "kind": "string",
+        "value": "il"
+      },
+      "scalar(io_tell)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(io_unlink2)": {
+        "kind": "float",
+        "value": 0.0
+      }
+    },
+    "matrices": {
+      "io_codes": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -602.0
+          },
+          {
+            "kind": "finite",
+            "value": -601.0
+          }
+        ]
+      },
+      "io_eof": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -1.0
+          }
+        ]
+      },
+      "tm_shape": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 2.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 6.\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: st_dropvar(\"z\")\n\n: st_numscalar(\"ds_nvar1\", st_nvar())\n\n: st_dropvar(2)\n\n: st_numscalar(\"ds_nvar2\", st_nvar())\n\n: st_strscalar(\"ds_name2\", st_varname(2))\n\n: st_varrename(\"w\", \"ww\")\n\n: st_strscalar(\"ds_renamed\", st_varname(2))\n\n: st_dropobsif(st_data(., \"x\") :> 4)\n\n: st_numscalar(\"ds_nobs1\", st_nobs())\n\n: st_dropobsin((1 \\ 3))\n\n: st_numscalar(\"ds_nobs2\", st_nobs())\n\n: st_numscalar(\"ds_sumx\", sum(st_data(., \"x\")))\n\n: st_keepobsin(2)\n\n: st_numscalar(\"ds_nobs3\", st_nobs())\n\n: st_numscalar(\"ds_x\", st_data(1, \"x\"))\n\n: st_keepvar(\"ww\")\n\n: st_numscalar(\"ds_nvar3\", st_nvar())\n\n: st_strscalar(\"ds_kept\", st_varname(1))\n\n: fh = fopen(\"zz_mata_v2_io.txt\", \"w\")\n\n: fput(fh, \"line one\")\n\n: fwrite(fh, \"abc\")\n\n: fput(fh, \"\")\n\n: fwrite(fh, \"tail\")\n\n: fclose(fh)\n\n: fh = fopen(\"zz_mata_v2_io.txt\", \"r\")\n\n: st_strscalar(\"io_l1\", fget(fh))\n\n: st_numscalar(\"io_tell\", ftell(fh))\n\n: st_strscalar(\"io_l2\", fget(fh))\n\n: st_strscalar(\"io_l3\", fget(fh))\n\n: st_numscalar(\"io_st0\", fstatus(fh))\n\n: eof = fget(fh)\n\n: st_matrix(\"io_eof\", (rows(eof), cols(eof), fstatus(fh)))\n\n: fseek(fh, 2, -1)\n\n: st_strscalar(\"io_read\", fread(fh, 4))\n\n: fseek(fh, -2, 1)\n\n: st_strscalar(\"io_tail\", fread(fh, 10))\n\n: fseek(fh, 0, -1)\n\n: st_strscalar(\"io_nl\", fgetnl(fh))\n\n: fclose(fh)\n\n: st_matrix(\"io_codes\", (_fopen(\"zz_mata_v2_io.txt\", \"w\"), _fopen(\"zz_mata_v2_none.txt\", \"r\")))\n\n: fh = fopen(\"zz_mata_v2_io.txt\", \"a\")\n\n: fput(fh, \"more\")\n\n: fclose(fh)\n\n: fh = fopen(\"zz_mata_v2_io.txt\", \"r\")\n\n: fseek(fh, 0, 1)\n\n: st_numscalar(\"io_size\", ftell(fh))\n\n: fclose(fh)\n\n: unlink(\"zz_mata_v2_io.txt\")\n\n: st_numscalar(\"io_gone\", fileexists(\"zz_mata_v2_io.txt\"))\n\n: st_numscalar(\"io_unlink2\", _unlink(\"zz_mata_v2_io.txt\"))\n\n: timer_clear(5)\n\n: timer_on(5)\n\n: timer_off(5)\n\n: tv = timer_value(5)\n\n: st_matrix(\"tm_shape\", (cols(tv), tv[2]))\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

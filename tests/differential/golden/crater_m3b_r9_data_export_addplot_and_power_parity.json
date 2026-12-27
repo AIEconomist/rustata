@@ -1,0 +1,247 @@
+{
+  "schema_version": 1,
+  "case_id": "crater_m3b_r9_data_export_addplot_and_power_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(pw_p158_d)": {
+        "kind": "float",
+        "value": -0.4214871529343808
+      },
+      "scalar(pw_p192_d)": {
+        "kind": "float",
+        "value": -0.2190532878623651
+      },
+      "scalar(pw_p96_d)": {
+        "kind": "float",
+        "value": 0.37850324210879327
+      },
+      "scalar(pw_t108_N)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(pw_t108_pa)": {
+        "kind": "float",
+        "value": 0.9245941706224923
+      },
+      "scalar(pw_t114_N)": {
+        "kind": "float",
+        "value": 5.672525035988258
+      },
+      "scalar(pw_t114_N1)": {
+        "kind": "float",
+        "value": 3.241442877707576
+      },
+      "scalar(pw_t141_N)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(pw_t141_pa)": {
+        "kind": "float",
+        "value": 0.9705588085492883
+      },
+      "scalar(pw_t155_N)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(pw_t155_pa)": {
+        "kind": "float",
+        "value": 0.981685154058469
+      },
+      "scalar(pw_t215_N)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(pw_t215_pa)": {
+        "kind": "float",
+        "value": 0.9865609796329541
+      },
+      "scalar(pw_t236_N)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(pw_t236_pa)": {
+        "kind": "float",
+        "value": 0.9999999998874765
+      },
+      "scalar(rc_ap_fn_step)": {
+        "kind": "float",
+        "value": 133.0
+      },
+      "scalar(rc_ap_fn_xyz)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ap_h_sabc)": {
+        "kind": "float",
+        "value": 121.0
+      },
+      "scalar(rc_ap_hw_bare)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_ap_hw_dot)": {
+        "kind": "float",
+        "value": 127.0
+      },
+      "scalar(rc_ap_hw_empty)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ap_kd_case)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_ap_lf_ci)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_ap_lf_r1)": {
+        "kind": "float",
+        "value": 122.0
+      },
+      "scalar(rc_ap_lf_r3)": {
+        "kind": "float",
+        "value": 123.0
+      },
+      "scalar(rc_ap_low_n)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_ap_lp_dneg)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_ap_lp_fw0)": {
+        "kind": "float",
+        "value": 2000.0
+      },
+      "scalar(rc_ap_lpci_nf)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ap_lpci_pwv)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_pw_q10)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(rc_pw_q49)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(rc_pw_t220)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(rc_pw_t233)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(rc_r9_land)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_r9_lm2001)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_r9_qa4)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_r9_qleg)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_r9_sp1)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_r9_sp2)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_r9_sqh)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_r9_sqw)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_r9_svg16k)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_r9_svgcs)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(rc_r9_tm20)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_r9_tm2001)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_r9_tm21e1)": {
+        "kind": "float",
+        "value": 198.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 120.\n. scatter y x, name(P, replace)\n(file r9_tm2001.ps not found)\n(file r9_tm21e1.ps not found)\n(file r9_lm2001.ps not found)\n(file r9_ps_sp1.ps not found)\n(file r9_ps_sp2.ps not found)\n(file r9_svg_cs.svg not found)\n. quietly stset t, failure(d)\n. power twomeans 0 7, nratio(0.75) sd1(1) sd2(2)\n\nPerforming iteration ...\n\nEstimated sample sizes for a two-sample means test\nSatterthwaite's t test assuming unequal variances\nH0: m2 = m1  versus  Ha: m2 != m1\n\nStudy parameters:\n\n        alpha =    0.0500\n        power =    0.8000\n        delta =    7.0000\n           m1 =    0.0000\n           m2 =    7.0000\n          sd1 =    1.0000\n          sd2 =    2.0000\n        N2/N1 =    0.7500\n\nEstimated sample sizes:\n\n            N =         7\n           N1 =         4\n           N2 =         3\n\nPerforming iteration ...\n\nEstimated sample sizes for a two-sample means test\nSatterthwaite's t test assuming unequal variances\nH0: m2 = m1  versus  Ha: m2 != m1\n\nStudy parameters:\n\n        alpha =    0.0500\n        power =    0.8000\n        delta =    8.0000\n           m1 =    0.0000\n           m2 =    8.0000\n          sd1 =    1.0000\n          sd2 =    2.0000\n        N2/N1 =    0.7500\n\nEstimated sample sizes:\n\n            N =    5.6725\n           N1 =    3.2414\n           N2 =    2.4311\n\nPerforming iteration ...\n\nEstimated sample sizes for a two-sample means test\nt test assuming sd1 = sd2 = sd\nH0: m2 = m1  versus  Ha: m2 > m1\n\nStudy parameters:\n\n        alpha =    0.0500\n        power =    0.8000\n        delta =    6.0000\n           m1 =    0.0000\n           m2 =    6.0000\n           sd =    1.0000\n\nEstimated sample sizes:\n\n            N =         4\n  N per group =         2\n\nPerforming iteration ...\n\nEstimated sample sizes for a two-sample means test\nt test assuming sd1 = sd2 = sd\nH0: m2 = m1  versus  Ha: m2 != m1\n\nStudy parameters:\n\n        alpha =    0.0500\n        power =    0.8000\n        delta =    9.0000\n           m1 =    0.0000\n           m2 =    9.0000\n           sd =    1.0000\n\nEstimated sample sizes:\n\n            N =         4\n  N per group =         2\n\nPerforming iteration ...\n\nEstimated sample sizes for a two-sample means test\nt test assuming sd1 = sd2 = sd\nH0: m2 = m1  versus  Ha: m2 != m1\n\nStudy parameters:\n\n        alpha =    0.0500\n        power =    0.8000\n        delta =    5.0000\n           m1 =    0.0000\n           m2 =    5.0000\n           sd =    1.0000\n        N2/N1 =    2.0000\n\nEstimated sample sizes:\n\n            N =         6\n           N1 =         2\n           N2 =         4\n\nPerforming iteration ...\n\nEstimated sample sizes for a two-sample means test\nt test assuming sd1 = sd2 = sd\nH0: m2 = m1  versus  Ha: m2 > m1\n\nStudy parameters:\n\n        alpha =    0.0500\n        power =    0.8000\n        delta =    9.0000\n           m1 =    0.0000\n           m2 =    9.0000\n           sd =    1.0000\n        N2/N1 =    2.0000\n\nEstimated sample sizes:\n\n            N =         6\n           N1 =         2\n           N2 =         4\n\nPerforming iteration ...\n\nEstimated target proportion for a one-sample proportion test\nScore z test\nH0: p = p0  versus  Ha: p != p0; pa < p0\n\nStudy parameters:\n\n        alpha =    0.0500\n        power =    0.8000\n            N =        11\n           p0 =    0.2500\n\nEstimated effect size and target proportion:\n\n        delta =    0.3785\n           pa =    0.6285\n\nPerforming iteration ...\n\nEstimated target proportion for a one-sample proportion test\nScore z test\nH0: p = p0  versus  Ha: p != p0; pa > p0\n\nStudy parameters:\n\n        alpha =    0.0500\n        power =    0.8000\n            N =         8\n           p0 =    0.8000\n\nEstimated effect size and target proportion:\n\n        delta =   -0.4215\n           pa =    0.3785\n\nPerforming iteration ...\n\nEstimated target proportion for a one-sample proportion test\nScore z test\nH0: p = p0  versus  Ha: p != p0; pa > p0\n\nStudy parameters:\n\n        alpha =    0.0500\n        power =    0.8000\n            N =        20\n           p0 =    0.9000\n\nEstimated effect size and target proportion:\n\n        delta =   -0.2191\n           pa =    0.6809\n",
+    "output_files": {
+      "r9_lm2001.ps": [
+        75,
+        69,
+        69,
+        80,
+        10
+      ],
+      "r9_ps_sp1.ps": [
+        75,
+        69,
+        69,
+        80,
+        10
+      ],
+      "r9_ps_sp2.ps": [
+        75,
+        69,
+        69,
+        80,
+        10
+      ],
+      "r9_svg_cs.svg": [
+        75,
+        69,
+        69,
+        80,
+        10
+      ],
+      "r9_tm2001.ps": [
+        75,
+        69,
+        69,
+        80,
+        10
+      ],
+      "r9_tm21e1.ps": [
+        75,
+        69,
+        69,
+        80,
+        10
+      ]
+    },
+    "completed": true
+  }
+}

@@ -1,0 +1,278 @@
+{
+  "schema_version": 1,
+  "case_id": "reghdfe_2way_cluster_twoway",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "e(F)": {
+        "kind": "float",
+        "value": 6.950213481788475
+      },
+      "e(N)": {
+        "kind": "float",
+        "value": 80.0
+      },
+      "e(N_clust)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "e(N_clust1)": {
+        "kind": "float",
+        "value": 8.0
+      },
+      "e(N_clust2)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "e(N_full)": {
+        "kind": "float",
+        "value": 80.0
+      },
+      "e(df_a)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "e(df_m)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "e(df_r)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "e(mss)": {
+        "kind": "float",
+        "value": 1967.512981656691
+      },
+      "e(num_singletons)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "e(r2)": {
+        "kind": "float",
+        "value": 0.4990651333031632
+      },
+      "e(r2_a)": {
+        "kind": "float",
+        "value": 0.3911714697069214
+      },
+      "e(r2_a_within)": {
+        "kind": "float",
+        "value": 0.21092696362916952
+      },
+      "e(r2_within)": {
+        "kind": "float",
+        "value": 0.23448138262531373
+      },
+      "e(rank)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "e(rmse)": {
+        "kind": "float",
+        "value": 5.512062595021533
+      },
+      "e(rss)": {
+        "kind": "float",
+        "value": 1974.884213343308
+      }
+    },
+    "matrices": {
+      "e(V)": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.08486030862401754
+          },
+          {
+            "kind": "finite",
+            "value": -0.09342127642919852
+          },
+          {
+            "kind": "finite",
+            "value": -0.1730912234788811
+          },
+          {
+            "kind": "finite",
+            "value": -0.09342127642919852
+          },
+          {
+            "kind": "finite",
+            "value": 0.15582198973424538
+          },
+          {
+            "kind": "finite",
+            "value": 0.07626384808451317
+          },
+          {
+            "kind": "finite",
+            "value": -0.1730912234788811
+          },
+          {
+            "kind": "finite",
+            "value": 0.07626384808451317
+          },
+          {
+            "kind": "finite",
+            "value": 0.489942808484691
+          }
+        ]
+      },
+      "e(b)": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.084566405874422
+          },
+          {
+            "kind": "finite",
+            "value": -1.2394394796863497
+          },
+          {
+            "kind": "finite",
+            "value": 9.301785981707457
+          }
+        ]
+      }
+    },
+    "sample": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 80.\n(MWFE estimator converged in 2 iterations)\nWarning: VCV matrix was non-positive semi-definite; adjustment from Cameron, Gelbach & Miller applied.\n\nHDFE Linear regression                            Number of obs   =         80\nAbsorbing 2 HDFE groups                           F(   2,      4) =       6.95\nStatistics robust to heteroskedasticity           Prob > F        =     0.0499\n                                                  R-squared       =     0.4991\n                                                  Adj R-squared   =     0.3912\nNumber of clusters (firm)    =          8         Within R-sq.    =     0.2345\nNumber of clusters (year)    =          5         Root MSE        =     5.5121\n\n                              (Std. err. adjusted for 5 clusters in firm year)\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.084566   .2913079     3.72   0.020     .2757659    1.893367\n          x2 |  -1.239439   .3947429    -3.14   0.035    -2.335422   -.1434574\n       _cons |   9.301786   .6999591    13.29   0.000     7.358388    11.24518\n------------------------------------------------------------------------------\n\nAbsorbed degrees of freedom:\n-----------------------------------------------------+\n Absorbed FE | Categories  - Redundant  = Num. Coefs |\n-------------+---------------------------------------|\n        firm |         8           8           0    *|\n        year |         5           5           0    *|\n-----------------------------------------------------+\n* = FE nested within cluster; treated as redundant for DoF computation\n\n. local __rustata_obs_rc = 0\n\n. qui noi di \"__RSE_244cfeea__\"\n",
+    "output_files": {},
+    "completed": true
+  }
+}

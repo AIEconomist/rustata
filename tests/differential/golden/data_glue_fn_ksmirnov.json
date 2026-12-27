@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "case_id": "data_glue_fn_ksmirnov",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(a_D)": {
+        "kind": "float",
+        "value": 0.20000000000000007
+      },
+      "scalar(a_D1)": {
+        "kind": "float",
+        "value": 0.20000000000000007
+      },
+      "scalar(a_D2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(a_g1)": {
+        "kind": "string",
+        "value": "0"
+      },
+      "scalar(a_g2)": {
+        "kind": "string",
+        "value": "1"
+      },
+      "scalar(a_p)": {
+        "kind": "float",
+        "value": 0.9882621862897301
+      },
+      "scalar(a_p1)": {
+        "kind": "float",
+        "value": 0.6703200460356391
+      },
+      "scalar(a_p2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(a_pc)": {
+        "kind": "float",
+        "value": 0.9758583131691891
+      },
+      "scalar(b_D)": {
+        "kind": "float",
+        "value": 0.5
+      },
+      "scalar(b_p)": {
+        "kind": "float",
+        "value": 0.1640791977266522
+      },
+      "scalar(b_pe)": {
+        "kind": "float",
+        "value": 0.16782134274394447
+      },
+      "scalar(c_D)": {
+        "kind": "float",
+        "value": 0.5
+      },
+      "scalar(c_pe)": {
+        "kind": "float",
+        "value": 0.16782134274394447
+      },
+      "scalar(d_D)": {
+        "kind": "float",
+        "value": 0.1002083962442733
+      },
+      "scalar(d_D1)": {
+        "kind": "float",
+        "value": 0.1002083962442733
+      },
+      "scalar(d_D2)": {
+        "kind": "float",
+        "value": -0.0840144709512995
+      },
+      "scalar(d_p)": {
+        "kind": "float",
+        "value": 0.987982549922681
+      },
+      "scalar(d_pc)": {
+        "kind": "float",
+        "value": 0.97760927904523
+      },
+      "scalar(rc_groups)": {
+        "kind": "float",
+        "value": 450.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 20.\n\nTwo-sample Kolmogorov–Smirnov test for equality of distribution functions\n\nSmaller group             D     p-value  \n---------------------------------------\n0                    0.2000       0.670\n1                    0.0000       1.000\nCombined K-S         0.2000       0.988\n\nTwo-sample Kolmogorov–Smirnov test for equality of distribution functions\n\nSmaller group             D     p-value      Exact\n--------------------------------------------------\n0                    0.5000       0.082\n1                    0.0000       1.000\nCombined K-S         0.5000       0.164      0.168\n\nTwo-sample Kolmogorov–Smirnov test for equality of distribution functions\n\nSmaller group             D     p-value      Exact\n--------------------------------------------------\n0                    0.5000       0.082\n1                    0.0000       1.000\nCombined K-S         0.5000       0.164      0.168\n\nNote: Ties exist in combined dataset;\n      there are 15 unique values out of 20 observations.\n\nOne-sample Kolmogorov–Smirnov test against theoretical distribution\n            normal((x-7)/4)\n\nSmaller group             D     p-value  \n---------------------------------------\nx                    0.1002       0.669\nCumulative          -0.0840       0.754\nCombined K-S         0.1002       0.988\nh takes on 3 values, not 2\n",
+    "output_files": {},
+    "completed": true
+  }
+}

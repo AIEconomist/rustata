@@ -1,0 +1,152 @@
+{
+  "schema_version": 1,
+  "case_id": "aie279_m17_separated_choices",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(m17_h1_b)": {
+        "kind": "float",
+        "value": 2.5579176156953958
+      },
+      "scalar(m17_h1_ll)": {
+        "kind": "float",
+        "value": -295.83661518085836
+      },
+      "scalar(m17_h1_s)": {
+        "kind": "float",
+        "value": 7.634783767763953
+      },
+      "scalar(m17_h2_b)": {
+        "kind": "float",
+        "value": 343.02532447010867
+      },
+      "scalar(m17_h2_i)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(m17_h2_s)": {
+        "kind": "float",
+        "value": 12132.736340749358
+      },
+      "scalar(m17_h3_b)": {
+        "kind": "float",
+        "value": 428.3043484417112
+      },
+      "scalar(m17_h3_i)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(m17_h3_s)": {
+        "kind": "float",
+        "value": 266075.25259742554
+      },
+      "scalar(m17_h4_b)": {
+        "kind": "float",
+        "value": -380.01733662853894
+      },
+      "scalar(m17_h4_i)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(m17_h4_s)": {
+        "kind": "float",
+        "value": 16712.815881953404
+      },
+      "scalar(m17_h5_b)": {
+        "kind": "float",
+        "value": -1.1268873934640726
+      },
+      "scalar(m17_h5_s)": {
+        "kind": "float",
+        "value": 1.3883884101759008
+      },
+      "scalar(m17_h6_b)": {
+        "kind": "float",
+        "value": 0.6299530231361724
+      },
+      "scalar(m17_h6_s)": {
+        "kind": "float",
+        "value": 0.7545607237384391
+      },
+      "scalar(m17_i1_c)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_i2_i)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(m17_i3_i)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(m17_i4_rc)": {
+        "kind": "float",
+        "value": 125.0
+      },
+      "scalar(m17_j1_b)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m17_j1_s)": {
+        "kind": "float",
+        "value": 0.3937515891685859
+      },
+      "scalar(m17_j2_v)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_j3_b)": {
+        "kind": "float",
+        "value": 20.798111620072945
+      },
+      "scalar(m17_j3_i)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(m17_j3_s)": {
+        "kind": "float",
+        "value": 992.0940283645534
+      },
+      "scalar(m17_j4_b)": {
+        "kind": "float",
+        "value": -1.9518229722109148
+      },
+      "scalar(m17_j4_ll)": {
+        "kind": "float",
+        "value": -67.5919803280308
+      },
+      "scalar(m17_j4_s)": {
+        "kind": "float",
+        "value": 1.6600454808511564
+      },
+      "scalar(m17_k1_0)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_k1_b)": {
+        "kind": "float",
+        "value": -400.276157806543
+      },
+      "scalar(m17_k1_s)": {
+        "kind": "float",
+        "value": 0.5644886533220198
+      },
+      "scalar(m17_k1_w)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_k1_x)": {
+        "kind": "float",
+        "value": 13157879.582900662
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 600.\n\nPanel variable: g (balanced)\n. //    start leaves out their rows, and then one of the other levels\n. gen byte f0 = cond(!many & u1 < 0.25, 1, 1 + f)\n. quietly clogit many x1 x2, group(g) tolerance(0) ltolerance(0) iterate(50)\n. gen double gap = cond(many, 0.4 + x1 + 1.5, x1 - 1.5)\n. gen double far = 400 * x1\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -1,0 +1,416 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2d_m12_r3_closure",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(r3_big_ccicf_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r3_big_cciex_rc)": {
+        "kind": "float",
+        "value": 19.0
+      },
+      "scalar(r3_big_cciexw_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r3_big_ccitb_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r3_big_cciw_lb)": {
+        "kind": "float",
+        "value": 139174092.368371
+      },
+      "scalar(r3_big_cciw_or)": {
+        "kind": "float",
+        "value": 322122547.2
+      },
+      "scalar(r3_big_cciw_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r3_big_csi_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r3_big_csi_rd)": {
+        "kind": "float",
+        "value": 0.7499999906867744
+      },
+      "scalar(r3_big_csi_rr)": {
+        "kind": "float",
+        "value": 3.999999962747097
+      },
+      "scalar(r3_cc_a0_cp_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_cc_a0_df_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_cc_cd0_df_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_cc_d0_df_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_ccby_tbw_cr)": {
+        "kind": "float",
+        "value": 0.2112955132981022
+      },
+      "scalar(r3_ccby_tbw_mh)": {
+        "kind": "float",
+        "value": 0.2047426155416596
+      },
+      "scalar(r3_ccby_wtb_cr)": {
+        "kind": "float",
+        "value": 0.2112955132981022
+      },
+      "scalar(r3_ccby_wtb_mh)": {
+        "kind": "float",
+        "value": 0.2047426155416596
+      },
+      "scalar(r3_cci_cf_tb_lb)": {
+        "kind": "float",
+        "value": 0.2719861190250085
+      },
+      "scalar(r3_cci_ex_tb_lb)": {
+        "kind": "float",
+        "value": 0.2719861190250085
+      },
+      "scalar(r3_cci_ex_w_lb)": {
+        "kind": "float",
+        "value": 0.2725148475430259
+      },
+      "scalar(r3_cci_ex_w_pe)": {
+        "kind": "float",
+        "value": 0.5044757698516283
+      },
+      "scalar(r3_cci_tb_cf_lb)": {
+        "kind": "float",
+        "value": 0.2719861190250085
+      },
+      "scalar(r3_cci_tb_w_lb)": {
+        "kind": "float",
+        "value": 0.2725148475430259
+      },
+      "scalar(r3_cci_w_cf_lb)": {
+        "kind": "float",
+        "value": 0.2725148475430259
+      },
+      "scalar(r3_cci_w_tb_lb)": {
+        "kind": "float",
+        "value": 0.2725148475430259
+      },
+      "scalar(r3_cci_zm_tb_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_cci_zm_w_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_cczm_cr_lb)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r3_cczm_w_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_cs_2a0_chi2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r3_cs_2a0_df)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_cs_a0_chi2)": {
+        "kind": "float",
+        "value": 7.243852615356445
+      },
+      "scalar(r3_cs_a0_df)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(r3_cs_ac0_chi2)": {
+        "kind": "float",
+        "value": 7.283916473388672
+      },
+      "scalar(r3_cs_ac0_df)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_cs_cd0_chi2)": {
+        "kind": "float",
+        "value": 7.175938606262207
+      },
+      "scalar(r3_cs_cd0_df)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(r3_cs_d0_chi2)": {
+        "kind": "float",
+        "value": 10.85361003875732
+      },
+      "scalar(r3_cs_d0_df)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(r3_cs_woolf_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r3_csby_woolf_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r3_csi_otbw_or)": {
+        "kind": "float",
+        "value": 0.2725148475430259
+      },
+      "scalar(r3_csi_otbw_rd)": {
+        "kind": "float",
+        "value": -0.2675947985305904
+      },
+      "scalar(r3_csi_owtb_or)": {
+        "kind": "float",
+        "value": 0.2725148475430259
+      },
+      "scalar(r3_csi_owtb_rd)": {
+        "kind": "float",
+        "value": -0.2675947985305904
+      },
+      "scalar(r3_csi_owtb_rr)": {
+        "kind": "float",
+        "value": 0.3970128168245834
+      },
+      "scalar(r3_csi_zm_tb_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_csi_zm_w_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_csor_2a0_chi2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r3_csor_2a0_df)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_csor_a0_chi2)": {
+        "kind": "float",
+        "value": 9.364303588867188
+      },
+      "scalar(r3_csor_a0_df)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(r3_csor_ac0_chi2)": {
+        "kind": "float",
+        "value": 9.07373046875
+      },
+      "scalar(r3_csor_ac0_df)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_csor_cd0_chi2)": {
+        "kind": "float",
+        "value": 9.07373046875
+      },
+      "scalar(r3_csor_cd0_df)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_csor_d0_chi2)": {
+        "kind": "float",
+        "value": 9.364303588867188
+      },
+      "scalar(r3_csor_d0_df)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(r3_csorby_tbw_cr)": {
+        "kind": "float",
+        "value": 0.2112955132981022
+      },
+      "scalar(r3_csorby_tbw_mh)": {
+        "kind": "float",
+        "value": 0.2047426155416596
+      },
+      "scalar(r3_csorby_wtb_cr)": {
+        "kind": "float",
+        "value": 0.2112955132981022
+      },
+      "scalar(r3_csorby_wtb_mh)": {
+        "kind": "float",
+        "value": 0.2047426155416596
+      },
+      "scalar(r3_cszm_cr_lb)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r3_cszm_w_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_dip_m2par_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r3_dip_m2z0_est)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r3_dip_m2z0_lb_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_dip_m2z0_se_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_dip_q1_est)": {
+        "kind": "float",
+        "value": 0.5
+      },
+      "scalar(r3_dip_q1_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r3_dip_q1_se)": {
+        "kind": "float",
+        "value": 0.2
+      },
+      "scalar(r3_dip_q2_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r3_dip_q2_se)": {
+        "kind": "float",
+        "value": 0.282842712474619
+      },
+      "scalar(r3_dip_q2sep_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r3_dip_q2sep_se)": {
+        "kind": "float",
+        "value": 0.3
+      },
+      "scalar(r3_dip_qsp_est)": {
+        "kind": "float",
+        "value": 1.5
+      },
+      "scalar(r3_dip_qsp_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r3_dir_1m_el)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_dir_1m_eu)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_dir_1m_p)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_dir_1p_el)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_dir_1p_eu)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_dir_1p_p)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_dir_2m_d)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_dir_2m_el)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_dir_2m_em)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_dir_2m_eu)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_dir_2m_p)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_dir_2p_eu)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_dir_2p_p)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r3_extm_cc_chi2)": {
+        "kind": "float",
+        "value": 0.0357238785925329
+      },
+      "scalar(r3_extm_cc_chi2p)": {
+        "kind": "float",
+        "value": 0.105109415948391
+      },
+      "scalar(r3_extm_cc_df)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(r3_extm_cs_chi2mh)": {
+        "kind": "float",
+        "value": 0.1075041592121124
+      },
+      "scalar(r3_extm_cs_df)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(r3_extm_cs_rr)": {
+        "kind": "float",
+        "value": 0.9313725490196079
+      },
+      "scalar(r3_huge_cciw_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r3_huge_csi_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r3_huge_csi_rd)": {
+        "kind": "float",
+        "value": 0.75
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": ". clear\n\n            g        cv        ev         w\n  1. 1 1 1 8\n  2. 1 1 0 2\n  3. 1 0 1 2\n  4. 1 0 0 8\n  5. 2 1 1 3\n  6. 2 1 0 7\n  7. 2 0 1 7\n  8. 2 0 0 3\n  9. 3 1 0 5\n 10. 3 0 1 5\n 11. 3 0 0 5\n 12. end\n\n               g | Odds ratio     [95% conf. interval]   M–H weight\n-----------------+-------------------------------------------------\n               1 |         16      1.309559   239.5361           .2 (exact)\n               2 |   .1836735      .0179891     1.6834         2.45 (exact)\n               3 |          0             0   1.031467     1.666667 (exact)\n-----------------+-------------------------------------------------\n           Crude |   .8979592      .2701745   2.970453              (exact)\n    M–H combined |   .8455598      .3146465   2.272301              \n-------------------------------------------------------------------\nTest of homogeneity (Tarone)   chi2(2) =    14.11  Pr>chi2 = 0.0009\n\n                 Test that combined odds ratio = 1:\n                                Mantel–Haenszel chi2(1) =      0.13\n                                                Pr>chi2 =    0.7187\n\n               g |  Risk ratio    [95% conf. interval]   M–H weight\n-----------------+-------------------------------------------------\n               1 |           4     1.114665   14.35408            1 \n               2 |    .4285714     .1529975     1.2005          3.5 \n               3 |           0            .          .     1.666667 \n-----------------+-------------------------------------------------\n           Crude |    .9428571     .5254143   1.691959              \n    M–H combined |    .8918919       .44525   1.786572\n-------------------------------------------------------------------\nTest of homogeneity (M–H)      chi2(2) =    7.244  Pr>chi2 = 0.0267\n\n               g |  Odds ratio    [95% conf. interval]   M–H weight\n-----------------+-------------------------------------------------\n               1 |          16     1.970528   129.7779           .2 (Cornfield)\n               2 |    .1836735     .0289764   1.163992         2.45 (Cornfield)\n               3 |           0            0   1.031467     1.666667 (Cornfield)\n-----------------+-------------------------------------------------\n           Crude |    .8979592     .3131507   2.576732              \n    M–H combined |    .8455598     .3146465   2.272301\n-------------------------------------------------------------------\nTest of homogeneity (M–H)      chi2(2) =    9.364  Pr>chi2 = 0.0093\n\n                 Test that combined odds ratio = 1:\n                                Mantel–Haenszel chi2(1) =      0.13\n                                                Pr>chi2 =    0.7187\n. clear\n\n            g        cv        ev         w\n  1. 1 1 1 8\n  2. 1 1 0 2\n  3. 1 0 1 2\n  4. 1 0 0 8\n  5. 2 1 1 3\n  6. 2 1 0 7\n  7. 2 0 1 7\n  8. 2 0 0 3\n  9. 3 1 1 5\n 10. 3 1 0 5\n 11. end\n\n               g | Odds ratio     [95% conf. interval]   M–H weight\n-----------------+-------------------------------------------------\n               1 |         16      1.309559   239.5361           .2 (exact)\n               2 |   .1836735      .0179891     1.6834         2.45 (exact)\n               3 |          .             0          .            0 (exact)\n-----------------+-------------------------------------------------\n           Crude |   1.396825      .3884037   5.074113              (exact)\n    M–H combined |   1.377358      .4531409   4.186593              \n-------------------------------------------------------------------\nTest of homogeneity (Tarone)   chi2(2) =    10.22  Pr>chi2 = 0.0060\n\n                 Test that combined odds ratio = 1:\n                                Mantel–Haenszel chi2(1) =      0.38\n                                                Pr>chi2 =    0.5376\n\n               g |  Risk ratio    [95% conf. interval]   M–H weight\n-----------------+-------------------------------------------------\n               1 |           4     1.114665   14.35408            1 \n               2 |    .4285714     .1529975     1.2005          3.5 \n               3 |           1            1          1          2.5 \n-----------------+-------------------------------------------------\n           Crude |    1.142857     .7249724   1.801617              \n    M–H combined |    1.142857     .7179791   1.819165\n-------------------------------------------------------------------\nTest of homogeneity (M–H)      chi2(2) =    7.176  Pr>chi2 = 0.0277\n\n               g |  Odds ratio    [95% conf. interval]   M–H weight\n-----------------+-------------------------------------------------\n               1 |          16     1.970528   129.7779           .2 (Cornfield)\n               2 |    .1836735     .0289764   1.163992         2.45 (Cornfield)\n               3 |           .            0          .            0 (Cornfield)\n-----------------+-------------------------------------------------\n           Crude |    1.396825     .4559961   4.276106              \n    M–H combined |    1.377358     .4531409   4.186593\n-------------------------------------------------------------------\nTest of homogeneity (M–H)      chi2(1) =    9.074  Pr>chi2 = 0.0026\n\n                 Test that combined odds ratio = 1:\n                                Mantel–Haenszel chi2(1) =      0.38\n                                                Pr>chi2 =    0.5376\n. clear\n\n            g        cv        ev         w\n  1. 1 1 1 8\n  2. 1 1 0 2\n  3. 1 0 1 2\n  4. 1 0 0 8\n  5. 2 1 1 3\n  6. 2 1 0 7\n  7. 2 0 1 7\n  8. 2 0 0 3\n  9. 3 1 1 5\n 10. 3 1 0 5\n 11. 3 0 1 5\n 12. end\n\n               g | Odds ratio     [95% conf. interval]   M–H weight\n-----------------+-------------------------------------------------\n               1 |         16      1.309559   239.5361           .2 (exact)\n               2 |   .1836735      .0179891     1.6834         2.45 (exact)\n               3 |          0             0   1.031467     1.666667 (exact)\n-----------------+-------------------------------------------------\n           Crude |   .8979592      .2701745   2.970453              (exact)\n    M–H combined |   .8455598      .3146465   2.272301              \n-------------------------------------------------------------------\nTest of homogeneity (Tarone)   chi2(2) =    14.11  Pr>chi2 = 0.0009\n\n                 Test that combined odds ratio = 1:\n                                Mantel–Haenszel chi2(1) =      0.13\n                                                Pr>chi2 =    0.7187\n\n               g |  Risk ratio    [95% conf. interval]   M–H weight\n-----------------+-------------------------------------------------\n               1 |           4     1.114665   14.35408            1 \n               2 |    .4285714     .1529975     1.2005          3.5 \n               3 |          .5     .2690274   .9292735     3.333333 \n-----------------+-------------------------------------------------\n           Crude |     .952381     .5878656    1.54292              \n    M–H combined |    .9148936     .5529444   1.513769\n-------------------------------------------------------------------\nTest of homogeneity (M–H)      chi2(2) =   10.854  Pr>chi2 = 0.0044\n\n               g |  Odds ratio    [95% conf. interval]   M–H weight\n-----------------+-------------------------------------------------\n               1 |          16     1.970528   129.7779           .2 (Cornfield)\n               2 |    .1836735     .0289764   1.163992         2.45 (Cornfield)\n               3 |           0            0   1.031467     1.666667 (Cornfield)\n-----------------+-------------------------------------------------\n           Crude |    .8979592     .3131507   2.576732              \n    M–H combined |    .8455598     .3146465   2.272301\n-------------------------------------------------------------------\nTest of homogeneity (M–H)      chi2(2) =    9.364  Pr>chi2 = 0.0093\n\n                 Test that combined odds ratio = 1:\n                                Mantel–Haenszel chi2(1) =      0.13\n                                                Pr>chi2 =    0.7187\n. clear\n\n            g        cv        ev         w\n  1. 1 1 1 8\n  2. 1 1 0 2\n  3. 1 0 1 2\n  4. 1 0 0 8\n  5. 2 1 1 3\n  6. 2 1 0 7\n  7. 2 0 1 7\n  8. 2 0 0 3\n  9. 3 1 0 5\n 10. 3 0 0 5\n 11. end\n\n               g |  Risk ratio    [95% conf. interval]   M–H weight\n-----------------+-------------------------------------------------\n               1 |           4     1.114665   14.35408            1 \n               2 |    .4285714     .1529975     1.2005          3.5 \n               3 |           .            .          .            0 \n-----------------+-------------------------------------------------\n           Crude |    1.178571     .6793642   2.044604              \n    M–H combined |    1.222222     .6074093   2.459342\n-------------------------------------------------------------------\nTest of homogeneity (M–H)      chi2(1) =    7.284  Pr>chi2 = 0.0070\n\n               g |  Odds ratio    [95% conf. interval]   M–H weight\n-----------------+-------------------------------------------------\n               1 |          16     1.970528   129.7779           .2 (Cornfield)\n               2 |    .1836735     .0289764   1.163992         2.45 (Cornfield)\n               3 |           .            .          .            0 (Cornfield)\n-----------------+-------------------------------------------------\n           Crude |    1.396825     .4559961   4.276106              \n    M–H combined |    1.377358     .4531409   4.186593\n-------------------------------------------------------------------\nTest of homogeneity (M–H)      chi2(1) =    9.074  Pr>chi2 = 0.0026\n\n                 Test that combined odds ratio = 1:\n                                Mantel–Haenszel chi2(1) =      0.38\n                                                Pr>chi2 =    0.5376\n. clear\n\n            g        cv        ev         w\n  1. 1 1 0 5\n  2. 1 0 1 5\n  3. 1 0 0 5\n  4. 2 1 0 4\n  5. 2 0 1 6\n  6. 2 0 0 4\n  7. end\n\n               g |  Risk ratio    [95% conf. interval]   M–H weight\n-----------------+-------------------------------------------------\n               1 |           0            .          .     1.666667 \n               2 |           0            .          .     1.714286 \n-----------------+-------------------------------------------------\n           Crude |           0            .          .              \n    M–H combined |           0            .          .\n-------------------------------------------------------------------\nTest of homogeneity (M–H)      chi2(1) =    0.000  Pr>chi2 = 1.0000\n\n               g |  Odds ratio    [95% conf. interval]   M–H weight\n-----------------+-------------------------------------------------\n               1 |           0            0   1.031467     1.666667 (Cornfield)\n               2 |           0            0   .8892167     1.714286 (Cornfield)\n-----------------+-------------------------------------------------\n           Crude |           0            0   .4052197              \n    M–H combined |           0            .          .\n-------------------------------------------------------------------\nTest of homogeneity (M–H)      chi2(1) =    0.000  Pr>chi2 = 1.0000\n\n                 Test that combined odds ratio = 1:\n                                Mantel–Haenszel chi2(1) =      7.39\n                                                Pr>chi2 =    0.0066\n. cci 10 20 0 0, woolf\n\n                                                         Proportion\n                 |   Exposed   Unexposed  |      Total      exposed\n-----------------+------------------------+------------------------\n           Cases |        10          20  |         30       0.3333\n        Controls |         0           0  |          0            .\n-----------------+------------------------+------------------------\n           Total |        10          20  |         30       0.3333\n                 |                        |\n                 |      Point estimate    |    [95% conf. interval]\n                 |------------------------+------------------------\n      Odds ratio |                .       |           .           . (Woolf)\n Attr. frac. ex. |                .       |           .           . (Woolf)\n Attr. frac. pop |                .       |\n                 +-------------------------------------------------\n                               chi2(1) =        .  Pr>chi2 =      .\n\n Note: Exact confidence levels not possible with zero count cells.\n\n                                                         Proportion\n                 |   Exposed   Unexposed  |      Total      exposed\n-----------------+------------------------+------------------------\n           Cases |        10          20  |         30       0.3333\n        Controls |         0           0  |          0            .\n-----------------+------------------------+------------------------\n           Total |        10          20  |         30       0.3333\n                 |                        |\n                 |      Point estimate    |    [95% conf. interval]\n                 |------------------------+------------------------\n      Odds ratio |                .       |           .           . (tb)\n Attr. frac. ex. |                .       |           .           . (tb)\n Attr. frac. pop |                .       |\n                 +-------------------------------------------------\n                               chi2(1) =        .  Pr>chi2 =      .\n\n Note: Exact confidence levels not possible with zero count cells.\n\n                 |   Exposed   Unexposed  |      Total\n-----------------+------------------------+-----------\n           Cases |        10          20  |         30\n        Noncases |         0           0  |          0\n-----------------+------------------------+-----------\n           Total |        10          20  |         30\n                 |                        |\n            Risk |         1           1  |          1\n                 |                        |\n                 |      Point estimate    |    [95% conf. interval]\n                 |------------------------+------------------------\n Risk difference |                0       |           0           0 \n      Risk ratio |                1       |           1           1 \n Attr. frac. ex. |                0       |           0           0 \n Attr. frac. pop |                0       |\n      Odds ratio |                .       |           .           . (Woolf)\n                 +-------------------------------------------------\n                               chi2(1) =        .  Pr>chi2 =      .\n\n                 |   Exposed   Unexposed  |      Total\n-----------------+------------------------+-----------\n           Cases |        10          20  |         30\n        Noncases |         0           0  |          0\n-----------------+------------------------+-----------\n           Total |        10          20  |         30\n                 |                        |\n            Risk |         1           1  |          1\n                 |                        |\n                 |      Point estimate    |    [95% conf. interval]\n                 |------------------------+------------------------\n Risk difference |                0       |           .           . (tb)\n      Risk ratio |                1       |           .           . (tb)\n Attr. frac. ex. |                0       |           .           . (tb)\n Attr. frac. pop |                0       |\n      Odds ratio |                .       |           .           . (tb)\n                 +-------------------------------------------------\n                               chi2(1) =        .  Pr>chi2 =      .\n\n                                                         Proportion\n                 |   Exposed   Unexposed  |      Total      exposed\n-----------------+------------------------+------------------------\n           Cases |        10          20  |         30       0.3333\n        Controls |        30          40  |         70       0.4286\n-----------------+------------------------+------------------------\n           Total |        40          60  |        100       0.4000\n                 |                        |\n                 |      Point estimate    |    [95% conf. interval]\n                 |------------------------+------------------------\n      Odds ratio |         .6666667       |    .2725148      1.6309 (Woolf)\n Prev. frac. ex. |         .3333333       |   -.6308999    .7274852 (Woolf)\n Prev. frac. pop |         .1428571       |\n                 +-------------------------------------------------\n                               chi2(1) =     0.79  Pr>chi2 = 0.3730\n\n                                                         Proportion\n                 |   Exposed   Unexposed  |      Total      exposed\n-----------------+------------------------+------------------------\n           Cases |        10          20  |         30       0.3333\n        Controls |        30          40  |         70       0.4286\n-----------------+------------------------+------------------------\n           Total |        40          60  |        100       0.4000\n                 |                        |\n                 |      Point estimate    |    [95% conf. interval]\n                 |------------------------+------------------------\n      Odds ratio |         .6666667       |    .2725148      1.6309 (Woolf)\n Prev. frac. ex. |         .3333333       |   -.6308999    .7274852 (Woolf)\n Prev. frac. pop |         .1428571       |\n                 +-------------------------------------------------\n                               chi2(1) =     0.79  Pr>chi2 = 0.3730\n\n                                                         Proportion\n                 |   Exposed   Unexposed  |      Total      exposed\n-----------------+------------------------+------------------------\n           Cases |        10          20  |         30       0.3333\n        Controls |        30          40  |         70       0.4286\n-----------------+------------------------+------------------------\n           Total |        40          60  |        100       0.4000\n                 |                        |\n                 |      Point estimate    |    [95% conf. interval]\n                 |------------------------+------------------------\n      Odds ratio |         .6666667       |    .2725148      1.6309 (Woolf)\n Prev. frac. ex. |         .3333333       |   -.6308999    .7274852 (Woolf)\n Prev. frac. pop |         .1428571       |\n                 +-------------------------------------------------\n                               chi2(1) =     0.79  Pr>chi2 = 0.3730\n\n                                                         Proportion\n                 |   Exposed   Unexposed  |      Total      exposed\n-----------------+------------------------+------------------------\n           Cases |        10          20  |         30       0.3333\n        Controls |        30          40  |         70       0.4286\n-----------------+------------------------+------------------------\n           Total |        40          60  |        100       0.4000\n                 |                        |\n                 |      Point estimate    |    [95% conf. interval]\n                 |------------------------+------------------------\n      Odds ratio |         .6666667       |    .2719861     1.63407 (tb)\n Prev. frac. ex. |         .3333333       |   -.6340703    .7280139 (tb)\n Prev. frac. pop |         .1428571       |\n                 +-------------------------------------------------\n                               chi2(1) =     0.79  Pr>chi2 = 0.3730\n\n                                                         Proportion\n                 |   Exposed   Unexposed  |      Total      exposed\n-----------------+------------------------+------------------------\n           Cases |        10          20  |         30       0.3333\n        Controls |        30          40  |         70       0.4286\n-----------------+------------------------+------------------------\n           Total |        40          60  |        100       0.4000\n                 |                        |\n                 |      Point estimate    |    [95% conf. interval]\n                 |------------------------+------------------------\n      Odds ratio |         .6666667       |    .2719861     1.63407 (tb)\n Prev. frac. ex. |         .3333333       |   -.6340703    .7280139 (tb)\n Prev. frac. pop |         .1428571       |\n                 +-------------------------------------------------\n                               chi2(1) =     0.79  Pr>chi2 = 0.3730\n\n                                                         Proportion\n                 |   Exposed   Unexposed  |      Total      exposed\n-----------------+------------------------+------------------------\n           Cases |        10          20  |         30       0.3333\n        Controls |        30          40  |         70       0.4286\n-----------------+------------------------+------------------------\n           Total |        40          60  |        100       0.4000\n                 |                        |\n                 |      Point estimate    |    [95% conf. interval]\n                 |------------------------+------------------------\n      Odds ratio |         .6666667       |    .2725148      1.6309 (Woolf)\n Prev. frac. ex. |         .3333333       |   -.6308999    .7274852 (Woolf)\n Prev. frac. pop |         .1428571       |\n                 +-------------------------------------------------\n                                  1-sided Fisher's exact P = 0.2533\n                                  2-sided Fisher's exact P = 0.5045\n\n                                                         Proportion\n                 |   Exposed   Unexposed  |      Total      exposed\n-----------------+------------------------+------------------------\n           Cases |        10          20  |         30       0.3333\n        Controls |        30          40  |         70       0.4286\n-----------------+------------------------+------------------------\n           Total |        40          60  |        100       0.4000\n                 |                        |\n                 |      Point estimate    |    [95% conf. interval]\n                 |------------------------+------------------------\n      Odds ratio |         .6666667       |    .2719861     1.63407 (tb)\n Prev. frac. ex. |         .3333333       |   -.6340703    .7280139 (tb)\n Prev. frac. pop |         .1428571       |\n                 +-------------------------------------------------\n                                  1-sided Fisher's exact P = 0.2533\n                                  2-sided Fisher's exact P = 0.5045\n\n                 |   Exposed   Unexposed  |      Total\n-----------------+------------------------+-----------\n           Cases |        10          20  |         30\n        Noncases |        30          40  |         70\n-----------------+------------------------+-----------\n           Total |        40          60  |        100\n                 |                        |\n            Risk |       .25    .3333333  |         .3\n                 |                        |\n                 |      Point estimate    |    [95% conf. interval]\n                 |------------------------+------------------------\n Risk difference |        -.0833333       |   -.2675948    .1009281 (tb)\n      Risk ratio |              .75       |    .3970128    1.416831 (tb)\n Prev. frac. ex. |              .25       |   -.4168308    .6029872 (tb)\n Prev. frac. pop |               .1       |\n      Odds ratio |         .6666667       |    .2725148      1.6309 (Woolf)\n                 +-------------------------------------------------\n                               chi2(1) =     0.79  Pr>chi2 = 0.3730\n\n                 |   Exposed   Unexposed  |      Total\n-----------------+------------------------+-----------\n           Cases |        10          20  |         30\n        Noncases |        30          40  |         70\n-----------------+------------------------+-----------\n           Total |        40          60  |        100\n                 |                        |\n            Risk |       .25    .3333333  |         .3\n                 |                        |\n                 |      Point estimate    |    [95% conf. interval]\n                 |------------------------+------------------------\n Risk difference |        -.0833333       |   -.2675948    .1009281 (tb)\n      Risk ratio |              .75       |    .3970128    1.416831 (tb)\n Prev. frac. ex. |              .25       |   -.4168308    .6029872 (tb)\n Prev. frac. pop |               .1       |\n      Odds ratio |         .6666667       |    .2725148      1.6309 (Woolf)\n                 +-------------------------------------------------\n                               chi2(1) =     0.79  Pr>chi2 = 0.3730\nNumber of observations (_N) was 0, now 40.\n\n               g | Odds ratio     [95% conf. interval]   M–H weight\n-----------------+-------------------------------------------------\n               1 |          1      .1476768   6.771543         1.05 (Woolf)\n               2 |   .6428571      .1008799   4.096607          1.4 (Woolf)\n-----------------+-------------------------------------------------\n           Crude |   .7959184      .2112955   2.998105              (Woolf)\n    M–H combined |   .7959184      .2047426   3.094061              (tb)\n-------------------------------------------------------------------\nTest of homogeneity (M–H)      chi2(1) =     0.11  Pr>chi2 = 0.7450\n\n                 Test that combined odds ratio = 1:\n                                Mantel–Haenszel chi2(1) =      0.11\n                                                Pr>chi2 =    0.7418\n\n               g | Odds ratio     [95% conf. interval]   M–H weight\n-----------------+-------------------------------------------------\n               1 |          1      .1476768   6.771543         1.05 (Woolf)\n               2 |   .6428571      .1008799   4.096607          1.4 (Woolf)\n-----------------+-------------------------------------------------\n           Crude |   .7959184      .2112955   2.998105              (Woolf)\n    M–H combined |   .7959184      .2047426   3.094061              (tb)\n-------------------------------------------------------------------\nTest of homogeneity (M–H)      chi2(1) =     0.11  Pr>chi2 = 0.7450\n\n                 Test that combined odds ratio = 1:\n                                Mantel–Haenszel chi2(1) =      0.11\n                                                Pr>chi2 =    0.7418\n\n               g |  Odds ratio    [95% conf. interval]   M–H weight\n-----------------+-------------------------------------------------\n               1 |           1     .1476768   6.771543         1.05 (Woolf)\n               2 |    .6428571     .1008799   4.096607          1.4 (Woolf)\n-----------------+-------------------------------------------------\n           Crude |    .7959184     .2112955   2.998105              \n    M–H combined |    .7959184     .2047426   3.094061              (tb)\n-------------------------------------------------------------------\nTest of homogeneity (M–H)      chi2(1) =    0.106  Pr>chi2 = 0.7450\n\n                 Test that combined odds ratio = 1:\n                                Mantel–Haenszel chi2(1) =      0.11\n                                                Pr>chi2 =    0.7418\n\n               g |  Odds ratio    [95% conf. interval]   M–H weight\n-----------------+-------------------------------------------------\n               1 |           1     .1476768   6.771543         1.05 (Woolf)\n               2 |    .6428571     .1008799   4.096607          1.4 (Woolf)\n-----------------+-------------------------------------------------\n           Crude |    .7959184     .2112955   2.998105              \n    M–H combined |    .7959184     .2047426   3.094061              (tb)\n-------------------------------------------------------------------\nTest of homogeneity (M–H)      chi2(1) =    0.106  Pr>chi2 = 0.7450\n\n                 Test that combined odds ratio = 1:\n                                Mantel–Haenszel chi2(1) =      0.11\n                                                Pr>chi2 =    0.7418\n. clear\n\n            g        cv        ev         w\n  1. 1 1 1 5\n  2. 1 1 0 5\n  3. 2 1 1 5\n  4. 2 1 0 5\n  5. end\n\n               g | Odds ratio     [95% conf. interval]   M–H weight\n-----------------+-------------------------------------------------\n               1 |          .             0          .            0 (exact)\n               2 |          .             0          .            0 (exact)\n-----------------+-------------------------------------------------\n           Crude |          .             0          .              (exact)\n    M–H combined |          .             .          .              \n-------------------------------------------------------------------\nTest of homogeneity (Tarone)   chi2(1) =        .  Pr>chi2 =      .\n\n                 Test that combined odds ratio = 1:\n                                Mantel–Haenszel chi2(1) =         .\n                                                Pr>chi2 =         .\n\n               g | Odds ratio     [95% conf. interval]   M–H weight\n-----------------+-------------------------------------------------\n               1 |          .             .          .            0 (Woolf)\n               2 |          .             .          .            0 (Woolf)\n-----------------+-------------------------------------------------\n           Crude |          .             .          .              (Woolf)\n    M–H combined |          .             .          .              \n-------------------------------------------------------------------\nTest of homogeneity (Tarone)   chi2(1) =        .  Pr>chi2 =      .\n\n                 Test that combined odds ratio = 1:\n                                Mantel–Haenszel chi2(1) =         .\n                                                Pr>chi2 =         .\n\n               g |  Odds ratio    [95% conf. interval]   M–H weight\n-----------------+-------------------------------------------------\n               1 |           .            0          .            0 (Cornfield)\n               2 |           .            0          .            0 (Cornfield)\n-----------------+-------------------------------------------------\n           Crude |           .            0          .              \n    M–H combined |           .            .          .\n-------------------------------------------------------------------\n\n                 Test that combined odds ratio = 1:\n                                Mantel–Haenszel chi2(1) =         .\n                                                Pr>chi2 =         .\n\n               g |  Odds ratio    [95% conf. interval]   M–H weight\n-----------------+-------------------------------------------------\n               1 |           .            .          .            0 (Woolf)\n               2 |           .            .          .            0 (Woolf)\n-----------------+-------------------------------------------------\n           Crude |           .            .          .              \n    M–H combined |           .            .          .\n-------------------------------------------------------------------\n\n                 Test that combined odds ratio = 1:\n                                Mantel–Haenszel chi2(1) =         .\n                                                Pr>chi2 =         .\n. clear\nNumber of observations (_N) was 0, now 60.\n(40 missing values generated)\n\n              gm | Odds ratio     [95% conf. interval]   M–H weight\n-----------------+-------------------------------------------------\n               1 |        .75      .0727628   7.866131          1.2 (exact)\n               . |   1.142857       .127719    11.1334         1.05 (exact)\n              .a |   .8333333      .0914952   8.328274          1.2 (exact)\n-----------------+-------------------------------------------------\n           Crude |   .9033816      .2689868   3.083086              (exact)\n    M–H combined |   .8985507       .304325   2.653063              \n-------------------------------------------------------------------\nTest of homogeneity (M–H)      chi2(2) =     0.11  Pr>chi2 = 0.9488\n\n                 Test that combined odds ratio = 1:\n                                Mantel–Haenszel chi2(1) =      0.04\n                                                Pr>chi2 =    0.8501\n\n              gm |  Risk ratio    [95% conf. interval]   M–H weight\n-----------------+-------------------------------------------------\n               1 |    .8181818     .2150941   3.112226         1.65 \n               . |    1.090909     .3252122   3.659403         1.65 \n              .a |    .8888889     .2676672   2.951888          1.8 \n-----------------+-------------------------------------------------\n           Crude |    .9346405      .455914   1.916048              \n    M–H combined |    .9313725     .4544308   1.908882\n-------------------------------------------------------------------\nTest of homogeneity (M–H)      chi2(2) =    0.108  Pr>chi2 = 0.9477\n. capture csi 2147483648 10 20 30\n. capture program drop _m12_r3_er\n        /eq0 |  (omitted)\n. power twomeans 0 0.5, n(40) notable\n\nEstimated power for a two-sample means test\nt test assuming sd1 = sd2 = sd\nH0: m2 = m1  versus  Ha: m2 != m1\n\nStudy parameters:\n\n        alpha =    0.0500\n            N =        40\n  N per group =        20\n        delta =    0.5000\n           m1 =    0.0000\n           m2 =    0.5000\n           sd =    1.0000\n\nEstimated power:\n\n        power =    0.3379\n\nEstimated power for a two-sample means test\nt test assuming sd1 = sd2 = sd\nH0: m2 = m1  versus  Ha: m2 != m1\n\nStudy parameters:\n\n        alpha =    0.0500\n            N =        40\n  N per group =        20\n        delta =    0.5000\n           m1 =    0.0000\n           m2 =    0.5000\n         diff =    0.5000\n           sd =    1.0000\n\nEstimated power:\n\n        power =    0.3379\n\nPerforming iteration ...\n\nEstimated experimental-group mean for a two-sample means test\nt test assuming sd1 = sd2 = sd\nH0: m2 = m1  versus  Ha: m2 != m1; m2 > m1\n\nStudy parameters:\n\n        alpha =    0.0500\n        power =    0.8000\n            N =        40\n  N per group =        20\n           m1 =    0.0000\n           sd =    1.0000\n\nEstimated effect size and experimental-group mean:\n\n        delta =    0.9091\n           m2 =    0.9091\n\nPerforming iteration ...\n\nEstimated experimental-group mean for a two-sample means test\nt test assuming sd1 = sd2 = sd\nH0: m2 = m1  versus  Ha: m2 != m1; m2 < m1\n\nStudy parameters:\n\n        alpha =    0.0500\n        power =    0.8000\n            N =        40\n  N per group =        20\n           m1 =    0.0000\n           sd =    1.0000\n\nEstimated effect size and experimental-group mean:\n\n        delta =   -0.9091\n           m2 =   -0.9091\n\nPerforming iteration ...\n\nEstimated experimental-group mean for a two-sample means test\nt test assuming sd1 = sd2 = sd\nH0: m2 = m1  versus  Ha: m2 != m1; m2 < m1\n\nEstimated power for a one-sample mean test\nt test\nH0: m = m0  versus  Ha: m != m0\n\nStudy parameters:\n\n        alpha =    0.0500\n            N =        40\n        delta =    0.5000\n           m0 =    0.0000\n           ma =    0.5000\n           sd =    1.0000\n\nEstimated power:\n\n        power =    0.8694\n\nPerforming iteration ...\n\nEstimated target mean for a one-sample mean test\nt test\nH0: m = m0  versus  Ha: m != m0; ma > m0\n\nStudy parameters:\n\n        alpha =    0.0500\n        power =    0.8000\n            N =        40\n           m0 =    0.0000\n           sd =    1.0000\n\nEstimated effect size and target mean:\n\n        delta =    0.4543\n           ma =    0.4543\n\nPerforming iteration ...\n\nEstimated target mean for a one-sample mean test\nt test\nH0: m = m0  versus  Ha: m != m0; ma < m0\n\nStudy parameters:\n\n        alpha =    0.0500\n        power =    0.8000\n            N =        40\n           m0 =    0.0000\n           sd =    1.0000\n\nEstimated effect size and target mean:\n\n        delta =   -0.4543\n           ma =   -0.4543\n\nEstimated power for a one-sample proportion test\nScore z test\nH0: p = p0  versus  Ha: p != p0\n\nStudy parameters:\n\n        alpha =    0.0500\n            N =        40\n        delta =    0.2000\n           p0 =    0.3000\n           pa =    0.5000\n\nEstimated power:\n\n        power =    0.7684\n\nPerforming iteration ...\n\nEstimated target proportion for a one-sample proportion test\nScore z test\nH0: p = p0  versus  Ha: p != p0; pa > p0\n\nStudy parameters:\n\n        alpha =    0.0500\n        power =    0.8000\n            N =        40\n           p0 =    0.3000\n\nEstimated effect size and target proportion:\n\n        delta =    0.2085\n           pa =    0.5085\n\nPerforming iteration ...\n\nEstimated target proportion for a one-sample proportion test\nScore z test\nH0: p = p0  versus  Ha: p != p0; pa < p0\n\nStudy parameters:\n\n        alpha =    0.0500\n        power =    0.8000\n            N =        40\n           p0 =    0.3000\n\nEstimated effect size and target proportion:\n\n        delta =   -0.1845\n           pa =    0.1155\n\nEstimated power for a two-sample proportions test\nPearson's chi-squared test \nH0: p2 = p1  versus  Ha: p2 != p1\n\nStudy parameters:\n\n        alpha =    0.0500\n            N =        40\n  N per group =        20\n        delta =    0.2000  (difference)\n           p1 =    0.3000\n           p2 =    0.5000\n\nEstimated power:\n\n        power =    0.2476\n\nPerforming iteration ...\n\nEstimated experimental-group proportion for a two-sample proportions test\nPearson's chi-squared test \nH0: p2 = p1  versus  Ha: p2 != p1; p2 > p1\n\nStudy parameters:\n\n        alpha =    0.0500\n        power =    0.8000\n            N =        40\n  N per group =        20\n           p1 =    0.3000\n\nEstimated effect size and experimental-group proportion:\n\n        delta =    0.4298  (difference)\n           p2 =    0.7298\n",
+    "output_files": {},
+    "completed": true
+  }
+}

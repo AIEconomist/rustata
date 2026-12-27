@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "case_id": "gauntlet_w2_estimation_abbreviations",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(probe_text)": {
+        "kind": "string",
+        "value": "regress yout xlong wlo | rc 0 k 3    .463694 xlong1 wlong _cons|regress yo xlong i.gr | rc 0 k 6    .488025 xlong1 0b.grp 1.grp 2.grp 3.grp _cons|regress yout c.xlong#c.wlo | rc 0 k 2   .0808374 c.xlong1#c.wlong _cons|regress yout L.xlong wlong | rc 0 k 3    -.26399 L.xlong1 wlong _cons|regress D.yo xlong | rc 0 k 2    .732867 xlong1 _cons|regress yout i.grp#c.xlo | rc 0 k 5    .375533 0b.grp#c.xlong1 1.grp#c.xlong1 2.grp#c.xlong1 3.grp#c.xlong1 _cons|regress yout amb | rc 111 k .          . |regress yout xlong1-wlo | rc 0 k 3    .463694 xlong1 wlong _cons|xtreg yo xlong wlo, fe | rc 0 k 3    .463799 xlong1 wlong _cons|areg yo xlong, absorb(idv) | rc 0 k 2    .487979 xlong1 _cons|qreg yo xlong wlo | rc 0 k 3    .435714 xlong1 wlong _cons|probit ybi xlong | rc 0 k 2    .330659 ybin:xlong1 ybin:_cons|logit ybi xlong wlo | rc 0 k 3    .523459 ybin:xlong1 ybin:wlong ybin:_cons|rreg yo xlong | rc 0 k 2    .488697 xlong1 _cons|glm ycn xlong, family(poisson) | rc 0 k 2    .129611 ycnt:xlong1 ycnt:_cons|ivregress 2sls yo wlo (xlong = zins) | rc 0 k 3    16.2617 xlong1 wlong _cons|summarize amb | rc 111 k .          . |regress yout xlong, cluster(idv) | rc 0 k 2    .487384 xlong1 _cons|regress yout xlong if gr==1 | rc 0 k 2    .455252 xlong1 _cons|xtreg y x* , fe | rc 0 k 4    .465484|xtreg y x1-x3, fe cluster(id) | rc 0 k 4    .465484|areg y x?, absorb(id) | rc 0 k 4    .465484|qreg y x* | rc 0 k 4    .499999|probit yb x* | rc 0 k 4    .352446|logit yb x1-x3 | rc 0 k 4      .5767|rreg y x* | rc 0 k 4    .462522|glm yc x*, family(poisson) | rc 0 k 4    .111535|ivregress 2sls y x2 x3 (x1 = z*) | rc 0 k 4    15.1977|xtreg F.y x* L.x1, fe | rc 0 k 5   -.151123|"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "(file __probe.txt not found)\nNumber of observations (_N) was 0, now 200.\n\nPanel variable: idvar (strongly balanced)\n Time variable: tvar, 1 to 10\n         Delta: 1 unit\n  2.     capture `cmd'\n  3.     local rc = _rc\n  4.     local k = .\n  5.     local b1 = .\n  6.     if `rc' == 0 {\n  7.         local k = colsof(e(b))\n  8.         matrix __b = e(b)\n  9.         local b1 = __b[1,1]\n 10.         local names : colfullnames __b\n 11.     }\n 12.     else local names\n 13.     file write __pf \"`cmd' | rc `rc' k `k' \" %10.6g (`b1') \" `names'\" _n\n 14. }\nNumber of observations (_N) was 0, now 200.\n\nPanel variable: id (strongly balanced)\n Time variable: t, 1 to 10\n         Delta: 1 unit\n.     tempname zzin\n.     file open `zzin' using \"__probe.txt\", read text\n.     file read `zzin' zzline\n.     while r(eof) == 0 {\n  2.         local zzall `\"`macval(zzall)'`macval(zzline)'|\"'\n  3.         file read `zzin' zzline\n  4.     }\n.     file close `zzin'\n. }\n",
+    "output_files": {},
+    "completed": true
+  }
+}

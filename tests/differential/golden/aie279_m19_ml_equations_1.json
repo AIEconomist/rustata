@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "case_id": "aie279_m19_ml_equations_1",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(m19_start4_ll)": {
+        "kind": "float",
+        "value": -1.0500000000000003
+      },
+      "scalar(m19_start4_path)": {
+        "kind": "float",
+        "value": -44.00000000000056
+      },
+      "scalar(m19_start5)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(m19_start5_ll)": {
+        "kind": "float",
+        "value": -7.5
+      },
+      "scalar(m19_start5_path)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(m19_start6)": {
+        "kind": "float",
+        "value": 15.0
+      },
+      "scalar(m19_start6_ll)": {
+        "kind": "float",
+        "value": -5.0
+      },
+      "scalar(m19_start6_path)": {
+        "kind": "float",
+        "value": 632.5
+      },
+      "scalar(m19_start7)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m19_start7_ll)": {
+        "kind": "float",
+        "value": -31.0
+      },
+      "scalar(m19_start7_path)": {
+        "kind": "float",
+        "value": -11.0
+      },
+      "scalar(m19_start8)": {
+        "kind": "float",
+        "value": 58.0
+      },
+      "scalar(m19_start8_ll)": {
+        "kind": "float",
+        "value": -1.0500000000000003
+      },
+      "scalar(m19_start8_path)": {
+        "kind": "float",
+        "value": -44.00000000000056
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": ". program define m19_eq\n  1.     args todo b lnf\n  2.     tempvar a c\n  3.     if \"$READ\" == \"\" mleval `a' = `b', eq(1)\n  4.     if \"$READ\" != \"\" quietly matrix score double `a' = `b', eq(a)\n  5.     if \"$SCALAR\" == \"\" mleval `c' = `b', eq(2)\n  6.     if \"$SCALAR\" != \"\" {\n  7.         tempname c\n  8.         mleval `c' = `b', eq(2) scalar\n  9.     }\n 10.     scalar runs = runs + 1\n 11.     scalar path = path + runs * (1000 * `a'[3] + `a'[8] + 100 * `c' + `b'[1, 1])\n 12.     quietly replace `lnf' = $F if $ML_samp\n 13. end\n. program define m19_all\n  1.     gettoken tag 0 : 0\n  2.     scalar runs = 0\n  3.     scalar path = 0\n  4.     m19_fit `tag' `0'\n  5.     scalar m19_`tag'_n = runs\n  6.     scalar m19_`tag'_path = path\n  7.     scalar m19_`tag'_t = m19_`tag'\n  8.     scalar m19_`tag'_r = m19_`tag'\n  9.     if m19_`tag' < 1000 exit\n 10.     scalar m19_`tag'_r = 1000 * e(converged) + e(rank)\n 11.     matrix V = e(V)\n 12.     mata: st_numscalar(\"m19_`tag'_t\", sum(st_matrix(\"V\") :* (1::rows(st_matrix(\"V\")))))\n 13. end\n. global F -ln(1 + exp(cond(y, -1, 1) * (\\`a' + \\`c')))\n. program define m19_sum\n  1.     args todo b lnf\n  2.     tempvar l\n  3.     quietly gen double `l' = .\n  4.     m19_eq `todo' `b' `l'\n  5.     mlsum `lnf' = `l'\n  6. end\n. program define m19_two\n  1.     args todo b lnf\n  2.     tempvar a c\n  3.     mleval `a' = `b', eq(1)\n  4.     mleval `c' = `b', eq(2)\n  5.     quietly replace `lnf' = cond(three == 1, 0, cond(three == 2, `a', `c')) - ln(1 + exp(`a') + exp(`c'))\n  6. end\n. program define m19_gap\n  1.     args lnf a b c d\n  2.     if \"`d'\" == \"\" local d 0\n  3.     quietly replace `lnf' = -2.5 - 0.5 * (`a' - y)^2 - 0.5 * (`b' - 2 * y)^2 - (`c' - 0.25)^2 - 0.75 * (`d' - y)^2\n  4.     quietly replace `lnf' = . if `$P' > $PT + 1e-6 & `$Q' > $QT + 1e-6\n  5. end\n. program define m19_basin\n  1.     args todo b lnf\n  2.     scalar runs = runs + 1\n  3.     scalar path = path + runs * (`b'[1, 1] + 3 * `b'[1, 2])\n  4.     scalar `lnf' = cond(abs(`b'[1, 1]) < 0.25, -1 - (`b'[1, 1] - 0.1)^2 - (`b'[1, 2] - 0.2)^2, -5 - (`b'[1, 1] - 2)^2 - (`b'[1, 2] - 1)^2)\n  5.     if $HOLE & `b'[1, 1] == 0 scalar `lnf' = .\n  6. end\n",
+    "output_files": {},
+    "completed": true
+  }
+}

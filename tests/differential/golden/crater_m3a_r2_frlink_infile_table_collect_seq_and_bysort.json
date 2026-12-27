@@ -1,0 +1,132 @@
+{
+  "schema_version": 1,
+  "case_id": "crater_m3a_r2_frlink_infile_table_collect_seq_and_bysort",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(bt_empty_N1)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(bt_empty_t)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(col_csv_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(col_html_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(col_xlsx_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(fr_drop_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(fr_type_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(fr_v1)": {
+        "kind": "float",
+        "value": 510.0
+      },
+      "scalar(fr_v2)": {
+        "kind": "float",
+        "value": 520.0
+      },
+      "scalar(fr_v4_dot)": {
+        "kind": "float",
+        "value": 540.0
+      },
+      "scalar(fr_v5_dota)": {
+        "kind": "float",
+        "value": 550.0
+      },
+      "scalar(inf_fr_N)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(inf_fr_nm1_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(inf_fr_x1)": {
+        "kind": "float",
+        "value": 15.0
+      },
+      "scalar(inf_fr_x2_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(inf_fw_N)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(inf_fw_id1)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(inf_fw_v1)": {
+        "kind": "float",
+        "value": 56.78
+      },
+      "scalar(inf_fw_v2)": {
+        "kind": "float",
+        "value": 90.12
+      },
+      "scalar(inf_lbl_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(inf_ml_N)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(inf_ml_c2)": {
+        "kind": "float",
+        "value": 300.0
+      },
+      "scalar(inf_ml_d2)": {
+        "kind": "float",
+        "value": 400.0
+      },
+      "scalar(seq_by_sum)": {
+        "kind": "float",
+        "value": 66.0
+      },
+      "scalar(seq_dn_last)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "scalar(seq_dn_sum)": {
+        "kind": "float",
+        "value": 162.0
+      },
+      "scalar(seq_up_last)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(seq_up_sum)": {
+        "kind": "float",
+        "value": 87.0
+      },
+      "scalar(tab_bogus_rc)": {
+        "kind": "float",
+        "value": 198.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": ". *    target re-sort & non-key edit, spaces around `=`, exclude(), and r(459) on target drop\n. set obs 5\nNumber of observations (_N) was 0, now 5.\n(1 real change made, 1 to missing)\n(1 real change made, 1 to missing)\n.     set obs 6\nNumber of observations (_N) was 0, now 6.\n.     gen int id = _n\n.     replace id = . in 4\n(1 real change made, 1 to missing)\n.     replace id = .a in 5\n(1 real change made, 1 to missing)\n.     replace id = 99 in 6\n(1 real change made)\n.     gen double val = 10 * _n\n.     gen double extra = 100 * _n\n. }\n(all observations in frame default matched)\n(6 real changes made)\n(1 variable copied from linked frame)\n. frame lk: drop if id == 99\n(1 observation deleted)\n. clear\nNumber of observations (_N) was 0, now 12.\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n        s_up |         12        7.25     2.73446          4         12\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n        s_dn |         12        13.5    1.167748         12         15\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n        s_by |         12         5.5    1.783765          3          8\n. gen double yy = sin(_n * 0.7) + 0.5 * g\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> g = 1\n\nTwo-sample t test with equal variances\n------------------------------------------------------------------------------\n   Group |     Obs        Mean    Std. err.   Std. dev.   [95% conf. interval]\n---------+--------------------------------------------------------------------\n       0 |       3    .6496207    .5440303     .942288   -1.691153    2.990394\n       1 |       3    .8855479    .3735537    .6470139   -.7217238     2.49282\n---------+--------------------------------------------------------------------\nCombined |       6    .7675843    .2998088    .7343787   -.0030988    1.538267\n---------+--------------------------------------------------------------------\n    diff |           -.2359272    .6599328               -2.068194     1.59634\n------------------------------------------------------------------------------\n    diff = mean(0) - mean(1)                                      t =  -0.3575\nH0: diff = 0                                     Degrees of freedom =        4\n\n    Ha: diff < 0                 Ha: diff != 0                 Ha: diff > 0\n Pr(T < t) = 0.3694         Pr(|T| > |t|) = 0.7388          Pr(T > t) = 0.6306\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> g = 2\nno observations\n. file open fh using \"r2_fw.txt\", write replace\n(file r2_fw.txt not found)\n(file r2_fw.dct not found)\n\ninfile dictionary using \"r2_fw.txt\" {\n_firstline(2)\nint id %2f \"ID Label\"\ndouble val %4.2f \"Val Label\"\n}\n\n(2 observations read)\n(file r2_ml.txt not found)\n(file r2_ml.dct not found)\n\ninfile dictionary using \"r2_ml.txt\" {\n_lines(2)\n_line(1)\nint a int b\n_line(2)\nint c int d\n}\n\n(2 observations read)\n(file r2_free.txt not found)\n(eof not at end of obs)\n(2 observations read)\n. clear\n\n             g          y          w\n  1. 1 10 2\n  2. 1 20 6\n  3. 2 30 1\n  4. 2 40 3\n  5. end\n\n-------------------------------------------------------------------------------------------------------------------------------\n        |      Mean   Standard deviation   Standard error of the mean   Variance   Coefficient of variation   Percent     Total\n        |         y                    y                            y          y                          y                   y\n--------+----------------------------------------------------------------------------------------------------------------------\ng       |                                                                                                                      \n  1     |      17.5             6.123724                     4.330127       37.5                   .3499271     66.67        35\n  2     |      37.5             6.123724                     4.330127       37.5                   .1632993     33.33        75\n  Total |  24.16667             11.97992                     5.989961   143.5185                   .4957209    100.00   96.6667\n-------------------------------------------------------------------------------------------------------------------------------\n\n-------------------------------------\n        |      Mean   Total   Percent\n        |         y       y          \n--------+----------------------------\ng       |                            \n  1     |      17.5     140     66.67\n  2     |      37.5     150     33.33\n  Total |  24.16667     290    100.00\n-------------------------------------\n\n--------------------\n        |  Frequency\n--------+-----------\ng       |           \n  1     |          2\n  2     |          2\n  Total |          4\n--------------------\n(collection Table exported to file r2_col.html)\n(collection Table exported to file r2_col.xlsx)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

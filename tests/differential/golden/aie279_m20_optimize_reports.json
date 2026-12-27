@@ -1,0 +1,208 @@
+{
+  "schema_version": 1,
+  "case_id": "aie279_m20_optimize_reports",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 43,
+      "variables": [
+        {
+          "name": "line",
+          "storage_type": {
+            "kind": "str",
+            "width": 800
+          },
+          "label": null,
+          "display_format": "%800s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "fresh log: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "nr: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "nr more: 0 | g 0 0 | H -2 0 0 -4 | V_oim .5 0 0 .25 | calls 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "nm after nr: 0 0 0 7 0 | first .6 .25 | init .5 .25 | params 1.50469 -1.8875 | value -.280022 -10.375 | V . . . . | log -10.375 -6.9675 -5.46063 -1.13266 -.434414 -.344932 -.280022 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "nm after nr more: 0 | g . . | H . . . . | V_oim . . . . | calls 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "nm on: 0 0 0 16 1 | first 1.60469 -1.8875 | init .5 .25 | params .999805 -1.99971 | value -2.1e-07 -.280022 | V . . . . | log -.280022 -.280022 -.270022 -.183147 -.044709 -.044709 -.009397 -.003303 -.000413 -.000374 -.000022 -.000022 -1.2e-06 -1.2e-06 -2.3e-07 -2.1e-07 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "nm on more: 0 | g . . | H . . . . | V_oim . . . . | calls 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "nm 1: 0 0 0 2 0 | first .6 .25 | init .5 .25 | params .65 .05 | value -8.5275 -10.375 | V . . . . | log -10.375 -8.5275 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "nm 1 more: 0 | g . . | H . . . . | V_oim . . . . | calls 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "nm 2: 0 0 0 3 0 | first .6 .25 | init .5 .25 | params .875 -.05 | value -7.62063 -10.375 | V . . . . | log -10.375 -8.5275 -7.62063 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "nm 2 more: 0 | g . . | H . . . . | V_oim . . . . | calls 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "nm 3: 0 0 0 4 0 | first .6 .25 | init .5 .25 | params 1.0875 -.5 | value -4.50766 -10.375 | V . . . . | log -10.375 -8.5275 -7.62063 -4.50766 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "nm 3 more: 0 | g . . | H . . . . | V_oim . . . . | calls 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "nm 4: 0 0 0 5 0 | first .6 .25 | init .5 .25 | params 1.64375 -.925 | value -2.72566 -10.375 | V . . . . | log -10.375 -8.5275 -7.62063 -4.50766 -2.72566 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "nm 4 more: 0 | g . . | H . . . . | V_oim . . . . | calls 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "nm 5: 0 0 0 6 0 | first .6 .25 | init .5 .25 | params 1.85625 -1.375 | value -1.51441 -10.375 | V . . . . | log -10.375 -8.5275 -7.62063 -4.50766 -2.72566 -1.51441 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "nm 5 more: 0 | g . . | H . . . . | V_oim . . . . | calls 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "nm 6: 0 0 0 7 0 | first .6 .25 | init .5 .25 | params 1.85625 -1.375 | value -1.51441 -10.375 | V . . . . | log -10.375 -8.5275 -7.62063 -4.50766 -2.72566 -1.51441 -1.51441 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "nm 6 more: 0 | g . . | H . . . . | V_oim . . . . | calls 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "count d0: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "count d0 more: 0 | g 0 0 | H -2 0 0 -4 | V_oim .5 0 0 .25 | calls 45 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "count bfgs d0: 0 0 0 6 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 -10.125 -.06365 -.060566 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "count bfgs d0 more: 0 | g -1.2e-07 -2.1e-06 | H -2 0 0 -4 | V_oim .5 0 0 .25 | calls 59 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "count d1: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "count d1 more: 0 | g 0 0 | H -2 0 0 -4 | V_oim .5 0 0 .25 | calls 4 15 0"
+            },
+            {
+              "kind": "str",
+              "value": "count bfgs d1: 0 0 0 6 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 -10.125 -.06365 -.060566 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "count bfgs d1 more: 0 | g -1.2e-07 -2.1e-06 | H -2 0 0 -4 | V_oim .5 0 0 .25 | calls 10 11 0"
+            },
+            {
+              "kind": "str",
+              "value": "count d2: 0 0 0 3 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "count d2 more: 0 | g 0 0 | H -2 0 0 -4 | V_oim .5 0 0 .25 | calls 4 0 3"
+            },
+            {
+              "kind": "str",
+              "value": "count bfgs d2: 0 0 0 6 1 | first .5 .25 | init .5 .25 | params 1 -2 | value 0 -10.375 | V .5 0 0 .25 | log -10.375 -10.125 -.06365 -.060566 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "count bfgs d2 more: 0 | g -1.2e-07 -2.1e-06 | H -2 0 0 -4 | V_oim .5 0 0 .25 | calls 10 6 1"
+            },
+            {
+              "kind": "str",
+              "value": "count nm: 0 0 0 36 1 | first .6 .25 | init .5 .25 | params 1 -1.99993 | value 0 -10.375 | V . . . . | log -.221235 -.021406 -.021406 -.019842 -.00002 -.00002 -.00002 -.00002 -.00002 -.00002 -.00002 -.00002 -9.0e-07 -9.0e-07 -9.0e-07 -2.4e-07 -2.4e-07 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "count nm more: 0 | g . . | H . . . . | V_oim . . . . | calls 83 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "count nm more: 0 0 0 10 1 | first 1.1 -1.99993 | init .5 .25 | params 1 -1.99993 | value 0 0 | V . . . . | log 0 0 0 0 0 0 0 0 0 0 -9.0e-07 -2.4e-07 -2.4e-07 0 0 0 -.221235 -.021406 -.021406 -.019842"
+            },
+            {
+              "kind": "str",
+              "value": "count nm more more: 0 | g . . | H . . . . | V_oim . . . . | calls 113 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "count nm off: 0 0 0 10 1 | first 1.1 -1.99993 | init .5 .25 | params 1 -1.99993 | value 0 0 | V . . . . | log 0 0 0 0 0 0 0 0 0 0 -9.0e-07 -2.4e-07 -2.4e-07 0 0 0 -.221235 -.021406 -.021406 -.019842"
+            },
+            {
+              "kind": "str",
+              "value": "count nm off more: 0 | g . . | H . . . . | V_oim . . . . | calls 113 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "corner: 3 3 430 0 0 | first 5.05 0 | init 4.95 0 | params 4.95 0 | value . . | V . . . . | log 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "corner more: 36 | g . . | H . . . . | V_oim . . . . | calls 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "no evaluator: 24 24 111 evaluator function required"
+            },
+            {
+              "kind": "str",
+              "value": "no start: 25 25 198 starting values for parameters required"
+            },
+            {
+              "kind": "str",
+              "value": "missing start: 26 26 198 missing parameter values not allowed"
+            },
+            {
+              "kind": "str",
+              "value": "no deltas: 17 17 111 simplex delta required"
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: string scalar m20_text(real matrix x)\n> {\n>     real rowvector v\n>     if (rows(x) == 0 | cols(x) == 0) return(\"none\")\n>     v = vec(x')'\n>     v = v :* (abs(v) :> 1e-7 :| v :>= .) * (1 + 1e-9)\n>     return(invtokens(strofreal(v, \"%8.0g\")))\n> }\n\n: void m20_say(string scalar line)\n> {\n>     external string colvector LINES\n>     LINES = LINES \\ line\n> }\n\n: void m20_first(real rowvector p)\n> {\n>     external real rowvector FIRST\n>     if (cols(FIRST) == 0) FIRST = p\n> }\n\n: void m20_ev(real scalar todo, real rowvector p, real scalar v, real rowvector g, real matrix H)\n> {\n>     m20_first(p)\n>     v = -(p[1] - 1)^2 - 2 * (p[2] + 2)^2\n>     if (todo >= 1) g = (-2 * (p[1] - 1), -4 * (p[2] + 2))\n>     if (todo == 2) H = (-2, 0 \\ 0, -4)\n> }\n\n: void m20_hole(real scalar todo, real rowvector p, real scalar v, real rowvector g, real matrix H)\n> {\n>     m20_ev(todo, p, v, g, H)\n>     if (p[1] > 5) v = .\n> }\n\n: transmorphic m20_new(string scalar type, string scalar tech, pointer scalar f)\n> {\n>     transmorphic S\n>     S = optimize_init()\n>     optimize_init_evaluator(S, f)\n>     optimize_init_evaluatortype(S, type)\n>     optimize_init_technique(S, tech)\n>     optimize_init_params(S, (0.5, 0.25))\n>     if (tech == \"nm\") optimize_init_nmsimplexdeltas(S, (0.1, 0.1))\n>     optimize_init_tracelevel(S, \"none\")\n>     optimize_init_conv_warning(S, \"off\")\n>     return(S)\n> }\n\n: void m20_keep(string scalar tag, transmorphic S, real scalar rc)\n> {\n>     external real rowvector FIRST\n>     string scalar s\n>     s = m20_text((rc, optimize_result_errorcode(S), optimize_result_returncode(S), optimize_result_iterations(S), optimize_result_converged(S)))\n>     s = s + \" | first \" + m20_text(FIRST) + \" | init \" + m20_text(optimize_init_params(S)) + \" | params \" + m20_text(optimize_result_params(S))\n>     s = s + \" | value \" + m20_text((optimize_result_value(S), optimize_result_value0(S))) + \" | V \" + m20_text(optimize_result_V(S))\n>     s = s + \" | log \" + m20_text(optimize_result_iterationlog(S)')\n>     m20_say(tag + \": \" + s)\n> }\n\n: void m20_run(string scalar tag, transmorphic S)\n> {\n>     external real rowvector FIRST\n>     real scalar rc\n>     FIRST = J(1, 0, .)\n>     rc = _optimize(S)\n>     m20_keep(tag, S, rc)\n> }\n\n: LINES = J(0, 1, \"\")\n\n: FIRST = J(1, 0, .)\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: void m20_report(string scalar tag, transmorphic S)\n> {\n>     m20_run(tag, S)\n>     m20_say(tag + \" more: \" + strofreal(strlen(optimize_result_errortext(S))) + \" | g \" + m20_text(optimize_result_gradient(S)) + \" | H \" + m20_text(optimize_result_Hessian(S)) + \" | V_oim \" + m20_text(optimize_result_V_oim(S)) + \" | calls \" + m20_text(\n> optimize_result_evaluations(S)))\n> }\n\n: void m20_error(string scalar tag, transmorphic S)\n> {\n>     real scalar rc\n>     rc = _optimize(S)\n>     m20_say(tag + \": \" + m20_text((rc, optimize_result_errorcode(S), optimize_result_returncode(S))) + \" \" + optimize_result_errortext(S))\n> }\n\n: void m20_all()\n> {\n>     transmorphic S\n>     string rowvector types\n>     real scalar i\n>     S = m20_new(\"d2\", \"nr\", &m20_hole())\n>     m20_say(\"fresh log: \" + m20_text(optimize_result_iterationlog(S)'))\n>     m20_report(\"nr\", S)\n>     optimize_init_technique(S, \"nm\")\n>     optimize_init_nmsimplexdeltas(S, (0.1, 0.2))\n>     optimize_init_conv_maxiter(S, 6)\n>     m20_report(\"nm after nr\", S)\n>     optimize_init_conv_maxiter(S, 300)\n>     m20_report(\"nm on\", S)\n>     for (i = 1; i <= 6; i++) {\n>         S = m20_new(\"d0\", \"nm\", &m20_hole())\n>         optimize_init_conv_maxiter(S, i)\n>         m20_report(\"nm \" + strofreal(i), S)\n>     }\n>     types = (\"d0\", \"d1\", \"d2\")\n>     for (i = 1; i <= 3; i++) {\n>         S = m20_new(types[i], \"nr\", &m20_hole())\n>         optimize_init_evaluations(S, \"on\")\n>         m20_report(\"count \" + types[i], S)\n>         S = m20_new(types[i], \"bfgs\", &m20_hole())\n>         optimize_init_evaluations(S, \"on\")\n>         m20_report(\"count bfgs \" + types[i], S)\n>     }\n>     S = m20_new(\"d2\", \"nm\", &m20_hole())\n>     optimize_init_evaluations(S, \"on\")\n>     m20_report(\"count nm\", S)\n>     m20_report(\"count nm more\", S)\n>     optimize_init_evaluations(S, \"off\")\n>     m20_report(\"count nm off\", S)\n>     // One corner of the first simplex has no value\n>     S = m20_new(\"d0\", \"nm\", &m20_hole())\n>     optimize_init_params(S, (4.95, 0))\n>     m20_report(\"corner\", S)\n>     // Nothing to start from\n>     S = optimize_init()\n>     m20_error(\"no evaluator\", S)\n>     optimize_init_evaluator(S, &m20_ev())\n>     m20_error(\"no start\", S)\n>     optimize_init_params(S, (1, .))\n>     m20_error(\"missing start\", S)\n>     optimize_init_params(S, (1, 1))\n>     optimize_init_technique(S, \"nm\")\n>     m20_error(\"no deltas\", S)\n> }\n\n: m20_all()\nmissing values returned by evaluator\nevaluator function required\nstarting values for parameters required\nmissing parameter values not allowed\nsimplex delta required\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

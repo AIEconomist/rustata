@@ -1,0 +1,252 @@
+{
+  "schema_version": 1,
+  "case_id": "crater_m3b_r3_est_margins_factor_mlogit_and_tables_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(bn_ctrl_b2)": {
+        "kind": "float",
+        "value": 2.135156432306764
+      },
+      "scalar(dydx_star_logit_1)": {
+        "kind": "float",
+        "value": -0.2945081735021068
+      },
+      "scalar(dydx_star_logit_2)": {
+        "kind": "float",
+        "value": 0.2589406062787013
+      },
+      "scalar(dydx_star_logit_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(dydx_star_pois_1)": {
+        "kind": "float",
+        "value": 0.9577581106986788
+      },
+      "scalar(dydx_star_pois_2)": {
+        "kind": "float",
+        "value": 0.8978096252650819
+      },
+      "scalar(dydx_star_pois_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(dydx_star_probit_1)": {
+        "kind": "float",
+        "value": 0.32386998996396743
+      },
+      "scalar(dydx_star_probit_2)": {
+        "kind": "float",
+        "value": 0.26103725958743035
+      },
+      "scalar(dydx_star_probit_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(fw_ml_n1)": {
+        "kind": "float",
+        "value": 89.0
+      },
+      "scalar(fw_ml_n2)": {
+        "kind": "float",
+        "value": 173.0
+      },
+      "scalar(fw_ml_n3)": {
+        "kind": "float",
+        "value": 188.0
+      },
+      "scalar(fw_ol_n1)": {
+        "kind": "float",
+        "value": 89.0
+      },
+      "scalar(fw_ol_n2)": {
+        "kind": "float",
+        "value": 173.0
+      },
+      "scalar(fw_ol_n3)": {
+        "kind": "float",
+        "value": 188.0
+      },
+      "scalar(ml19_k4_mean)": {
+        "kind": "float",
+        "value": 0.5944444192021813
+      },
+      "scalar(ml9a_k1_mean)": {
+        "kind": "float",
+        "value": 0.15555555555556302
+      },
+      "scalar(ml9a_o3_mean)": {
+        "kind": "float",
+        "value": 0.04444444444444392
+      },
+      "scalar(ml9b_k1_mean)": {
+        "kind": "float",
+        "value": 0.044444444444443905
+      },
+      "scalar(ml9b_k2_mean)": {
+        "kind": "float",
+        "value": 0.2055555555555535
+      },
+      "scalar(nonest_b2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(nonest_cn_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(nonest_nocheck_b2)": {
+        "kind": "float",
+        "value": 3.2006480448974663
+      },
+      "scalar(nonest_sav_m_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(nonest_sav_se_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(nonest_t2_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(overat_m3)": {
+        "kind": "float",
+        "value": 15.979565620422363
+      },
+      "scalar(overat_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rc_dyex_1g)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_eo_ci)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_eo_nostar)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_eo_p)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_eo_se)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_et_bad_sub)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_et_dup_fmt)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_et_lab_dup)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_et_nolab_dup)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_eyex_1g)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_fac_1b_int)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_fac_int_1b)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_ml19_k4)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ml9a_k1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ml9a_k4)": {
+        "kind": "float",
+        "value": 303.0
+      },
+      "scalar(rc_ml9a_marg)": {
+        "kind": "float",
+        "value": 102.0
+      },
+      "scalar(rc_ml9a_o3)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ml9b_k1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ml9b_k2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ml9b_k4)": {
+        "kind": "float",
+        "value": 303.0
+      },
+      "scalar(sw_both_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sw_one_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(twolev_ctrl_b2)": {
+        "kind": "float",
+        "value": 2.1353476445454094
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 180.\n. quietly logit yb 2.g x\nnote: option continuous implied because a factor with only one level was specified in option dydx().\n\nAverage marginal effects                                   Number of obs = 180\nModel VCE: OIM\n\nExpression: Pr(yb), predict()\ndy/dx wrt:  2.g x\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         2.g |  -.2945082   .0388841    -7.57   0.000    -.3707196   -.2182967\n           x |   .2589406   .0013722   188.70   0.000     .2562511    .2616301\n------------------------------------------------------------------------------\nnote: option continuous implied because a factor with only one level was specified in option dydx().\n\nAverage marginal effects                                   Number of obs = 180\nModel VCE: OIM\n\nExpression: Pr(yb), predict()\ndy/dx wrt:  1.g x\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         1.g |     .32387   .0383725     8.44   0.000     .2486613    .3990787\n           x |   .2610373   .0019456   134.17   0.000      .257224    .2648505\n------------------------------------------------------------------------------\nnote: option continuous implied because a factor with only one level was specified in option dydx().\n\nAverage marginal effects                                   Number of obs = 180\nModel VCE: OIM\n\nExpression: Predicted number of events, predict()\ndy/dx wrt:  1.g x\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         1.g |   .9577581   .2409683     3.97   0.000     .4854689    1.430047\n           x |   .8978096   .1208308     7.43   0.000     .6609856    1.134634\n------------------------------------------------------------------------------\n. quietly regress y 1.g 2.g x\n\nAverage marginal effects                                   Number of obs = 180\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\ndy/dx wrt:  2.g\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         2.g |          .  (not estimable)\n------------------------------------------------------------------------------\nNote: dy/dx for factor levels is the discrete change from the base level.\n(file r3_m_nonest.dta not found)\n(Created by command margins; also see char list)\n\nAverage marginal effects                                   Number of obs = 180\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\ndy/dx wrt:  2.g\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         2.g |   3.200648    .178389    17.94   0.000     2.848605    3.552691\n------------------------------------------------------------------------------\nNote: dy/dx for factor levels is the discrete change from the base level.\n\nAverage marginal effects                                   Number of obs = 180\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\ndy/dx wrt:  2.g\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         2.g |   2.135156   .0354205    60.28   0.000     2.065253     2.20506\n------------------------------------------------------------------------------\nNote: dy/dx for factor levels is the discrete change from the base level.\n\nAverage marginal effects                                   Number of obs = 145\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\ndy/dx wrt:  2.g\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         2.g |   2.135348   .0298856    71.45   0.000     2.076269    2.194426\n------------------------------------------------------------------------------\nNote: dy/dx for factor levels is the discrete change from the base level.\n. quietly regress y x\n\nAdjusted predictions                                       Number of obs = 180\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\nOver:       h\n1._at: 0.h\n           x = 1.5\n       1.h\n           x = 1.5\n2._at: 0.h\n           x = 7.5\n       1.h\n           x = 7.5\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _at#h |\n        1 0  |   7.725594   .2405379    32.12   0.000     7.250921    8.200267\n        1 1  |   7.725594   .2405379    32.12   0.000     7.250921    8.200267\n        2 0  |   15.97957   1.010402    15.82   0.000     13.98566    17.97347\n        2 1  |   15.97957   1.010402    15.82   0.000     13.98566    17.97347\n------------------------------------------------------------------------------\n(file r3_m_overat.dta not found)\n(Created by command margins; also see char list)\n. quietly ologit yo x z [fw=w]\n\nPredictive margins                                         Number of obs = 450\nModel VCE: OIM\n\nOver: g\n\n1._predict: Pr(yo==1), predict(pr outcome(1))\n2._predict: Pr(yo==2), predict(pr outcome(2))\n3._predict: Pr(yo==3), predict(pr outcome(3))\n4._predict: Pr(yo==4), predict(pr outcome(4))\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n  _predict#g |\n        1 0  |   .2918015   .0131432    22.20   0.000     .2660414    .3175617\n        1 1  |   .2887994    .014522    19.89   0.000     .2603368    .3172619\n        1 2  |   .3022352   .0159604    18.94   0.000     .2709534     .333517\n        2 0  |   .1855678   .0162713    11.40   0.000     .1536766    .2174589\n        2 1  |   .1957164   .0172534    11.34   0.000     .1619004    .2295325\n        2 2  |   .2091484   .0181266    11.54   0.000      .173621    .2446758\n        3 0  |   .1821826   .0163629    11.13   0.000      .150112    .2142533\n        3 1  |     .20219   .0181302    11.15   0.000     .1666554    .2377246\n        3 2  |   .1906541   .0172064    11.08   0.000     .1569302     .224378\n        4 0  |   .3404481   .0143639    23.70   0.000     .3122953    .3686008\n        4 1  |   .3132942   .0168069    18.64   0.000     .2803534    .3462351\n        4 2  |   .2979623   .0147723    20.17   0.000     .2690091    .3269155\n------------------------------------------------------------------------------\n\nPredictive margins                                         Number of obs = 450\nModel VCE: OIM\n\nExpression: Pr(y4==7), predict(outcome(7))\nOver:       g\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           g |\n          0  |   .1794776   .0152342    11.78   0.000     .1496192    .2093361\n          1  |   .1650098   .0137465    12.00   0.000     .1380671    .1919525\n          2  |   .1674457   .0130524    12.83   0.000     .1418635    .1930279\n------------------------------------------------------------------------------\n. capture regress y 1b.g i.h#ib2.g\n. version 9: quietly mlogit y4 x z, base(3)\n. quietly regress y x z\n(file r3_keep_a.txt not found)\n(file r3_keep_b.tex not found)\n(file r3_keep_c.tex not found)\n. quietly stepwise, pr(.99): regress y x z i.g\n",
+    "output_files": {
+      "r3_keep_a.txt": [
+        75,
+        69,
+        69,
+        80,
+        95,
+        65,
+        10
+      ],
+      "r3_keep_b.tex": [
+        75,
+        69,
+        69,
+        80,
+        95,
+        66,
+        10
+      ],
+      "r3_keep_c.tex": [
+        75,
+        69,
+        69,
+        80,
+        95,
+        67,
+        10
+      ]
+    },
+    "completed": true
+  }
+}

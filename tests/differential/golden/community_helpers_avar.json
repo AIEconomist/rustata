@@ -1,0 +1,951 @@
+{
+  "schema_version": 1,
+  "case_id": "community_helpers_avar",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(aa_N)": {
+        "kind": "float",
+        "value": 60.0
+      },
+      "scalar(ab_N)": {
+        "kind": "float",
+        "value": 60.0
+      },
+      "scalar(ac_N)": {
+        "kind": "float",
+        "value": 60.0
+      },
+      "scalar(ac_N_clust)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(ad_N)": {
+        "kind": "float",
+        "value": 60.0
+      },
+      "scalar(ae_N)": {
+        "kind": "float",
+        "value": 60.0
+      },
+      "scalar(af_N)": {
+        "kind": "float",
+        "value": 60.0
+      },
+      "scalar(ag_N)": {
+        "kind": "float",
+        "value": 60.0
+      },
+      "scalar(ah_N)": {
+        "kind": "float",
+        "value": 60.0
+      },
+      "scalar(ah_N_clust)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(ai_N)": {
+        "kind": "float",
+        "value": 60.0
+      },
+      "scalar(ai_N_clust)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(aj_N)": {
+        "kind": "float",
+        "value": 60.0
+      },
+      "scalar(ak_N)": {
+        "kind": "float",
+        "value": 60.0
+      },
+      "scalar(al_rc)": {
+        "kind": "float",
+        "value": 198.0
+      }
+    },
+    "matrices": {
+      "aa_S": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "z1"
+          ],
+          [
+            "",
+            "z2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "z1"
+          ],
+          [
+            "",
+            "z2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.11518354092083315
+          },
+          {
+            "kind": "finite",
+            "value": -0.002813004911835139
+          },
+          {
+            "kind": "finite",
+            "value": 0.07217951403432545
+          },
+          {
+            "kind": "finite",
+            "value": -0.002813004911835139
+          },
+          {
+            "kind": "finite",
+            "value": 0.24951808036930023
+          },
+          {
+            "kind": "finite",
+            "value": -0.008187041069053328
+          },
+          {
+            "kind": "finite",
+            "value": 0.07217951403432545
+          },
+          {
+            "kind": "finite",
+            "value": -0.008187041069053328
+          },
+          {
+            "kind": "finite",
+            "value": 0.1256064116823549
+          }
+        ]
+      },
+      "ab_S": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "z1"
+          ],
+          [
+            "",
+            "z2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "z1"
+          ],
+          [
+            "",
+            "z2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.11682225645446206
+          },
+          {
+            "kind": "finite",
+            "value": 0.006342931350508106
+          },
+          {
+            "kind": "finite",
+            "value": 0.07437163846877702
+          },
+          {
+            "kind": "finite",
+            "value": 0.006342931350508106
+          },
+          {
+            "kind": "finite",
+            "value": 0.253335961051113
+          },
+          {
+            "kind": "finite",
+            "value": -0.006539497178487827
+          },
+          {
+            "kind": "finite",
+            "value": 0.07437163846877702
+          },
+          {
+            "kind": "finite",
+            "value": -0.006539497178487827
+          },
+          {
+            "kind": "finite",
+            "value": 0.1256064116823549
+          }
+        ]
+      },
+      "ac_S": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "z1"
+          ],
+          [
+            "",
+            "z2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "z1"
+          ],
+          [
+            "",
+            "z2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.008390047156258457
+          },
+          {
+            "kind": "finite",
+            "value": -0.002968717958904521
+          },
+          {
+            "kind": "finite",
+            "value": -0.000020557575233481162
+          },
+          {
+            "kind": "finite",
+            "value": -0.002968717958904521
+          },
+          {
+            "kind": "finite",
+            "value": 0.01783566533316235
+          },
+          {
+            "kind": "finite",
+            "value": 0.00006977724136941077
+          },
+          {
+            "kind": "finite",
+            "value": -0.000020557575233481162
+          },
+          {
+            "kind": "finite",
+            "value": 0.00006977724136941077
+          },
+          {
+            "kind": "finite",
+            "value": 0.000013677226857548082
+          }
+        ]
+      },
+      "ad_S": {
+        "rows": 6,
+        "cols": 6,
+        "row_stripes": [
+          [
+            "u",
+            "z1"
+          ],
+          [
+            "u",
+            "z2"
+          ],
+          [
+            "u",
+            "_cons"
+          ],
+          [
+            "y",
+            "z1"
+          ],
+          [
+            "y",
+            "z2"
+          ],
+          [
+            "y",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "u",
+            "z1"
+          ],
+          [
+            "u",
+            "z2"
+          ],
+          [
+            "u",
+            "_cons"
+          ],
+          [
+            "y",
+            "z1"
+          ],
+          [
+            "y",
+            "z2"
+          ],
+          [
+            "y",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.11682225645446206
+          },
+          {
+            "kind": "finite",
+            "value": 0.006342931350508116
+          },
+          {
+            "kind": "finite",
+            "value": 0.07437163846877702
+          },
+          {
+            "kind": "finite",
+            "value": 0.252133944876182
+          },
+          {
+            "kind": "finite",
+            "value": -0.05047089396179135
+          },
+          {
+            "kind": "finite",
+            "value": 0.19002879932996203
+          },
+          {
+            "kind": "finite",
+            "value": 0.006342931350508116
+          },
+          {
+            "kind": "finite",
+            "value": 0.253335961051113
+          },
+          {
+            "kind": "finite",
+            "value": -0.006539497178487822
+          },
+          {
+            "kind": "finite",
+            "value": -0.05047089396179123
+          },
+          {
+            "kind": "finite",
+            "value": 0.7119129423262188
+          },
+          {
+            "kind": "finite",
+            "value": 0.01030471945803677
+          },
+          {
+            "kind": "finite",
+            "value": 0.07437163846877702
+          },
+          {
+            "kind": "finite",
+            "value": -0.006539497178487822
+          },
+          {
+            "kind": "finite",
+            "value": 0.12560641168235492
+          },
+          {
+            "kind": "finite",
+            "value": 0.19002879932996194
+          },
+          {
+            "kind": "finite",
+            "value": 0.01030471945803677
+          },
+          {
+            "kind": "finite",
+            "value": 0.34886266164457236
+          },
+          {
+            "kind": "finite",
+            "value": 0.252133944876182
+          },
+          {
+            "kind": "finite",
+            "value": -0.05047089396179123
+          },
+          {
+            "kind": "finite",
+            "value": 0.19002879932996194
+          },
+          {
+            "kind": "finite",
+            "value": 66.403282471109
+          },
+          {
+            "kind": "finite",
+            "value": -21.219812667925243
+          },
+          {
+            "kind": "finite",
+            "value": 44.886263608917176
+          },
+          {
+            "kind": "finite",
+            "value": -0.05047089396179135
+          },
+          {
+            "kind": "finite",
+            "value": 0.7119129423262188
+          },
+          {
+            "kind": "finite",
+            "value": 0.01030471945803677
+          },
+          {
+            "kind": "finite",
+            "value": -21.219812667925243
+          },
+          {
+            "kind": "finite",
+            "value": 101.5312934950464
+          },
+          {
+            "kind": "finite",
+            "value": -21.048619009912034
+          },
+          {
+            "kind": "finite",
+            "value": 0.19002879932996203
+          },
+          {
+            "kind": "finite",
+            "value": 0.01030471945803677
+          },
+          {
+            "kind": "finite",
+            "value": 0.34886266164457236
+          },
+          {
+            "kind": "finite",
+            "value": 44.886263608917176
+          },
+          {
+            "kind": "finite",
+            "value": -21.048619009912034
+          },
+          {
+            "kind": "finite",
+            "value": 48.88383680759581
+          }
+        ]
+      },
+      "ae_S": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "z1"
+          ],
+          [
+            "",
+            "z2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "z1"
+          ],
+          [
+            "",
+            "z2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.11682225645446206
+          },
+          {
+            "kind": "finite",
+            "value": 0.006342931350508106
+          },
+          {
+            "kind": "finite",
+            "value": 0.006342931350508106
+          },
+          {
+            "kind": "finite",
+            "value": 0.253335961051113
+          }
+        ]
+      },
+      "af_S": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "z1"
+          ],
+          [
+            "",
+            "z2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "z1"
+          ],
+          [
+            "",
+            "z2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.07661618237564245
+          },
+          {
+            "kind": "finite",
+            "value": 0.0003646243702571513
+          },
+          {
+            "kind": "finite",
+            "value": 0.0327016606636649
+          },
+          {
+            "kind": "finite",
+            "value": 0.0003646243702571513
+          },
+          {
+            "kind": "finite",
+            "value": 0.1471622943450173
+          },
+          {
+            "kind": "finite",
+            "value": -0.003350048519986956
+          },
+          {
+            "kind": "finite",
+            "value": 0.0327016606636649
+          },
+          {
+            "kind": "finite",
+            "value": -0.003350048519986956
+          },
+          {
+            "kind": "finite",
+            "value": 0.05715243881297636
+          }
+        ]
+      },
+      "ag_S": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "z1"
+          ],
+          [
+            "",
+            "z2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "z1"
+          ],
+          [
+            "",
+            "z2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.08211805948310055
+          },
+          {
+            "kind": "finite",
+            "value": -0.0009481514674956
+          },
+          {
+            "kind": "finite",
+            "value": 0.03572050972249286
+          },
+          {
+            "kind": "finite",
+            "value": -0.0009481514674956
+          },
+          {
+            "kind": "finite",
+            "value": 0.15210092918235646
+          },
+          {
+            "kind": "finite",
+            "value": -0.002663905154087318
+          },
+          {
+            "kind": "finite",
+            "value": 0.03572050972249286
+          },
+          {
+            "kind": "finite",
+            "value": -0.002663905154087318
+          },
+          {
+            "kind": "finite",
+            "value": 0.05971032636944618
+          }
+        ]
+      },
+      "ah_S": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "z1"
+          ],
+          [
+            "",
+            "z2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "z1"
+          ],
+          [
+            "",
+            "z2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.3355553855482755
+          },
+          {
+            "kind": "finite",
+            "value": -0.04389819486847169
+          },
+          {
+            "kind": "finite",
+            "value": 0.6621649774106281
+          },
+          {
+            "kind": "finite",
+            "value": -0.04389819486847169
+          },
+          {
+            "kind": "finite",
+            "value": -0.2104934391356961
+          },
+          {
+            "kind": "finite",
+            "value": -0.059068382236446504
+          },
+          {
+            "kind": "finite",
+            "value": 0.6621649774106281
+          },
+          {
+            "kind": "finite",
+            "value": -0.059068382236446504
+          },
+          {
+            "kind": "finite",
+            "value": 1.1189090583120482
+          }
+        ]
+      },
+      "ai_S": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "z1"
+          ],
+          [
+            "",
+            "z2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "z1"
+          ],
+          [
+            "",
+            "z2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.19736720970270366
+          },
+          {
+            "kind": "finite",
+            "value": -0.016504835251986764
+          },
+          {
+            "kind": "finite",
+            "value": 0.32489796777813945
+          },
+          {
+            "kind": "finite",
+            "value": -0.016504835251986764
+          },
+          {
+            "kind": "finite",
+            "value": 0.017254929453912618
+          },
+          {
+            "kind": "finite",
+            "value": -0.03639087400344355
+          },
+          {
+            "kind": "finite",
+            "value": 0.32489796777813945
+          },
+          {
+            "kind": "finite",
+            "value": -0.03639087400344355
+          },
+          {
+            "kind": "finite",
+            "value": 0.5633531879431356
+          }
+        ]
+      },
+      "aj_S": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "z1"
+          ],
+          [
+            "",
+            "z2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "z1"
+          ],
+          [
+            "",
+            "z2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.1229707962678548
+          },
+          {
+            "kind": "finite",
+            "value": 0.006676769842640111
+          },
+          {
+            "kind": "finite",
+            "value": 0.0782859352302916
+          },
+          {
+            "kind": "finite",
+            "value": 0.006676769842640111
+          },
+          {
+            "kind": "finite",
+            "value": 0.2666694326853821
+          },
+          {
+            "kind": "finite",
+            "value": -0.006883681240513502
+          },
+          {
+            "kind": "finite",
+            "value": 0.0782859352302916
+          },
+          {
+            "kind": "finite",
+            "value": -0.006883681240513502
+          },
+          {
+            "kind": "finite",
+            "value": 0.13221727545511042
+          }
+        ]
+      },
+      "ak_S": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "z1"
+          ],
+          [
+            "",
+            "z2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "z1"
+          ],
+          [
+            "",
+            "z2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.10194565653099825
+          },
+          {
+            "kind": "finite",
+            "value": 0.006691686633051962
+          },
+          {
+            "kind": "finite",
+            "value": 0.06559280148040565
+          },
+          {
+            "kind": "finite",
+            "value": 0.006691686633051962
+          },
+          {
+            "kind": "finite",
+            "value": 0.26232895226413777
+          },
+          {
+            "kind": "finite",
+            "value": -0.009793074729333764
+          },
+          {
+            "kind": "finite",
+            "value": 0.06559280148040565
+          },
+          {
+            "kind": "finite",
+            "value": -0.009793074729333764
+          },
+          {
+            "kind": "finite",
+            "value": 0.13607876928033227
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n\nPanel variable: id (strongly balanced)\n Time variable: t, 1 to 6\n         Delta: 1 unit\n(obs=60)\n\n               z1          z2       _cons\n   z1   .11518354\n   z2    -.002813   .24951808\n_cons   .07217951  -.00818704   .12560641\n.     exit `aie82_rc'\n. }\n.     global AIE82_FALLBACK 1\n. }\n. scalar aa_N = r(N)\n. matrix aa_S = r(S)\n. avar u (z1 z2), robust\n(obs=60)\n\n              z1         z2      _cons\n   z1  .11682226\n   z2  .00634293  .25333596\n_cons  .07437164  -.0065395  .12560641\n. scalar ab_N = r(N)\n. matrix ab_S = r(S)\n. avar u (z1 z2), cluster(id)\n(obs=60)\n\n               z1          z2       _cons\n   z1   .00839005\n   z2  -.00296872   .01783567\n_cons  -.00002056   .00006978   .00001368\n. scalar ac_N = r(N)\n. scalar ac_N_clust = r(N_clust)\n. matrix ac_S = r(S)\n. avar (u y) (z1 z2), robust\n(obs=60)\n\n                  u:          u:          u:          y:          y:          y:\n                 z1          z2       _cons          z1          z2       _cons\n   u:z1   .11682226\n   u:z2   .00634293   .25333596\nu:_cons   .07437164   -.0065395   .12560641\n   y:z1   .25213394  -.05047089    .1900288   66.403282\n   y:z2  -.05047089   .71191294   .01030472  -21.219813   101.53129\ny:_cons    .1900288   .01030472   .34886266   44.886264  -21.048619   48.883837\n. scalar ad_N = r(N)\n. matrix ad_S = r(S)\n. avar u (z1 z2), noconstant robust\n(obs=60)\n\n           z1         z2\nz1  .11682226\nz2  .00634293  .25333596\n. scalar ae_N = r(N)\n. matrix ae_S = r(S)\n. avar u (z1 z2), bw(2) robust\n(obs=60)\n\n               z1          z2       _cons\n   z1   .07661618\n   z2   .00036462   .14716229\n_cons   .03270166  -.00335005   .05715244\n. scalar af_N = r(N)\n. matrix af_S = r(S)\n. avar u (z1 z2), bw(3) kernel(parzen)\n(obs=60)\n\n               z1          z2       _cons\n   z1   .08211806\n   z2  -.00094815   .15210093\n_cons   .03572051  -.00266391   .05971033\n. scalar ag_N = r(N)\n. matrix ag_S = r(S)\n. avar u (z1 z2), cluster(id t)\n(obs=60)\n\n               z1          z2       _cons\n   z1   .33555539\n   z2  -.04389819  -.21049344\n_cons   .66216498  -.05906838   1.1189091\n. scalar ah_N = r(N)\n. scalar ah_N_clust = r(N_clust)\n. matrix ah_S = r(S)\n. avar u (z1 z2), dkraay(2)\n(obs=60)\n\n               z1          z2       _cons\n   z1   .19736721\n   z2  -.01650484   .01725493\n_cons   .32489797  -.03639087   .56335319\n. scalar ai_N = r(N)\n. scalar ai_N_clust = r(N_clust)\n. matrix ai_S = r(S)\n. avar u (z1 z2), robust dofminus(3)\n(obs=60)\n\n               z1          z2       _cons\n   z1    .1229708\n   z2   .00667677   .26666943\n_cons   .07828594  -.00688368   .13221728\n. scalar aj_N = r(N)\n. matrix aj_S = r(S)\n. avar u (z1 z2) [aw=w+1], robust\n(sum of wgt is     1.0000e+02)\n(obs=60)\n\n               z1          z2       _cons\n   z1   .10194566\n   z2   .00669169   .26232895\n_cons    .0655928  -.00979307   .13607877\n. scalar ak_N = r(N)\n. matrix ak_S = r(S)\n. capture avar u (z1 z2), robust kiefer\n. scalar al_rc = _rc\n. }\n. scalar aa_N =                       60\n. scalar ab_N =                       60\n. scalar ac_N =                       60\n. scalar ac_N_clust =                       10\n. scalar ad_N =                       60\n. scalar ae_N =                       60\n. scalar af_N =                       60\n. scalar ag_N =                       60\n. scalar ah_N =                       60\n. scalar ah_N_clust =                        6\n. scalar ai_N =                       60\n. scalar ai_N_clust =                        6\n. scalar aj_N =                       60\n. scalar ak_N =                       60\n. scalar al_rc =                      198\n. matrix aa_S = (      .11518354092083315,    -.0028130049118351391,      .072179514034325445 \\    -.0028130049118351391,       .24951808036930023,    -.0081870410690533281 \\      .072179514034325445,    -.0081870410690533281,        .1256064116823549)\n. matrix rownames aa_S = z1 z2 _cons\n. matrix colnames aa_S = z1 z2 _cons\n. matrix ab_S = (      .11682225645446206,     .0063429313505081056,      .074371638468777021 \\     .0063429313505081056,         .253335961051113,     -.006539497178487827 \\      .074371638468777021,     -.006539497178487827,        .1256064116823549)\n. matrix rownames ab_S = z1 z2 _cons\n. matrix colnames ab_S = z1 z2 _cons\n. matrix ac_S = (     .008390047156258457,    -.0029687179589045209,  -.000020557575233481162 \\    -.0029687179589045209,      .017835665333162349,   .000069777241369410766 \\  -.000020557575233481162,   .000069777241369410766,   .000013677226857548082)\n. matrix rownames ac_S = z1 z2 _cons\n. matrix colnames ac_S = z1 z2 _cons\n. matrix ad_S = (      .11682225645446206,      .006342931350508116,      .074371638468777021,       .25213394487618201,     -.050470893961791351,       .19002879932996203 \\      .006342931350508116,         .253335961051113,    -.0065394971784878218,    \n>  -.050470893961791233,       .71191294232621882,       .01030471945803677 \\      .074371638468777021,    -.0065394971784878218,       .12560641168235492,       .19002879932996194,       .01030471945803677,       .34886266164457236 \\       .2521339448761\n> 8201,     -.050470893961791233,       .19002879932996194,       66.403282471108994,      -21.219812667925243,       44.886263608917176 \\     -.050470893961791351,       .71191294232621882,       .01030471945803677,      -21.219812667925243,        101.5\n> 312934950464,      -21.048619009912034 \\       .19002879932996203,       .01030471945803677,       .34886266164457236,       44.886263608917176,      -21.048619009912034,       48.883836807595813)\n. matrix rownames ad_S = u:z1 u:z2 u:_cons y:z1 y:z2 y:_cons\n. matrix colnames ad_S = u:z1 u:z2 u:_cons y:z1 y:z2 y:_cons\n. matrix ae_S = (      .11682225645446206,     .0063429313505081056 \\     .0063429313505081056,         .253335961051113)\n. matrix rownames ae_S = z1 z2\n. matrix colnames ae_S = z1 z2\n. matrix af_S = (     .076616182375642453,     .0003646243702571513,      .032701660663664901 \\     .0003646243702571513,       .14716229434501729,    -.0033500485199869558 \\      .032701660663664901,    -.0033500485199869558,       .05715243881297636)\n. matrix rownames af_S = z1 z2 _cons\n. matrix colnames af_S = z1 z2 _cons\n. matrix ag_S = (     .082118059483100553,   -.00094815146749560001,      .035720509722492862 \\   -.00094815146749560001,       .15210092918235646,    -.0026639051540873178 \\      .035720509722492862,    -.0026639051540873178,      .059710326369446183)\n. matrix rownames ag_S = z1 z2 _cons\n. matrix colnames ag_S = z1 z2 _cons\n. matrix ah_S = (      .33555538554827552,     -.043898194868471692,       .66216497741062808 \\     -.043898194868471692,       -.2104934391356961,     -.059068382236446504 \\       .66216497741062808,     -.059068382236446504,       1.1189090583120482)\n. matrix rownames ah_S = z1 z2 _cons\n. matrix colnames ah_S = z1 z2 _cons\n. matrix ai_S = (      .19736720970270366,     -.016504835251986764,       .32489796777813945 \\     -.016504835251986764,      .017254929453912618,     -.036390874003443548 \\       .32489796777813945,     -.036390874003443548,        .5633531879431356)\n. matrix rownames ai_S = z1 z2 _cons\n. matrix colnames ai_S = z1 z2 _cons\n. matrix aj_S = (       .1229707962678548,     .0066767698426401113,      .078285935230291606 \\     .0066767698426401113,       .26666943268538212,    -.0068836812405135023 \\      .078285935230291606,    -.0068836812405135023,       .13221727545511042)\n. matrix rownames aj_S = z1 z2 _cons\n. matrix colnames aj_S = z1 z2 _cons\n. matrix ak_S = (      .10194565653099825,     .0066916866330519621,      .065592801480405652 \\     .0066916866330519621,       .26232895226413777,    -.0097930747293337641 \\      .065592801480405652,    -.0097930747293337641,       .13607876928033227)\n. matrix rownames ak_S = z1 z2 _cons\n. matrix colnames ak_S = z1 z2 _cons\n. }\n",
+    "output_files": {},
+    "completed": true
+  }
+}

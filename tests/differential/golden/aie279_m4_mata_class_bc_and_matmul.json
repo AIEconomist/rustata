@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "case_id": "aie279_m4_mata_class_bc_and_matmul",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(m4_ab_sum)": {
+        "kind": "float",
+        "value": 16.46765453496429
+      },
+      "scalar(m4_ab_tr)": {
+        "kind": "float",
+        "value": 3.18891059178316
+      },
+      "scalar(m4_ata_sum)": {
+        "kind": "float",
+        "value": 281.8351550833603
+      },
+      "scalar(m4_av_sum)": {
+        "kind": "float",
+        "value": 5.850490369395625
+      },
+      "scalar(m4_base_disp)": {
+        "kind": "float",
+        "value": 125.0
+      },
+      "scalar(m4_cr_sum)": {
+        "kind": "float",
+        "value": 281.8351550833603
+      },
+      "scalar(m4_hits)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(m4_loop)": {
+        "kind": "float",
+        "value": 62.0
+      },
+      "scalar(m4_m11)": {
+        "kind": "float",
+        "value": 10.75
+      },
+      "scalar(m4_mix)": {
+        "kind": "float",
+        "value": 250.0
+      },
+      "scalar(m4_ptr_disp)": {
+        "kind": "float",
+        "value": 125.0
+      },
+      "scalar(m4_shadow)": {
+        "kind": "float",
+        "value": 810.0
+      },
+      "scalar(m4_str_frac_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m4_str_int_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m4_super)": {
+        "kind": "float",
+        "value": 135.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: mata clear\n\n: \n: real scalar free_bias() {\n>     return(50)\n> }\n\n: \n: void bump_first(real matrix X, real scalar d) {\n>     X[1, 1] = X[1, 1] + d\n> }\n\n: \n: class M4Base {\n>     public:\n>         real scalar x, n\n>         real matrix M\n>         static real scalar hits\n>         virtual real scalar vtag()\n>         real scalar nvtag()\n>         real scalar base_x()\n>         real scalar run_loop()\n>         real scalar call_mix()\n>         void touch_refs()\n>         void inc_hits()\n>     private:\n>         real scalar priv_k\n>         real scalar get_priv()\n> }\n\n: real scalar M4Base::vtag() return(10)\n\n: real scalar M4Base::nvtag() return(100)\n\n: real scalar M4Base::base_x() return(x)\n\n: real scalar M4Base::get_priv() return(priv_k)\n\n: void M4Base::inc_hits() {\n>     hits = (missing(hits) ? 0 : hits) + 1\n> }\n\n: real scalar M4Base::call_mix() {\n>     return(vtag() + this.vtag() + nvtag() + free_bias() + (::free_bias()))\n> }\n\n: void M4Base::touch_refs() {\n>     pointer(real scalar) scalar p\n>     bump_first(M, 7.5)\n>     p = &x\n>     *p = *p + 4\n> }\n\n: real scalar M4Base::run_loop(real scalar s) {\n>     real scalar i, j, acc\n>     priv_k = 13\n>     x = 5\n>     M = J(n, n, 0)\n>     for (i = 1; i <= n; i++) {\n>         for (j = 1; j <= n; j++) {\n>             M[i, j] = (i * 3 - j) * 0.25 + s\n>         }\n>     }\n>     acc = 0\n>     for (i = 1; i <= n; i++) {\n>         acc = acc + M[i, i] + this.M[i, 1]\n>     }\n>     M[1, 1] = M[1, 1] + 1.5\n>     x++\n>     return(acc + M[1, 1] + x + get_priv())\n> }\n\n: \n: class M4Child extends M4Base {\n>     public:\n>         real scalar x\n>         virtual real scalar vtag()\n>         real scalar nvtag()\n>         real scalar super_sum()\n>         real scalar shadow_sum()\n> }\n\n: real scalar M4Child::vtag() return(25)\n\n: real scalar M4Child::nvtag() return(250)\n\n: real scalar M4Child::super_sum() return(super.vtag() + super.nvtag() + vtag())\n\n: real scalar M4Child::shadow_sum() return(x * 100 + base_x())\n\n: \n: real scalar disp_base(class M4Base scalar b) return(b.vtag() + b.nvtag())\n\n: real scalar disp_ptr(pointer(class M4Base scalar) scalar p) return(p->vtag() + p->nvtag())\n\n: \n: c = M4Child()\n\n: c.n = 6\n\n: c.x = 8\n\n: st_numscalar(\"m4_loop\", c.run_loop(1.25))\n\n: st_numscalar(\"m4_mix\", c.call_mix())\n\n: st_numscalar(\"m4_super\", c.super_sum())\n\n: c.touch_refs()\n\n: st_numscalar(\"m4_m11\", c.M[1, 1])\n\n: st_numscalar(\"m4_shadow\", c.shadow_sum())\n\n: c.inc_hits()\n\n: c.inc_hits()\n\n: st_numscalar(\"m4_hits\", c.hits)\n\n: st_numscalar(\"m4_base_disp\", disp_base(c))\n\n: st_numscalar(\"m4_ptr_disp\", disp_ptr(&c))\n\n: \n: // Register-blocked matmul (`A * B`, `A' * B`, `cross`, and `m == 1` matvec) across odd/even sizes\n: A = J(13, 11, 0)\n\n: B = J(11, 19, 0)\n\n: v = J(11, 1, 0)\n\n: for (i = 1; i <= 13; i++) {\n>     for (j = 1; j <= 11; j++) {\n>         A[i, j] = sin(i * 0.7 + j * 0.3)\n>     }\n> }\n\n: for (i = 1; i <= 11; i++) {\n>     v[i, 1] = cos(i * 0.5)\n>     for (j = 1; j <= 19; j++) {\n>         B[i, j] = cos(i * 0.4 - j * 0.2)\n>     }\n> }\n\n: AB = A * B\n\n: AtA = A' * A\n\n: Cr = cross(A, A)\n\n: Av = A * v\n\n: st_numscalar(\"m4_ab_sum\", sum(AB))\n\n: st_numscalar(\"m4_ab_tr\", trace(AB[1..13, 1..13]))\n\n: st_numscalar(\"m4_ata_sum\", sum(AtA))\n\n: st_numscalar(\"m4_cr_sum\", sum(Cr))\n\n: st_numscalar(\"m4_av_sum\", sum(Av))\n\n: \n: // `strofreal` plain formatting parity across integers, zero, fractions, missing\n: st_global(\"m4_str_int\", strofreal(123456) + \"|\" + strofreal(-42) + \"|\" + strofreal(0))\n\n: st_global(\"m4_str_frac\", strofreal(0.25) + \"|\" + strofreal(-0.125) + \"|\" + strofreal(.))\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

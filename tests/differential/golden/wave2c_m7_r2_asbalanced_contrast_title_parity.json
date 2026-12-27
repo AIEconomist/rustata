@@ -1,0 +1,140 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2c_m7_r2_asbalanced_contrast_title_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(r1a)": {
+        "kind": "string",
+        "value": "ka=0|ao1=|as1=|av=|ti=Predictive margins|pl=Linear prediction|ha=0|at1=.|ao=.|m1=gl:Mid|m2=:|a1=|a2="
+      },
+      "scalar(r1b)": {
+        "kind": "string",
+        "value": "ka=0|ao1=|as1=|av=|ti=Predictive margins|pl=Linear prediction|ha=0|at1=.|ao=.|m1=:|m2=:|a1=|a2="
+      },
+      "scalar(r1c)": {
+        "kind": "string",
+        "value": "ka=0|ao1=|as1=|av=|ti=Average marginal effects|pl=Linear prediction|ha=0|at1=.|ao=.|m1=:|m2=:|a1=|a2="
+      },
+      "scalar(r1d)": {
+        "kind": "string",
+        "value": "ka=1|ao1=(asbalanced) _factor (mean)|as1=asbalanced asobserved|av=g x1|ti=Predictive margins|pl=Linear prediction|ha=1|at1=1|ao=1|m1=gl:Mid|m2=:|a1=gl|a2="
+      },
+      "scalar(r1e)": {
+        "kind": "string",
+        "value": "ka=1|ao1=(asbalanced) _factor (mean)|as1=asbalanced asobserved|av=g x1|ti=Average marginal effects|pl=Linear prediction|ha=1|at1=.|ao=.|m1=:|m2=:|a1=gl|a2="
+      },
+      "scalar(r1f)": {
+        "kind": "string",
+        "value": "ka=1|ao1=x1=0|as1=asobserved value|av=g x1|ti=Adjusted predictions|pl=Linear prediction|ha=1|at1=1|ao=1|m1=gl:Mid|m2=:|a1=gl|a2="
+      },
+      "scalar(r1g)": {
+        "kind": "string",
+        "value": "ka=1|ao1=x1=0|as1=asobserved value|av=g x1|ti=Conditional marginal effects|pl=Linear prediction|ha=1|at1=1|ao=1|m1=:|m2=:|a1=gl|a2="
+      },
+      "scalar(r1h)": {
+        "kind": "string",
+        "value": "ka=1|ao1=x1=0|as1=asobserved value|av=g x1|ti=Contrasts of adjusted predictions|pl=Linear prediction|ha=1|at1=1|ao=1|m1=_m1:Mid vs Low|m2=:|a1=_at1|a2="
+      },
+      "scalar(r2a)": {
+        "kind": "string",
+        "value": "ka=0|ao1=|as1=|av=|ti=Predictive margins|pl=Linear prediction|ha=0|at1=.|ao=.|m1=gl:Mid|m2=hl:Trt|a1=|a2="
+      },
+      "scalar(r2b)": {
+        "kind": "string",
+        "value": "ka=0|ao1=|as1=|av=|ti=Predictive margins|pl=Linear prediction|ha=0|at1=.|ao=.|m1=gl:Mid|m2=:|a1=|a2="
+      },
+      "scalar(r2c)": {
+        "kind": "string",
+        "value": "ka=0|ao1=|as1=|av=|ti=Average marginal effects|pl=Linear prediction|ha=0|at1=.|ao=.|m1=gl:Mid|m2=:|a1=|a2="
+      },
+      "scalar(r2d)": {
+        "kind": "string",
+        "value": "ka=0|ao1=|as1=|av=|ti=Contrasts of predictive margins|pl=Linear prediction|ha=0|at1=.|ao=.|m1=_m1:Mid vs Low|m2=_m2:Trt vs Ctrl|a1=|a2="
+      },
+      "scalar(r2e)": {
+        "kind": "string",
+        "value": "ka=1|ao1=(asbalanced) _factor (mean)|as1=asbalanced asbalanced asobserved|av=g h x1|ti=Predictive margins|pl=Linear prediction|ha=1|at1=1|ao=1|m1=gl:Mid|m2=:|a1=gl|a2=hl"
+      },
+      "scalar(r2f)": {
+        "kind": "string",
+        "value": "ka=1|ao1=(asbalanced) _factor (mean)|as1=asbalanced asbalanced asobserved|av=g h x1|ti=Average marginal effects|pl=Linear prediction|ha=1|at1=1|ao=1|m1=gl:Mid|m2=:|a1=gl|a2=hl"
+      },
+      "scalar(r2g)": {
+        "kind": "string",
+        "value": "ka=1|ao1=x1=(0 1)|as1=asobserved asobserved values|av=g h x1|ti=Contrasts of predictive margins|pl=Linear prediction|ha=1|at1=1|ao=1|m1=_m1:Mid vs Low|m2=:|a1=_at1|a2=hl"
+      },
+      "scalar(r2h)": {
+        "kind": "string",
+        "value": "ka=0|ao1=|as1=|av=|ti=Contrasts of predictive margins|pl=Linear prediction|ha=0|at1=.|ao=.|m1=_m1:Mid vs Low|m2=:|a1=|a2="
+      },
+      "scalar(r2i)": {
+        "kind": "string",
+        "value": "ka=1|ao1=x1=(0 1)|as1=asobserved asobserved values|av=g h x1|ti=Contrasts of adjusted predictions|pl=Linear prediction|ha=1|at1=1|ao=1|m1=_m1:Mid vs Low|m2=_m2:Trt vs Ctrl|a1=_at1|a2=_at2"
+      },
+      "scalar(r2j)": {
+        "kind": "string",
+        "value": "ka=1|ao1=x1=0|as1=asobserved asobserved value|av=g h x1|ti=Predictive margins|pl=Linear prediction|ha=1|at1=1|ao=1|m1=gl:Mid|m2=:|a1=gl|a2=hl"
+      },
+      "scalar(r2k)": {
+        "kind": "string",
+        "value": "ka=1|ao1=x1=0|as1=asobserved asobserved value|av=g h x1|ti=Adjusted predictions|pl=Linear prediction|ha=1|at1=1|ao=1|m1=gl:Mid|m2=hl:Trt|a1=gl|a2=hl"
+      },
+      "scalar(r2l)": {
+        "kind": "string",
+        "value": "ka=1|ao1=x1=0|as1=asobserved asobserved value|av=g h x1|ti=Predictive margins|pl=Linear prediction|ha=1|at1=1|ao=1|m1=gl:Mid|m2=:|a1=gl|a2=hl"
+      },
+      "scalar(r2m)": {
+        "kind": "string",
+        "value": "ka=1|ao1=x1=0|as1=asobserved asobserved value|av=g h x1|ti=Conditional marginal effects|pl=Linear prediction|ha=1|at1=1|ao=1|m1=gl:Mid|m2=:|a1=gl|a2=hl"
+      },
+      "scalar(r2n)": {
+        "kind": "string",
+        "value": "ka=0|ao1=|as1=|av=|ti=Predictive margins|pl=Linear prediction|ha=0|at1=.|ao=.|m1=:|m2=:|a1=|a2="
+      },
+      "scalar(r2o)": {
+        "kind": "string",
+        "value": "ka=0|ao1=|as1=|av=|ti=Predictive margins|pl=Linear prediction|ha=0|at1=.|ao=.|m1=:|m2=:|a1=|a2="
+      },
+      "scalar(r2p)": {
+        "kind": "string",
+        "value": "ka=1|ao1=x1 = 0|as1=asobserved asobserved value|av=g h x1|ti=Predictive margins|pl=Linear prediction|ha=1|at1=.|ao=.|m1=:|m2=:|a1=gl|a2=hl"
+      },
+      "scalar(r2q_deriv)": {
+        "kind": "string",
+        "value": "|2.g|3.g==|Mid|High"
+      },
+      "scalar(r3a)": {
+        "kind": "string",
+        "value": "ka=0|ao1=|as1=|av=|ti=Predictive margins|pl=Linear prediction|ha=0|at1=.|ao=.|m1=:|m2=:|a1=|a2="
+      },
+      "scalar(r4a)": {
+        "kind": "string",
+        "value": "ka=0|ao1=|as1=|av=|ti=Predictive margins|pl=|ha=0|at1=.|ao=.|m1=gl:Mid|m2=:|a1=|a2="
+      },
+      "scalar(r4b)": {
+        "kind": "string",
+        "value": "ka=0|ao1=|as1=|av=|ti=Contrasts of predictive margins|pl=|ha=0|at1=.|ao=.|m1=_m1:Mid vs Low|m2=:|a1=|a2="
+      },
+      "scalar(r4c)": {
+        "kind": "string",
+        "value": "ka=0|ao1=|as1=|av=|ti=Predictive margins|pl=Pr(g==Mid)|ha=0|at1=.|ao=.|m1=:|m2=:|a1=|a2="
+      },
+      "scalar(r4d)": {
+        "kind": "string",
+        "value": "ka=0|ao1=|as1=|av=|ti=Predictive margins|pl=Linear prediction, g==Mid|ha=0|at1=.|ao=.|m1=:|m2=:|a1=|a2="
+      },
+      "scalar(r4e)": {
+        "kind": "string",
+        "value": "ka=0|ao1=|as1=|av=|ti=Predictive margins|pl=|ha=0|at1=.|ao=.|m1=gl:Mid|m2=:|a1=|a2="
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 180.\n. quietly regress y i.g x1\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n. quietly margins g, at(x1=0) saving(\"r2_1f.dta\", replace)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n. quietly regress y i.g##i.h x1\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n. quietly margins, dydx(g) at(x1=(0 1)) saving(\"r2_2q.dta\", replace)\n(Created by command margins; also see char list)\n. quietly regress y x1 x2\n(Created by command margins; also see char list)\n. quietly ologit y3 i.g x1\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n(Created by command margins; also see char list)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

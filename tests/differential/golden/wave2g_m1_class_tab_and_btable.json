@@ -1,0 +1,284 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2g_m1_class_tab_and_btable",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(bd_introspect_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(bt_introspect_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cls_bd)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cls_bt)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cls_tab)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r_after_bare)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r_after_bt_new)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r_after_copy)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r_after_new)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r_cleared_bare_tab)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r_cleared_bt_titles)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r_kept_bare_comma)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r_kept_bt_finish)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r_kept_bt_sep)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r_kept_layout)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rc_bad_color)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_bad_fmt)": {
+        "kind": "float",
+        "value": 120.0
+      },
+      "scalar(rc_bad_opt)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_bad_pad)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(rc_bad_sep_arg)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(rc_bad_sep_opt)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_bare_comma)": {
+        "kind": "float",
+        "value": 4023.0
+      },
+      "scalar(rc_bare_live)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_bd_new)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_bt_dt_bogus)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_bt_finish)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_bt_new_bogus)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_bt_new_level)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_bt_noest)": {
+        "kind": "float",
+        "value": 301.0
+      },
+      "scalar(rc_cls_copy)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_cls_copy_w)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_col0)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_eqeq)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_eqeq_w3)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_global_new)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_glued_eq)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_leaked_tab)": {
+        "kind": "float",
+        "value": 4018.0
+      },
+      "scalar(rc_lm_neg)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_new_parens)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_nocomma_opt)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(rc_row_3args)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_row_badvar)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_rst_col_huge)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_rst_width_opt)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_space_new)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_tab_arrpush)": {
+        "kind": "float",
+        "value": 4020.0
+      },
+      "scalar(rc_tab_bogus)": {
+        "kind": "float",
+        "value": 4023.0
+      },
+      "scalar(rc_tab_col_huge)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_tab_dup_col)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_tab_upper_opt)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(special_numfmt_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(tab_introspect_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(w_10_bar_15)": {
+        "kind": "float",
+        "value": 26.0
+      },
+      "scalar(w_after_pad)": {
+        "kind": "float",
+        "value": 27.0
+      },
+      "scalar(w_after_reset3)": {
+        "kind": "float",
+        "value": 39.0
+      },
+      "scalar(w_all_bars)": {
+        "kind": "float",
+        "value": 26.0
+      },
+      "scalar(w_bare_after_w)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(w_bare_empty)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(w_col3_def)": {
+        "kind": "float",
+        "value": 36.0
+      },
+      "scalar(w_col4_w8)": {
+        "kind": "float",
+        "value": 32.0
+      },
+      "scalar(w_copy)": {
+        "kind": "float",
+        "value": 39.0
+      },
+      "scalar(w_default_2)": {
+        "kind": "float",
+        "value": 24.0
+      },
+      "scalar(w_dot_keep)": {
+        "kind": "float",
+        "value": 27.0
+      },
+      "scalar(w_rst_grow4)": {
+        "kind": "float",
+        "value": 57.0
+      },
+      "scalar(w_rst_grow5_empty)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(w_rst_regrow3)": {
+        "kind": "float",
+        "value": 45.0
+      },
+      "scalar(w_rst_shrink2)": {
+        "kind": "float",
+        "value": 25.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 20.\n. tempname bt0\n. tempname t1 t2 t3 t4 t5 t6 t7 t8\n. tempname tbad\n. .`t1'.width 10 | 15\n. tempname tf\n-------------------------------------------\nFE          |   Cat           Red       Num\n------------+------------------------------\nid          |        11       2.01      3.00\nhello \"world\"|        20       3.00\n-------------------------------------------\n. capture .`tf'.numfmt %9.2f %badfmt %9.0g %9.0g\n. tempname tfmt trst\n. tempname tc bt bd bt2\n-------------+----------------------------------------------------------------\n------------------------------------------------------------------------------\n           y |Coefficient   Std. err.      t    P>|t|     [95% conf. interval]\n",
+    "output_files": {},
+    "completed": true
+  }
+}

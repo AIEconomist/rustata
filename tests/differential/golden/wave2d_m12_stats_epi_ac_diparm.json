@@ -1,0 +1,888 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2d_m12_stats_epi_ac_diparm",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(ac_by_rc)": {
+        "kind": "float",
+        "value": 190.0
+      },
+      "scalar(ac_const_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ac_dupgen_rc)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(ac_dy1)": {
+        "kind": "float",
+        "value": 0.17769731365242544
+      },
+      "scalar(ac_dy4)": {
+        "kind": "float",
+        "value": -0.2780494569693989
+      },
+      "scalar(ac_g1)": {
+        "kind": "float",
+        "value": 0.83544747211141
+      },
+      "scalar(ac_g3)": {
+        "kind": "float",
+        "value": 0.4288641532444081
+      },
+      "scalar(ac_g6)": {
+        "kind": "float",
+        "value": -0.22890009271587033
+      },
+      "scalar(ac_g7_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ac_if1)": {
+        "kind": "float",
+        "value": 0.725215983980362
+      },
+      "scalar(ac_if15_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ac_if3)": {
+        "kind": "float",
+        "value": 0.1552174228568185
+      },
+      "scalar(ac_l0_rc)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(ac_l30_rc)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(ac_mpanel_rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(ac_n1_rc)": {
+        "kind": "float",
+        "value": 2001.0
+      },
+      "scalar(ac_n2_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(ac_nogr_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(ac_notsset_rc)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(ac_str_rc)": {
+        "kind": "float",
+        "value": 2000.0
+      },
+      "scalar(ac_upper_rc)": {
+        "kind": "float",
+        "value": 199.0
+      },
+      "scalar(ac_yw_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(cc_1g_df_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cc_1g_or)": {
+        "kind": "float",
+        "value": 0.7959183673469387
+      },
+      "scalar(cc_by_afp)": {
+        "kind": "float",
+        "value": 0.0833333333333333
+      },
+      "scalar(cc_by_bd)": {
+        "kind": "float",
+        "value": 0.1506270227168447
+      },
+      "scalar(cc_by_chi2)": {
+        "kind": "float",
+        "value": 0.1148339932988122
+      },
+      "scalar(cc_by_chi2p)": {
+        "kind": "float",
+        "value": 0.1504354178905487
+      },
+      "scalar(cc_by_crude)": {
+        "kind": "float",
+        "value": 0.8333333333333334
+      },
+      "scalar(cc_by_df)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cc_by_lb)": {
+        "kind": "float",
+        "value": 0.3042208052690126
+      },
+      "scalar(cc_by_or)": {
+        "kind": "float",
+        "value": 0.8373983739837401
+      },
+      "scalar(cc_by_pref_rc)": {
+        "kind": "float",
+        "value": 190.0
+      },
+      "scalar(cc_by_tar)": {
+        "kind": "float",
+        "value": 0.1506268656895709
+      },
+      "scalar(cc_by_ub)": {
+        "kind": "float",
+        "value": 2.3050232745605
+      },
+      "scalar(cc_fw_chi2)": {
+        "kind": "float",
+        "value": 0.22792022792022765
+      },
+      "scalar(cc_fw_or)": {
+        "kind": "float",
+        "value": 0.7959183673469388
+      },
+      "scalar(cci_afe)": {
+        "kind": "float",
+        "value": 0.3333333333333334
+      },
+      "scalar(cci_afp)": {
+        "kind": "float",
+        "value": 0.1428571428571429
+      },
+      "scalar(cci_by_rc)": {
+        "kind": "float",
+        "value": 190.0
+      },
+      "scalar(cci_chi2)": {
+        "kind": "float",
+        "value": 0.7936507936507938
+      },
+      "scalar(cci_ex_p1)": {
+        "kind": "float",
+        "value": 0.2533310713617575
+      },
+      "scalar(cci_ex_pe)": {
+        "kind": "float",
+        "value": 0.5044757698516283
+      },
+      "scalar(cci_frac_rc)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(cci_neg_rc)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(cci_or)": {
+        "kind": "float",
+        "value": 0.6666666666666666
+      },
+      "scalar(cci_p)": {
+        "kind": "float",
+        "value": 0.37299848361348686
+      },
+      "scalar(cci_prot_afe)": {
+        "kind": "float",
+        "value": 0.8
+      },
+      "scalar(cci_prot_afp)": {
+        "kind": "float",
+        "value": 0.4444444444444445
+      },
+      "scalar(cci_prot_or)": {
+        "kind": "float",
+        "value": 0.2
+      },
+      "scalar(cci_risk_afe)": {
+        "kind": "float",
+        "value": 0.8333333333333334
+      },
+      "scalar(cci_risk_afp)": {
+        "kind": "float",
+        "value": 0.6666666666666667
+      },
+      "scalar(cci_risk_or)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(cci_tb_lb)": {
+        "kind": "float",
+        "value": 0.2719861190250085
+      },
+      "scalar(cci_tb_ub)": {
+        "kind": "float",
+        "value": 1.634070319609137
+      },
+      "scalar(cci_upper_rc)": {
+        "kind": "float",
+        "value": 199.0
+      },
+      "scalar(cci_user_prog)": {
+        "kind": "float",
+        "value": 77.0
+      },
+      "scalar(cci_w_lb)": {
+        "kind": "float",
+        "value": 0.2725148475430259
+      },
+      "scalar(cci_w_ub)": {
+        "kind": "float",
+        "value": 1.630899925092241
+      },
+      "scalar(cci_z1_afe)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cci_z1_afp_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cci_z1_lb)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(cci_z1_or)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(cci_z2_or_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cci_z2_ub_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cci_z3_afe)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cci_z3_afp)": {
+        "kind": "float",
+        "value": 0.3333333333333333
+      },
+      "scalar(cci_z4_afp)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cci_z4_or)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(cci_z5_chi2_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cci_z5_or_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cs_by_afp)": {
+        "kind": "float",
+        "value": 0.0714285714285714
+      },
+      "scalar(cs_by_chi2mh)": {
+        "kind": "float",
+        "value": 0.1432957351207733
+      },
+      "scalar(cs_by_crude)": {
+        "kind": "float",
+        "value": 0.8571428571428572
+      },
+      "scalar(cs_by_df)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(cs_by_lb)": {
+        "kind": "float",
+        "value": 0.439866156426865
+      },
+      "scalar(cs_by_pref_rc)": {
+        "kind": "float",
+        "value": 190.0
+      },
+      "scalar(cs_by_rr)": {
+        "kind": "float",
+        "value": 0.8850574712643677
+      },
+      "scalar(cs_by_ub)": {
+        "kind": "float",
+        "value": 1.780829727397129
+      },
+      "scalar(cs_byor_chi2)": {
+        "kind": "float",
+        "value": 0.0557184750733138
+      },
+      "scalar(cs_byor_chi2mh)": {
+        "kind": "float",
+        "value": 0.0752177089452744
+      },
+      "scalar(cs_byor_lb)": {
+        "kind": "float",
+        "value": 0.2000052121103182
+      },
+      "scalar(cs_byor_or)": {
+        "kind": "float",
+        "value": 0.8373983739837401
+      },
+      "scalar(cs_byor_ub)": {
+        "kind": "float",
+        "value": 3.506088813144662
+      },
+      "scalar(csi_afe)": {
+        "kind": "float",
+        "value": 0.25
+      },
+      "scalar(csi_afp)": {
+        "kind": "float",
+        "value": 0.1
+      },
+      "scalar(csi_cf_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(csi_chi2)": {
+        "kind": "float",
+        "value": 0.7936507936507938
+      },
+      "scalar(csi_lb_rd)": {
+        "kind": "float",
+        "value": -0.2628729208449287
+      },
+      "scalar(csi_lb_rr)": {
+        "kind": "float",
+        "value": 0.3934563302113766
+      },
+      "scalar(csi_or_v)": {
+        "kind": "float",
+        "value": 0.6666666666666666
+      },
+      "scalar(csi_orw_lb)": {
+        "kind": "float",
+        "value": 0.2725148475430259
+      },
+      "scalar(csi_orw_pe)": {
+        "kind": "float",
+        "value": 0.5044757698516283
+      },
+      "scalar(csi_p)": {
+        "kind": "float",
+        "value": 0.37299848361348686
+      },
+      "scalar(csi_rd)": {
+        "kind": "float",
+        "value": -0.0833333333333333
+      },
+      "scalar(csi_rr)": {
+        "kind": "float",
+        "value": 0.75
+      },
+      "scalar(csi_tb_lb_rd)": {
+        "kind": "float",
+        "value": -0.2675947985305904
+      },
+      "scalar(csi_tb_lb_rr)": {
+        "kind": "float",
+        "value": 0.3970128168245834
+      },
+      "scalar(csi_ub_rd)": {
+        "kind": "float",
+        "value": 0.0962062541782621
+      },
+      "scalar(csi_ub_rr)": {
+        "kind": "float",
+        "value": 1.429637692441771
+      },
+      "scalar(dip_2eq_est)": {
+        "kind": "float",
+        "value": -1.25
+      },
+      "scalar(dip_2eq_lb)": {
+        "kind": "float",
+        "value": -3.5652167002697572
+      },
+      "scalar(dip_2eq_p)": {
+        "kind": "float",
+        "value": 0.2789526383215533
+      },
+      "scalar(dip_2eq_se)": {
+        "kind": "float",
+        "value": 1.1336473217010659
+      },
+      "scalar(dip_2eq_ub)": {
+        "kind": "float",
+        "value": 1.0652167002697572
+      },
+      "scalar(dip_2eq_z)": {
+        "kind": "float",
+        "value": -1.1026356928399426
+      },
+      "scalar(dip_2log_est)": {
+        "kind": "float",
+        "value": 0.41000000000000003
+      },
+      "scalar(dip_2log_lb)": {
+        "kind": "float",
+        "value": 0.09881559582203547
+      },
+      "scalar(dip_2log_ub)": {
+        "kind": "float",
+        "value": 1.701148473594635
+      },
+      "scalar(dip_2logit_lb)": {
+        "kind": "float",
+        "value": 0.33381761105896607
+      },
+      "scalar(dip_2logit_ub)": {
+        "kind": "float",
+        "value": 0.7090900421483647
+      },
+      "scalar(dip_bot_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(dip_by_rc)": {
+        "kind": "float",
+        "value": 190.0
+      },
+      "scalar(dip_free_est)": {
+        "kind": "float",
+        "value": 2.225540928492468
+      },
+      "scalar(dip_free_lb)": {
+        "kind": "float",
+        "value": 1.6672558302058795
+      },
+      "scalar(dip_free_se)": {
+        "kind": "float",
+        "value": 0.31473901646904584
+      },
+      "scalar(dip_free_ub)": {
+        "kind": "float",
+        "value": 2.970769293266466
+      },
+      "scalar(dip_free_z_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(dip_invl_est)": {
+        "kind": "float",
+        "value": 0.6224593312018546
+      },
+      "scalar(dip_invl_lb)": {
+        "kind": "float",
+        "value": 0.5228704071420596
+      },
+      "scalar(dip_invl_p)": {
+        "kind": "float",
+        "value": 4.5686223036741775e-14
+      },
+      "scalar(dip_invl_se)": {
+        "kind": "float",
+        "value": 0.047000742440318904
+      },
+      "scalar(dip_invl_ub)": {
+        "kind": "float",
+        "value": 0.7126837997788131
+      },
+      "scalar(dip_lab_notab_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(dip_miss_rc)": {
+        "kind": "float",
+        "value": 322.0
+      },
+      "scalar(dip_nod_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(dip_noest_rc)": {
+        "kind": "float",
+        "value": 301.0
+      },
+      "scalar(dip_noprob_z_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(dip_notable_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(dip_prob_est)": {
+        "kind": "float",
+        "value": 0.691462461274013
+      },
+      "scalar(dip_prob_lb)": {
+        "kind": "float",
+        "value": 0.5364704263622405
+      },
+      "scalar(dip_prob_ub)": {
+        "kind": "float",
+        "value": 0.8181809263832964
+      },
+      "scalar(dip_raw_cns)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(dip_raw_crit)": {
+        "kind": "float",
+        "value": 2.0422724563012395
+      },
+      "scalar(dip_raw_df)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(dip_raw_est)": {
+        "kind": "float",
+        "value": 0.5
+      },
+      "scalar(dip_raw_lb)": {
+        "kind": "float",
+        "value": 0.09154550873975209
+      },
+      "scalar(dip_raw_p)": {
+        "kind": "float",
+        "value": 0.018115649068066706
+      },
+      "scalar(dip_raw_se)": {
+        "kind": "float",
+        "value": 0.2
+      },
+      "scalar(dip_raw_ub)": {
+        "kind": "float",
+        "value": 0.9084544912602479
+      },
+      "scalar(dip_raw_z)": {
+        "kind": "float",
+        "value": 2.5
+      },
+      "scalar(dip_sep_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(dip_tanh_df)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(dip_tanh_est)": {
+        "kind": "float",
+        "value": 0.4621171572600098
+      },
+      "scalar(dip_tanh_lb)": {
+        "kind": "float",
+        "value": 0.15382554075285546
+      },
+      "scalar(dip_tanh_p)": {
+        "kind": "float",
+        "value": 0.008132751562683036
+      },
+      "scalar(dip_tanh_se)": {
+        "kind": "float",
+        "value": 0.1572895465931855
+      },
+      "scalar(dip_tanh_ub)": {
+        "kind": "float",
+        "value": 0.6884186755650645
+      },
+      "scalar(dip_tanh_z)": {
+        "kind": "float",
+        "value": 2.9380029841095037
+      },
+      "scalar(dip_upper_rc)": {
+        "kind": "float",
+        "value": 199.0
+      },
+      "scalar(dip_v0_est)": {
+        "kind": "float",
+        "value": 1.6487212707001282
+      },
+      "scalar(dip_v0_lb_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(dip_v0_se_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(dip_v0_z_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(p_1m_r1_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(p_1m_r6_pwr)": {
+        "kind": "float",
+        "value": 0.721005099559413
+      },
+      "scalar(p_1m_rows)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(p_1p_r4_pwr)": {
+        "kind": "float",
+        "value": 0.9408538713320319
+      },
+      "scalar(p_1p_rows)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(p_1row_n1_rc)": {
+        "kind": "float",
+        "value": 498.0
+      },
+      "scalar(p_1row_pwr)": {
+        "kind": "float",
+        "value": 0.41010033244202837
+      },
+      "scalar(p_1row_rows)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(p_2p_r4_pwr)": {
+        "kind": "float",
+        "value": 0.2612702422354502
+      },
+      "scalar(p_2p_rows)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(p_2pos_r1)": {
+        "kind": "float",
+        "value": 0.41010033244202837
+      },
+      "scalar(p_2pos_r2)": {
+        "kind": "float",
+        "value": 0.9993911771789568
+      },
+      "scalar(p_2pos_r3)": {
+        "kind": "float",
+        "value": 0.41010033244202837
+      },
+      "scalar(p_2pos_r4)": {
+        "kind": "float",
+        "value": 0.41010033244202837
+      },
+      "scalar(p_2pos_rows)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(p_3way_r1_a)": {
+        "kind": "float",
+        "value": 0.05
+      },
+      "scalar(p_3way_r1_n)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(p_3way_r1_sd)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(p_3way_r2_sd)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(p_3way_r5_a)": {
+        "kind": "float",
+        "value": 0.01
+      },
+      "scalar(p_3way_r8_pwr)": {
+        "kind": "float",
+        "value": 0.020438859732081066
+      },
+      "scalar(p_3way_rows)": {
+        "kind": "float",
+        "value": 8.0
+      },
+      "scalar(p_allfail_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(p_bad_nl_rc)": {
+        "kind": "float",
+        "value": 121.0
+      },
+      "scalar(p_gr_yx_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(p_graph_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(p_n_cols)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(p_n_last_n)": {
+        "kind": "float",
+        "value": 51.0
+      },
+      "scalar(p_n_last_pwr)": {
+        "kind": "float",
+        "value": 0.41010033244202837
+      },
+      "scalar(p_n_r1_n)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(p_n_r1_n1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(p_n_r1_n2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(p_n_r1_pwr_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(p_n_r2_pwr)": {
+        "kind": "float",
+        "value": 0.10768598979755585
+      },
+      "scalar(p_n_r6_pwr)": {
+        "kind": "float",
+        "value": 0.41010033244202837
+      },
+      "scalar(p_n_rows)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(p_par_r1_a)": {
+        "kind": "float",
+        "value": 0.05
+      },
+      "scalar(p_par_r2_a)": {
+        "kind": "float",
+        "value": 0.01
+      },
+      "scalar(p_par_r3_a)": {
+        "kind": "float",
+        "value": 0.01
+      },
+      "scalar(p_par_r3_n)": {
+        "kind": "float",
+        "value": 60.0
+      },
+      "scalar(p_par_r3_pwr)": {
+        "kind": "float",
+        "value": 0.24371972397289773
+      },
+      "scalar(p_par_rows)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(p_sav_nobs)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(p_sav_norepl_rc)": {
+        "kind": "float",
+        "value": 602.0
+      },
+      "scalar(p_sav_obs1_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(p_sav_obs2_n)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(p_sav_obs4_pwr)": {
+        "kind": "float",
+        "value": 0.2624430338652332
+      },
+      "scalar(pac_dy1)": {
+        "kind": "float",
+        "value": 0.18118106294167238
+      },
+      "scalar(pac_dy4)": {
+        "kind": "float",
+        "value": -0.4921375632252617
+      },
+      "scalar(pac_fft_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(pac_g1)": {
+        "kind": "float",
+        "value": 0.8824603265704511
+      },
+      "scalar(pac_g3)": {
+        "kind": "float",
+        "value": -0.23495988958227254
+      },
+      "scalar(pac_g6)": {
+        "kind": "float",
+        "value": -0.4986557677746577
+      },
+      "scalar(pac_gap1)": {
+        "kind": "float",
+        "value": 0.861873091699258
+      },
+      "scalar(pac_gap4)": {
+        "kind": "float",
+        "value": -0.4958928974160435
+      },
+      "scalar(pac_gapyw1)": {
+        "kind": "float",
+        "value": 0.8141416030726237
+      },
+      "scalar(pac_gapyw4)": {
+        "kind": "float",
+        "value": -0.37955567657148104
+      },
+      "scalar(pac_notsset_rc)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(pac_yw1)": {
+        "kind": "float",
+        "value": 0.83544747211141
+      },
+      "scalar(pac_yw3)": {
+        "kind": "float",
+        "value": -0.17961628862730308
+      },
+      "scalar(pac_yw6)": {
+        "kind": "float",
+        "value": -0.21017658900818995
+      },
+      "scalar(unab_cci_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(unab_cs_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(unab_dip_ok)": {
+        "kind": "float",
+        "value": 1.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": ". * AIE-251 Wave 2D M12: power numlists/pss_table/saving/graph,\n. * epidemiologic tables (cci/csi/cc/cs), correlogram graphs (ac/pac), _diparm\n. * ============================================================================\n. clear all\n. power twomeans 0 0.5, n(1(10)51) notable\n\nEstimated power for a two-sample means test\nt test assuming sd1 = sd2 = sd\nH0: m2 = m1  versus  Ha: m2 != m1\n\nEstimated power for a two-sample means test\nt test assuming sd1 = sd2 = sd\nH0: m2 = m1  versus  Ha: m2 != m1\n\nEstimated power for a two-sample means test\nt test assuming sd1 = sd2 = sd\nH0: m2 = m1  versus  Ha: m2 != m1\n\nEstimated power for a two-sample means test\nt test assuming sd1 = sd2 = sd\nH0: m2 = m1  versus  Ha: m2 != m1\n\nEstimated power for a one-sample mean test\nt test\nH0: m = m0  versus  Ha: m != m0\n\nEstimated power for a one-sample proportion test\nScore z test\nH0: p = p0  versus  Ha: p != p0\n\nEstimated power for a two-sample proportions test\nPearson's chi-squared test \nH0: p2 = p1  versus  Ha: p2 != p1\n. power twomeans 0 0.5, n(50) notable\n\nEstimated power for a two-sample means test\nt test assuming sd1 = sd2 = sd\nH0: m2 = m1  versus  Ha: m2 != m1\n\nStudy parameters:\n\n        alpha =    0.0500\n            N =        50\n  N per group =        25\n        delta =    0.5000\n           m1 =    0.0000\n           m2 =    0.5000\n           sd =    1.0000\n\nEstimated power:\n\n        power =    0.4101\n. power twomeans 0 0.5, n(1(10)31) saving(\"m12_power_save\", replace) notable\n\nEstimated power for a two-sample means test\nt test assuming sd1 = sd2 = sd\nH0: m2 = m1  versus  Ha: m2 != m1\n(file m12_power_save.dta not found)\nfile m12_power_save.dta saved\n. cci 10 20 30 40\n                                                         Proportion\n                 |   Exposed   Unexposed  |      Total      exposed\n-----------------+------------------------+------------------------\n           Cases |        10          20  |         30       0.3333\n        Controls |        30          40  |         70       0.4286\n-----------------+------------------------+------------------------\n           Total |        40          60  |        100       0.4000\n                 |                        |\n                 |      Point estimate    |    [95% conf. interval]\n                 |------------------------+------------------------\n      Odds ratio |         .6666667       |    .2420563    1.764233 (exact)\n Prev. frac. ex. |         .3333333       |   -.7642331    .7579437 (exact)\n Prev. frac. pop |         .1428571       |\n                 +-------------------------------------------------\n                               chi2(1) =     0.79  Pr>chi2 = 0.3730\n                                                         Proportion\n                 |   Exposed   Unexposed  |      Total      exposed\n-----------------+------------------------+------------------------\n           Cases |        10          20  |         30       0.3333\n        Controls |        30          40  |         70       0.4286\n-----------------+------------------------+------------------------\n           Total |        40          60  |        100       0.4000\n                 |                        |\n                 |      Point estimate    |    [95% conf. interval]\n                 |------------------------+------------------------\n      Odds ratio |         .6666667       |    .2420563    1.764233 (exact)\n Prev. frac. ex. |         .3333333       |   -.7642331    .7579437 (exact)\n Prev. frac. pop |         .1428571       |\n                 +-------------------------------------------------\n                                  1-sided Fisher's exact P = 0.2533\n                                  2-sided Fisher's exact P = 0.5045\n\n                                                         Proportion\n                 |   Exposed   Unexposed  |      Total      exposed\n-----------------+------------------------+------------------------\n           Cases |        10          20  |         30       0.3333\n        Controls |        30          40  |         70       0.4286\n-----------------+------------------------+------------------------\n           Total |        40          60  |        100       0.4000\n                 |                        |\n                 |      Point estimate    |    [95% conf. interval]\n                 |------------------------+------------------------\n      Odds ratio |         .6666667       |    .2725148      1.6309 (Woolf)\n Prev. frac. ex. |         .3333333       |   -.6308999    .7274852 (Woolf)\n Prev. frac. pop |         .1428571       |\n                 +-------------------------------------------------\n                               chi2(1) =     0.79  Pr>chi2 = 0.3730\n\n                                                         Proportion\n                 |   Exposed   Unexposed  |      Total      exposed\n-----------------+------------------------+------------------------\n           Cases |        10          20  |         30       0.3333\n        Controls |        30          40  |         70       0.4286\n-----------------+------------------------+------------------------\n           Total |        40          60  |        100       0.4000\n                 |                        |\n                 |      Point estimate    |    [95% conf. interval]\n                 |------------------------+------------------------\n      Odds ratio |         .6666667       |    .2719861     1.63407 (tb)\n Prev. frac. ex. |         .3333333       |   -.6340703    .7280139 (tb)\n Prev. frac. pop |         .1428571       |\n                 +-------------------------------------------------\n                               chi2(1) =     0.79  Pr>chi2 = 0.3730\n                                                         Proportion\n                 |   Exposed   Unexposed  |      Total      exposed\n-----------------+------------------------+------------------------\n           Cases |        40          10  |         50       0.8000\n        Controls |        20          30  |         50       0.4000\n-----------------+------------------------+------------------------\n           Total |        60          40  |        100       0.6000\n                 |                        |\n                 |      Point estimate    |    [90% conf. interval]\n                 |------------------------+------------------------\n      Odds ratio |                6       |    2.588526    14.02958 (exact)\n Attr. frac. ex. |         .8333333       |    .6136798     .928722 (exact)\n Attr. frac. pop |         .6666667       |\n                 +-------------------------------------------------\n                               chi2(1) =    16.67  Pr>chi2 = 0.0000\n                                                         Proportion\n                 |   Exposed   Unexposed  |      Total      exposed\n-----------------+------------------------+------------------------\n           Cases |         5          20  |         25       0.2000\n        Controls |        50          40  |         90       0.5556\n-----------------+------------------------+------------------------\n           Total |        55          60  |        115       0.4783\n                 |                        |\n                 |      Point estimate    |    [95% conf. interval]\n                 |------------------------+------------------------\n      Odds ratio |               .2       |    .0545543    .6209342 (exact)\n Prev. frac. ex. |               .8       |    .3790658    .9454457 (exact)\n Prev. frac. pop |         .4444444       |\n                 +-------------------------------------------------\n                               chi2(1) =     9.91  Pr>chi2 = 0.0016\n. cci 0 10 20 30\n\n                                                         Proportion\n                 |   Exposed   Unexposed  |      Total      exposed\n-----------------+------------------------+------------------------\n           Cases |         0          10  |         10       0.0000\n        Controls |        20          30  |         50       0.4000\n-----------------+------------------------+------------------------\n           Total |        20          40  |         60       0.3333\n                 |                        |\n                 |      Point estimate    |    [95% conf. interval]\n                 |------------------------+------------------------\n      Odds ratio |                0       |           0    .6118797 (Cornfield)\n Prev. frac. ex. |                1       |    .3881203           1 (Cornfield)\n Prev. frac. pop |                .       |\n                 +-------------------------------------------------\n                               chi2(1) =     6.00  Pr>chi2 = 0.0143\n\n Note: Exact confidence levels not possible with zero count cells.\n\n                                                         Proportion\n                 |   Exposed   Unexposed  |      Total      exposed\n-----------------+------------------------+------------------------\n           Cases |        10           0  |         10       1.0000\n        Controls |        20          30  |         50       0.4000\n-----------------+------------------------+------------------------\n           Total |        30          30  |         60       0.5000\n                 |                        |\n                 |      Point estimate    |    [95% conf. interval]\n                 |------------------------+------------------------\n      Odds ratio |                .       |    3.663873           . (Cornfield)\n Attr. frac. ex. |                .       |    .7270648           . (Cornfield)\n Attr. frac. pop |                .       |\n                 +-------------------------------------------------\n                               chi2(1) =    12.00  Pr>chi2 = 0.0005\n\n Note: Exact confidence levels not possible with zero count cells.\n\n                                                         Proportion\n                 |   Exposed   Unexposed  |      Total      exposed\n-----------------+------------------------+------------------------\n           Cases |        10          20  |         30       0.3333\n        Controls |         0          30  |         30       0.0000\n-----------------+------------------------+------------------------\n           Total |        10          50  |         60       0.1667\n                 |                        |\n                 |      Point estimate    |    [95% conf. interval]\n                 |------------------------+------------------------\n      Odds ratio |                .       |    3.663873           . (Cornfield)\n Attr. frac. ex. |                1       |    .7270648           . (Cornfield)\n Attr. frac. pop |         .3333333       |\n                 +-------------------------------------------------\n                               chi2(1) =    12.00  Pr>chi2 = 0.0005\n\n Note: Exact confidence levels not possible with zero count cells.\n\n                                                         Proportion\n                 |   Exposed   Unexposed  |      Total      exposed\n-----------------+------------------------+------------------------\n           Cases |        10          20  |         30       0.3333\n        Controls |        30           0  |         30       1.0000\n-----------------+------------------------+------------------------\n           Total |        40          20  |         60       0.6667\n                 |                        |\n                 |      Point estimate    |    [95% conf. interval]\n                 |------------------------+------------------------\n      Odds ratio |                0       |           0    .0701222 (Cornfield)\n Prev. frac. ex. |                1       |    .9298778           1 (Cornfield)\n Prev. frac. pop |                1       |\n                 +-------------------------------------------------\n                               chi2(1) =    30.00  Pr>chi2 = 0.0000\n\n Note: Exact confidence levels not possible with zero count cells.\n\n                                                         Proportion\n                 |   Exposed   Unexposed  |      Total      exposed\n-----------------+------------------------+------------------------\n           Cases |         0           0  |          0            .\n        Controls |        10          20  |         30       0.3333\n-----------------+------------------------+------------------------\n           Total |        10          20  |         30       0.3333\n                 |                        |\n                 |      Point estimate    |    [95% conf. interval]\n                 |------------------------+------------------------\n      Odds ratio |                .       |           .           . (Cornfield)\n Attr. frac. ex. |                .       |           .           . (Cornfield)\n Attr. frac. pop |                .       |\n                 +-------------------------------------------------\n                               chi2(1) =        .  Pr>chi2 =      .\n\n Note: Exact confidence levels not possible with zero count cells.\n. csi 10 20 30 40\n\n                 |   Exposed   Unexposed  |      Total\n-----------------+------------------------+-----------\n           Cases |        10          20  |         30\n        Noncases |        30          40  |         70\n-----------------+------------------------+-----------\n           Total |        40          60  |        100\n                 |                        |\n            Risk |       .25    .3333333  |         .3\n                 |                        |\n                 |      Point estimate    |    [95% conf. interval]\n                 |------------------------+------------------------\n Risk difference |        -.0833333       |   -.2628729    .0962063 \n      Risk ratio |              .75       |    .3934563    1.429638 \n Prev. frac. ex. |              .25       |   -.4296377    .6065437 \n Prev. frac. pop |               .1       |\n                 +-------------------------------------------------\n                               chi2(1) =     0.79  Pr>chi2 = 0.3730\n\n                 |   Exposed   Unexposed  |      Total\n-----------------+------------------------+-----------\n           Cases |        10          20  |         30\n        Noncases |        30          40  |         70\n-----------------+------------------------+-----------\n           Total |        40          60  |        100\n                 |                        |\n            Risk |       .25    .3333333  |         .3\n                 |                        |\n                 |      Point estimate    |    [95% conf. interval]\n                 |------------------------+------------------------\n Risk difference |        -.0833333       |   -.2628729    .0962063 \n      Risk ratio |              .75       |    .3934563    1.429638 \n Prev. frac. ex. |              .25       |   -.4296377    .6065437 \n Prev. frac. pop |               .1       |\n      Odds ratio |         .6666667       |    .2765488      1.6125 (Cornfield)\n                 +-------------------------------------------------\n                               chi2(1) =     0.79  Pr>chi2 = 0.3730\n\n                 |   Exposed   Unexposed  |      Total\n-----------------+------------------------+-----------\n           Cases |        10          20  |         30\n        Noncases |        30          40  |         70\n-----------------+------------------------+-----------\n           Total |        40          60  |        100\n                 |                        |\n            Risk |       .25    .3333333  |         .3\n                 |                        |\n                 |      Point estimate    |    [95% conf. interval]\n                 |------------------------+------------------------\n Risk difference |        -.0833333       |   -.2628729    .0962063 \n      Risk ratio |              .75       |    .3934563    1.429638 \n Prev. frac. ex. |              .25       |   -.4296377    .6065437 \n Prev. frac. pop |               .1       |\n      Odds ratio |         .6666667       |    .2725148      1.6309 (Woolf)\n                 +-------------------------------------------------\n                                  1-sided Fisher's exact P = 0.2533\n                                  2-sided Fisher's exact P = 0.5045\n\n                 |   Exposed   Unexposed  |      Total\n-----------------+------------------------+-----------\n           Cases |        10          20  |         30\n        Noncases |        30          40  |         70\n-----------------+------------------------+-----------\n           Total |        40          60  |        100\n                 |                        |\n            Risk |       .25    .3333333  |         .3\n                 |                        |\n                 |      Point estimate    |    [95% conf. interval]\n                 |------------------------+------------------------\n Risk difference |        -.0833333       |   -.2675948    .1009281 (tb)\n      Risk ratio |              .75       |    .3970128    1.416831 (tb)\n Prev. frac. ex. |              .25       |   -.4168308    .6029872 (tb)\n Prev. frac. pop |               .1       |\n                 +-------------------------------------------------\n                               chi2(1) =     0.79  Pr>chi2 = 0.3730\n. capture cci -1 10 20 30\n. clear\nNumber of observations (_N) was 0, now 40.\n(5 missing values generated)\n                                                         Proportion\n                 |   Exposed   Unexposed  |      Total      exposed\n-----------------+------------------------+------------------------\n           Cases |        12          14  |         26       0.4615\n        Controls |        28          26  |         54       0.5185\n-----------------+------------------------+------------------------\n           Total |        40          40  |         80       0.5000\n                 |                        |\n                 |      Point estimate    |    [95% conf. interval]\n                 |------------------------+------------------------\n      Odds ratio |         .7959184       |    .2797095    2.250243 (exact)\n Prev. frac. ex. |         .2040816       |   -1.250243    .7202905 (exact)\n Prev. frac. pop |         .1058201       |\n                 +-------------------------------------------------\n                               chi2(1) =     0.23  Pr>chi2 = 0.6331\n\n            sgrp | Odds ratio     [95% conf. interval]   M–H weight\n-----------------+-------------------------------------------------\n               A |          1      .2085885   4.793718          2.1 (exact)\n               B |   .6666667       .104919    3.94815            2 (exact)\n-----------------+-------------------------------------------------\n           Crude |   .8333333      .2664583   2.575728              (exact)\n    M–H combined |   .8373984      .3042208   2.305023              \n-------------------------------------------------------------------\nTest of homogeneity (M–H)      chi2(1) =     0.15  Pr>chi2 = 0.6981\nTest of homogeneity (B-D)      chi2(1) =     0.15  Pr>chi2 = 0.6979\nTest of homogeneity (Tarone)   chi2(1) =     0.15  Pr>chi2 = 0.6979\n\n                 Test that combined odds ratio = 1:\n                                Mantel–Haenszel chi2(1) =      0.11\n                                                Pr>chi2 =    0.7347\n\n          onegrp | Odds ratio     [95% conf. interval]   M–H weight\n-----------------+-------------------------------------------------\n               1 |   .7959184      .1707919   3.641605         2.45 (exact)\n-----------------+-------------------------------------------------\n           Crude |   .7959184      .1707919   3.641605              (exact)\n    M–H combined |   .7959184      .2112955   2.998105              \n-------------------------------------------------------------------\n\n                 Test that combined odds ratio = 1:\n                                Mantel–Haenszel chi2(1) =      0.11\n                                                Pr>chi2 =    0.7389\n\n            sgrp |  Risk ratio    [95% conf. interval]   M–H weight\n-----------------+-------------------------------------------------\n               A |           1      .387999   2.577326            3 \n               B |    .7619048      .268714   2.160285          2.8 \n-----------------+-------------------------------------------------\n           Crude |    .8571429     .4545119   1.616446              \n    M–H combined |    .8850575     .4398662    1.78083\n-------------------------------------------------------------------\nTest of homogeneity (M–H)      chi2(1) =    0.143  Pr>chi2 = 0.7050\n\n            sgrp |  Odds ratio    [95% conf. interval]   M–H weight\n-----------------+-------------------------------------------------\n               A |           1     .1640355    6.09624         1.05 (Cornfield)\n               B |    .6666667     .0890215   5.190035            1 (Cornfield)\n-----------------+-------------------------------------------------\n           Crude |    .7959184      .218653   2.903524              \n    M–H combined |    .8373984     .2000052   3.506089\n-------------------------------------------------------------------\nTest of homogeneity (M–H)      chi2(1) =    0.075  Pr>chi2 = 0.7839\n\n                 Test that combined odds ratio = 1:\n                                Mantel–Haenszel chi2(1) =      0.06\n                                                Pr>chi2 =    0.8134\n. sort onegrp\n. capture program drop cci\n. clear\nNumber of observations (_N) was 0, now 30.\n\nTime variable: t, 1 to 30\n        Delta: 1 unit\n. ac D.y, lags(4) gen(ac_dy) nodraw\n(1 real change made, 1 to missing)\n(note: time series has 1 gap)\n(note: time series has 1 gap)\n. capture ac y, nograph\n\nPanel variable: pid (strongly balanced)\n Time variable: pt, 1 to 15\n         Delta: 1 unit\n. ereturn clear\n        /eq1 |         .5         .2     2.50   0.018     .0915455    .9084545\n        /eq1 |         .5         .2                      .0915455    .9084545\n        /eq1 |   .4621172   .1572895     2.94   0.008     .1538255    .6884187\n        /eq1 |   .6224593   .0470007    13.24   0.000     .5228704    .7126838\n        /eq1 |   .6914625   .0704131                      .5364704    .8181809\n        /eq1 |      -1.25   1.133647    -1.10   0.279    -3.565217    1.065217\n        /eq1 |        .41   .2856571                      .0988156    1.701148\n        /eq1 |   .5249792   .0965829                      .3338176      .70909\n. capture program drop _m12_eret0\n        /eq1 |   1.648721          .        .       .            .           .\n",
+    "output_files": {},
+    "completed": true
+  }
+}

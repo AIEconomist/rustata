@@ -1,0 +1,81 @@
+# Updates an installed copy of the Windows app on a rented Windows machine and checks what happened
+# (scripts/release/windows_update_test.mjs), then uses the `rustata` command that the app brought
+# (scripts/release/windows_command_line_test.mjs). Uses the installers of finished
+# `workbench-release` runs, from private storage; nothing is published.
+#
+# Without a newer build (`new_run` empty) it is a rehearsal: the old package is announced as a newer
+# version, and the app has to refuse it.
+name: Windows update test
+
+on:
+  workflow_dispatch:
+    inputs:
+      older_run:
+        description: "Tag or workbench-release run of a still older version, for an update by hand (optional)"
+        required: false
+      old_run:
+        description: "Tag (v0.2.0-beta.8) or workbench-release run whose installer is installed first"
+        required: true
+      new_run:
+        description: "Tag or workbench-release run it is updated to (empty: rehearsal)"
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      OLDER_RUN: ${{ inputs.older_run }}
+      OLD_RUN: ${{ inputs.old_run }}
+      NEW_RUN: ${{ inputs.new_run }}
+    steps:
+      # Bash can't read the scripts with Windows line endings.
+      - run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Fetch the installers to start from
+        shell: bash
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          if [[ -n "$OLDER_RUN" ]]; then scripts/release/build_files.sh get "$OLDER_RUN" release-windows trial/older; fi
+          scripts/release/build_files.sh get "$OLD_RUN" release-windows trial/old
+
+      - name: Fetch the installer to update to
+        if: ${{ env.NEW_RUN != '' }}
+        shell: bash
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: scripts/release/build_files.sh get "$NEW_RUN" release-windows trial/new
+
+      - name: Fetch the tools that drive the window and a console
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+        run: npm install --no-save --no-audit --no-fund --prefix trial playwright-core@1.66.1 node-pty@1.1.0
+
+      - name: Update the app
+        run: node scripts/release/windows_update_test.mjs trial
+
+      - name: Use the command line
+        if: ${{ !cancelled() }}
+        run: node scripts/release/windows_command_line_test.mjs trial
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-update-test
+          path: trial/out/*

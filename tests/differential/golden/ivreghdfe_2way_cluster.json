@@ -1,0 +1,430 @@
+{
+  "schema_version": 1,
+  "case_id": "ivreghdfe_2way_cluster",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "e(F)": {
+        "kind": "float",
+        "value": 590.0797412060508
+      },
+      "e(N)": {
+        "kind": "float",
+        "value": 240.0
+      },
+      "e(N_clust)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "e(N_clust1)": {
+        "kind": "float",
+        "value": 12.0
+      },
+      "e(N_clust2)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "e(N_full)": {
+        "kind": "float",
+        "value": 240.0
+      },
+      "e(df_a)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "e(df_m)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "e(df_r)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "e(endog_ct)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "e(exexog_ct)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "e(idp)": {
+        "kind": "float",
+        "value": 0.0551045506610504
+      },
+      "e(idstat)": {
+        "kind": "float",
+        "value": 5.797045954207582
+      },
+      "e(inexog_ct)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "e(j)": {
+        "kind": "float",
+        "value": 0.097894291663831
+      },
+      "e(jdf)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "e(jp)": {
+        "kind": "float",
+        "value": 0.7543713506094608
+      },
+      "e(mss)": {
+        "kind": "float",
+        "value": 14479.843475390464
+      },
+      "e(num_singletons)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "e(r2)": {
+        "kind": "float",
+        "value": 0.8130669834584109
+      },
+      "e(r2_a)": {
+        "kind": "float",
+        "value": 0.8107007427426945
+      },
+      "e(rkf)": {
+        "kind": "float",
+        "value": 890.5622099902844
+      },
+      "e(rmse)": {
+        "kind": "float",
+        "value": 3.7478966353796728
+      },
+      "e(rss)": {
+        "kind": "float",
+        "value": 3329.0748179091947
+      },
+      "e(widstat)": {
+        "kind": "float",
+        "value": 890.5622099902844
+      }
+    },
+    "matrices": {
+      "e(V)": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "x_endog"
+          ],
+          [
+            "",
+            "x1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x_endog"
+          ],
+          [
+            "",
+            "x1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.003067583043858469
+          },
+          {
+            "kind": "finite",
+            "value": -0.000541675666654711
+          },
+          {
+            "kind": "finite",
+            "value": -0.000541675666654711
+          },
+          {
+            "kind": "finite",
+            "value": 0.0047944330879190365
+          }
+        ]
+      },
+      "e(b)": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x_endog"
+          ],
+          [
+            "",
+            "x1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.870668610032008
+          },
+          {
+            "kind": "finite",
+            "value": -0.7605462088689812
+          }
+        ]
+      }
+    },
+    "sample": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 240.\n(MWFE estimator converged in 2 iterations)\n\nIV (2SLS) estimation\n--------------------\n\nEstimates efficient for homoskedasticity only\nStatistics robust to heteroskedasticity and clustering on firm and year\n\nNumber of clusters (firm) =         12                Number of obs =      240\nNumber of clusters (year) =         10                F(  2,     9) =   590.08\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  17808.91829                Centered R2   =   0.8131\nTotal (uncentered) SS   =  17808.91829                Uncentered R2 =   0.8131\nResidual SS             =  3329.074818                Root MSE      =    3.748\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n     x_endog |   1.870669   .0553858    33.78   0.000     1.745377     1.99596\n          x1 |  -.7605462   .0692418   -10.98   0.000    -.9171821   -.6039103\n------------------------------------------------------------------------------\nUnderidentification test (Kleibergen-Paap rk LM statistic):              5.797\n                                                   Chi-sq(2) P-val =    0.0551\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):             2303.594\n                         (Kleibergen-Paap rk Wald F statistic):        890.562\nStock-Yogo weak ID test critical values: 10% maximal IV size             19.93\n                                         15% maximal IV size             11.59\n                                         20% maximal IV size              8.75\n                                         25% maximal IV size              7.25\nSource: Stock-Yogo (2005).  Reproduced by permission.\nNB: Critical values are for Cragg-Donald F statistic and i.i.d. errors.\n------------------------------------------------------------------------------\nHansen J statistic (overidentification test of all instruments):         0.098\n                                                   Chi-sq(1) P-val =    0.7544\n------------------------------------------------------------------------------\nInstrumented:         x_endog\nIncluded instruments: x1\nExcluded instruments: z1 z2\nPartialled-out:       _cons\n                      nb: total SS, model F and R2s are after partialling-out;\n                          any small-sample adjustments include partialled-out\n                          variables in regressor count K\n------------------------------------------------------------------------------\n\nAbsorbed degrees of freedom:\n-----------------------------------------------------+\n Absorbed FE | Categories  - Redundant  = Num. Coefs |\n-------------+---------------------------------------|\n        firm |        12          12           0    *|\n        year |        10          10           0    *|\n-----------------------------------------------------+\n* = FE nested within cluster; treated as redundant for DoF computation\n\n. local __rustata_obs_rc = 0\n\n. qui noi di \"__RSE_6adc35f0__\"\n",
+    "output_files": {},
+    "completed": true
+  }
+}

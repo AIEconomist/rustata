@@ -1,0 +1,107 @@
+{
+  "fixture_version": 1,
+  "protocol_version": "1.0",
+  "name": "dataset_page",
+  "description": "dataset.page windows: extended missing tags as {\"missing\": tag}, value labels as {\"value\", \"label\"} unless value_labels=false, float storage in shortest f32 form, e(sample) flags, variable subsets, windows past the end, and limit > 500 rejected as invalid params.",
+  "setup": {
+    "eval": [
+      "set obs 4",
+      "generate byte b = _n",
+      "replace b = .a in 3",
+      "replace b = .z in 4",
+      "generate float f = _n / 10",
+      "generate double d = _n * 1.5",
+      "generate str3 s = \"s\" + string(_n)",
+      "label define yn 1 \"yes\" 2 \"no\"",
+      "label values b yn",
+      "quietly regress d f if _n < 4"
+    ]
+  },
+  "steps": [
+    {
+      "name": "full_window_with_labels_and_esample",
+      "request": { "jsonrpc": "2.0", "id": 1, "method": "dataset.page", "params": { "offset": 0, "limit": 10, "esample": true } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 1,
+        "result": {
+          "offset": 0, "limit": 10, "n_obs": 4,
+          "dataset_revision": "$number", "structural_revision": "$number",
+          "columns": [
+            { "index": 0, "name": "b", "storage_type": "byte", "is_numeric": true, "format": "%8.0g", "value_label": "yn" },
+            { "index": 1, "name": "f", "storage_type": "float", "is_numeric": true, "format": "%9.0g", "value_label": null },
+            { "index": 2, "name": "d", "storage_type": "double", "is_numeric": true, "format": "%10.0g", "value_label": null },
+            { "index": 3, "name": "s", "storage_type": "str3", "is_numeric": false, "format": "%9s", "value_label": null }
+          ],
+          "rows": [
+            [{ "value": 1, "label": "yes" }, 0.1, 1.5, "s1"],
+            [{ "value": 2, "label": "no" }, 0.2, 3, "s2"],
+            [{ "missing": ".a" }, 0.3, 4.5, "s3"],
+            [{ "missing": ".z" }, 0.4, 6, "s4"]
+          ],
+          "esample": [true, true, true, false]
+        }
+      }
+    },
+    {
+      "name": "labels_off_subset_window",
+      "request": { "jsonrpc": "2.0", "id": 2, "method": "dataset.page", "params": { "offset": 1, "limit": 2, "vars": ["s", "b"], "value_labels": false } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 2,
+        "result": {
+          "offset": 1, "limit": 2, "n_obs": 4,
+          "dataset_revision": "$number", "structural_revision": "$number",
+          "columns": [
+            { "index": 3, "name": "s", "storage_type": "str3", "is_numeric": false, "format": "%9s", "value_label": null },
+            { "index": 0, "name": "b", "storage_type": "byte", "is_numeric": true, "format": "%8.0g", "value_label": "yn" }
+          ],
+          "rows": [["s2", 2], ["s3", { "missing": ".a" }]],
+          "esample": null
+        }
+      }
+    },
+    {
+      "name": "window_past_end_is_empty",
+      "request": { "jsonrpc": "2.0", "id": 3, "method": "dataset.page", "params": { "offset": 100, "limit": 500 } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 3,
+        "result": {
+          "offset": 4, "limit": 500, "n_obs": 4,
+          "dataset_revision": "$number", "structural_revision": "$number",
+          "columns": "$array", "rows": [], "esample": null
+        }
+      }
+    },
+    {
+      "name": "limit_over_500_rejected",
+      "request": { "jsonrpc": "2.0", "id": 4, "method": "dataset.page", "params": { "offset": 0, "limit": 501 } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 4,
+        "error": { "code": -32602, "message": "params.limit must be between 1 and 500", "data": { "max_limit": 500, "limit": 501 } }
+      }
+    },
+    {
+      "name": "limit_zero_rejected",
+      "request": { "jsonrpc": "2.0", "id": 5, "method": "dataset.page", "params": { "limit": 0 } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 5,
+        "error": { "code": -32602, "message": "params.limit must be between 1 and 500", "data": { "max_limit": 500, "limit": 0 } }
+      }
+    },
+    {
+      "name": "unknown_variable_rejected",
+      "request": { "jsonrpc": "2.0", "id": 6, "method": "dataset.page", "params": { "vars": ["nope"] } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 6,
+        "error": { "code": -32602, "message": "variable nope not found", "data": { "variable": "nope" } }
+      }
+    },
+    {
+      "name": "negative_offset_rejected",
+      "request": { "jsonrpc": "2.0", "id": 7, "method": "dataset.page", "params": { "offset": -1 } },
+      "response": {
+        "jsonrpc": "2.0", "protocol_version": "1.0", "id": 7,
+        "error": { "code": -32602, "message": "params.offset must be a non-negative integer" }
+      }
+    }
+  ]
+}

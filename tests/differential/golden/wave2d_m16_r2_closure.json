@@ -1,0 +1,148 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2d_m16_r2_closure",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(r2_cp_aux_cnum_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r2_cp_aux_cs_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r2_cp_aux_cs_v1)": {
+        "kind": "float",
+        "value": 1.8853105306625366
+      },
+      "scalar(r2_cp_aux_qs_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r2_cp_aux_qs_v1)": {
+        "kind": "float",
+        "value": 1.8853105306625366
+      },
+      "scalar(r2_cp_df_cD_ll1)": {
+        "kind": "float",
+        "value": 1.6945246458053589
+      },
+      "scalar(r2_cp_df_cD_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r2_cp_df_cs_ll1)": {
+        "kind": "float",
+        "value": 1.6945246458053589
+      },
+      "scalar(r2_cp_df_cs_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r2_cp_df_q10_ll1)": {
+        "kind": "float",
+        "value": 1.6684201955795288
+      },
+      "scalar(r2_cp_df_q10_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r2_cp_df_qemp_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r2_cp_df_qs_ll1)": {
+        "kind": "float",
+        "value": 1.6945246458053589
+      },
+      "scalar(r2_cp_df_qs_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r2_cp_maux_c2_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r2_cp_maux_c2_v1)": {
+        "kind": "float",
+        "value": 0.10000000149011612
+      },
+      "scalar(r2_cp_maux_q2_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r2_cp_maux_q2_v1)": {
+        "kind": "float",
+        "value": 0.10000000149011612
+      },
+      "scalar(r2_ed_dt_def_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_ed_dt_nolbl_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_ed_dt_quote_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_inf_emp_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_inf_emp_use_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r2_inf_if0_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_inf_if0_use_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r2_inf_if2_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_inf_if2_use_rc)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(r2_insh_hdr_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_insh_hdr_use_rc)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(r2_insh_ne_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r2_insh_ne_use_rc)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(r2_outf_emp_if_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(r2_outf_var_emp_if_rc)": {
+        "kind": "float",
+        "value": 111.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": ". * 1. [P1-1] 0-observation infile leaves N=0, k=0, c(changed)=0 (use without clear succeeds)\n. * ============================================================================\n. clear\nNumber of observations (_N) was 0, now 2.\n(file m16r2_ref.dta not found)\nfile m16r2_ref.dta saved\n(file m16r2_empty.raw not found)\n(file m16r2_two.raw not found)\n(0 observations read)\n(0 observations read)\n(2 observations read)\n. * 2. [P1-3b] insheet marks non-empty & header-only datasets dirty (c(changed)==1, use -> r(4))\n. * ============================================================================\n. file open fh using \"m16r2_insh_ne.csv\", write replace\n(file m16r2_insh_ne.csv not found)\n(file m16r2_insh_hdr.csv not found)\n(2 vars, 1 obs)\n(2 vars, 0 obs)\n. * 3. [P1-3c] outfile precedence: varlist r(111) -> empty using \"\" r(198) -> if r(111) -> options\n. * ============================================================================\n. clear\nNumber of observations (_N) was 0, now 2.\n. * 4. [P2-1] export delimited formats %t* / %d* time variables without datafmt\n. * ============================================================================\n. clear\nNumber of observations (_N) was 0, now 3.\n(2 missing values generated)\n(0 real changes made)\n(1 real change made, 1 to missing)\n(2 missing values generated)\n(2 missing values generated)\n(2 missing values generated)\n(2 missing values generated)\n(2 missing values generated)\n(2 missing values generated)\n(file m16r2_dt_def.csv not found)\nfile m16r2_dt_def.csv saved\n(file m16r2_dt_nolbl.csv not found)\nfile m16r2_dt_nolbl.csv saved\n(file m16r2_dt_quote.csv not found)\nfile m16r2_dt_quote.csv saved\n>     (`\"`d1'\"' == \"mydate,2020-03-27,2020m1,2020q1,01jan2020 00:00:00,27mar2020,12345\") & ///\n>     (`\"`d2'\"' == \",,,,,,\") & (`\"`d3'\"' == \".a,,,,,,\")\n>     (`\"`n1'\"' == \"27mar2020,2020-03-27,2020m1,2020q1,01jan2020 00:00:00,27mar2020,12345\") & ///\n>     (`\"`n2'\"' == \",,,,,,\") & (`\"`n3'\"' == \".a,,,,,,\")\n>     (`\"`q1'\"' == \"27mar2020,2020-03-27,2020m1,2020q1,01jan2020 00:00:00,27mar2020,12345\") & ///\n>     (`\"`q2'\"' == \",,,,,,\") & (`\"`q3'\"' == \".a,,,,,,\")\n. * 5. [P2-3] coefplot unquoting on df(...) and aux(...) (double & compound quotes)\n. * ============================================================================\n. clear\nNumber of observations (_N) was 0, now 30.\n",
+    "output_files": {},
+    "completed": true
+  }
+}

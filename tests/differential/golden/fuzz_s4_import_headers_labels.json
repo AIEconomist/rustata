@@ -1,0 +1,623 @@
+{
+  "schema_version": 1,
+  "case_id": "fuzz_s4_import_headers_labels",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(k_case_preserve)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(k_dups)": {
+        "kind": "float",
+        "value": 8.0
+      },
+      "scalar(k_reserved)": {
+        "kind": "float",
+        "value": 25.0
+      },
+      "scalar(rc_cons)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_se)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_vcol)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(v_cons_ok)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(v_se_ok)": {
+        "kind": "float",
+        "value": 8.0
+      },
+      "scalar(v_str_ok)": {
+        "kind": "float",
+        "value": 8.0
+      },
+      "scalar(v_strl_ok)": {
+        "kind": "float",
+        "value": 10.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 1,
+      "variables": [
+        {
+          "name": "stcol",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": "1st col",
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "v2",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": "2020",
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "_sales",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": "2020_sales",
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "abc",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": "123abc",
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "_abc",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": "123_abc",
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 5.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "_123",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": null,
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 6.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "_",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": null,
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 7.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "__",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": null,
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 8.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "ab",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": "a-b",
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 9.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "cd",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": "c d",
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 10.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "ef",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": "e.f",
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 11.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "gh",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": "g/h",
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 12.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "ij",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": "i+j",
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 13.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "kl",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": "k%l",
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 14.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "mn",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": "m@n",
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 15.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "op",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": "o#p",
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 16.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "q1",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": "q(1)",
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 17.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "v18",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": "1.5a",
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 18.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "v19",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": "1-2a",
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 19.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "v20",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": "-1a",
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 20.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "a",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": "1 2a",
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 21.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "v22",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": " 1 2a",
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 22.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "café",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": null,
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 23.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "éclair",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": "Éclair",
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 24.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "αβγ",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": "ΑΒΓ",
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 25.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "日本語",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": null,
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 26.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "é",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": "123é",
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 27.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "v28",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": "a—b",
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 28.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa_1",
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 29.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "v30",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa_2",
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 30.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": "xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 31.0
+              }
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "(encoding automatically selected: ISO-8859-2)\n(8 vars, 1 obs)\n(encoding automatically selected: ISO-8859-2)\n(9 vars, 1 obs)\n(encoding automatically selected: ISO-8859-1)\n(25 vars, 1 obs)\n(encoding automatically selected: UTF-8)\n(31 vars, 1 obs)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

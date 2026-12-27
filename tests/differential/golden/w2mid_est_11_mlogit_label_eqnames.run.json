@@ -1,0 +1,345 @@
+{
+  "schema_version": 1,
+  "case_id": "w2mid_est_11_mlogit_label_eqnames",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(bm_a)": {
+            "kind": "float",
+            "value": -0.016584948735340558
+          },
+          "scalar(bm_m)": {
+            "kind": "float",
+            "value": -0.016584948735340558
+          },
+          "scalar(bmrc_a)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(bmrc_b)": {
+            "kind": "float",
+            "value": 111.0
+          },
+          "scalar(bmrc_c)": {
+            "kind": "float",
+            "value": 111.0
+          },
+          "scalar(bmrc_d)": {
+            "kind": "float",
+            "value": 111.0
+          },
+          "scalar(bmrc_e)": {
+            "kind": "float",
+            "value": 111.0
+          },
+          "scalar(bmrc_f)": {
+            "kind": "float",
+            "value": 111.0
+          },
+          "scalar(bmrc_g)": {
+            "kind": "float",
+            "value": 111.0
+          },
+          "scalar(bmrc_h)": {
+            "kind": "float",
+            "value": 111.0
+          },
+          "scalar(bmrc_i)": {
+            "kind": "float",
+            "value": 111.0
+          },
+          "scalar(bmrc_j)": {
+            "kind": "float",
+            "value": 111.0
+          },
+          "scalar(bmrc_k)": {
+            "kind": "float",
+            "value": 111.0
+          },
+          "scalar(bmrc_l)": {
+            "kind": "float",
+            "value": 111.0
+          },
+          "scalar(bmrc_m)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(ceq_a)": {
+            "kind": "string",
+            "value": "Low Low Middle Middle High High"
+          },
+          "scalar(ceq_b)": {
+            "kind": "string",
+            "value": "Very_low Very_low mid_dle mid_dle a_b a_b"
+          },
+          "scalar(ceq_c)": {
+            "kind": "string",
+            "value": "Low Low 2 2 High High"
+          },
+          "scalar(ceq_d)": {
+            "kind": "string",
+            "value": "1st 1st x_y x_y this_is_a_very_long_label_that_e this_is_a_very_long_label_that_e"
+          },
+          "scalar(ceq_e)": {
+            "kind": "string",
+            "value": "Same Same _eq_2 _eq_2 Other Other"
+          },
+          "scalar(ceq_f)": {
+            "kind": "string",
+            "value": "_lead _lead 2 2 _u _u"
+          },
+          "scalar(ceq_g)": {
+            "kind": "string",
+            "value": "Same Same _eq_2 _eq_2 30 30"
+          },
+          "scalar(ceq_h)": {
+            "kind": "string",
+            "value": "2 2 _eq_2 _eq_2 x x"
+          },
+          "scalar(ceq_i)": {
+            "kind": "string",
+            "value": "A A B B _eq_3 _eq_3"
+          },
+          "scalar(ceq_j)": {
+            "kind": "string",
+            "value": "a_b a_b _eq_2 _eq_2 c c"
+          },
+          "scalar(ceq_k)": {
+            "kind": "string",
+            "value": "café café _x _x 9 9"
+          },
+          "scalar(ceq_l)": {
+            "kind": "string",
+            "value": "Neg Neg Zero Zero Pos Pos"
+          },
+          "scalar(ceq_m)": {
+            "kind": "string",
+            "value": "Low Low Middle Middle High High"
+          },
+          "scalar(dvo_a)": {
+            "kind": "string",
+            "value": "1 2 3"
+          },
+          "scalar(dvo_b)": {
+            "kind": "string",
+            "value": "1 2 3"
+          },
+          "scalar(dvo_c)": {
+            "kind": "string",
+            "value": "1 2 3"
+          },
+          "scalar(dvo_d)": {
+            "kind": "string",
+            "value": "1 2 3"
+          },
+          "scalar(dvo_e)": {
+            "kind": "string",
+            "value": "1 2 3"
+          },
+          "scalar(dvo_f)": {
+            "kind": "string",
+            "value": "1 2 3"
+          },
+          "scalar(dvo_g)": {
+            "kind": "string",
+            "value": "10 20 30"
+          },
+          "scalar(dvo_h)": {
+            "kind": "string",
+            "value": "1 2 3"
+          },
+          "scalar(dvo_i)": {
+            "kind": "string",
+            "value": "1 2 3"
+          },
+          "scalar(dvo_j)": {
+            "kind": "string",
+            "value": "1 2 3"
+          },
+          "scalar(dvo_k)": {
+            "kind": "string",
+            "value": "1 2 3"
+          },
+          "scalar(dvo_l)": {
+            "kind": "string",
+            "value": "-1 0 1"
+          },
+          "scalar(dvo_m)": {
+            "kind": "string",
+            "value": "1 2 3"
+          },
+          "scalar(eqn_a)": {
+            "kind": "string",
+            "value": "Low Middle High"
+          },
+          "scalar(eqn_b)": {
+            "kind": "string",
+            "value": "Very_low mid_dle a_b"
+          },
+          "scalar(eqn_c)": {
+            "kind": "string",
+            "value": "Low 2 High"
+          },
+          "scalar(eqn_d)": {
+            "kind": "string",
+            "value": "1st x_y this_is_a_very_long_label_that_e"
+          },
+          "scalar(eqn_e)": {
+            "kind": "string",
+            "value": "Same _eq_2 Other"
+          },
+          "scalar(eqn_f)": {
+            "kind": "string",
+            "value": "_lead 2 _u"
+          },
+          "scalar(eqn_g)": {
+            "kind": "string",
+            "value": "Same _eq_2 30"
+          },
+          "scalar(eqn_h)": {
+            "kind": "string",
+            "value": "2 _eq_2 x"
+          },
+          "scalar(eqn_i)": {
+            "kind": "string",
+            "value": "A B _eq_3"
+          },
+          "scalar(eqn_j)": {
+            "kind": "string",
+            "value": "a_b _eq_2 c"
+          },
+          "scalar(eqn_k)": {
+            "kind": "string",
+            "value": "café _x 9"
+          },
+          "scalar(eqn_l)": {
+            "kind": "string",
+            "value": "Neg Zero Pos"
+          },
+          "scalar(eqn_m)": {
+            "kind": "string",
+            "value": "Low Middle High"
+          },
+          "scalar(rc_a)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_b)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_c)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_d)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_e)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_f)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_g)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_h)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_i)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_j)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_k)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_l)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_m)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(veq_a)": {
+            "kind": "string",
+            "value": "Low Low Middle Middle High High"
+          },
+          "scalar(veq_b)": {
+            "kind": "string",
+            "value": "Very_low Very_low mid_dle mid_dle a_b a_b"
+          },
+          "scalar(veq_c)": {
+            "kind": "string",
+            "value": "Low Low 2 2 High High"
+          },
+          "scalar(veq_d)": {
+            "kind": "string",
+            "value": "1st 1st x_y x_y this_is_a_very_long_label_that_e this_is_a_very_long_label_that_e"
+          },
+          "scalar(veq_e)": {
+            "kind": "string",
+            "value": "Same Same _eq_2 _eq_2 Other Other"
+          },
+          "scalar(veq_f)": {
+            "kind": "string",
+            "value": "_lead _lead 2 2 _u _u"
+          },
+          "scalar(veq_g)": {
+            "kind": "string",
+            "value": "Same Same _eq_2 _eq_2 30 30"
+          },
+          "scalar(veq_h)": {
+            "kind": "string",
+            "value": "2 2 _eq_2 _eq_2 x x"
+          },
+          "scalar(veq_i)": {
+            "kind": "string",
+            "value": "A A B B _eq_3 _eq_3"
+          },
+          "scalar(veq_j)": {
+            "kind": "string",
+            "value": "a_b a_b _eq_2 _eq_2 c c"
+          },
+          "scalar(veq_k)": {
+            "kind": "string",
+            "value": "café café _x _x 9 9"
+          },
+          "scalar(veq_l)": {
+            "kind": "string",
+            "value": "Neg Neg Zero Zero Pos Pos"
+          },
+          "scalar(veq_m)": {
+            "kind": "string",
+            "value": "Low Low Middle Middle High High"
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 90.\n\nIteration 0:  Log likelihood = -98.875106  \nIteration 1:  Log likelihood = -98.820923  \nIteration 2:  Log likelihood = -98.820915  \n\nMultinomial logistic regression                         Number of obs =     90\n                                                        LR chi2(2)    =   0.11\n                                                        Prob > chi2   = 0.9473\nLog likelihood = -98.820915                             Pseudo R2     = 0.0005\n\n------------------------------------------------------------------------------\n         cat | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nLow          |  (base outcome)\n-------------+----------------------------------------------------------------\nMiddle       |\n           x |  -.0165849   .0814752    -0.20   0.839    -.1762733    .1431034\n       _cons |   .0826482   .4812075     0.17   0.864    -.8605013    1.025798\n-------------+----------------------------------------------------------------\nHigh         |\n           x |  -.0265535   .0815426    -0.33   0.745    -.1863741    .1332671\n       _cons |   .1309952   .4781189     0.27   0.784    -.8061006    1.068091\n------------------------------------------------------------------------------\nNumber of observations (_N) was 0, now 90.\n\nIteration 0:  Log likelihood = -98.875106  \nIteration 1:  Log likelihood = -98.820923  \nIteration 2:  Log likelihood = -98.820915  \n\nMultinomial logistic regression                         Number of obs =     90\n                                                        LR chi2(2)    =   0.11\n                                                        Prob > chi2   = 0.9473\nLog likelihood = -98.820915                             Pseudo R2     = 0.0005\n\n------------------------------------------------------------------------------\n         cat | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nVery_low     |  (base outcome)\n-------------+----------------------------------------------------------------\nmid_dle      |\n           x |  -.0165849   .0814752    -0.20   0.839    -.1762733    .1431034\n       _cons |   .0826482   .4812075     0.17   0.864    -.8605013    1.025798\n-------------+----------------------------------------------------------------\na_b          |\n           x |  -.0265535   .0815426    -0.33   0.745    -.1863741    .1332671\n       _cons |   .1309952   .4781189     0.27   0.784    -.8061006    1.068091\n------------------------------------------------------------------------------\nNumber of observations (_N) was 0, now 90.\n\nIteration 0:  Log likelihood = -98.875106  \nIteration 1:  Log likelihood = -98.820923  \nIteration 2:  Log likelihood = -98.820915  \n\nMultinomial logistic regression                         Number of obs =     90\n                                                        LR chi2(2)    =   0.11\n                                                        Prob > chi2   = 0.9473\nLog likelihood = -98.820915                             Pseudo R2     = 0.0005\n\n------------------------------------------------------------------------------\n         cat | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nLow          |  (base outcome)\n-------------+----------------------------------------------------------------\n2            |\n           x |  -.0165849   .0814752    -0.20   0.839    -.1762733    .1431034\n       _cons |   .0826482   .4812075     0.17   0.864    -.8605013    1.025798\n-------------+----------------------------------------------------------------\nHigh         |\n           x |  -.0265535   .0815426    -0.33   0.745    -.1863741    .1332671\n       _cons |   .1309952   .4781189     0.27   0.784    -.8061006    1.068091\n------------------------------------------------------------------------------\nNumber of observations (_N) was 0, now 90.\n\nIteration 0:  Log likelihood = -98.875106  \nIteration 1:  Log likelihood = -98.820923  \nIteration 2:  Log likelihood = -98.820915  \n\nMultinomial logistic regression                         Number of obs =     90\n                                                        LR chi2(2)    =   0.11\n                                                        Prob > chi2   = 0.9473\nLog likelihood = -98.820915                             Pseudo R2     = 0.0005\n\n--------------------------------------------------------------------------------------------------\n                             cat | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n---------------------------------+----------------------------------------------------------------\n1st                              |  (base outcome)\n---------------------------------+----------------------------------------------------------------\nx_y                              |\n                               x |  -.0165849   .0814752    -0.20   0.839    -.1762733    .1431034\n                           _cons |   .0826482   .4812075     0.17   0.864    -.8605013    1.025798\n---------------------------------+----------------------------------------------------------------\nthis_is_a_very_long_label_that_e |\n                               x |  -.0265535   .0815426    -0.33   0.745    -.1863741    .1332671\n                           _cons |   .1309952   .4781189     0.27   0.784    -.8061006    1.068091\n--------------------------------------------------------------------------------------------------\nNumber of observations (_N) was 0, now 90.\n\nIteration 0:  Log likelihood = -98.875106  \nIteration 1:  Log likelihood = -98.820923  \nIteration 2:  Log likelihood = -98.820915  \n\nMultinomial logistic regression                         Number of obs =     90\n                                                        LR chi2(2)    =   0.11\n                                                        Prob > chi2   = 0.9473\nLog likelihood = -98.820915                             Pseudo R2     = 0.0005\n\n------------------------------------------------------------------------------\n         cat | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nSame         |  (base outcome)\n-------------+----------------------------------------------------------------\n_eq_2        |\n           x |  -.0165849   .0814752    -0.20   0.839    -.1762733    .1431034\n       _cons |   .0826482   .4812075     0.17   0.864    -.8605013    1.025798\n-------------+----------------------------------------------------------------\nOther        |\n           x |  -.0265535   .0815426    -0.33   0.745    -.1863741    .1332671\n       _cons |   .1309952   .4781189     0.27   0.784    -.8061006    1.068091\n------------------------------------------------------------------------------\nNumber of observations (_N) was 0, now 90.\n\nIteration 0:  Log likelihood = -98.875106  \nIteration 1:  Log likelihood = -98.820923  \nIteration 2:  Log likelihood = -98.820915  \n\nMultinomial logistic regression                         Number of obs =     90\n                                                        LR chi2(2)    =   0.11\n                                                        Prob > chi2   = 0.9473\nLog likelihood = -98.820915                             Pseudo R2     = 0.0005\n\n------------------------------------------------------------------------------\n         cat | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n_lead        |  (base outcome)\n-------------+----------------------------------------------------------------\n2            |\n           x |  -.0165849   .0814752    -0.20   0.839    -.1762733    .1431034\n       _cons |   .0826482   .4812075     0.17   0.864    -.8605013    1.025798\n-------------+----------------------------------------------------------------\n_u           |\n           x |  -.0265535   .0815426    -0.33   0.745    -.1863741    .1332671\n       _cons |   .1309952   .4781189     0.27   0.784    -.8061006    1.068091\n------------------------------------------------------------------------------\nNumber of observations (_N) was 0, now 90.\n\nIteration 0:  Log likelihood = -98.875106  \nIteration 1:  Log likelihood = -98.820923  \nIteration 2:  Log likelihood = -98.820915  \n\nMultinomial logistic regression                         Number of obs =     90\n                                                        LR chi2(2)    =   0.11\n                                                        Prob > chi2   = 0.9473\nLog likelihood = -98.820915                             Pseudo R2     = 0.0005\n\n------------------------------------------------------------------------------\n         cat | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nSame         |  (base outcome)\n-------------+----------------------------------------------------------------\n_eq_2        |\n           x |  -.0165849   .0814752    -0.20   0.839    -.1762733    .1431034\n       _cons |   .0826482   .4812075     0.17   0.864    -.8605013    1.025798\n-------------+----------------------------------------------------------------\n30           |\n           x |  -.0265535   .0815426    -0.33   0.745    -.1863741    .1332671\n       _cons |   .1309952   .4781189     0.27   0.784    -.8061006    1.068091\n------------------------------------------------------------------------------\nNumber of observations (_N) was 0, now 90.\n\nIteration 0:  Log likelihood = -98.875106  \nIteration 1:  Log likelihood = -98.820923  \nIteration 2:  Log likelihood = -98.820915  \n\nMultinomial logistic regression                         Number of obs =     90\n                                                        LR chi2(2)    =   0.11\n                                                        Prob > chi2   = 0.9473\nLog likelihood = -98.820915                             Pseudo R2     = 0.0005\n\n------------------------------------------------------------------------------\n         cat | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n2            |  (base outcome)\n-------------+----------------------------------------------------------------\n_eq_2        |\n           x |  -.0165849   .0814752    -0.20   0.839    -.1762733    .1431034\n       _cons |   .0826482   .4812075     0.17   0.864    -.8605013    1.025798\n-------------+----------------------------------------------------------------\nx            |\n           x |  -.0265535   .0815426    -0.33   0.745    -.1863741    .1332671\n       _cons |   .1309952   .4781189     0.27   0.784    -.8061006    1.068091\n------------------------------------------------------------------------------\nNumber of observations (_N) was 0, now 90.\n\nIteration 0:  Log likelihood = -98.875106  \nIteration 1:  Log likelihood = -98.820923  \nIteration 2:  Log likelihood = -98.820915  \n\nMultinomial logistic regression                         Number of obs =     90\n                                                        LR chi2(2)    =   0.11\n                                                        Prob > chi2   = 0.9473\nLog likelihood = -98.820915                             Pseudo R2     = 0.0005\n\n------------------------------------------------------------------------------\n         cat | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nA            |\n           x |   .0265535   .0815426     0.33   0.745    -.1332671    .1863741\n       _cons |  -.1309952   .4781189    -0.27   0.784    -1.068091    .8061006\n-------------+----------------------------------------------------------------\nB            |\n           x |   .0099685   .0815305     0.12   0.903    -.1498282    .1697653\n       _cons |   -.048347   .4722699    -0.10   0.918     -.973979    .8772849\n-------------+----------------------------------------------------------------\n_eq_3        |  (base outcome)\n------------------------------------------------------------------------------\nNumber of observations (_N) was 0, now 90.\n\nIteration 0:  Log likelihood = -98.875106  \nIteration 1:  Log likelihood = -98.820923  \nIteration 2:  Log likelihood = -98.820915  \n\nMultinomial logistic regression                         Number of obs =     90\n                                                        LR chi2(2)    =   0.11\n                                                        Prob > chi2   = 0.9473\nLog likelihood = -98.820915                             Pseudo R2     = 0.0005\n\n------------------------------------------------------------------------------\n         cat | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\na_b          |  (base outcome)\n-------------+----------------------------------------------------------------\n_eq_2        |\n           x |  -.0165849   .0814752    -0.20   0.839    -.1762733    .1431034\n       _cons |   .0826482   .4812075     0.17   0.864    -.8605013    1.025798\n-------------+----------------------------------------------------------------\nc            |\n           x |  -.0265535   .0815426    -0.33   0.745    -.1863741    .1332671\n       _cons |   .1309952   .4781189     0.27   0.784    -.8061006    1.068091\n------------------------------------------------------------------------------\nNumber of observations (_N) was 0, now 90.\n\nIteration 0:  Log likelihood = -98.875106  \nIteration 1:  Log likelihood = -98.820923  \nIteration 2:  Log likelihood = -98.820915  \n\nMultinomial logistic regression                         Number of obs =     90\n                                                        LR chi2(2)    =   0.11\n                                                        Prob > chi2   = 0.9473\nLog likelihood = -98.820915                             Pseudo R2     = 0.0005\n\n------------------------------------------------------------------------------\n         cat | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\ncafé         |  (base outcome)\n-------------+----------------------------------------------------------------\n_x           |\n           x |  -.0165849   .0814752    -0.20   0.839    -.1762733    .1431034\n       _cons |   .0826482   .4812075     0.17   0.864    -.8605013    1.025798\n-------------+----------------------------------------------------------------\n9            |\n           x |  -.0265535   .0815426    -0.33   0.745    -.1863741    .1332671\n       _cons |   .1309952   .4781189     0.27   0.784    -.8061006    1.068091\n------------------------------------------------------------------------------\nNumber of observations (_N) was 0, now 90.\n\nIteration 0:  Log likelihood = -98.875106  \nIteration 1:  Log likelihood = -98.820923  \nIteration 2:  Log likelihood = -98.820915  \n\nMultinomial logistic regression                         Number of obs =     90\n                                                        LR chi2(2)    =   0.11\n                                                        Prob > chi2   = 0.9473\nLog likelihood = -98.820915                             Pseudo R2     = 0.0005\n\n------------------------------------------------------------------------------\n         cat | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nNeg          |\n           x |   .0165849   .0814752     0.20   0.839    -.1431034    .1762733\n       _cons |  -.0826482   .4812075    -0.17   0.864    -1.025798    .8605013\n-------------+----------------------------------------------------------------\nZero         |  (base outcome)\n-------------+----------------------------------------------------------------\nPos          |\n           x |  -.0099685   .0815305    -0.12   0.903    -.1697653    .1498282\n       _cons |    .048347   .4722699     0.10   0.918    -.8772849     .973979\n------------------------------------------------------------------------------\nNumber of observations (_N) was 0, now 90.\n\nIteration 0:  Log likelihood = -98.875106  \nIteration 1:  Log likelihood = -98.820923  \nIteration 2:  Log likelihood = -98.820915  \n\nMultinomial logistic regression                         Number of obs =     90\n                                                        LR chi2(2)    =   0.11\n                                                        Prob > chi2   = 0.9473\nLog likelihood = -98.820915                             Pseudo R2     = 0.0005\n\n------------------------------------------------------------------------------\n         cat | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nLow          |  (base outcome)\n-------------+----------------------------------------------------------------\nMiddle       |\n           x |  -.0165849   .0814752    -0.20   0.839    -.1762733    .1431034\n       _cons |   .0826482   .4812075     0.17   0.864    -.8605013    1.025798\n-------------+----------------------------------------------------------------\nHigh         |\n           x |  -.0265535   .0815426    -0.33   0.745    -.1863741    .1332671\n       _cons |   .1309952   .4781189     0.27   0.784    -.8061006    1.068091\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

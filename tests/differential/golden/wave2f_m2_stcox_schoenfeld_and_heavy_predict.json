@@ -1,0 +1,316 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2f_m2_stcox_schoenfeld_and_heavy_predict",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(bp_p10_r1)": {
+        "kind": "float",
+        "value": 0.17200025580914824
+      },
+      "scalar(bp_p11_r1)": {
+        "kind": "float",
+        "value": 0.2875521682071852
+      },
+      "scalar(bp_pc1_r1)": {
+        "kind": "float",
+        "value": 0.4528987173122217
+      },
+      "scalar(bp_pm1_r1)": {
+        "kind": "float",
+        "value": 0.4595524240163334
+      },
+      "scalar(bres_lbl_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(bres_n_cens)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(bres_n_nonmiss)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(bres_sb1_r1)": {
+        "kind": "float",
+        "value": 0.09967416854393468
+      },
+      "scalar(bres_sb2_r1)": {
+        "kind": "float",
+        "value": 0.8934486713771261
+      },
+      "scalar(bres_scb1_r1)": {
+        "kind": "float",
+        "value": -0.9184513201040647
+      },
+      "scalar(bres_scb2_r1)": {
+        "kind": "float",
+        "value": 2.5111809644590553
+      },
+      "scalar(bres_ty_dbl)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(bres_vlsch_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(bres_vlssc_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(chg_stcox_clean)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(chg_stcox_sch)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(efr_pred_diff)": {
+        "kind": "float",
+        "value": 1.3489209749195652e-13
+      },
+      "scalar(efr_sce1_r1)": {
+        "kind": "float",
+        "value": -0.9448282769964155
+      },
+      "scalar(efr_se1_r1)": {
+        "kind": "float",
+        "value": 0.10948550734027762
+      },
+      "scalar(efr_se2_r1)": {
+        "kind": "float",
+        "value": 0.9367939527051931
+      },
+      "scalar(fac_scf2_r1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(fac_scf4_r1)": {
+        "kind": "float",
+        "value": -2.8684662578420617
+      },
+      "scalar(fac_sf1_r1)": {
+        "kind": "float",
+        "value": 0.10696468115024549
+      },
+      "scalar(fac_sf2_r1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(fac_sf3_r1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(fac_sf4_r1)": {
+        "kind": "float",
+        "value": -0.3181832831406737
+      },
+      "scalar(fac_vlsch_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(fw_s1)": {
+        "kind": "float",
+        "value": 0.1106818713510277
+      },
+      "scalar(fw_sc1)": {
+        "kind": "float",
+        "value": -1.010131341007945
+      },
+      "scalar(hk2_yc_r1)": {
+        "kind": "float",
+        "value": 3.0767018449533854
+      },
+      "scalar(hk_ml_r1)": {
+        "kind": "float",
+        "value": 0.4185088251912263
+      },
+      "scalar(hk_ps_r1)": {
+        "kind": "float",
+        "value": 0.7535454079761942
+      },
+      "scalar(hk_yc_r1)": {
+        "kind": "float",
+        "value": 3.084725306570501
+      },
+      "scalar(hk_ye_r1)": {
+        "kind": "float",
+        "value": 2.324480589634159
+      },
+      "scalar(iw_s1)": {
+        "kind": "float",
+        "value": 0.11746810628141871
+      },
+      "scalar(iw_sc1)": {
+        "kind": "float",
+        "value": -1.2015503272909633
+      },
+      "scalar(me_mc1_r2)": {
+        "kind": "float",
+        "value": 0.6176153985834903
+      },
+      "scalar(me_msc1_r2)": {
+        "kind": "float",
+        "value": 0.5163173080444259
+      },
+      "scalar(me_n)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(pred_bres_d1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(pred_bres_sc_d1)": {
+        "kind": "float",
+        "value": 1.545430450278218e-13
+      },
+      "scalar(pred_def_flt)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pred_if_eq)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pred_if_gt15)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(pred_if_n)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(pw_s1)": {
+        "kind": "float",
+        "value": 0.11746810628141871
+      },
+      "scalar(pw_sc1)": {
+        "kind": "float",
+        "value": -0.7172746544730528
+      },
+      "scalar(rc_pred_few)": {
+        "kind": "float",
+        "value": 102.0
+      },
+      "scalar(rc_pred_many)": {
+        "kind": "float",
+        "value": 103.0
+      },
+      "scalar(rc_pred_nooff)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_pred_sc2)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_stcox_dup)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(rc_stcox_empty)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_stcox_exist)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(rc_stcox_exist_no_col2)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_stcox_few)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_stcox_many)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_stcox_noarg)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_stcox_range)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_stcox_same)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(rc_stcox_twice)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_stcox_type)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_stph_after_reg)": {
+        "kind": "float",
+        "value": 301.0
+      },
+      "scalar(rob_scr1_r1)": {
+        "kind": "float",
+        "value": 2.7405811358178642
+      },
+      "scalar(rob_sr1_r1)": {
+        "kind": "float",
+        "value": 0.2585776221174528
+      },
+      "scalar(sort_dmc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(sort_dmsc)": {
+        "kind": "float",
+        "value": 5.863753926860227e-12
+      },
+      "scalar(stcox_exist_ecmd_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(stph_chi2)": {
+        "kind": "float",
+        "value": 6.156938400174974
+      },
+      "scalar(stph_df)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(stph_km_chi2)": {
+        "kind": "float",
+        "value": 4.654186258582209
+      },
+      "scalar(stph_log_chi2)": {
+        "kind": "float",
+        "value": 13.067038994310286
+      },
+      "scalar(stph_p)": {
+        "kind": "float",
+        "value": 0.046029664951864356
+      },
+      "scalar(stph_rk_chi2)": {
+        "kind": "float",
+        "value": 6.373181487872145
+      },
+      "scalar(ts_sch_r1)": {
+        "kind": "float",
+        "value": 1.0581276668177342
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 30.\n\nSurvival-time data settings\n\n         Failure event: fail!=0 & fail<.\nObserved time interval: (0, time]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         30  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         30  observations remaining, representing\n         20  failures in single-record/single-failure data\n        240  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        15\n. stcox x1 x2, schoenfeld(sb*) scaledsch(scb*)\n\n        Failure _d: fail\n  Analysis time _t: time\n\nIteration 0:  Log likelihood =  -49.10038\nIteration 1:  Log likelihood = -45.959463\nIteration 2:  Log likelihood = -45.923927\nIteration 3:  Log likelihood = -45.923909\nRefining estimates:\nIteration 0:  Log likelihood = -45.923909\n\nCox regression with Breslow method for ties\n\nNo. of subjects =  30                                   Number of obs =     30\nNo. of failures =  20\nTime at risk    = 240\n                                                        LR chi2(2)    =   6.35\nLog likelihood = -45.923909                             Prob > chi2   = 0.0417\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3386022     .15935    -2.30   0.021     .1346185    .8516768\n          x2 |   .8708143   .3372691    -0.36   0.721     .4076172    1.860367\n------------------------------------------------------------------------------\n\nTest of proportional-hazards assumption\n\nTime function: Analysis time\n------------------------------------------------\n             |     chi2       df       Prob>chi2\n-------------+----------------------------------\n Global test |     6.16        2          0.0460\n------------------------------------------------\n\nTest of proportional-hazards assumption\n\nTime function: Log of analysis time\n--------------------------------------------------------\n             |        rho     chi2       df    Prob>chi2\n-------------+------------------------------------------\n          x1 |   -0.52460    12.56        1       0.0004\n          x2 |   -0.09632     0.16        1       0.6847\n-------------+------------------------------------------\n Global test |               13.07        2       0.0015\n--------------------------------------------------------\n\nTest of proportional-hazards assumption\n\nTime function: Rank of analysis time\n------------------------------------------------\n             |     chi2       df       Prob>chi2\n-------------+----------------------------------\n Global test |     6.37        2          0.0413\n------------------------------------------------\n\nTest of proportional-hazards assumption\n\nTime function: 1 - Kaplan–Meier estimate\n------------------------------------------------\n             |     chi2       df       Prob>chi2\n-------------+----------------------------------\n Global test |     4.65        2          0.0976\n------------------------------------------------\n. predict double p_if1-p_if2 if _n <= 15, schoenfeld\n. stcox x1 x2, efron schoenfeld(se*) scaledsch(sce*)\n\n        Failure _d: fail\n  Analysis time _t: time\n\nIteration 0:  Log likelihood = -47.568611\nIteration 1:  Log likelihood = -43.998262\nIteration 2:  Log likelihood = -43.950131\nIteration 3:  Log likelihood = -43.950098\nRefining estimates:\nIteration 0:  Log likelihood = -43.950098\n\nCox regression with Efron method for ties\n\nNo. of subjects =  30                                   Number of obs =     30\nNo. of failures =  20\nTime at risk    = 240\n                                                        LR chi2(2)    =   7.24\nLog likelihood = -43.950098                             Prob > chi2   = 0.0268\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3088294   .1490624    -2.43   0.015      .119914    .7953665\n          x2 |    .846682   .3305099    -0.43   0.670     .3939546    1.819678\n------------------------------------------------------------------------------\n. stcox x1 xdup i.g, schoenfeld(sf*) scaledsch(scf*)\n\n        Failure _d: fail\n  Analysis time _t: time\n\nnote: xdup omitted because of collinearity.\nIteration 0:  Log likelihood =  -49.10038\nIteration 1:  Log likelihood = -44.937004\nIteration 2:  Log likelihood = -44.890532\nIteration 3:  Log likelihood = -44.890502\nRefining estimates:\nIteration 0:  Log likelihood = -44.890502\n\nCox regression with Breslow method for ties\n\nNo. of subjects =  30                                   Number of obs =     30\nNo. of failures =  20\nTime at risk    = 240\n                                                        LR chi2(3)    =   8.42\nLog likelihood = -44.890502                             Prob > chi2   = 0.0381\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .2979608   .1437984    -2.51   0.012     .1157077    .7672839\n        xdup |          1  (omitted)\n             |\n           g |\n          1  |   .6351659    .356958    -0.81   0.419      .211115    1.910977\n          2  |   .4511211   .2532003    -1.42   0.156     .1501551    1.355333\n------------------------------------------------------------------------------\n. stcox x1 x2, vce(robust) strata(strat) offset(off) schoenfeld(sr*) scaledsch(scr*)\n\n        Failure _d: fail\n  Analysis time _t: time\n\nIteration 0:  Log pseudolikelihood = -35.441016\nIteration 1:  Log pseudolikelihood = -31.622875\nIteration 2:  Log pseudolikelihood =  -31.56342\nIteration 3:  Log pseudolikelihood = -31.563345\nRefining estimates:\nIteration 0:  Log pseudolikelihood = -31.563345\n\nStratified Cox regression with no ties\nStrata variable: strat\n\nNo. of subjects =  30                                   Number of obs =     30\nNo. of failures =  20\nTime at risk    = 240\n                                                        Wald chi2(2)  =   2.78\nLog pseudolikelihood = -31.563345                       Prob > chi2   = 0.2488\n\n------------------------------------------------------------------------------\n             |               Robust\n          _t | Haz. ratio   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .2783496   .2413074    -1.48   0.140     .0508938    1.522356\n          x2 |   .8003679   .2171399    -0.82   0.412     .4702823    1.362137\n         off |          1  (offset)\n------------------------------------------------------------------------------\n. preserve\n\nSurvival-time data settings\n\n         Failure event: fail!=0 & fail<.\nObserved time interval: (0, time]\n     Exit on or before: failure\n                Weight: [fweight=fw]\n\n--------------------------------------------------------------------------\n         30  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         30  physical observations remaining, equal to\n         60  weighted observations, representing\n         50  failures in single-record/single-failure data\n        500  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        15\n\n        Failure _d: fail\n  Analysis time _t: time\n            Weight: [fweight=fw]\n\nIteration 0:  Log likelihood = -162.09618\nIteration 1:  Log likelihood = -152.96977\nIteration 2:  Log likelihood = -152.81756\nIteration 3:  Log likelihood = -152.81739\nRefining estimates:\nIteration 0:  Log likelihood = -152.81739\n\nCox regression with Breslow method for ties\n\nNo. of subjects =  60                                   Number of obs =     60\nNo. of failures =  50\nTime at risk    = 500\n                                                        LR chi2(2)    =  18.56\nLog likelihood = -152.81739                             Prob > chi2   = 0.0001\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3293735   .0964056    -3.79   0.000     .1855869    .5845615\n          x2 |    .800457   .1891828    -0.94   0.346     .5036885    1.272078\n------------------------------------------------------------------------------\n\nSurvival-time data settings\n\n         Failure event: fail!=0 & fail<.\nObserved time interval: (0, time]\n     Exit on or before: failure\n                Weight: [pweight=pw]\n\n--------------------------------------------------------------------------\n         30  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         30  observations remaining, representing\n         20  failures in single-record/single-failure data\n        240  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        15\n\n        Failure _d: fail\n  Analysis time _t: time\n            Weight: [pweight=pw]\n\n(sum of wgt is 52.5)\nIteration 0:  Log pseudolikelihood = -47.405338\nIteration 1:  Log pseudolikelihood = -43.702713\nIteration 2:  Log pseudolikelihood = -43.634797\nIteration 3:  Log pseudolikelihood = -43.634723\nRefining estimates:\nIteration 0:  Log pseudolikelihood = -43.634723\n\nCox regression with Breslow method for ties\n\nNo. of subjects =  52                                   Number of obs =     30\nNo. of failures =  34\nTime at risk    = 416\n                                                        Wald chi2(2)  =   3.72\nLog pseudolikelihood = -43.634723                       Prob > chi2   = 0.1555\n\n------------------------------------------------------------------------------\n             |               Robust\n          _t | Haz. ratio   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3019915   .2168604    -1.67   0.095     .0739173    1.233796\n          x2 |    .807581   .2528213    -0.68   0.495      .437229    1.491637\n------------------------------------------------------------------------------\n\nSurvival-time data settings\n\n         Failure event: fail!=0 & fail<.\nObserved time interval: (0, time]\n     Exit on or before: failure\n                Weight: [iweight=pw]\n\n--------------------------------------------------------------------------\n         30  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         30  observations remaining, representing\n         20  failures in single-record/single-failure data\n        240  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        15\n\n        Failure _d: fail\n  Analysis time _t: time\n            Weight: [iweight=pw]\n\nIteration 0:  Log likelihood = -101.98628\nIteration 1:  Log likelihood = -95.506685\nIteration 2:  Log likelihood = -95.387832\nIteration 3:  Log likelihood = -95.387702\nRefining estimates:\nIteration 0:  Log likelihood = -95.387702\n\nCox regression with Breslow method for ties\n\nNo. of subjects =  52                                   Number of obs =     53\nNo. of failures =  34\nTime at risk    = 416\n                                                        LR chi2(2)    =  13.20\nLog likelihood = -95.387702                             Prob > chi2   = 0.0014\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .3019915   .1144363    -3.16   0.002      .143695      .63467\n          x2 |    .807581   .2517426    -0.69   0.493     .4383752    1.487737\n------------------------------------------------------------------------------\n. preserve\nNumber of observations (_N) was 0, now 24.\n\nSurvival-time data settings\n\n           ID variable: id\n         Failure event: d!=0 & d<.\nObserved time interval: (t0, t1]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         24  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         24  observations remaining, representing\n         12  subjects\n          8  failures in single-failure-per-subject data\n        108  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        12\n\n        Failure _d: d\n  Analysis time _t: t1\n       ID variable: id\n\nIteration 0:  Log pseudolikelihood = -6.3561077\nIteration 1:  Log pseudolikelihood = -6.2074244\nIteration 2:  Log pseudolikelihood = -6.2073324\nRefining estimates:\nIteration 0:  Log pseudolikelihood = -6.2073324\n\nStratified Cox regression with Breslow method for ties\nStrata variable: s\n\nNo. of subjects = 10                                    Number of obs =     20\nNo. of failures =  7\nTime at risk    = 90\n                                                        Wald chi2(2)  =   1.88\nLog pseudolikelihood = -6.2073324                       Prob > chi2   = 0.3913\n\n                                    (Std. err. adjusted for 10 clusters in id)\n------------------------------------------------------------------------------\n             |               Robust\n          _t | Haz. ratio   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .7919617   .3396613    -0.54   0.587     .3416928    1.835577\n          x2 |   .4237771   .4694321    -0.78   0.438     .0483318    3.715712\n------------------------------------------------------------------------------\n(17 missing values generated)\n(17 missing values generated)\n. capture stcox x1 x2, schoenfeld()\n\n      Source |       SS           df       MS      Number of obs   =        30\n-------------+----------------------------------   F(1, 28)        =      0.82\n       Model |  .509101964         1  .509101964   Prob > F        =    0.3725\n    Residual |  17.3575647        28  .619913025   R-squared       =    0.0285\n-------------+----------------------------------   Adj R-squared   =   -0.0062\n       Total |  17.8666667        29  .616091954   Root MSE        =    .78735\n\n------------------------------------------------------------------------------\n          x1 | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x2 |   .1889807   .2085357     0.91   0.373    -.2381853    .6161467\n       _cons |   .3254957   .1440787     2.26   0.032     .0303637    .6206276\n------------------------------------------------------------------------------\nNumber of observations (_N) was 0, now 25.\n\nSurvival-time data settings\n\n         Failure event: fail!=0 & fail<.\nObserved time interval: (0, time]\n     Exit on or before: failure\n\n--------------------------------------------------------------------------\n         25  total observations\n          0  exclusions\n--------------------------------------------------------------------------\n         25  observations remaining, representing\n         17  failures in single-record/single-failure data\n        154  total analysis time at risk and under observation\n                                                At risk from t =         0\n                                     Earliest observed entry t =         0\n                                          Last observed exit t =        11\n(file qst.dta not found)\nfile qst.dta saved\n\n        Failure _d: fail\n  Analysis time _t: time\n\nIteration 0:  Log likelihood = -41.996105\nIteration 1:  Log likelihood = -41.743975\nIteration 2:  Log likelihood = -41.742415\nIteration 3:  Log likelihood = -41.742415\nRefining estimates:\nIteration 0:  Log likelihood = -41.742415\n\nCox regression with Breslow method for ties\n\nNo. of subjects =  25                                   Number of obs =     25\nNo. of failures =  17\nTime at risk    = 154\n                                                        LR chi2(2)    =   0.51\nLog likelihood = -41.742415                             Prob > chi2   = 0.7759\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    .713978   .3482945    -0.69   0.490     .2744414    1.857463\n          x2 |     .76819    .377576    -0.54   0.592     .2931509     2.01301\n------------------------------------------------------------------------------\n\n        Failure _d: fail\n  Analysis time _t: time\n\nIteration 0:  Log likelihood = -41.996105\nIteration 1:  Log likelihood = -41.743975\nIteration 2:  Log likelihood = -41.742415\nIteration 3:  Log likelihood = -41.742415\nRefining estimates:\nIteration 0:  Log likelihood = -41.742415\n\nCox regression with Breslow method for ties\n\nNo. of subjects =  25                                   Number of obs =     25\nNo. of failures =  17\nTime at risk    = 154\n                                                        LR chi2(2)    =   0.51\nLog likelihood = -41.742415                             Prob > chi2   = 0.7759\n\n------------------------------------------------------------------------------\n          _t | Haz. ratio   Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    .713978   .3482945    -0.69   0.490     .2744414    1.857463\n          x2 |     .76819    .377576    -0.54   0.592     .2931509     2.01301\n------------------------------------------------------------------------------\n. preserve\nNumber of observations (_N) was 0, now 80.\n\nFitting comparison equation 1:\n\nIteration 0:  Log likelihood = -55.451774  \nIteration 1:  Log likelihood = -44.931311  \nIteration 2:  Log likelihood = -44.909849  \nIteration 3:  Log likelihood = -44.909844  \nIteration 4:  Log likelihood = -44.909844  \n\nFitting comparison equation 2:\n\nIteration 0:  Log likelihood = -54.548369  \nIteration 1:  Log likelihood = -52.978527  \nIteration 2:  Log likelihood = -52.976412  \nIteration 3:  Log likelihood = -52.976412  \n\nComparison:   Log likelihood = -97.886256\n\nFitting full model:\n\nIteration 0:  Log likelihood = -97.886256  \nIteration 1:  Log likelihood = -97.875948  \nIteration 2:  Log likelihood = -97.875948  \n\nSeemingly unrelated bivariate probit                    Number of obs =     80\n                                                        Wald chi2(4)  =  18.56\nLog likelihood = -97.875948                             Prob > chi2   = 0.0010\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\ny1           |\n          z1 |   .6904657   .2158888     3.20   0.001     .2673314      1.1136\n          z2 |   -.681864   .2304837    -2.96   0.003    -1.133604   -.2301243\n       _cons |  -.0563895   .1547904    -0.36   0.716    -.3597731    .2469941\n-------------+----------------------------------------------------------------\ny2           |\n          z1 |   -.134218   .1831269    -0.73   0.464    -.4931401     .224704\n          z2 |   .2957979   .1939899     1.52   0.127    -.0844155    .6760112\n       _cons |   .2097024   .1433535     1.46   0.144    -.0712652    .4906701\n-------------+----------------------------------------------------------------\n     /athrho |  -.0283061   .1971757    -0.14   0.886    -.4147634    .3581512\n-------------+----------------------------------------------------------------\n         rho |  -.0282985   .1970178                     -.3925097    .3435846\n------------------------------------------------------------------------------\nLR test of rho=0: chi2(1) = .020617                       Prob > chi2 = 0.8858\n(34 missing values generated)\n\nIteration 0:  Log likelihood = -75.661564  \nIteration 1:  Log likelihood = -74.617652  \nIteration 2:  Log likelihood = -74.464466  \nIteration 3:  Log likelihood = -74.461735  \nIteration 4:  Log likelihood = -74.461735  \n\nHeckman selection model                         Number of obs     =         80\n(regression model with sample selection)              Selected    =         46\n                                                      Nonselected =         34\n\n                                                Wald chi2(1)      =     108.75\nLog likelihood = -74.46174                      Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\ny_out        |\n          z1 |   1.101693   .1056431    10.43   0.000     .8946362     1.30875\n       _cons |   2.119436   .1126023    18.82   0.000      1.89874    2.340133\n-------------+----------------------------------------------------------------\ny2           |\n          z1 |  -.1007105   .1918072    -0.53   0.600    -.4766457    .2752248\n          z2 |   .4852461   .1863191     2.60   0.009     .1200674    .8504249\n          z3 |   .5154657   .1398619     3.69   0.000     .2413415      .78959\n       _cons |   .0710797   .1533318     0.46   0.643    -.2294451    .3716045\n-------------+----------------------------------------------------------------\n     /athrho |   1.136355   .4427492     2.57   0.010     .2685826    2.004128\n    /lnsigma |   -.557498    .139935    -3.98   0.000    -.8317656   -.2832305\n-------------+----------------------------------------------------------------\n         rho |   .8131831   .1499739                      .2623054     .964318\n       sigma |     .57264   .0801324                      .4352801    .7533461\n      lambda |   .4656612   .1382064                      .1947816    .7365408\n------------------------------------------------------------------------------\nLR test of indep. eqns. (rho = 0): chi2(1) = 7.21         Prob > chi2 = 0.0073\n\nHeckman selection model -- two-step estimates   Number of obs     =         80\n(regression model with sample selection)              Selected    =         46\n                                                      Nonselected =         34\n\n                                                Wald chi2(1)      =      97.55\n                                                Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\ny_out        |\n          z1 |   1.096553   .1110261     9.88   0.000     .8789461     1.31416\n       _cons |   2.038287   .1690056    12.06   0.000     1.707042    2.369531\n-------------+----------------------------------------------------------------\ny2           |\n          z1 |   -.164378   .1950355    -0.84   0.399    -.5466406    .2178846\n          z2 |   .3868656   .2100189     1.84   0.065    -.0247639    .7984952\n          z3 |   .5661092   .1507784     3.75   0.000      .270589    .8616295\n       _cons |   .0946282   .1553034     0.61   0.542    -.2097609    .3990173\n-------------+----------------------------------------------------------------\n/mills       |\n      lambda |   .6035685   .2420228     2.49   0.013     .1292125    1.077925\n-------------+----------------------------------------------------------------\n         rho |    0.96798\n       sigma |  .62353485\n------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

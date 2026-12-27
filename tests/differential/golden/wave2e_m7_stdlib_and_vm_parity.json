@@ -1,0 +1,704 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2e_m7_stdlib_and_vm_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(da_void_r)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(de_AA_r)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(de_aa_c)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(de_aa_r)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(de_after_r)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(de_emp_c)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(de_emp_r)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(de_fn_r)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(de_loc_r)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(de_none_c)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(de_none_r)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(de_nul_r)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(de_q_r)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(de_st_r)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(de_uext_r)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(df_void_r)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(h_0)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(h_0x0)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(h_0x3)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(h_1_100_c1)": {
+        "kind": "float",
+        "value": 89.0
+      },
+      "scalar(h_1_100_c2)": {
+        "kind": "float",
+        "value": 90.0
+      },
+      "scalar(h_1_c1)": {
+        "kind": "float",
+        "value": 3786025246.0
+      },
+      "scalar(h_1_c2)": {
+        "kind": "float",
+        "value": 3850450010.0
+      },
+      "scalar(h_a_max)": {
+        "kind": "float",
+        "value": 1696025121.0
+      },
+      "scalar(h_abc)": {
+        "kind": "float",
+        "value": 3977453404.0
+      },
+      "scalar(h_abc_100)": {
+        "kind": "float",
+        "value": 93.0
+      },
+      "scalar(h_abc_19)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(h_abc_2)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(h_abc_max)": {
+        "kind": "float",
+        "value": 1988726702.0
+      },
+      "scalar(h_anul)": {
+        "kind": "float",
+        "value": 1442201245.0
+      },
+      "scalar(h_c12)": {
+        "kind": "float",
+        "value": 2979276424.0
+      },
+      "scalar(h_emp)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(h_miss)": {
+        "kind": "float",
+        "value": 4147767843.0
+      },
+      "scalar(h_missa)": {
+        "kind": "float",
+        "value": 3277289412.0
+      },
+      "scalar(h_missb)": {
+        "kind": "float",
+        "value": 3477075842.0
+      },
+      "scalar(h_neg0)": {
+        "kind": "float",
+        "value": 662687452.0
+      },
+      "scalar(h_null)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(h_ptr_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(h_rm)": {
+        "kind": "float",
+        "value": 2849141091.0
+      },
+      "scalar(h_sm)": {
+        "kind": "float",
+        "value": 3448463879.0
+      },
+      "scalar(h_void)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(h_vs_eq)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(h_vx_eq)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(lm_0)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(lm_1abc)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(lm_31)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(lm_31n)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(lm_32)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(lm_32n)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(lm__a)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(lm_badn)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(lm_dot)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(lm_emp)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(lm_if)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(lm_nul0)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(lm_nulb)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(lm_sp)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(lm_tab)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(lm_u31)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(lm_u32)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(now_c)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(now_gt)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(now_isreal)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(now_mono)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(now_r)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rc_da_0)": {
+        "kind": "float",
+        "value": 3000.0
+      },
+      "scalar(rc_da_2)": {
+        "kind": "float",
+        "value": 3000.0
+      },
+      "scalar(rc_da_cpx)": {
+        "kind": "float",
+        "value": 3255.0
+      },
+      "scalar(rc_da_emp)": {
+        "kind": "float",
+        "value": 3300.0
+      },
+      "scalar(rc_da_hi)": {
+        "kind": "float",
+        "value": 3300.0
+      },
+      "scalar(rc_da_lo)": {
+        "kind": "float",
+        "value": 3300.0
+      },
+      "scalar(rc_da_mat)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_da_mis)": {
+        "kind": "float",
+        "value": 3300.0
+      },
+      "scalar(rc_da_ptr)": {
+        "kind": "float",
+        "value": 3255.0
+      },
+      "scalar(rc_da_sp)": {
+        "kind": "float",
+        "value": 3300.0
+      },
+      "scalar(rc_da_te)": {
+        "kind": "float",
+        "value": 3300.0
+      },
+      "scalar(rc_da_up)": {
+        "kind": "float",
+        "value": 3300.0
+      },
+      "scalar(rc_de_0)": {
+        "kind": "float",
+        "value": 3000.0
+      },
+      "scalar(rc_de_2)": {
+        "kind": "float",
+        "value": 3000.0
+      },
+      "scalar(rc_de_nmat)": {
+        "kind": "float",
+        "value": 3254.0
+      },
+      "scalar(rc_de_num)": {
+        "kind": "float",
+        "value": 3254.0
+      },
+      "scalar(rc_de_smat)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_df_1)": {
+        "kind": "float",
+        "value": 3000.0
+      },
+      "scalar(rc_ext1)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_ext2)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_ext3)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ext4)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ext5)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_ext6)": {
+        "kind": "float",
+        "value": 3253.0
+      },
+      "scalar(rc_ext7)": {
+        "kind": "float",
+        "value": 3252.0
+      },
+      "scalar(rc_ext8)": {
+        "kind": "float",
+        "value": 3251.0
+      },
+      "scalar(rc_h1_0)": {
+        "kind": "float",
+        "value": 3000.0
+      },
+      "scalar(rc_h1_4)": {
+        "kind": "float",
+        "value": 3000.0
+      },
+      "scalar(rc_h1_aa)": {
+        "kind": "float",
+        "value": 3250.0
+      },
+      "scalar(rc_h1_c0)": {
+        "kind": "float",
+        "value": 3300.0
+      },
+      "scalar(rc_h1_c15)": {
+        "kind": "float",
+        "value": 3300.0
+      },
+      "scalar(rc_h1_c3)": {
+        "kind": "float",
+        "value": 3300.0
+      },
+      "scalar(rc_h1_n0)": {
+        "kind": "float",
+        "value": 3300.0
+      },
+      "scalar(rc_h1_nhi)": {
+        "kind": "float",
+        "value": 3300.0
+      },
+      "scalar(rc_h1_nmat)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_h1_nstr)": {
+        "kind": "float",
+        "value": 3253.0
+      },
+      "scalar(rc_h1_ord)": {
+        "kind": "float",
+        "value": 3300.0
+      },
+      "scalar(rc_lm_0)": {
+        "kind": "float",
+        "value": 3001.0
+      },
+      "scalar(rc_lm_2)": {
+        "kind": "float",
+        "value": 3001.0
+      },
+      "scalar(rc_lm_cpx)": {
+        "kind": "float",
+        "value": 3250.0
+      },
+      "scalar(rc_lm_nmat)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_lm_num)": {
+        "kind": "float",
+        "value": 3254.0
+      },
+      "scalar(rc_lm_ptr)": {
+        "kind": "float",
+        "value": 3250.0
+      },
+      "scalar(rc_lm_smat)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_now_1)": {
+        "kind": "float",
+        "value": 3000.0
+      },
+      "scalar(rc_rel_bc1)": {
+        "kind": "float",
+        "value": 3200.0
+      },
+      "scalar(rc_rel_bc2)": {
+        "kind": "float",
+        "value": 3200.0
+      },
+      "scalar(rc_rel_loop)": {
+        "kind": "float",
+        "value": 3200.0
+      },
+      "scalar(rc_rel_ptr)": {
+        "kind": "float",
+        "value": 3012.0
+      },
+      "scalar(rc_rel_sbc)": {
+        "kind": "float",
+        "value": 3200.0
+      },
+      "scalar(rc_rel_sh)": {
+        "kind": "float",
+        "value": 3200.0
+      },
+      "scalar(rc_rel_ty)": {
+        "kind": "float",
+        "value": 3250.0
+      },
+      "scalar(rc_sr_1)": {
+        "kind": "float",
+        "value": 3000.0
+      },
+      "scalar(rc_sr_3)": {
+        "kind": "float",
+        "value": 3000.0
+      },
+      "scalar(rc_sr_num)": {
+        "kind": "float",
+        "value": 3254.0
+      },
+      "scalar(rc_ssv_2)": {
+        "kind": "float",
+        "value": 3000.0
+      },
+      "scalar(rc_ssv_hi)": {
+        "kind": "float",
+        "value": 3300.0
+      },
+      "scalar(rc_ssv_lo)": {
+        "kind": "float",
+        "value": 3300.0
+      },
+      "scalar(rc_ssv_mis)": {
+        "kind": "float",
+        "value": 3300.0
+      },
+      "scalar(rc_ssv_rmat)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_ssv_smat)": {
+        "kind": "float",
+        "value": 3253.0
+      },
+      "scalar(rc_ssv_str)": {
+        "kind": "float",
+        "value": 3253.0
+      },
+      "scalar(rel_c_eq1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rel_c_eq2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rel_c_eq3)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rel_c_lt)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rel_c_neg)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rel_cmis)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rel_cr)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rel_e_ge)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rel_e_gt)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rel_e_le)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rel_e_lt)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rel_mat1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rel_mat2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rel_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rel_se_le)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rel_se_lt)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(sr_al_m1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sr_al_m2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sr_al_nf)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(sr_emp_c)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(sr_emp_nf)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(sr_emp_r)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(sr_nf1)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(sr_r1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sr_r10)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(sr_r2)": {
+        "kind": "float",
+        "value": 2.5
+      },
+      "scalar(sr_r3m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sr_r4m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sr_r6m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sr_r7a)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sr_r8m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sr_r9)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(sr_sv_nf)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sr_sv_r2)": {
+        "kind": "float",
+        "value": 2.5
+      },
+      "scalar(sr_sv_r4a)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sr_vo_d1)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(sr_vo_isv)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(sr_vo_nf)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(ssv_in_fn)": {
+        "kind": "float",
+        "value": 1350.0
+      },
+      "scalar(ssv_outer_after)": {
+        "kind": "float",
+        "value": 19.5
+      },
+      "scalar(ssv_pref13)": {
+        "kind": "float",
+        "value": 1300.0
+      },
+      "scalar(ssv_prog_v1)": {
+        "kind": "float",
+        "value": 13.5
+      },
+      "scalar(ssv_prog_v2)": {
+        "kind": "float",
+        "value": 14.01
+      },
+      "scalar(ssv_prog_v3)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ssv_prog_v4)": {
+        "kind": "float",
+        "value": 19.5
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 4.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: // 1. displayflush() & displayas()\n: displayflush()\n\n: df_void_r = rows(displayflush())\n\n: displayas(\"txt\")\n\n: displayas(\"text\")\n\n: displayas(\"res\")\n\n: displayas(\"resu\")\n\n: displayas(\"resul\")\n\n: displayas(\"result\")\n\n: displayas(\"err\")\n\n: displayas(\"erro\")\n\n: displayas(\"error\")\n\n: displayas(\"inp\")\n\n: displayas(\"inpu\")\n\n: displayas(\"input\")\n\n: displayas(1)\n\n: displayas(1.5)\n\n: displayas(4)\n\n: da_void_r = rows(displayas(2))\n\n: \n: st_numscalar(\"df_void_r\", df_void_r)\n\n: st_numscalar(\"da_void_r\", da_void_r)\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. mata:\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: void m7_ssv_fn(real scalar v) {\n>     statasetversion(v)\n>     st_numscalar(\"ssv_in_fn\", statasetversion())\n> }\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. mata:\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: mata clear\n\n: m7_aa1 = 1\n\n: m7_aa2 = \"x\"\n\n: m7_AA1 = 2\n\n: m7_é1 = 3\n\n: void m7_mk_ext() {\n>     external m7_uninit_ext\n> }\nnote: variable m7_uninit_ext unused.\n\n: m7_mk_ext()\n\n: real scalar m7_de_local() {\n>     real scalar m7_loc_only\n>     m7_loc_only = 5\n>     return(rows(direxternal(\"m7_loc_only\")))\n> }\nnote: variable m7_loc_only set but not used.\n\n: struct m7_de_s {\n>     real scalar z\n> }\n\n: d_aa = direxternal(\"m7_aa*\")\n\n: d_AA = direxternal(\"m7_AA*\")\n\n: d_q = direxternal(\"m7_é?\")\n\n: d_emp = direxternal(\"\")\n\n: d_none = direxternal(\"m7_nomatch\")\n\n: d_nul = direxternal(\"m7_aa*\" + char(0) + \"zzz\")\n\n: d_uext = direxternal(\"m7_uninit_ext\")\n\n: rmexternal(\"m7_aa1\")\n\n: d_after = direxternal(\"m7_aa*\")\n\n: \n: st_numscalar(\"de_aa_r\", rows(d_aa))\n\n: st_numscalar(\"de_aa_c\", cols(d_aa))\n\n: st_numscalar(\"de_AA_r\", rows(d_AA))\n\n: st_numscalar(\"de_q_r\", rows(d_q))\n\n: st_numscalar(\"de_emp_r\", rows(d_emp))\n\n: st_numscalar(\"de_emp_c\", cols(d_emp))\n\n: st_numscalar(\"de_none_r\", rows(d_none))\n\n: st_numscalar(\"de_none_c\", cols(d_none))\n\n: st_numscalar(\"de_nul_r\", rows(d_nul))\n\n: st_numscalar(\"de_uext_r\", rows(d_uext))\n\n: st_numscalar(\"de_after_r\", rows(d_after))\n\n: st_numscalar(\"de_loc_r\", m7_de_local())\n\n: st_numscalar(\"de_fn_r\", rows(direxternal(\"m7_de_local*\")))\n\n: st_numscalar(\"de_st_r\", rows(direxternal(\"m7_de_s*\")))\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. mata:\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: st_numscalar(\"lm_0\", st_islmname(\"0\"))\n\n: st_numscalar(\"lm_1abc\", st_islmname(\"1abc\"))\n\n: st_numscalar(\"lm__a\", st_islmname(\"_a\"))\n\n: st_numscalar(\"lm_if\", st_islmname(\"if\"))\n\n: st_numscalar(\"lm_emp\", st_islmname(\"\"))\n\n: st_numscalar(\"lm_sp\", st_islmname(\" a\"))\n\n: st_numscalar(\"lm_31\", st_islmname(31*\"a\"))\n\n: st_numscalar(\"lm_32\", st_islmname(32*\"a\"))\n\n: st_numscalar(\"lm_u31\", st_islmname(31*\"é\"))\n\n: st_numscalar(\"lm_u32\", st_islmname(32*\"é\"))\n\n: st_numscalar(\"lm_dot\", st_islmname(\"a.b\"))\n\n: st_numscalar(\"lm_nul0\", st_islmname(char(0)))\n\n: st_numscalar(\"lm_nulb\", st_islmname(\"a\" + char(0) + \" \"))\n\n: st_numscalar(\"lm_badn\", st_islmname(\" \" + char(0) + \"a\"))\n\n: st_numscalar(\"lm_31n\", st_islmname(31*\"a\" + char(0) + \"bbb\"))\n\n: st_numscalar(\"lm_32n\", st_islmname(32*\"a\" + char(0)))\n\n: st_numscalar(\"lm_tab\", st_islmname(\"a\" + char(9)))\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. mata:\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: st_view(VX=., ., \"xv\")\n\n: DX = st_data(., \"xv\")\n\n: st_sview(VS=\"\", ., \"sv\")\n\n: DS = st_sdata(., \"sv\")\n\n: h_var = 99\n\n: st_numscalar(\"h_0\", hash1(0))\n\n: st_numscalar(\"h_neg0\", hash1(-0.0))\n\n: st_numscalar(\"h_emp\", hash1(\"\"))\n\n: st_numscalar(\"h_0x0\", hash1(J(0, 0, .)))\n\n: st_numscalar(\"h_0x3\", hash1(J(0, 3, .)))\n\n: st_numscalar(\"h_null\", hash1(NULL))\n\n: st_numscalar(\"h_miss\", hash1(.))\n\n: st_numscalar(\"h_missa\", hash1(.a))\n\n: st_numscalar(\"h_missb\", hash1(.b))\n\n: st_numscalar(\"h_abc\", hash1(\"abc\"))\n\n: st_numscalar(\"h_anul\", hash1(\"a\" + char(0)))\n\n: st_numscalar(\"h_abc_19\", hash1(\"abc\", 1.9))\n\n: st_numscalar(\"h_abc_2\", hash1(\"abc\", 2))\n\n: st_numscalar(\"h_abc_100\", hash1(\"abc\", 100))\n\n: st_numscalar(\"h_abc_max\", hash1(\"abc\", 2147483647))\n\n: st_numscalar(\"h_a_max\", hash1(\"a\", 2147483647))\n\n: st_numscalar(\"h_1_c1\", hash1(1, ., 1))\n\n: st_numscalar(\"h_1_c2\", hash1(1, ., 2))\n\n: st_numscalar(\"h_1_100_c1\", hash1(1, 100, 1))\n\n: st_numscalar(\"h_1_100_c2\", hash1(1, 100, 2))\n\n: st_numscalar(\"h_rm\", hash1((1, 2 \\ 3, 4)))\n\n: st_numscalar(\"h_sm\", hash1((\"a\", \"b\" \\ \"c\", \"d\")))\n\n: st_numscalar(\"h_c12\", hash1(1+2i))\n\n: st_numscalar(\"h_vx_eq\", hash1(VX) == hash1(DX))\n\n: st_numscalar(\"h_vs_eq\", hash1(VS) == hash1(DS))\n\n: st_numscalar(\"h_ptr_ok\", (hash1(&h_var, 100) >= 1) & (hash1(&h_var, 100) <= 100) & (hash1(&h_var) == hash1(&h_var)) & (hash1(&h_var, ., 1) != hash1(&h_var, ., 2)))\n\n: st_numscalar(\"h_void\", hash1(displayflush()))\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. mata:\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: r = .\n\n: nf1 = _strtoreal((\"1\", \"2.5\", \"bad\", \"\", \" \", \".\", \" .a \", \"1e309\", \"1d2\", \"5\" + char(0) + \"abc\"), r)\n\n: st_numscalar(\"sr_nf1\", nf1)\n\n: st_numscalar(\"sr_r1\", r[1])\n\n: st_numscalar(\"sr_r2\", r[2])\n\n: st_numscalar(\"sr_r3m\", r[3] == .)\n\n: st_numscalar(\"sr_r4m\", r[4] == .)\n\n: st_numscalar(\"sr_r6m\", r[6] == .)\n\n: st_numscalar(\"sr_r7a\", r[7] == .a)\n\n: // Note: `\"1e309\"` overflows to a missing value (`missing(r[8]) == 1`, `nfail == 0`); Stata\n: // preserves raw IEEE `+Inf` while Rustata canonicalizes to `MataReal::MISSING` (`.`).\n: st_numscalar(\"sr_r8m\", missing(r[8]))\n\n: st_numscalar(\"sr_r9\", r[9])\n\n: st_numscalar(\"sr_r10\", r[10])\n\n: \n: st_sview(SV2=\"\", ., \"sv\")\n\n: r_sv = .\n\n: nf_sv = _strtoreal(SV2, r_sv)\n\n: st_numscalar(\"sr_sv_nf\", nf_sv)\n\n: st_numscalar(\"sr_sv_r2\", r_sv[2])\n\n: st_numscalar(\"sr_sv_r4a\", r_sv[4] == .a)\n\n: \n: // View as output target is rebound (dataset untouched)\n: st_view(VOUT=., ., \"xv\")\n\n: nf_vo = _strtoreal((\"7\" \\ \"8\" \\ \"9\" \\ \"10\"), VOUT)\n\n: st_numscalar(\"sr_vo_nf\", nf_vo)\n\n: st_numscalar(\"sr_vo_isv\", isview(VOUT))\n\n: st_numscalar(\"sr_vo_d1\", st_data(1, \"xv\"))\n\n: \n: // Aliasing _strtoreal(x, x)\n: xa = (\"10\", \"20\")\n\n: nf_al = _strtoreal(xa, xa)\n\n: st_numscalar(\"sr_al_nf\", nf_al)\n\n: st_numscalar(\"sr_al_m1\", xa[1] == .)\n\n: st_numscalar(\"sr_al_m2\", xa[2] == .)\n\n: \n: // Empty matrix\n: re = .\n\n: st_numscalar(\"sr_emp_nf\", _strtoreal(J(0, 3, \"\"), re))\n\n: st_numscalar(\"sr_emp_r\", rows(re))\n\n: st_numscalar(\"sr_emp_c\", cols(re))\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. mata:\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: t_a = now()\n\n: t_b = now()\n\n: st_numscalar(\"now_isreal\", eltype(t_a) == \"real\")\n\n: st_numscalar(\"now_r\", rows(t_a))\n\n: st_numscalar(\"now_c\", cols(t_a))\n\n: st_numscalar(\"now_gt\", t_a > 1.8e12)\n\n: st_numscalar(\"now_mono\", (t_b >= t_a) & ((t_b - t_a) < 60000))\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. mata:\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: real scalar m7_loop_unset() {\n>     for (i = 1; i <= unset_bound; i++) {\n>         return(99)\n>     }\n>     return(0)\n> }\nnote: variable unset_bound may be used before set.\n\n: real scalar m7_cmp_dyn(transmorphic a, transmorphic b) return(a < b)\n\n: \n: st_numscalar(\"rel_e_lt\", J(0, 0, .) < J(0, 0, .))\n\n: st_numscalar(\"rel_e_le\", J(0, 0, .) <= J(0, 0, .))\n\n: st_numscalar(\"rel_e_gt\", J(0, 0, .) > J(0, 0, .))\n\n: st_numscalar(\"rel_e_ge\", J(0, 0, .) >= J(0, 0, .))\n\n: st_numscalar(\"rel_se_lt\", J(0, 0, \"\") < J(0, 0, \"\"))\n\n: st_numscalar(\"rel_se_le\", J(0, 0, \"\") <= J(0, 0, \"\"))\n\n: st_numscalar(\"rel_c_eq1\", (1+2i) < (2+1i))\n\n: st_numscalar(\"rel_c_eq2\", (1+2i) <= (2+1i))\n\n: st_numscalar(\"rel_c_eq3\", (1+2i) >= (2+1i))\n\n: st_numscalar(\"rel_c_lt\", (1+2i) < (1+3i))\n\n: st_numscalar(\"rel_c_neg\", (-5+0i) < (2+0i))\n\n: st_numscalar(\"rel_cr\", (-5+0i) < 2)\n\n: st_numscalar(\"rel_rc\", (-5) < (2+0i))\n\n: st_numscalar(\"rel_cmis\", (1+1i) < (.+0i))\n\n: st_numscalar(\"rel_mat1\", (1, 5) >= (1, 2))\n\n: st_numscalar(\"rel_mat2\", (1, 5) > (1, 2))\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. mata:\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: g_m7_vec = (1, 2, 3)\n\n: g_m7_cpx = 1 + 2i\n\n: g_m7_ptr = NULL\n\n: g_m7_aa = asarray_create()\n\n: real scalar m7_ext1() {\n>     external complex scalar g_m7_vec\n>     return(1)\n> }\nnote: variable g_m7_vec unused.\n\n: real scalar m7_ext2() {\n>     external string scalar g_m7_vec\n>     return(1)\n> }\nnote: variable g_m7_vec unused.\n\n: real scalar m7_ext3() {\n>     external string scalar g_m7_cpx\n>     return(1)\n> }\nnote: variable g_m7_cpx unused.\n\n: real scalar m7_ext4() {\n>     external string scalar g_m7_ptr\n>     return(1)\n> }\nnote: variable g_m7_ptr unused.\n\n: real scalar m7_ext5() {\n>     external string scalar g_m7_aa\n>     return(1)\n> }\nnote: variable g_m7_aa unused.\n\n: real scalar m7_ext6() {\n>     external real scalar g_m7_aa\n>     return(1)\n> }\nnote: variable g_m7_aa unused.\n\n: real scalar m7_ext7() {\n>     external complex scalar g_m7_aa\n>     return(1)\n> }\nnote: variable g_m7_aa unused.\n\n: real scalar m7_ext8() {\n>     external numeric scalar g_m7_aa\n>     return(1)\n> }\nnote: variable g_m7_aa unused.\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "case_id": "mata_parity_review2_str_formats",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(f_a)": {
+        "kind": "string",
+        "value": "%-20s"
+      },
+      "scalar(f_c)": {
+        "kind": "string",
+        "value": "%-20s"
+      },
+      "scalar(f_d)": {
+        "kind": "string",
+        "value": "%20s"
+      },
+      "scalar(f_h)": {
+        "kind": "string",
+        "value": "%-20s"
+      },
+      "scalar(f_j)": {
+        "kind": "string",
+        "value": "%9s"
+      },
+      "scalar(f_k)": {
+        "kind": "string",
+        "value": "%-9s"
+      },
+      "scalar(f_l)": {
+        "kind": "string",
+        "value": "%-9s"
+      },
+      "scalar(f_m)": {
+        "kind": "string",
+        "value": "%12s"
+      },
+      "scalar(f_n)": {
+        "kind": "string",
+        "value": "%-12s"
+      },
+      "scalar(f_o)": {
+        "kind": "string",
+        "value": "%-12s"
+      },
+      "scalar(f_p)": {
+        "kind": "string",
+        "value": "%9s"
+      },
+      "scalar(f_q)": {
+        "kind": "string",
+        "value": "%-9s"
+      },
+      "scalar(f_r)": {
+        "kind": "string",
+        "value": "%-9s"
+      },
+      "scalar(t_a)": {
+        "kind": "string",
+        "value": "str20"
+      },
+      "scalar(t_c)": {
+        "kind": "string",
+        "value": "str20"
+      },
+      "scalar(t_d)": {
+        "kind": "string",
+        "value": "str20"
+      },
+      "scalar(t_h)": {
+        "kind": "string",
+        "value": "str20"
+      },
+      "scalar(t_j)": {
+        "kind": "string",
+        "value": "str5"
+      },
+      "scalar(t_k)": {
+        "kind": "string",
+        "value": "str5"
+      },
+      "scalar(t_l)": {
+        "kind": "string",
+        "value": "str5"
+      },
+      "scalar(t_m)": {
+        "kind": "string",
+        "value": "str12"
+      },
+      "scalar(t_n)": {
+        "kind": "string",
+        "value": "str12"
+      },
+      "scalar(t_o)": {
+        "kind": "string",
+        "value": "str12"
+      },
+      "scalar(t_p)": {
+        "kind": "string",
+        "value": "str7"
+      },
+      "scalar(t_q)": {
+        "kind": "string",
+        "value": "str1"
+      },
+      "scalar(t_r)": {
+        "kind": "string",
+        "value": "str8"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 1.\nvariable j was str3 now str5\n(1 real change made)\nvariable k was str3 now str5\n(1 real change made)\nvariable l was str3 now str5\n(1 real change made)\nvariable m was str3 now str12\n(1 real change made)\nvariable n was str3 now str12\n(1 real change made)\nvariable o was str10 now str12\n(1 real change made)\nvariable p was str3 now str7\n(1 real change made)\n  variable q was str20 now str1\n  (19 bytes saved)\nvariable a was str15 now str20\n(1 real change made)\nvariable c was str15 now str20\n(1 real change made)\nvariable d was str15 now str20\n(1 real change made)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

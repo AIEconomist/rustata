@@ -1,0 +1,288 @@
+{
+  "schema_version": "1.0",
+  "command": "ivreg2",
+  "safe_name": "ivreg2",
+  "manual": "ssc",
+  "toc_title": "ivreg2",
+  "page_range": [],
+  "min_abbrev": "ivreg2",
+  "aliases": [],
+  "syntax_flags": {
+    "allows_by": false,
+    "allows_if": true,
+    "allows_in": true,
+    "allowed_weights": [
+      "fw",
+      "aw",
+      "pw",
+      "iw"
+    ],
+    "allows_factor_vars": true,
+    "allows_ts_ops": true,
+    "allowed_prefixes": []
+  },
+  "subcommands": [],
+  "options": [
+    {
+      "name": "noconstant",
+      "min_abbrev": "nocons",
+      "arg_kind": "flag",
+      "group": "Model"
+    },
+    {
+      "name": "small",
+      "min_abbrev": "small",
+      "arg_kind": "flag",
+      "group": "SE/Robust"
+    },
+    {
+      "name": "robust",
+      "min_abbrev": "r",
+      "arg_kind": "flag",
+      "group": "SE/Robust"
+    },
+    {
+      "name": "cluster",
+      "min_abbrev": "cl",
+      "arg_kind": "varlist",
+      "group": "SE/Robust"
+    },
+    {
+      "name": "bw",
+      "min_abbrev": "bw",
+      "arg_kind": "num",
+      "group": "SE/Robust"
+    },
+    {
+      "name": "kernel",
+      "min_abbrev": "kernel",
+      "arg_kind": "string",
+      "group": "SE/Robust",
+      "keywords": [
+        "bartlett",
+        "parzen",
+        "truncated",
+        "tukey",
+        "qs"
+      ]
+    },
+    {
+      "name": "dkraay",
+      "min_abbrev": "dkraay",
+      "arg_kind": "num",
+      "group": "SE/Robust"
+    },
+    {
+      "name": "kiefer",
+      "min_abbrev": "kiefer",
+      "arg_kind": "flag",
+      "group": "SE/Robust"
+    },
+    {
+      "name": "psd0",
+      "min_abbrev": "psd0",
+      "arg_kind": "flag",
+      "group": "SE/Robust"
+    },
+    {
+      "name": "psda",
+      "min_abbrev": "psda",
+      "arg_kind": "flag",
+      "group": "SE/Robust"
+    },
+    {
+      "name": "partial",
+      "min_abbrev": "partial",
+      "arg_kind": "varlist",
+      "group": "Model"
+    },
+    {
+      "name": "savefirst",
+      "min_abbrev": "savefirst",
+      "arg_kind": "flag",
+      "group": "First"
+    },
+    {
+      "name": "savefprefix",
+      "min_abbrev": "savefp",
+      "arg_kind": "string",
+      "group": "First"
+    },
+    {
+      "name": "first",
+      "min_abbrev": "first",
+      "arg_kind": "flag",
+      "group": "First"
+    },
+    {
+      "name": "ffirst",
+      "min_abbrev": "ffirst",
+      "arg_kind": "flag",
+      "group": "First"
+    },
+    {
+      "name": "liml",
+      "min_abbrev": "liml",
+      "arg_kind": "flag",
+      "group": "Estimator"
+    },
+    {
+      "name": "gmm2s",
+      "min_abbrev": "gmm2s",
+      "arg_kind": "flag",
+      "group": "Estimator"
+    },
+    {
+      "name": "cue",
+      "min_abbrev": "cue",
+      "arg_kind": "flag",
+      "group": "Estimator"
+    },
+    {
+      "name": "orthog",
+      "min_abbrev": "orthog",
+      "arg_kind": "varlist",
+      "group": "Tests"
+    },
+    {
+      "name": "endog",
+      "min_abbrev": "endog",
+      "arg_kind": "varlist",
+      "group": "Tests"
+    },
+    {
+      "name": "redundant",
+      "min_abbrev": "redundant",
+      "arg_kind": "varlist",
+      "group": "Tests"
+    },
+    {
+      "name": "noheader",
+      "min_abbrev": "nohe",
+      "arg_kind": "flag",
+      "group": "Reporting"
+    },
+    {
+      "name": "nofooter",
+      "min_abbrev": "nofo",
+      "arg_kind": "flag",
+      "group": "Reporting"
+    },
+    {
+      "name": "level",
+      "min_abbrev": "l",
+      "arg_kind": "num",
+      "group": "Reporting"
+    }
+  ],
+  "option_groups_referenced": [],
+  "stored_results": {
+    "result_class": "e",
+    "scalars": [
+      "N",
+      "df_m",
+      "df_r",
+      "r2",
+      "r2_a",
+      "r2u",
+      "r2c",
+      "rmse",
+      "rss",
+      "mss",
+      "yy",
+      "yyc",
+      "F",
+      "Fp",
+      "Fdf1",
+      "Fdf2",
+      "chi2",
+      "chi2p",
+      "inexog_ct",
+      "exexog_ct",
+      "endog_ct",
+      "partial_ct",
+      "cons",
+      "N_clust",
+      "N_clust1",
+      "N_clust2",
+      "bw",
+      "widstat",
+      "cd",
+      "cdf",
+      "rkf",
+      "idstat",
+      "iddf",
+      "idp",
+      "j",
+      "jdf",
+      "jp",
+      "sargan",
+      "sargandf",
+      "sarganp",
+      "cstat",
+      "cstatdf",
+      "cstatp",
+      "estat",
+      "estatdf",
+      "estatp",
+      "redstat",
+      "reddf",
+      "redp",
+      "kclass",
+      "lambda",
+      "rankzz",
+      "rankxx"
+    ],
+    "macros": [
+      "cmd",
+      "cmdline",
+      "depvar",
+      "instd",
+      "insts",
+      "inexog",
+      "exexog",
+      "partial",
+      "wtype",
+      "wexp",
+      "vce",
+      "vcetype",
+      "clustvar",
+      "clustvar1",
+      "clustvar2",
+      "kernel",
+      "firsteqs",
+      "model",
+      "small",
+      "predict",
+      "properties"
+    ],
+    "matrices": [
+      "b",
+      "V",
+      "S",
+      "W",
+      "first",
+      "citable"
+    ],
+    "functions": [
+      "sample"
+    ]
+  },
+  "postestimation_commands": [
+    "estimates",
+    "lincom",
+    "margins",
+    "nlcom",
+    "predict",
+    "test",
+    "testparm"
+  ],
+  "boundary_tags": [
+    "single_and_cross_list_fv",
+    "weights_x_vce_1way_2way_cluster",
+    "twoway_cluster_order_invariant",
+    "psd0_psda_with_1e_minus_8_rescale",
+    "partial_with_cluster_and_savefirst",
+    "i_numlist_valid_and_invalid"
+  ]
+}

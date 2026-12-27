@@ -1,0 +1,173 @@
+{
+  "schema_version": 1,
+  "case_id": "fuzz_s5_p1_4_lpoly_se",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(k1_pw)": {
+            "kind": "float",
+            "value": 0.669347760293983
+          },
+          "scalar(k1_se8)": {
+            "kind": "float",
+            "value": 0.7541176431646975
+          },
+          "scalar(k2_pw)": {
+            "kind": "float",
+            "value": 1.4968755507041203
+          },
+          "scalar(k2_se8)": {
+            "kind": "float",
+            "value": 0.7540867116125918
+          },
+          "scalar(k3_pw)": {
+            "kind": "float",
+            "value": 1.7727414115787568
+          },
+          "scalar(k3_se8)": {
+            "kind": "float",
+            "value": 0.7516173130766934
+          },
+          "scalar(k4_pw)": {
+            "kind": "float",
+            "value": 3.7100212495967013
+          },
+          "scalar(k4_se8)": {
+            "kind": "float",
+            "value": 0.7277193585487299
+          },
+          "scalar(k5_pw)": {
+            "kind": "float",
+            "value": 1.55412888528397
+          },
+          "scalar(k5_se8)": {
+            "kind": "float",
+            "value": 0.4599160448577367
+          },
+          "scalar(k6_pw)": {
+            "kind": "float",
+            "value": 2.3326172167351076
+          },
+          "scalar(k6_se8)": {
+            "kind": "float",
+            "value": 0.6866914175242654
+          },
+          "scalar(k7_pw)": {
+            "kind": "float",
+            "value": 3.5
+          },
+          "scalar(k7_se8)": {
+            "kind": "float",
+            "value": 0.3247013305221275
+          },
+          "scalar(k7d_pw)": {
+            "kind": "float",
+            "value": 1.1911458108569952
+          },
+          "scalar(k7d_y8)": {
+            "kind": "float",
+            "value": 2.4046082326064586
+          },
+          "scalar(k8_pw)": {
+            "kind": "float",
+            "value": 1.6444084021869951
+          },
+          "scalar(k8_se8)": {
+            "kind": "float",
+            "value": 0.8039282068117055
+          },
+          "scalar(pz_pw)": {
+            "kind": "float",
+            "value": 0.6799207268075229
+          },
+          "scalar(pz_se3)": {
+            "kind": "float",
+            "value": 4.817589697219489e-7
+          },
+          "scalar(pz_se5)": {
+            "kind": "float",
+            "value": 2.0329200159790815e-6
+          },
+          "scalar(pz_se8)": {
+            "kind": "float",
+            "value": 6.676201089521591e-6
+          },
+          "scalar(pz_y3)": {
+            "kind": "float",
+            "value": 0.8066568162291923
+          },
+          "scalar(rc_se_nogen)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rd2_se1)": {
+            "kind": "float",
+            "value": 1.0718065111535209
+          },
+          "scalar(rd2_se2)": {
+            "kind": "float",
+            "value": 0.9086681795881509
+          },
+          "scalar(rd2_se3)": {
+            "kind": "float",
+            "value": 0.9536404465156738
+          },
+          "scalar(rd2_se4)": {
+            "kind": "float",
+            "value": 0.8579056170251701
+          },
+          "scalar(rd2_se5)": {
+            "kind": "float",
+            "value": 1.1662725201913873
+          },
+          "scalar(rd2_y1)": {
+            "kind": "float",
+            "value": 2.738276615812609
+          },
+          "scalar(rd3_se3)": {
+            "kind": "float",
+            "value": 1.1179037265437328
+          },
+          "scalar(rd3_se4)": {
+            "kind": "float",
+            "value": 0.7650285824799494
+          },
+          "scalar(rd3_y3)": {
+            "kind": "float",
+            "value": 5.3244129544236865
+          },
+          "scalar(y0_bw)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "scalar(y0_pw)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(y0_se5)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "scalar(y0_y5)": {
+            "kind": "float",
+            "value": 0.0
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 20.\n(20 missing values generated)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n. lpoly y x, degree(2) kernel(rectangle) bwidth(1.6) pwidth(6.5) at(atx) gen(rd_y2) se(rd_se2) nograph\n. clear\nNumber of observations (_N) was 0, now 20.\n. clear\nNumber of observations (_N) was 0, now 25.\n. capture lpoly y x, se(bad_se) nograph\n. clear\nNumber of observations (_N) was 0, now 15.\n(n() set to 15)\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

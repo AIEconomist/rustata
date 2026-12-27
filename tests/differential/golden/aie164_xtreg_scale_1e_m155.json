@@ -1,0 +1,133 @@
+{
+  "schema_version": 1,
+  "case_id": "aie164_xtreg_scale_1e_m155",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "e(N)": {
+        "kind": "float",
+        "value": 400.0
+      },
+      "e(rank)": {
+        "kind": "float",
+        "value": 2.0
+      }
+    },
+    "matrices": {
+      "e(V)": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "o.xb"
+          ],
+          [
+            "",
+            "x3"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "o.xb"
+          ],
+          [
+            "",
+            "x3"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.011886707716970278
+          },
+          {
+            "kind": "finite",
+            "value": -0.0059191246459843515
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.0059191246459843515
+          },
+          {
+            "kind": "finite",
+            "value": 0.003930624689006061
+          }
+        ]
+      },
+      "e(b)": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "o.xb"
+          ],
+          [
+            "",
+            "x3"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": -0.7181445473886648
+          },
+          {
+            "kind": "finite",
+            "value": 3.509541646825994
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 400.\n\nPanel variable: g (balanced)\nnote: xb omitted because of collinearity.\n\nFixed-effects (within) regression               Number of obs     =        400\nGroup variable: g                               Number of groups  =         20\n\nR-squared:                                      Obs per group:\n     Within  = 0.1027                                         min =         20\n     Between = 0.0002                                         avg =       20.0\n     Overall = 0.0534                                         max =         20\n\n                                                F(1, 379)         =      43.39\ncorr(u_i, Xb) = -0.0036                         Prob > F          =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          xb |          0  (omitted)\n          x3 |  -.7181445   .1090262    -6.59   0.000    -.9325165   -.5037726\n       _cons |   3.509542   .0626947    55.98   0.000     3.386269    3.632815\n-------------+----------------------------------------------------------------\n     sigma_u |  .62594759\n     sigma_e |  .62709731\n         rho |  .49908246   (fraction of variance due to u_i)\n------------------------------------------------------------------------------\nF test that all u_i=0: F(19, 379) = 19.93                    Prob > F = 0.0000\n",
+    "output_files": {},
+    "completed": true
+  }
+}

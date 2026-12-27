@@ -1,0 +1,223 @@
+{
+  "schema_version": 1,
+  "case_id": "control_flow_foreach_list_forms",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(k_after_newlist)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(s_cleared)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(s_empty)": {
+        "kind": "string",
+        "value": "[]"
+      },
+      "scalar(s_global)": {
+        "kind": "string",
+        "value": "[g1][g2]"
+      },
+      "scalar(s_in)": {
+        "kind": "string",
+        "value": "|a|b c|d \"e\"|f"
+      },
+      "scalar(s_lazy)": {
+        "kind": "string",
+        "value": "abc"
+      },
+      "scalar(s_local)": {
+        "kind": "string",
+        "value": "pqr"
+      },
+      "scalar(s_nested)": {
+        "kind": "string",
+        "value": " 1x 1y 2x 2y"
+      },
+      "scalar(s_newlist)": {
+        "kind": "string",
+        "value": " n1 n2"
+      },
+      "scalar(s_numlist)": {
+        "kind": "string",
+        "value": " 1 2 3 10 15 20 30 28 26 24 7 9 11 13 3 2 1 0 .1 .2 .3"
+      },
+      "scalar(s_numlist_fmt)": {
+        "kind": "string",
+        "value": " .1234567890123 .3 .2 .1 0 1.23456789e+16 1.00000000e-07 1.00000000e+20 0 .7 1.4 2.1"
+      },
+      "scalar(s_varlist)": {
+        "kind": "string",
+        "value": " alpha gamma3 gamma4 beta gamma3"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 2,
+      "variables": [
+        {
+          "name": "alpha",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "beta",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "gamma3",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "gamma4",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "n1",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 7.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 7.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "n2",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 7.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 7.0
+              }
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "Number of observations (_N) was 0, now 2.\n",
+    "output_files": {},
+    "completed": true
+  }
+}

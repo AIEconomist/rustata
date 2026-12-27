@@ -1,0 +1,340 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2c_m5_estpost_sel_margins",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {},
+        "matrices": {
+          "e(V)": {
+            "rows": 4,
+            "cols": 4,
+            "row_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "1b.g"
+              ],
+              [
+                "",
+                "2.g"
+              ],
+              [
+                "",
+                "3.g"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "1b.g"
+              ],
+              [
+                "",
+                "2.g"
+              ],
+              [
+                "",
+                "3.g"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0002712452754275652
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": -0.00002487638105467072
+              },
+              {
+                "kind": "finite",
+                "value": -8.698182642341221e-7
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": -0.00002487638105467072
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0004235526478022648
+              },
+              {
+                "kind": "finite",
+                "value": 0.00026539252069239646
+              },
+              {
+                "kind": "finite",
+                "value": -8.698182642341221e-7
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.00026539252069239646
+              },
+              {
+                "kind": "finite",
+                "value": 0.0005841968955720518
+              }
+            ]
+          },
+          "e(b)": {
+            "rows": 1,
+            "cols": 4,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "1b.g"
+              ],
+              [
+                "",
+                "2.g"
+              ],
+              [
+                "",
+                "3.g"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.15744654898325827
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.058415642130880074
+              },
+              {
+                "kind": "finite",
+                "value": -0.020956477825585074
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 360.\n(131 missing values generated)\n(131 missing values generated)\n(131 missing values generated)\n\nTime variable: id, 1 to 360\n        Delta: 1 unit\n\nFitting comparison equation 1:\n\nIteration 0:  Log likelihood =   -248.443  \nIteration 1:  Log likelihood = -213.48824  \nIteration 2:  Log likelihood = -213.45499  \nIteration 3:  Log likelihood = -213.45499  \n\nFitting comparison equation 2:\n\nIteration 0:  Log likelihood = -247.72997  \nIteration 1:  Log likelihood = -166.25181  \nIteration 2:  Log likelihood = -165.95236  \nIteration 3:  Log likelihood = -165.95224  \nIteration 4:  Log likelihood = -165.95224  \n\nComparison:   Log likelihood = -379.40722\n\nFitting full model:\n\nIteration 0:  Log likelihood = -379.40722  \nIteration 1:  Log likelihood = -354.14401  \nIteration 2:  Log likelihood = -353.52293  \nIteration 3:  Log likelihood =    -353.52  \nIteration 4:  Log likelihood =    -353.52  \n\nSeemingly unrelated bivariate probit                    Number of obs =    360\n                                                        Wald chi2(6)  = 185.78\nLog likelihood = -353.52                                Prob > chi2   = 0.0000\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nby1          |\n          x1 |   .6215253   .0795723     7.81   0.000     .4655664    .7774841\n             |\n           g |\n          2  |   .4498914   .1585785     2.84   0.005     .1390833    .7606995\n          3  |   -.135203   .1560167    -0.87   0.386    -.4409901    .1705842\n             |\n       _cons |   .0216086   .1127338     0.19   0.848    -.1993456    .2425628\n-------------+----------------------------------------------------------------\nby2          |\n          x1 |   .4835237   .0857497     5.64   0.000     .3154574      .65159\n          z1 |   .9705743   .0849306    11.43   0.000     .8041133    1.137035\n         2.h |   .3099507   .1425365     2.17   0.030     .0305842    .5893172\n       _cons |  -.3379447   .1073205    -3.15   0.002    -.5482891   -.1276003\n-------------+----------------------------------------------------------------\n     /athrho |    .927556   .1521319     6.10   0.000     .6293829    1.225729\n-------------+----------------------------------------------------------------\n         rho |   .7294524   .0711824                      .5576272     .841336\n------------------------------------------------------------------------------\nWald test of rho=0: chi2(1) = 37.174                      Prob > chi2 = 0.0000\n\nAverage marginal effects                                   Number of obs = 360\nModel VCE: OIM\n\nExpression: Pr(by1=1,by2=1), predict(p11)\ndy/dx wrt:  x1 2.g 3.g\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .1574465   .0164695     9.56   0.000     .1251669    .1897262\n             |\n           g |\n          2  |   .0584156   .0205804     2.84   0.005     .0180788    .0987525\n          3  |  -.0209565   .0241702    -0.87   0.386    -.0683291    .0264162\n------------------------------------------------------------------------------\nNote: dy/dx for factor levels is the discrete change from the base level.\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {},
+        "matrices": {
+          "e(V)": {
+            "rows": 4,
+            "cols": 4,
+            "row_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "1b.g"
+              ],
+              [
+                "",
+                "2.g"
+              ],
+              [
+                "",
+                "3.g"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "1b.g"
+              ],
+              [
+                "",
+                "2.g"
+              ],
+              [
+                "",
+                "3.g"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.005761288682514621
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": -0.00018106902498796313
+              },
+              {
+                "kind": "finite",
+                "value": 0.00019011135544180205
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": -0.00018106902498796313
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.027811544003608933
+              },
+              {
+                "kind": "finite",
+                "value": 0.01292622908393572
+              },
+              {
+                "kind": "finite",
+                "value": 0.00019011135544180205
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.01292622908393572
+              },
+              {
+                "kind": "finite",
+                "value": 0.02727899245826359
+              }
+            ]
+          },
+          "e(b)": {
+            "rows": 1,
+            "cols": 4,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x1"
+              ],
+              [
+                "",
+                "1b.g"
+              ],
+              [
+                "",
+                "2.g"
+              ],
+              [
+                "",
+                "3.g"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.7928138026294724
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.34905516099088185
+              },
+              {
+                "kind": "finite",
+                "value": -0.32136334124627597
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "\nIteration 0:  Log likelihood = -503.30171  \nIteration 1:  Log likelihood = -503.11705  \nIteration 2:  Log likelihood = -503.11688  \nIteration 3:  Log likelihood = -503.11688  \n\nHeckman selection model                         Number of obs     =        360\n(regression model with sample selection)              Selected    =        229\n                                                      Nonselected =        131\n\n                                                Wald chi2(3)      =     148.04\nLog likelihood = -503.1169                      Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\ny            |\n          x1 |   .9208817   .0812889    11.33   0.000     .7615583    1.080205\n             |\n           g |\n          2  |   .3490552   .1667679     2.09   0.036      .022196    .6759143\n          3  |  -.3213633   .1651635    -1.95   0.052    -.6450779    .0023512\n             |\n       _cons |   1.974122   .1396919    14.13   0.000     1.700331    2.247913\n-------------+----------------------------------------------------------------\nsel          |\n          x1 |   .4293437    .086425     4.97   0.000     .2599538    .5987337\n          z1 |     .81111   .0874044     9.28   0.000     .6398005    .9824195\n         2.h |   .5076911   .1510459     3.36   0.001     .2116466    .8037355\n       _cons |   .2387795    .106211     2.25   0.025     .0306097    .4469493\n-------------+----------------------------------------------------------------\n     /athrho |   .6196316   .1833691     3.38   0.001     .2602347    .9790284\n    /lnsigma |   .0992671   .0550887     1.80   0.072    -.0087047    .2072389\n-------------+----------------------------------------------------------------\n         rho |   .5508714    .127724                       .254515     .752645\n       sigma |   1.104361   .0608378                      .9913331    1.230276\n      lambda |   .6083611   .1616408                       .291551    .9251711\n------------------------------------------------------------------------------\nLR test of indep. eqns. (rho = 0): chi2(1) = 10.75        Prob > chi2 = 0.0010\n\nAverage marginal effects                                   Number of obs = 360\nModel VCE: OIM\n\nExpression: E(y|Zg>0), predict(ycond)\ndy/dx wrt:  x1 2.g 3.g\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .7928138   .0759032    10.45   0.000     .6440464    .9415812\n             |\n           g |\n          2  |   .3490552   .1667679     2.09   0.036      .022196    .6759143\n          3  |  -.3213633   .1651635    -1.95   0.052    -.6450779    .0023512\n------------------------------------------------------------------------------\nNote: dy/dx for factor levels is the discrete change from the base level.\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

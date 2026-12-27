@@ -1,0 +1,320 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2e_m6_local_scoping_and_hoisted_decls_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(c_extcoll)": {
+        "kind": "float",
+        "value": 44.0
+      },
+      "scalar(c_extnonf)": {
+        "kind": "float",
+        "value": 700.0
+      },
+      "scalar(c_extst)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(c_extst_ex)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(c_keepf)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(c_shadf)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(c_shadst)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(c_subonly)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(c_undef)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(c_vis)": {
+        "kind": "float",
+        "value": 11220.0
+      },
+      "scalar(rc_add)": {
+        "kind": "float",
+        "value": 3200.0
+      },
+      "scalar(rc_deref)": {
+        "kind": "float",
+        "value": 3257.0
+      },
+      "scalar(rc_ext_bctor)": {
+        "kind": "float",
+        "value": 3253.0
+      },
+      "scalar(rc_ext_cr)": {
+        "kind": "float",
+        "value": 3252.0
+      },
+      "scalar(rc_ext_dupf)": {
+        "kind": "float",
+        "value": 3253.0
+      },
+      "scalar(rc_ext_mmcond)": {
+        "kind": "float",
+        "value": 3253.0
+      },
+      "scalar(rc_ext_ns)": {
+        "kind": "float",
+        "value": 3251.0
+      },
+      "scalar(rc_ext_part)": {
+        "kind": "float",
+        "value": 3253.0
+      },
+      "scalar(rc_ext_pmat)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_ext_rc)": {
+        "kind": "float",
+        "value": 3253.0
+      },
+      "scalar(rc_ext_rse)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_ext_rvcv)": {
+        "kind": "float",
+        "value": 3202.0
+      },
+      "scalar(rc_ext_rve)": {
+        "kind": "float",
+        "value": 3201.0
+      },
+      "scalar(rc_ext_se)": {
+        "kind": "float",
+        "value": 3254.0
+      },
+      "scalar(rc_ext_vscal)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_fwds)": {
+        "kind": "float",
+        "value": 3499.0
+      },
+      "scalar(rc_idxasgn)": {
+        "kind": "float",
+        "value": 3301.0
+      },
+      "scalar(rc_if)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_pidx)": {
+        "kind": "float",
+        "value": 3301.0
+      },
+      "scalar(rc_retscal)": {
+        "kind": "float",
+        "value": 3204.0
+      },
+      "scalar(rc_sidx)": {
+        "kind": "float",
+        "value": 3201.0
+      },
+      "scalar(rc_subm)": {
+        "kind": "float",
+        "value": 3301.0
+      },
+      "scalar(rc_submse)": {
+        "kind": "float",
+        "value": 3301.0
+      },
+      "scalar(rc_top_concat)": {
+        "kind": "float",
+        "value": 3499.0
+      },
+      "scalar(rc_top_inc)": {
+        "kind": "float",
+        "value": 3499.0
+      },
+      "scalar(rc_top_outarg)": {
+        "kind": "float",
+        "value": 3499.0
+      },
+      "scalar(rc_top_read)": {
+        "kind": "float",
+        "value": 3499.0
+      },
+      "scalar(rc_top_view)": {
+        "kind": "float",
+        "value": 3499.0
+      },
+      "scalar(v_addr)": {
+        "kind": "float",
+        "value": 19.0
+      },
+      "scalar(v_chain)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(v_cnew)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(v_cond0)": {
+        "kind": "float",
+        "value": 77.0
+      },
+      "scalar(v_cond1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(v_copy)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(v_dloop)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(v_eslice)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(v_expr)": {
+        "kind": "float",
+        "value": 8.0
+      },
+      "scalar(v_ext_cc)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(v_ext_cc_ex)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(v_ext_clsnull)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(v_ext_dupok)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(v_ext_if)": {
+        "kind": "float",
+        "value": 71.0
+      },
+      "scalar(v_ext_lr)": {
+        "kind": "float",
+        "value": 82.0
+      },
+      "scalar(v_ext_lte)": {
+        "kind": "float",
+        "value": 99.0
+      },
+      "scalar(v_ext_lte_g)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(v_ext_ltet)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(v_ext_ltet_ex)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(v_ext_lw)": {
+        "kind": "float",
+        "value": 55.0
+      },
+      "scalar(v_ext_lw_g)": {
+        "kind": "float",
+        "value": 55.0
+      },
+      "scalar(v_ext_pnc)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(v_ext_pnc_ex)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(v_ext_ptrok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(v_ext_pw)": {
+        "kind": "float",
+        "value": 66.0
+      },
+      "scalar(v_ext_pw_arg)": {
+        "kind": "float",
+        "value": 66.0
+      },
+      "scalar(v_ext_pw_gok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(v_ext_stnull)": {
+        "kind": "float",
+        "value": 11.0
+      },
+      "scalar(v_ext_vwok)": {
+        "kind": "float",
+        "value": 60.0
+      },
+      "scalar(v_hif)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(v_idxrhs)": {
+        "kind": "float",
+        "value": 95.0
+      },
+      "scalar(v_incdec)": {
+        "kind": "float",
+        "value": 8.0
+      },
+      "scalar(v_loopd)": {
+        "kind": "float",
+        "value": 123.0
+      },
+      "scalar(v_ord_cnt)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(v_part_a_ex)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(v_rec)": {
+        "kind": "float",
+        "value": 8800.0
+      },
+      "scalar(v_shad)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(v_submse_cnt)": {
+        "kind": "float",
+        "value": 1.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 3.\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: // 1. Implicit 0x0 real locals inside functions (every read/op form)\n: real scalar m6_copy() {\n>     a = mark2\n>     return(rows(a) == 0 & cols(a) == 0 & eltype(a) == \"real\" & orgtype(a) == \"matrix\")\n> }\nnote: variable mark2 may be used before set.\n\n: real scalar m6_cond_unset(real scalar flag) {\n>     if (flag) {\n>         mark2 = (1, 2)\n>     }\n>     if (mark2 == J(0, 0, .)) return(77)\n>     return(mark2[1, 1])\n> }\n\n: real scalar m6_expr_ops() {\n>     real scalar ok\n>     ok = (rows(-u1) == 0) + (rows(!u2) == 0) + (rows(u3') == 0) ///\n>        + (rows(u4 :+ 1) == 0) + (rows(u5 :== 1) == 0) ///\n>        + (rows(u6 :== J(1, 1, u6)) == 0) ///\n>        + ((u7 == J(0, 0, .)) & !(u7 != J(0, 0, .))) ///\n>        + (rows(1 ? u8 : 5) == 0)\n>     return(ok)\n> }\nnote: variable u1 may be used before set.\nnote: variable u2 may be used before set.\nnote: variable u3 may be used before set.\nnote: variable u4 may be used before set.\nnote: variable u5 may be used before set.\nnote: variable u6 may be used before set.\nnote: variable u7 may be used before set.\nnote: variable u8 may be used before set.\n\n: real scalar m6_incdec() {\n>     y1 = u1++\n>     y2 = ++u2\n>     y3 = u3--\n>     y4 = --u4\n>     return((rows(u1) == 0) + (rows(y1) == 0) + (rows(u2) == 0) + (rows(y2) == 0) ///\n>          + (rows(u3) == 0) + (rows(y3) == 0) + (rows(u4) == 0) + (rows(y4) == 0))\n> }\nnote: variable u1 may be used before set.\nnote: variable u2 may be used before set.\nnote: variable u3 may be used before set.\nnote: variable u4 may be used before set.\n\n: real scalar m6_chain_self() {\n>     y = x = u_ch\n>     z = z\n>     return((y == J(0, 0, .)) + (x == J(0, 0, .)) + (z == J(0, 0, .)))\n> }\nnote: variable u_ch may be used before set.\nnote: variable z may be used before set.\n\n: real scalar m6_addr_mut() {\n>     p = &u_ad\n>     r0 = rows(*p)\n>     *p = 19\n>     return(r0 * 100 + u_ad)\n> }\nnote: variable u_ad may be used before set.\n\n: real scalar m6_dead_loops() {\n>     for (i = 1; i <= 0; i++) {\n>         zf = 5\n>     }\n>     while (0) {\n>         zw = 5\n>     }\n>     return((zf == J(0, 0, .)) * 10 + (zw == J(0, 0, .)))\n> }\n\n: real scalar m6_rec(real scalar d) {\n>     if (d == 0) {\n>         u = 88\n>         return(u)\n>     }\n>     r = m6_rec(d - 1)\n>     return(r * 10 + rows(u))\n> }\n\n: g_shadow = 123\n\n: real scalar m6_shadow_glob_bi() {\n>     a = g_shadow\n>     b = rows\n>     return(rows(a) * 10 + rows(b))\n> }\nnote: variable g_shadow may be used before set.\nnote: variable rows may be used before set.\n\n: real scalar m6_idx_rhs_first() {\n>     A[1, 1] = (A = rows(A :+ 1))\n>     B[1, 1] = (B = 9)\n>     C[|1, 1 \\ 1, 1|] = (C = 5)\n>     return(A * 100 + B * 10 + C)\n> }\nnote: variable A may be used before set.\n\n: real scalar m6_empty_slice() {\n>     u[J(0, 1, .), J(0, 1, .)] = J(0, 0, .)\n>     v[., .] = J(0, 0, .)\n>     return(rows(u) + cols(u) + rows(v) + cols(v))\n> }\nnote: variable u may be used before set.\nnote: variable v may be used before set.\n\n: \n: // Error codes on implicit 0x0 locals (not r(3499)!)\n: real scalar m6_err_sidx() return(u[1])\nnote: variable u may be used before set.\n\n: real scalar m6_err_pidx() return(u[1, 1])\nnote: variable u may be used before set.\n\n: real scalar m6_err_subm() return(u[|1, 1 \\ 1, 1|])\nnote: variable u may be used before set.\n\n: real scalar m6_err_if() {\n>     if (u) return(1)\n>     return(0)\n> }\nnote: variable u may be used before set.\n\n: real scalar m6_err_add() return(u + 1)\nnote: variable u may be used before set.\n\n: real scalar m6_err_deref() return(*u)\nnote: variable u may be used before set.\n\n: real scalar m6_err_idx_assign() {\n>     u[1, 1] = 9\n>     return(1)\n> }\nnote: variable u may be used before set.\n\n: real scalar m6_err_ret_scal() {\n>     if (0) u = 1\n>     return(u)\n> }\n\n: m6_se = 0\n\n: real scalar m6_bump_se() {\n>     external real scalar m6_se\n>     m6_se = m6_se + 1\n>     return(1)\n> }\n\n: real scalar m6_subm_se() return(rows(u_se[|1, 1 \\ 1, m6_bump_se()|]))\nnote: variable u_se may be used before set.\n\n: \n: // 2. Hoisted local declarations (conditional if(0), loops, struct, class)\n: struct M6St {\n>     real scalar a\n>     string scalar b\n> }\n\n: m6_cnew = 0\n\n: class M6Cls {\n>     real scalar v\n>     void new()\n> }\n\n: void M6Cls::new() {\n>     external real scalar m6_cnew\n>     m6_cnew = m6_cnew + 1\n>     v = 42\n> }\n\n: real scalar m6_hoist_if(real scalar flag) {\n>     if (flag) {\n>         real scalar rx\n>         string scalar sx\n>         struct M6St scalar stx\n>         class M6Cls scalar clx\n>         rx = 1\n>         sx = \"hi\"\n>         stx.a = 2\n>     }\n>     return((rows(rx) == 1 & rx == .) + (rows(sx) == 1 & sx == \"\") ///\n>          + (stx.a == . & stx.b == \"\") + (clx.v == 42))\n> }\n\n: real scalar m6_loop_decls() {\n>     for (i = 1; i <= 3; i++) {\n>         real scalar acc\n>         string scalar s\n>         if (i == 1) acc = 10\n>         else acc = acc + 1\n>         s = s + \"x\"\n>     }\n>     return(acc * 10 + strlen(s))\n> }\nnote: variable s may be used before set.\n\n: real scalar m6_fwd_struct() {\n>     if (0) {\n>         struct M6NoSuchStruct scalar s\n>     }\n>     return(1)\n> }\nnote: variable s unused.\n\n: \n: // 3. Hoisted external declarations, precedence, ordering, and type validation\n: g_hoist_a = 71\n\n: g_hoist_b = 82\n\n: g_hoist_w = 44\n\n: g_str = \"abc\"\n\n: g_mat = (1, 2 \\ 3, 4)\n\n: g_cv = (1 \\ 2)\n\n: g_cpx = 1 + 2i\n\n: g_real = 5\n\n: g_empty = J(0, 0, .)\n\n: st_view(G_VW = ., ., \"xv\")\n\n: \n: real scalar m6_ext_in_if(real scalar flag) {\n>     if (flag) {\n>         external real scalar g_hoist_a\n>     }\n>     return(g_hoist_a)\n> }\n\n: real scalar m6_ext_late_read() {\n>     v = g_hoist_b\n>     external real scalar g_hoist_b\n>     return(v)\n> }\n\n: real scalar m6_ext_late_write() {\n>     g_hoist_w = 55\n>     external real scalar g_hoist_w\n>     return(g_hoist_w)\n> }\n\n: real scalar m6_ext_cond_create(real scalar flag) {\n>     if (flag) {\n>         external real scalar g_cond_created\n>         g_cond_created = 9\n>     }\n>     return(1)\n> }\n\n: real scalar m6_ext_local_then_ext() {\n>     real scalar g_real\n>     external g_real\n>     r0 = rows(g_real)\n>     g_real = 99\n>     return(r0 * 100 + g_real)\n> }\nnote: variable g_real may be used before set.\n\n: real scalar m6_ext_local_then_ext_typed() {\n>     real scalar g_lte_new\n>     external real scalar g_lte_new\n>     return(rows(g_lte_new) * 10 + (g_lte_new == .))\n> }\nnote: variable g_lte_new may be used before set.\n\n: real scalar m6_ext_dup_ok() {\n>     external real scalar g_str\n>     external string scalar g_str\n>     return(strlen(g_str))\n> }\n\n: real scalar m6_ext_dup_fail() {\n>     external string scalar g_str\n>     external real scalar g_str\n>     return(1)\n> }\nnote: variable g_str unused.\n\n: real scalar m6_ext_param_wins(real scalar g_str) {\n>     external real scalar g_str\n>     g_str = 66\n>     return(g_str)\n> }\n\n: real scalar m6_ext_param_nocreate(real scalar g_p_never) {\n>     external real scalar g_p_never\n>     return(g_p_never)\n> }\n\n: m6_ord_cnt = 0\n\n: class M6Ord {\n>     real scalar v\n>     void new()\n> }\n\n: void M6Ord::new() {\n>     external real scalar m6_ord_cnt\n>     m6_ord_cnt = m6_ord_cnt + 1\n>     v = 1\n> }\n\n: real scalar m6_ext_before_ctor() {\n>     class M6Ord scalar obj\n>     external real scalar g_str\n>     return(obj.v)\n> }\nnote: variable g_str unused.\n\n: real scalar m6_ext_partial() {\n>     external real scalar g_part_a, g_str\n>     return(1)\n> }\nnote: variable g_part_a unused.\nnote: variable g_str unused.\n\n: real scalar m6_ext_mm_cond() {\n>     if (0) {\n>         external real scalar g_str\n>     }\n>     return(1)\n> }\nnote: variable g_str unused.\n\n: real scalar m6_ext_chk_r_from_c() {\n>     external real scalar g_cpx\n>     return(1)\n> }\nnote: variable g_cpx unused.\n\n: real scalar m6_ext_chk_c_from_r() {\n>     external complex scalar g_real\n>     return(1)\n> }\nnote: variable g_real unused.\n\n: real scalar m6_ext_chk_n_from_s() {\n>     external numeric scalar g_str\n>     return(1)\n> }\nnote: variable g_str unused.\n\n: real scalar m6_ext_chk_s_from_emp() {\n>     external string matrix g_empty\n>     return(1)\n> }\nnote: variable g_empty unused.\n\n: real scalar m6_ext_chk_rscal_from_emp() {\n>     external real scalar g_empty\n>     return(1)\n> }\nnote: variable g_empty unused.\n\n: real scalar m6_ext_chk_rvec_from_emp() {\n>     external real vector g_empty\n>     return(1)\n> }\nnote: variable g_empty unused.\n\n: real scalar m6_ext_chk_rv_from_cv() {\n>     external real rowvector g_cv\n>     return(1)\n> }\nnote: variable g_cv unused.\n\n: real scalar m6_ext_chk_ptr_ok() {\n>     external pointer scalar g_str\n>     return(1)\n> }\nnote: variable g_str unused.\n\n: real scalar m6_ext_chk_ptr_mat() {\n>     external pointer scalar g_mat\n>     return(1)\n> }\nnote: variable g_mat unused.\n\n: real scalar m6_ext_chk_view_ok() {\n>     external real matrix G_VW\n>     return(sum(G_VW))\n> }\n\n: real scalar m6_ext_chk_view_scal() {\n>     external real scalar G_VW\n>     return(1)\n> }\nnote: variable G_VW unused.\n\n: real scalar m6_ext_new_struct_null() {\n>     external struct M6St scalar g_st_new\n>     return((g_st_new == NULL) * 10 + (eltype(g_st_new) == \"pointer\"))\n> }\n\n: real scalar m6_ext_new_cls_null() {\n>     external class M6Cls scalar g_cls_new\n>     return((g_cls_new == NULL) * 10 + (eltype(g_cls_new) == \"pointer\"))\n> }\n\n: \n: // 4. Class method scoping, field/static shadowing, external & visibility\n: g_cf_ext = 999\n\n: g_outside = 700\n\n: class M6Base {\n>     public real scalar pub_f\n>     protected real scalar prot_f\n>     private real scalar priv_f\n>     static real scalar st_f\n>     real scalar g_cf_ext\n>     void new()\n>     real scalar m_undef()\n>     real scalar m_keep_f()\n>     real scalar m_shadow_f()\n>     real scalar m_ext_coll()\n>     real scalar m_ext_nonfld()\n>     real scalar m_ext_static()\n>     real scalar m_shadow_static()\n>     real scalar m_read_sub_only()\n> }\n\n: void M6Base::new() {\n>     pub_f = 11\n>     prot_f = 22\n>     priv_f = 33\n>     g_cf_ext = 44\n> }\n\n: real scalar M6Base::m_undef() {\n>     a = npos\n>     return(rows(a) == 0 & cols(a) == 0)\n> }\nnote: variable npos may be used before set.\n\n: real scalar M6Base::m_keep_f(real scalar flag) {\n>     if (flag) pub_f = 99\n>     return(pub_f)\n> }\n\n: real scalar M6Base::m_shadow_f(real scalar flag) {\n>     if (flag) {\n>         real scalar pub_f\n>         pub_f = 1\n>     }\n>     return(rows(pub_f) * 100 + (pub_f == .))\n> }\n\n: real scalar M6Base::m_ext_coll() {\n>     external real scalar g_cf_ext\n>     return(g_cf_ext)\n> }\nnote: variable g_cf_ext unused.\n\n: real scalar M6Base::m_ext_nonfld() {\n>     external real scalar g_outside\n>     return(g_outside)\n> }\n\n: real scalar M6Base::m_ext_static() {\n>     external real scalar st_f\n>     return(st_f == .)\n> }\nnote: variable st_f unused.\n\n: real scalar M6Base::m_shadow_static(real scalar flag) {\n>     if (flag) {\n>         real scalar st_f\n>         st_f = 77\n>     }\n>     return(rows(st_f) * 100 + (st_f == .))\n> }\n\n: real scalar M6Base::m_read_sub_only() {\n>     a = sub_only\n>     return(rows(a))\n> }\nnote: variable sub_only may be used before set.\n\n: \n: class M6Sub extends M6Base {\n>     real scalar sub_only\n>     void new()\n>     real scalar m_vis()\n> }\n\n: void M6Sub::new() {\n>     sub_only = 55\n> }\n\n: real scalar M6Sub::m_vis() {\n>     a = priv_f\n>     return(pub_f * 1000 + prot_f * 10 + rows(a))\n> }\nnote: variable priv_f may be used before set.\n\n: \n: void m6_set7(a) {\n>     a = 7\n> }\n\n: \n: // Execute value checks\n: st_numscalar(\"v_copy\", m6_copy())\n\n: st_numscalar(\"v_cond0\", m6_cond_unset(0))\n\n: st_numscalar(\"v_cond1\", m6_cond_unset(1))\n\n: st_numscalar(\"v_expr\", m6_expr_ops())\n\n: st_numscalar(\"v_incdec\", m6_incdec())\n\n: st_numscalar(\"v_chain\", m6_chain_self())\n\n: st_numscalar(\"v_addr\", m6_addr_mut())\n\n: st_numscalar(\"v_dloop\", m6_dead_loops())\n\n: st_numscalar(\"v_rec\", m6_rec(2))\n\n: st_numscalar(\"v_shad\", m6_shadow_glob_bi())\n\n: st_numscalar(\"v_idxrhs\", m6_idx_rhs_first())\n\n: st_numscalar(\"v_eslice\", m6_empty_slice())\n\n: \n: st_numscalar(\"v_hif\", m6_hoist_if(0))\n\n: st_numscalar(\"v_cnew\", m6_cnew)\n\n: st_numscalar(\"v_loopd\", m6_loop_decls())\n\n: \n: st_numscalar(\"v_ext_if\", m6_ext_in_if(0))\n\n: st_numscalar(\"v_ext_lr\", m6_ext_late_read())\n\n: st_numscalar(\"v_ext_lw\", m6_ext_late_write())\n\n: st_numscalar(\"v_ext_lw_g\", g_hoist_w)\n\n: st_numscalar(\"v_ext_cc\", m6_ext_cond_create(0))\n\n: st_numscalar(\"v_ext_cc_ex\", findexternal(\"g_cond_created\") != NULL)\n\n: st_numscalar(\"v_ext_lte\", m6_ext_local_then_ext())\n\n: st_numscalar(\"v_ext_lte_g\", g_real)\n\n: st_numscalar(\"v_ext_ltet\", m6_ext_local_then_ext_typed())\n\n: st_numscalar(\"v_ext_ltet_ex\", findexternal(\"g_lte_new\") != NULL)\n\n: st_numscalar(\"v_ext_dupok\", m6_ext_dup_ok())\n\n: p_arg = 12\n\n: st_numscalar(\"v_ext_pw\", m6_ext_param_wins(p_arg))\n\n: st_numscalar(\"v_ext_pw_arg\", p_arg)\n\n: st_numscalar(\"v_ext_pw_gok\", g_str == \"abc\")\n\n: st_numscalar(\"v_ext_pnc\", m6_ext_param_nocreate(9))\n\n: st_numscalar(\"v_ext_pnc_ex\", findexternal(\"g_p_never\") != NULL)\n\n: st_numscalar(\"v_ext_ptrok\", m6_ext_chk_ptr_ok())\n\n: st_numscalar(\"v_ext_vwok\", m6_ext_chk_view_ok())\n\n: st_numscalar(\"v_ext_stnull\", m6_ext_new_struct_null())\n\n: st_numscalar(\"v_ext_clsnull\", m6_ext_new_cls_null())\n\n: \n: sub = M6Sub()\n\n: st_numscalar(\"c_undef\", sub.m_undef())\n\n: st_numscalar(\"c_keepf\", sub.m_keep_f(0))\n\n: st_numscalar(\"c_shadf\", sub.m_shadow_f(0))\n\n: st_numscalar(\"c_extcoll\", sub.m_ext_coll())\n\n: st_numscalar(\"c_extnonf\", sub.m_ext_nonfld())\n\n: st_numscalar(\"c_extst\", sub.m_ext_static())\n\n: st_numscalar(\"c_extst_ex\", findexternal(\"st_f\") != NULL)\n\n: st_numscalar(\"c_shadst\", sub.m_shadow_static(0))\n\n: st_numscalar(\"c_subonly\", sub.m_read_sub_only())\n\n: st_numscalar(\"c_vis\", sub.m_vis())\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n. capture mata: (void) m6_err_sidx()\n. capture mata: top_a = top_never_defined\n",
+    "output_files": {},
+    "completed": true
+  }
+}

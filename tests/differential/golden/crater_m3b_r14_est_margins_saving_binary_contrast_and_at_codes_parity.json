@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "case_id": "crater_m3b_r14_est_margins_saving_binary_contrast_and_at_codes_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(s14_a_m)": {
+        "kind": "float",
+        "value": 0.7951778173446655
+      },
+      "scalar(s14_a_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(s14_aam_a1)": {
+        "kind": "float",
+        "value": 0.9966666666666667
+      },
+      "scalar(s14_aam_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(s14_b_m)": {
+        "kind": "float",
+        "value": 0.7951778173446655
+      },
+      "scalar(s14_b_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(s14_bam_a1)": {
+        "kind": "float",
+        "value": 0.9966666666666667
+      },
+      "scalar(s14_bam_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(s14_bare_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(s14_c_m1)": {
+        "kind": "float",
+        "value": 1.055167331287521e-6
+      },
+      "scalar(s14_c_m2)": {
+        "kind": "float",
+        "value": 2.6553749421509565e-7
+      },
+      "scalar(s14_c_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(s14_gr_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(s14_gx_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(s14_mlb_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(s14_mldk_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(s14_mlrk_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(s14_olb_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(s14_oldk_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(s14_olrk_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(s14_xz_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(s14_xzk_ok)": {
+        "kind": "float",
+        "value": 1.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 200.\n. quietly regress y x i.k\n\nConditional marginal effects                               Number of obs = 200\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\ndy/dx wrt:  1.k\nAt: x = 1\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         1.k |   .7951778   .1146928     6.93   0.000     .5689946    1.021361\n------------------------------------------------------------------------------\nNote: dy/dx for factor levels is the discrete change from the base level.\n(file r14_a.dta not found)\n(Created by command margins; also see char list)\n\nContrasts of adjusted predictions                          Number of obs = 200\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\nAt: x = 1\n\n------------------------------------------------\n             |         df           F        P>F\n-------------+----------------------------------\n           k |          1       48.07     0.0000\n             |\n Denominator |        197\n------------------------------------------------\n\n--------------------------------------------------------------\n             |            Delta-method\n             |   Contrast   std. err.     [95% conf. interval]\n-------------+------------------------------------------------\n           k |\n   (1 vs 0)  |   .7951778   .1146928      .5689946    1.021361\n--------------------------------------------------------------\n(file r14_b.dta not found)\n(Created by command margins; also see char list)\n\nConditional marginal effects                               Number of obs = 200\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\ndy/dx wrt:  1.k\nAt: x   = .9966667 (mean)\n    0.k =       .5 (mean)\n    1.k =       .5 (mean)\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         1.k |   .7951778   .1146928     6.93   0.000     .5689946    1.021361\n------------------------------------------------------------------------------\nNote: dy/dx for factor levels is the discrete change from the base level.\n(file r14_a_am.dta not found)\n(Created by command margins; also see char list)\n\nContrasts of adjusted predictions                          Number of obs = 200\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\nAt: x   = .9966667 (mean)\n\n------------------------------------------------\n             |         df           F        P>F\n-------------+----------------------------------\n           k |          1       48.07     0.0000\n             |\n Denominator |        197\n------------------------------------------------\n\n--------------------------------------------------------------\n             |            Delta-method\n             |   Contrast   std. err.     [95% conf. interval]\n-------------+------------------------------------------------\n           k |\n   (1 vs 0)  |   .7951778   .1146928      .5689946    1.021361\n--------------------------------------------------------------\n(file r14_b_am.dta not found)\n(Created by command margins; also see char list)\n. margins, at(x=1) saving(\"r14_bare.dta\", replace)\n\nPredictive margins                                         Number of obs = 200\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\nAt: x = 1\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   4.497589   .0573464    78.43   0.000     4.384497     4.61068\n------------------------------------------------------------------------------\n(file r14_bare.dta not found)\n(Created by command margins; also see char list)\n. quietly logit yb x z i.k\n\nContrasts of average marginal effects                      Number of obs = 200\nModel VCE: OIM\n\nExpression: Pr(yb), predict()\ndy/dx wrt:  x z\nAt: x = 1\n\n------------------------------------------------\n             |         df        chi2     P>chi2\n-------------+----------------------------------\nx            |\n           k |          1        0.00     0.9992\n-------------+----------------------------------\nz            |\n           k |          1        0.00     0.9992\n------------------------------------------------\n\n--------------------------------------------------------------\n             |   Contrast Delta-method\n             |      dy/dx   std. err.     [95% conf. interval]\n-------------+------------------------------------------------\nx            |\n           k |\n   (1 vs 0)  |   1.06e-06   .0010402     -.0020376    .0020397\n-------------+------------------------------------------------\nz            |\n           k |\n   (1 vs 0)  |   2.66e-07   .0002618     -.0005128    .0005133\n--------------------------------------------------------------\n(file r14_c.dta not found)\n(Created by command margins; also see char list)\n\nAverage marginal effects                                   Number of obs = 200\nModel VCE: OIM\n\nExpression: Pr(yb), predict()\ndy/dx wrt:  x z\nAt: x = 1\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .0101712   .0502017     0.20   0.839    -.0882224    .1085647\n           z |   .0025596   .0235101     0.11   0.913    -.0435194    .0486387\n------------------------------------------------------------------------------\n(file r14_xz.dta not found)\n(Created by command margins; also see char list)\n. margins, dydx(*) at(x=1) saving(\"r14_xzk.dta\", replace)\n\nAverage marginal effects                                   Number of obs = 200\nModel VCE: OIM\n\nExpression: Pr(yb), predict()\ndy/dx wrt:  x z 1.k\nAt: x = 1\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .0101712   .0502017     0.20   0.839    -.0882224    .1085647\n           z |   .0025596   .0235101     0.11   0.913    -.0435194    .0486387\n         1.k |   .0000675   .0665037     0.00   0.999    -.1302773    .1304122\n------------------------------------------------------------------------------\nNote: dy/dx for factor levels is the discrete change from the base level.\n(file r14_xzk.dta not found)\n(Created by command margins; also see char list)\n>     & (_at[1] == .) & (_atopt[1] == .) & (_at1[1] == .) & (_at2[1] == .) & (_at3[1] == .) ///\n>     & (_at[2] == .) & (_atopt[2] == .) & (_at1[2] == .) & (_at2[2] == .) & (_at3[2] == .) ///\n>     & (_at[3] == 1) & (_atopt[3] == 1) & (_at1[3] == 1) & (_at2[3] == .o) & (_at3[3] == .o)\n\nConditional marginal effects                               Number of obs = 200\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\ndy/dx wrt:  2.g 3.g x\nAt: x = 1\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           g |\n          2  |   .3061945   .1519111     2.02   0.045     .0066044    .6057847\n          3  |   .5708498   .1518881     3.76   0.000     .2713049    .8703947\n             |\n           x |   1.076072   .0934951    11.51   0.000     .8916865    1.260458\n------------------------------------------------------------------------------\nNote: dy/dx for factor levels is the discrete change from the base level.\n(file r14_gx.dta not found)\n(Created by command margins; also see char list)\n>     & (_at[1] == 1) & (_atopt[1] == 1) & (_at1[1] == .o) & (_at2[1] == 1) ///\n>     & (_at[2] == 1) & (_atopt[2] == 1) & (_at1[2] == .o) & (_at2[2] == 1) ///\n>     & (_at[3] == 1) & (_atopt[3] == 1) & (_at1[3] == .) & (_at2[3] == .)\n. quietly regress y x i.g\n\nPredictive margins                                         Number of obs = 200\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\nAt: x = 1\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           g |\n          1  |   4.203777   .1078062    38.99   0.000     3.991168    4.416386\n          2  |   4.509972   .1070107    42.15   0.000     4.298931    4.721012\n          3  |   4.774627   .1069945    44.62   0.000     4.563619    4.985635\n             |\n       _cons |   4.497587   .0619284    72.63   0.000     4.375455    4.619718\n------------------------------------------------------------------------------\n(file r14_gr.dta not found)\n(Created by command margins; also see char list)\n>     & (_at[1] == 1) & (_atopt[1] == 1) & (_at1[1] == 1) & (_at2[1] == .o) ///\n>     & (_at[4] == 1) & (_atopt[4] == 1) & (_at1[4] == .) & (_at2[4] == .)\n. quietly ologit yo x i.k\n\nConditional marginal effects                               Number of obs = 200\nModel VCE: OIM\n\nExpression: Pr(yo==1), predict(pr outcome(1))\ndy/dx wrt:  1.k\nAt: x = 1\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         1.k |  -.0773897   .0220983    -3.50   0.000    -.1207016   -.0340779\n------------------------------------------------------------------------------\nNote: dy/dx for factor levels is the discrete change from the base level.\n(file r14_ol_dk.dta not found)\n(Created by command margins; also see char list)\n\nContrasts of adjusted predictions                          Number of obs = 200\nModel VCE: OIM\n\nExpression: Pr(yo==1), predict(pr outcome(1))\nAt: x = 1\n\n------------------------------------------------\n             |         df        chi2     P>chi2\n-------------+----------------------------------\n           k |          1       12.26     0.0005\n------------------------------------------------\n\n--------------------------------------------------------------\n             |            Delta-method\n             |   Contrast   std. err.     [95% conf. interval]\n-------------+------------------------------------------------\n           k |\n   (1 vs 0)  |  -.0773897   .0220983     -.1207016   -.0340779\n--------------------------------------------------------------\n(file r14_ol_rk.dta not found)\n(Created by command margins; also see char list)\n\nPredictive margins                                         Number of obs = 200\nModel VCE: OIM\n\nExpression: Pr(yo==1), predict(pr outcome(1))\nAt: x = 1\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   .0571583    .015249     3.75   0.000     .0272709    .0870457\n------------------------------------------------------------------------------\n(file r14_ol_bare.dta not found)\n(Created by command margins; also see char list)\n\nConditional marginal effects                               Number of obs = 200\nModel VCE: OIM\n\nExpression: Pr(yo==1), predict(pr outcome(1))\ndy/dx wrt:  1.k\nAt: x = 1\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         1.k |  -.0661006    .031534    -2.10   0.036    -.1279062    -.004295\n------------------------------------------------------------------------------\nNote: dy/dx for factor levels is the discrete change from the base level.\n(file r14_ml_dk.dta not found)\n(Created by command margins; also see char list)\n\nContrasts of adjusted predictions                          Number of obs = 200\nModel VCE: OIM\n\nExpression: Pr(yo==1), predict(pr outcome(1))\nAt: x = 1\n\n------------------------------------------------\n             |         df        chi2     P>chi2\n-------------+----------------------------------\n           k |          1        4.39     0.0361\n------------------------------------------------\n\n--------------------------------------------------------------\n             |            Delta-method\n             |   Contrast   std. err.     [95% conf. interval]\n-------------+------------------------------------------------\n           k |\n   (1 vs 0)  |  -.0661006    .031534     -.1279062    -.004295\n--------------------------------------------------------------\n(file r14_ml_rk.dta not found)\n(Created by command margins; also see char list)\n\nPredictive margins                                         Number of obs = 200\nModel VCE: OIM\n\nExpression: Pr(yo==1), predict(pr outcome(1))\nAt: x = 1\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   .0460624   .0203534     2.26   0.024     .0061706    .0859542\n------------------------------------------------------------------------------\n(file r14_ml_bare.dta not found)\n(Created by command margins; also see char list)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

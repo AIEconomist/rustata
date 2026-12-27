@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2d_m12_r4_cornfield_small_cell",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(r4_cf1_lb)": {
+        "kind": "float",
+        "value": 2.269489748341798
+      },
+      "scalar(r4_cf1_ub)": {
+        "kind": "float",
+        "value": 61.13001079830087
+      },
+      "scalar(r4_cf1_uba)": {
+        "kind": "float",
+        "value": 0.9836414228144092
+      },
+      "scalar(r4_cf2_lb)": {
+        "kind": "float",
+        "value": 0.0163585771855908
+      },
+      "scalar(r4_cf2_ub)": {
+        "kind": "float",
+        "value": 0.4406276788562935
+      },
+      "scalar(r4_cf2_uba)": {
+        "kind": "float",
+        "value": 0.9836414228144092
+      },
+      "scalar(r4_cf3_lb)": {
+        "kind": "float",
+        "value": 0.0310438483792755
+      },
+      "scalar(r4_cf3_ub)": {
+        "kind": "float",
+        "value": 32.21250109788547
+      },
+      "scalar(r4_cf4_lb)": {
+        "kind": "float",
+        "value": 813821052.8442762
+      },
+      "scalar(r4_cf5_ub)": {
+        "kind": "float",
+        "value": 2.74038563218e-9
+      },
+      "scalar(r4_cs1_lb)": {
+        "kind": "float",
+        "value": 2.269489748341798
+      },
+      "scalar(r4_cs1_ub)": {
+        "kind": "float",
+        "value": 61.13001079830087
+      },
+      "scalar(r4_csby_lb_cr)": {
+        "kind": "float",
+        "value": 2.269489748341798
+      },
+      "scalar(r4_csby_ub_cr)": {
+        "kind": "float",
+        "value": 61.13001079830087
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "\n                                                         Proportion\n                 |   Exposed   Unexposed  |      Total      exposed\n-----------------+------------------------+------------------------\n           Cases |        13           2  |         15       0.8667\n        Controls |         7          13  |         20       0.3500\n-----------------+------------------------+------------------------\n           Total |        20          15  |         35       0.5714\n                 |                        |\n                 |      Point estimate    |    [95% conf. interval]\n                 |------------------------+------------------------\n      Odds ratio |         12.07143       |     2.26949    61.13001 (Cornfield)\n Attr. frac. ex. |         .9171598       |    .5593723    .9836414 (Cornfield)\n Attr. frac. pop |         .7948718       |\n                 +-------------------------------------------------\n                               chi2(1) =     9.34  Pr>chi2 = 0.0022\n\n                 |   Exposed   Unexposed  |      Total\n-----------------+------------------------+-----------\n           Cases |        13           2  |         15\n        Noncases |         7          13  |         20\n-----------------+------------------------+-----------\n           Total |        20          15  |         35\n                 |                        |\n            Risk |       .65    .1333333  |   .4285714\n                 |                        |\n                 |      Point estimate    |    [95% conf. interval]\n                 |------------------------+------------------------\n Risk difference |         .5166667       |    .2459453     .787388 \n      Risk ratio |            4.875       |    1.289736    18.42674 \n Attr. frac. ex. |         .7948718       |    .2246474     .945731 \n Attr. frac. pop |         .6888889       |\n      Odds ratio |         12.07143       |     2.26949    61.13001 (Cornfield)\n                 +-------------------------------------------------\n                               chi2(1) =     9.34  Pr>chi2 = 0.0022\n\n                                                         Proportion\n                 |   Exposed   Unexposed  |      Total      exposed\n-----------------+------------------------+------------------------\n           Cases |         2          13  |         15       0.1333\n        Controls |        13           7  |         20       0.6500\n-----------------+------------------------+------------------------\n           Total |        15          20  |         35       0.4286\n                 |                        |\n                 |      Point estimate    |    [95% conf. interval]\n                 |------------------------+------------------------\n      Odds ratio |         .0828402       |    .0163586    .4406277 (Cornfield)\n Prev. frac. ex. |         .9171598       |    .5593723    .9836414 (Cornfield)\n Prev. frac. pop |         .5961538       |\n                 +-------------------------------------------------\n                               chi2(1) =     9.34  Pr>chi2 = 0.0022\n\n                                                         Proportion\n                 |   Exposed   Unexposed  |      Total      exposed\n-----------------+------------------------+------------------------\n           Cases |         1           1  |          2       0.5000\n        Controls |         1           1  |          2       0.5000\n-----------------+------------------------+------------------------\n           Total |         2           2  |          4       0.5000\n                 |                        |\n                 |      Point estimate    |    [95% conf. interval]\n                 |------------------------+------------------------\n      Odds ratio |                1       |    .0310438     32.2125 (Cornfield)\n Attr. frac. ex. |                0       |    -31.2125    .9689562 (Cornfield)\n Attr. frac. pop |                0       |\n                 +-------------------------------------------------\n                               chi2(1) =     0.00  Pr>chi2 = 1.0000\n\n                                                         Proportion\n                 |   Exposed   Unexposed  |      Total      exposed\n-----------------+------------------------+------------------------\n           Cases |  2.15e+09           0  |   2.15e+09       1.0000\n        Controls |        20          30  |         50       0.4000\n-----------------+------------------------+------------------------\n           Total |  2.15e+09          30  |   2.15e+09       1.0000\n                 |                        |\n                 |      Point estimate    |    [95% conf. interval]\n                 |------------------------+------------------------\n      Odds ratio |                .       |    8.14e+08           . (Cornfield)\n Attr. frac. ex. |                .       |           1           . (Cornfield)\n Attr. frac. pop |                .       |\n                 +-------------------------------------------------\n                               chi2(1) = 1.29e+09  Pr>chi2 = 0.0000\n\n Note: Exact confidence levels not possible with zero count cells.\n\n                                                         Proportion\n                 |   Exposed   Unexposed  |      Total      exposed\n-----------------+------------------------+------------------------\n           Cases |         0    2.15e+09  |   2.15e+09       0.0000\n        Controls |        20          30  |         50       0.4000\n-----------------+------------------------+------------------------\n           Total |        20    2.15e+09  |   2.15e+09       0.0000\n                 |                        |\n                 |      Point estimate    |    [95% conf. interval]\n                 |------------------------+------------------------\n      Odds ratio |                0       |           0    2.74e-09 (Cornfield)\n Prev. frac. ex. |                1       |           1           1 (Cornfield)\n Prev. frac. pop |                .       |\n                 +-------------------------------------------------\n                               chi2(1) = 8.59e+08  Pr>chi2 = 0.0000\n\n Note: Exact confidence levels not possible with zero count cells.\n\n            g        cv        ev         w\n  1. 1 1 1 8\n  2. 1 1 0 1\n  3. 1 0 1 3\n  4. 1 0 0 7\n  5. 2 1 1 5\n  6. 2 1 0 1\n  7. 2 0 1 4\n  8. 2 0 0 6\n  9. end\n\n               g |  Odds ratio    [95% conf. interval]   M–H weight\n-----------------+-------------------------------------------------\n               1 |    18.66667      1.87394          .     .1578947 (Cornfield)\n               2 |         7.5     .7546051          .          .25 (Cornfield)\n-----------------+-------------------------------------------------\n           Crude |    12.07143      2.26949   61.13001              \n    M–H combined |    11.82258     2.060695    67.8283\n-------------------------------------------------------------------\nTest of homogeneity (M–H)      chi2(1) =    0.258  Pr>chi2 = 0.6112\n\n                 Test that combined odds ratio = 1:\n                                Mantel–Haenszel chi2(1) =      8.85\n                                                Pr>chi2 =    0.0029\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -1,0 +1,293 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2c_m2_r5_anova_panel_did_dose_test",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(F)": {
+            "kind": "float",
+            "value": 5.293293596067229
+          },
+          "r(df)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "r(df_r)": {
+            "kind": "float",
+            "value": 172.0
+          },
+          "r(rss)": {
+            "kind": "float",
+            "value": 1330.2469902626729
+          },
+          "r(ss)": {
+            "kind": "float",
+            "value": 40.9383015973553
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 12.\n(84 observations created)\n(96 observations created)\n\n                  Source | Partial SS         df         MS        F    Prob>F\n              -----------+----------------------------------------------------\n                   treat |  40.938302          1   40.938302      5.29  0.0226\n                Residual |   1330.247        172   7.7339941  \n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(F)": {
+            "kind": "float",
+            "value": 44.986727500298095
+          },
+          "r(df)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "r(df_r)": {
+            "kind": "float",
+            "value": 172.0
+          },
+          "r(rss)": {
+            "kind": "float",
+            "value": 1330.2469902626729
+          },
+          "r(ss)": {
+            "kind": "float",
+            "value": 347.92708638975904
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "\n                  Source | Partial SS         df         MS        F    Prob>F\n              -----------+----------------------------------------------------\n                    post |  347.92709          1   347.92709     44.99  0.0000\n                Residual |   1330.247        172   7.7339941  \n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(F)": {
+            "kind": "float",
+            "value": 21.10757968672146
+          },
+          "r(df)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "r(df_r)": {
+            "kind": "float",
+            "value": 172.0
+          },
+          "r(rss)": {
+            "kind": "float",
+            "value": 1330.2469902626729
+          },
+          "r(ss)": {
+            "kind": "float",
+            "value": 326.49179476733434
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "\n                  Source | Partial SS         df         MS        F    Prob>F\n              -----------+----------------------------------------------------\n              treat post |  326.49179          2    163.2459     21.11  0.0000\n                Residual |   1330.247        172   7.7339941  \n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(F)": {
+            "kind": "float",
+            "value": 38.45616063811881
+          },
+          "r(df)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "r(df_r)": {
+            "kind": "float",
+            "value": 182.0
+          },
+          "r(rss)": {
+            "kind": "float",
+            "value": 1646.6212089869655
+          },
+          "r(ss)": {
+            "kind": "float",
+            "value": 347.92708638975904
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "\n                  Source | Partial SS         df         MS        F    Prob>F\n              -----------+----------------------------------------------------\n                    post |  347.92709          1   347.92709     38.46  0.0000\n                Residual |  1646.6212        182   9.0473693  \n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(F)": {
+            "kind": "float",
+            "value": 0.23735218745841874
+          },
+          "r(df)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "r(df_r)": {
+            "kind": "float",
+            "value": 177.0
+          },
+          "r(rss)": {
+            "kind": "float",
+            "value": 2131.6224645935713
+          },
+          "r(ss)": {
+            "kind": "float",
+            "value": 5.716895534539999
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "\n                  Source | Partial SS         df         MS        F    Prob>F\n              -----------+----------------------------------------------------\n                  region |  5.7168955          2   2.8584478      0.24  0.7890\n                Residual |  2131.6225        177   12.043065  \n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(F)": {
+            "kind": "float",
+            "value": 5.212669344667568
+          },
+          "r(df)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "r(df_r)": {
+            "kind": "float",
+            "value": 166.0
+          },
+          "r(rss)": {
+            "kind": "float",
+            "value": 1303.7001996132506
+          },
+          "r(ss)": {
+            "kind": "float",
+            "value": 40.938301597355306
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "\n                  Source | Partial SS         df         MS        F    Prob>F\n              -----------+----------------------------------------------------\n                   treat |  40.938302          1   40.938302      5.21  0.0237\n                Residual |  1303.7002        166   7.8536157  \n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(F)": {
+            "kind": "float",
+            "value": 0.7117675362857038
+          },
+          "r(df)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "r(df_r)": {
+            "kind": "float",
+            "value": 188.0
+          },
+          "r(rss)": {
+            "kind": "float",
+            "value": 211.4985959594915
+          },
+          "r(ss)": {
+            "kind": "float",
+            "value": 1.6014663252550296
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "\n                  Source | Partial SS         df         MS        F    Prob>F\n              -----------+----------------------------------------------------\n                     arm |  1.6014663          2   .80073316      0.71  0.4921\n                Residual |   211.4986        188   1.1249925  \n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(F)": {
+            "kind": "float",
+            "value": 66.51007561068135
+          },
+          "r(df)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "r(df_r)": {
+            "kind": "float",
+            "value": 188.0
+          },
+          "r(rss)": {
+            "kind": "float",
+            "value": 211.4985959594915
+          },
+          "r(ss)": {
+            "kind": "float",
+            "value": 74.82333834478047
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "\n                  Source | Partial SS         df         MS        F    Prob>F\n              -----------+----------------------------------------------------\n                      mg |  74.823338          1   74.823338     66.51  0.0000\n                Residual |   211.4986        188   1.1249925  \n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "r(F)": {
+            "kind": "missing",
+            "value": "."
+          },
+          "r(df)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "r(df_r)": {
+            "kind": "float",
+            "value": 188.0
+          },
+          "r(rss)": {
+            "kind": "float",
+            "value": 211.4985959594915
+          },
+          "r(ss)": {
+            "kind": "missing",
+            "value": "."
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "\n                  Source | Partial SS         df         MS        F    Prob>F\n              -----------+----------------------------------------------------\n                  arm#mg |          0          0\n                Residual |   211.4986        188   1.1249925  \n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

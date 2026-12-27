@@ -1,0 +1,340 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2e_m19_undeclared_part_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(prt_0)": {
+        "kind": "string",
+        "value": "0|101  101  198  0 nv = 1|||||| 101  0 nv|||||= 1| 101  101  101  "
+      },
+      "scalar(prt_1)": {
+        "kind": "string",
+        "value": "0|101  101  198  0 x = w|||||| 101  0 x|||||= w| 101  110  101  "
+      },
+      "scalar(prt_10)": {
+        "kind": "string",
+        "value": "0|101  101  198  101  101  101  101  110  101  "
+      },
+      "scalar(prt_11)": {
+        "kind": "string",
+        "value": "0|101  101  198  101  101  101  101  110  101  "
+      },
+      "scalar(prt_12)": {
+        "kind": "string",
+        "value": "0|101  101  198  101  101  101  101  110  101  "
+      },
+      "scalar(prt_13)": {
+        "kind": "string",
+        "value": "0|101  101  198  101  101  0 x|if x ||||= 2| 101  110  101  "
+      },
+      "scalar(prt_14)": {
+        "kind": "string",
+        "value": "0|0 x (a = b)|||||| 0 x (a = b)|||||| 0 x (a = b)|||||| 0 x (a = b)|||||| 0 x (a = b)|||||| 0 x (a = b)|||||| 0 x (a = b)|||||| 110  101  "
+      },
+      "scalar(prt_15)": {
+        "kind": "string",
+        "value": "0|0 x \"a = b\"|||||| 0 x \"a = b\"|||||| 0 x \"a = b\"|||||| 0 x \"a = b\"|||||| 0 x \"a = b\"|||||| 0 x \"a = b\"|||||| 0 x \"a = b\"|||||| 110  101  "
+      },
+      "scalar(prt_16)": {
+        "kind": "string",
+        "value": "0|0 x [a = b]|||||| 0 x [a = b]|||||| 0 x [a = b]|||||| 0 x [a = b]|||||| 0 x [a = b]|||||| 0 x [a = b]|||||| 0 x [a = b]|||||| 110  101  "
+      },
+      "scalar(prt_17)": {
+        "kind": "string",
+        "value": "0|0 x == w|||||| 0 x == w|||||| 0 x == w|||||| 0 x == w|||||| 0 x == w|||||| 0 x == w|||||| 0 x == w|||||| 110  101  "
+      },
+      "scalar(prt_18)": {
+        "kind": "string",
+        "value": "0|0 x != w|||||| 0 x != w|||||| 0 x != w|||||| 0 x != w|||||| 0 x != w|||||| 0 x != w|||||| 0 x != w|||||| 110  101  "
+      },
+      "scalar(prt_19)": {
+        "kind": "string",
+        "value": "0|0 x ~= w|||||| 0 x ~= w|||||| 0 x ~= w|||||| 0 x ~= w|||||| 0 x ~= w|||||| 0 x ~= w|||||| 0 x ~= w|||||| 110  101  "
+      },
+      "scalar(prt_2)": {
+        "kind": "string",
+        "value": "0|101  101  111  0 x = nosuch|||||| 101  111  101  110  101  "
+      },
+      "scalar(prt_20)": {
+        "kind": "string",
+        "value": "0|0 x >= w|||||| 0 x >= w|||||| 0 x >= w|||||| 0 x >= w|||||| 0 x >= w|||||| 0 x >= w|||||| 0 x >= w|||||| 110  101  "
+      },
+      "scalar(prt_21)": {
+        "kind": "string",
+        "value": "0|0 x <= w|||||| 0 x <= w|||||| 0 x <= w|||||| 0 x <= w|||||| 0 x <= w|||||| 0 x <= w|||||| 0 x <= w|||||| 110  101  "
+      },
+      "scalar(prt_22)": {
+        "kind": "string",
+        "value": "0|101  101  198  0 x => w|||||| 101  198  101  110  101  "
+      },
+      "scalar(prt_23)": {
+        "kind": "string",
+        "value": "0|101  101  198  0 x =< w|||||| 101  198  101  110  101  "
+      },
+      "scalar(prt_24)": {
+        "kind": "string",
+        "value": "0|101  101  198  0 x = = w|||||| 101  198  101  110  101  "
+      },
+      "scalar(prt_25)": {
+        "kind": "string",
+        "value": "0|101  101  198  0 x =w= y|||||| 101  198  101  110  101  "
+      },
+      "scalar(prt_26)": {
+        "kind": "string",
+        "value": "0|101  101  198  0 x=w y=2|||||| 101  198  101  110  101  "
+      },
+      "scalar(prt_27)": {
+        "kind": "string",
+        "value": "0|101  101  198  0 x + = 3|||||| 101  0 x +|||||= 3| 101  110  101  "
+      },
+      "scalar(prt_28)": {
+        "kind": "string",
+        "value": "0|101  101  198  0 1 = 1|||||| 101  0 1|||||= 1| 101  198  101  "
+      },
+      "scalar(prt_29)": {
+        "kind": "string",
+        "value": "0|101  101  198  0 x=w|||||| 101  0 x|||||= w| 101  110  101  "
+      },
+      "scalar(prt_3)": {
+        "kind": "string",
+        "value": "0|101  101  198  0 x =|||||| 101  198  101  110  101  "
+      },
+      "scalar(prt_30)": {
+        "kind": "string",
+        "value": "0|101  101  198  0 x (1) = 2|||||| 101  0 x (1)|||||= 2| 101  110  101  "
+      },
+      "scalar(prt_31)": {
+        "kind": "string",
+        "value": "0|101  101  101  0 x = w|||using `\"a\"'||| 101  101  101  110  101  "
+      },
+      "scalar(prt_32)": {
+        "kind": "string",
+        "value": "0|101  101  101  101  101  101  101  110  101  "
+      },
+      "scalar(prt_33)": {
+        "kind": "string",
+        "value": "0|0 a(b=c) d(e=f)|||||| 0 a(b=c) d(e=f)|||||| 0 a(b=c) d(e=f)|||||| 0 a(b=c) d(e=f)|||||| 0 a(b=c) d(e=f)|||||| 0 a(b=c) d(e=f)|||||| 0 a(b=c) d(e=f)|||||| 198  101  "
+      },
+      "scalar(prt_34)": {
+        "kind": "string",
+        "value": "0|101  101  198  0 {x = 3}|||||| 101  198  101  198  101  "
+      },
+      "scalar(prt_35)": {
+        "kind": "string",
+        "value": "0|198  198  198  198  198  198  198  110  101  "
+      },
+      "scalar(prt_36)": {
+        "kind": "string",
+        "value": "0|0 '|||||| 0 '|||||| 0 '|||||| 0 '|||||| 0 '|||||| 0 '|||||| 0 '|||||| 198  101  "
+      },
+      "scalar(prt_37)": {
+        "kind": "string",
+        "value": "0|0 |||||| 100  0 |||||| 100  100  100  0 |||||| 100  0 |||||| "
+      },
+      "scalar(prt_38)": {
+        "kind": "string",
+        "value": "0|0 |||||| 100  0 |||||| 100  100  100  0 |||||| 100  0 |||||| "
+      },
+      "scalar(prt_39)": {
+        "kind": "string",
+        "value": "0|101  111  111  111  101  111  111  110  101  "
+      },
+      "scalar(prt_4)": {
+        "kind": "string",
+        "value": "0|101  100  198  0 = w|||||| 100  100  101  100  101  "
+      },
+      "scalar(prt_40)": {
+        "kind": "string",
+        "value": "0|101  198  198  101  101  101  198  110  101  "
+      },
+      "scalar(prt_41)": {
+        "kind": "string",
+        "value": "0|101  101  0 x [foo=w]||||||foo 101  0 x [foo=w]||||||foo 101  101  110  101  "
+      },
+      "scalar(prt_42)": {
+        "kind": "string",
+        "value": "0|101  101  0 nosuch||||||foo 101  0 nosuch||||||foo 101  101  101  101  "
+      },
+      "scalar(prt_43)": {
+        "kind": "string",
+        "value": "0|101  101  111  101  101  101  101  110  101  "
+      },
+      "scalar(prt_44)": {
+        "kind": "string",
+        "value": "0|101  101  111  101  101  101  101  110  101  "
+      },
+      "scalar(prt_45)": {
+        "kind": "string",
+        "value": "0|101  101  0 x|||||| 101  0 x|||||| 101  101  110  101  "
+      },
+      "scalar(prt_46)": {
+        "kind": "string",
+        "value": "0|101  101  0 nosuch|||||| 101  0 nosuch|||||| 101  101  101  101  "
+      },
+      "scalar(prt_47)": {
+        "kind": "string",
+        "value": "0|101  100  0 ||||||foo 100  100  100  101  100  0 ||||||foo "
+      },
+      "scalar(prt_48)": {
+        "kind": "string",
+        "value": "0|101  100  0 |||||| 100  100  100  101  100  0 |||||| "
+      },
+      "scalar(prt_49)": {
+        "kind": "string",
+        "value": "0|101  101  0 x|if x>2|||||foo 101  101  101  101  110  101  "
+      },
+      "scalar(prt_5)": {
+        "kind": "string",
+        "value": "0|101  101  109  0 x = str|||||| 101  109  101  110  101  "
+      },
+      "scalar(prt_50)": {
+        "kind": "string",
+        "value": "0|101  101  0 x||in 1/2||||foo 101  101  101  101  110  101  "
+      },
+      "scalar(prt_51)": {
+        "kind": "string",
+        "value": "0|101  101  0 x||||aweight|= w|foo 101  101  101  101  110  101  "
+      },
+      "scalar(prt_52)": {
+        "kind": "string",
+        "value": "0|101  100  101  100  100  100  101  100  101  "
+      },
+      "scalar(prt_53)": {
+        "kind": "string",
+        "value": "0|101  101  101  101  101  101  101  110  101  "
+      },
+      "scalar(prt_54)": {
+        "kind": "string",
+        "value": "0|101  101  101  101  101  101  101  110  101  "
+      },
+      "scalar(prt_55)": {
+        "kind": "string",
+        "value": "0|101  101  198  101  0 x||||||foo(1) 101  101  110  101  "
+      },
+      "scalar(prt_56)": {
+        "kind": "string",
+        "value": "0|101  101  198  101  0 x||||||foo bar 101  101  110  101  "
+      },
+      "scalar(prt_57)": {
+        "kind": "string",
+        "value": "0|101  101  0 x|||||| 101  0 x|||||| 101  101  110  101  "
+      },
+      "scalar(prt_58)": {
+        "kind": "string",
+        "value": "0|101  101  198  101  0 x||||||if x > 2 101  101  110  101  "
+      },
+      "scalar(prt_59)": {
+        "kind": "string",
+        "value": "0|101  101  101  0 x|||using `\"a\"'||| 101  101  0 x|||using `\"a\"'||| 110  101  "
+      },
+      "scalar(prt_6)": {
+        "kind": "string",
+        "value": "0|101  101  109  0 x = M|||||| 101  109  101  110  101  "
+      },
+      "scalar(prt_60)": {
+        "kind": "string",
+        "value": "0|101  100  101  100  100  100  0 |||using `\"a\"'||| 100  101  "
+      },
+      "scalar(prt_61)": {
+        "kind": "string",
+        "value": "0|101  101  101  198  101  101  198  110  101  "
+      },
+      "scalar(prt_62)": {
+        "kind": "string",
+        "value": "0|101  101  101  198  101  101  198  110  101  "
+      },
+      "scalar(prt_63)": {
+        "kind": "string",
+        "value": "0|101  198  198  101  101  101  198  110  101  "
+      },
+      "scalar(prt_64)": {
+        "kind": "string",
+        "value": "0|101  100  198  100  100  100  198  100  101  "
+      },
+      "scalar(prt_65)": {
+        "kind": "string",
+        "value": "0|101  101  101  0 x|if x>2||using `\"a\"'||| 101  101  0 x|if x>2||using `\"a\"'||| 110  101  "
+      },
+      "scalar(prt_66)": {
+        "kind": "string",
+        "value": "0|101  101  101  101  101  101  0 x||in 1/2|using `\"a.dta\"'||| 110  101  "
+      },
+      "scalar(prt_67)": {
+        "kind": "string",
+        "value": "0|101  101  101  0 x|if x>2 ||using `\"a\"'||| 101  101  0 x|if x>2 ||using `\"a\"'||| 110  101  "
+      },
+      "scalar(prt_68)": {
+        "kind": "string",
+        "value": "0|101  101  101  0 y|||using `\"x\"'||| 101  101  0 y|||using `\"x\"'||| 110  101  "
+      },
+      "scalar(prt_69)": {
+        "kind": "string",
+        "value": "0|0 x usinga|||||| 0 x usinga|||||| 0 x usinga|||||| 0 x usinga|||||| 0 x usinga|||||| 0 x usinga|||||| 0 x usinga|||||| 110  101  "
+      },
+      "scalar(prt_7)": {
+        "kind": "string",
+        "value": "0|101  101  198  0 x = M[1,1]|||||| 101  0 x|||||= M[1,1]| 101  110  101  "
+      },
+      "scalar(prt_70)": {
+        "kind": "string",
+        "value": "0|0 xusing a|||||| 0 xusing a|||||| 0 xusing a|||||| 0 xusing a|||||| 0 xusing a|||||| 0 xusing a|||||| 0 xusing a|||||| 103  101  "
+      },
+      "scalar(prt_71)": {
+        "kind": "string",
+        "value": "0|0 (x using a)|||||| 0 (x using a)|||||| 0 (x using a)|||||| 0 (x using a)|||||| 0 (x using a)|||||| 0 (x using a)|||||| 0 (x using a)|||||| 198  101  "
+      },
+      "scalar(prt_72)": {
+        "kind": "string",
+        "value": "0|101  0 x|if (1)||||| 0 x|if (1)||||| 0 x|if (1)||||| 101  0 x|if (1)||||| 0 x|if (1)||||| 110  101  "
+      },
+      "scalar(prt_73)": {
+        "kind": "string",
+        "value": "0|101  0 x|if x>2||||| 0 x|if x>2||||| 0 x|if x>2||||| 101  0 x|if x>2||||| 0 x|if x>2||||| 110  101  "
+      },
+      "scalar(prt_74)": {
+        "kind": "string",
+        "value": "0|101  198  198  198  101  198  198  110  101  "
+      },
+      "scalar(prt_75)": {
+        "kind": "string",
+        "value": "0|101  100  198  100  100  100  198  100  198  "
+      },
+      "scalar(prt_76)": {
+        "kind": "string",
+        "value": "0|101  100  198  100  100  100  198  100  101  "
+      },
+      "scalar(prt_77)": {
+        "kind": "string",
+        "value": "0|101  100  101  100  100  100  198  100  101  "
+      },
+      "scalar(prt_78)": {
+        "kind": "string",
+        "value": "0|101  0 x||in 1/2|||| 0 x||in 1/2|||| 101  101  101  0 x||in 1/2|||| 110  101  "
+      },
+      "scalar(prt_79)": {
+        "kind": "string",
+        "value": "0|101  101  0 x||||aweight|= w| 101  101  101  101  110  101  "
+      },
+      "scalar(prt_8)": {
+        "kind": "string",
+        "value": "0|101  101  198  0 nosuch = w|||||| 101  0 nosuch|||||= w| 101  101  101  "
+      },
+      "scalar(prt_80)": {
+        "kind": "string",
+        "value": "0|0 x [1]|||||| 0 x [1]|||||| 0 x [1]|||||| 0 x [1]|||||| 0 x [1]|||||| 0 x [1]|||||| 0 x [1]|||||| 110  101  "
+      },
+      "scalar(prt_9)": {
+        "kind": "string",
+        "value": "0|101  101  198  101  101  0 x|if x > 2 ||||= w| 101  110  101  "
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n(5 missing values generated)\n. program define m19_ri, rclass\n  1.     return add\n  2.     matrix X = return(b)\n  3.     return scalar inner = X[1, 2] + return(s)\n  4. end\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -1,0 +1,209 @@
+{
+  "schema_version": 1,
+  "case_id": "vars_duplicates",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(drop_N)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(rc_noforce)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_tag_exists)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(rep2_N)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(rep2_unique)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(rep_N)": {
+        "kind": "float",
+        "value": 8.0
+      },
+      "scalar(rep_unique)": {
+        "kind": "float",
+        "value": 3.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 4,
+      "variables": [
+        {
+          "name": "k1",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": null,
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "k2",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": null,
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "id",
+          "storage_type": {
+            "kind": "int"
+          },
+          "label": null,
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "dt",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": null,
+          "display_format": "%12.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "Number of observations (_N) was 0, now 8.\n\nDuplicates in terms of k1\n\n--------------------------------------\n   Copies | Observations       Surplus\n----------+---------------------------\n        2 |            2             1\n        3 |            6             4\n--------------------------------------\n\nDuplicates in terms of k1 k2\n\n--------------------------------------\n   Copies | Observations       Surplus\n----------+---------------------------\n        1 |            6             0\n--------------------------------------\n\nDuplicates in terms of k1 k2\n\nDuplicates in terms of k1 k2\n\n  +-----------------------+\n  | Group   Obs   k1   k2 |\n  |-----------------------|\n  |     1     1    1    1 |\n  |     1     7    1    1 |\n  |     2     2    2    0 |\n  |     2     8    2    0 |\n  +-----------------------+\n\nDuplicates in terms of k1\n\n(4 observations deleted)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

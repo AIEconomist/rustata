@@ -1,0 +1,4203 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2c_m2_meta_esize_core",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {},
+        "matrices": {},
+        "sample": null,
+        "dataset": {
+          "dataset_label": null,
+          "n_obs": 6,
+          "variables": [
+            {
+              "name": "_meta_es",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Hedges's g",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.5680064490902971
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.37729474981032224
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.6556111788690627
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.4694395457732846
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.2294260079156502
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.7813953488372092
+                  }
+                }
+              ]
+            },
+            {
+              "name": "_meta_se",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Std. err. for Hedges's g",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.2560742777444998
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.2172728012211984
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.278474277809677
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.18548272804029584
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.2371933343543357
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.9802690748239369
+                  }
+                }
+              ]
+            },
+            {
+              "name": "_meta_cil",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "95% lower CI limit for Hedges's g",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.06611008734397084
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -0.048552115403356855
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.10981162374129438
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.10590007906006721
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -0.23546438479181486
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -1.1398967329761063
+                  }
+                }
+              ]
+            },
+            {
+              "name": "_meta_ciu",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "95% upper CI limit for Hedges's g",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0699028108366233
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.8031416150240013
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.201410733996831
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.832979012486502
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.6943164006231153
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2.702687430650524
+                  }
+                }
+              ]
+            }
+          ],
+          "value_labels": {},
+          "characteristics": [
+            {
+              "target": "_dta",
+              "name": "_meta_K",
+              "value": "6"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datatype",
+              "value": "continuous"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datavars",
+              "value": "n1 m1 sd1 n2 m2 sd2"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esizeopt",
+              "value": "esize(hedgesg)"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabel",
+              "value": "Hedges's g"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabeldb",
+              "value": "Hedges's g"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_estype",
+              "value": "hedgesg"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esvardb",
+              "value": "_meta_es"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_level",
+              "value": "95"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_marker",
+              "value": "_meta_ds_1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_mean1var",
+              "value": "m1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_mean2var",
+              "value": "m2"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_method",
+              "value": "reml"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_methodlabel",
+              "value": "REML"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_model",
+              "value": "random"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_modellabel",
+              "value": "Random effects"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_n1var",
+              "value": "n1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_n2var",
+              "value": "n2"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_sd1var",
+              "value": "sd1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_sd2var",
+              "value": "sd2"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_setcmdline",
+              "value": "meta esize n1 m1 sd1 n2 m2 sd2, esize(hedgesg)"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_studylabel",
+              "value": "Generic"
+            }
+          ],
+          "sort_keys": [],
+          "unordered_tie_keys": null
+        },
+        "stdout": "Number of observations (_N) was 0, now 6.\n(5 missing values generated)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(5 missing values generated)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(5 missing values generated)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(5 missing values generated)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(5 missing values generated)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(5 missing values generated)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(5 missing values generated)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(5 missing values generated)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(5 missing values generated)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(5 missing values generated)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n\nMeta-analysis setting information\n\n Study information\n    No. of studies: 6\n       Study label: Generic\n        Study size: _meta_studysize\n      Summary data: n1 m1 sd1 n2 m2 sd2\n\n       Effect size\n              Type: hedgesg\n             Label: Hedges's g\n          Variable: _meta_es\n   Bias correction: Approximate\n\n         Precision\n         Std. err.: _meta_se\n    Std. err. adj.: None\n                CI: [_meta_cil, _meta_ciu]\n          CI level: 95%\n\n  Model and method\n             Model: Random effects\n            Method: REML\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {},
+        "matrices": {},
+        "sample": null,
+        "dataset": {
+          "dataset_label": null,
+          "n_obs": 6,
+          "variables": [
+            {
+              "name": "_meta_es",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Hedges's g",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.5680013952295004
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.377293007389868
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.6556030703327196
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.4694384414565855
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.22942442320508008
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.7811662403796539
+                  }
+                }
+              ]
+            },
+            {
+              "name": "_meta_se",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Std. err. for Hedges's g",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.256071999313057
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.2172717978131913
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.2784708336664485
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.18548229170791647
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.23719169599263676
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.9799816557395307
+                  }
+                }
+              ]
+            }
+          ],
+          "value_labels": {},
+          "characteristics": [
+            {
+              "target": "_dta",
+              "name": "_meta_K",
+              "value": "6"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datatype",
+              "value": "continuous"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datavars",
+              "value": "n1 m1 sd1 n2 m2 sd2"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esizeopt",
+              "value": "esize(hedgesg)"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabel",
+              "value": "Hedges's g"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabeldb",
+              "value": "Hedges's g"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esopt_exact",
+              "value": "exact"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_estype",
+              "value": "hedgesg"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esvardb",
+              "value": "_meta_es"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_level",
+              "value": "95"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_marker",
+              "value": "_meta_ds_1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_mean1var",
+              "value": "m1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_mean2var",
+              "value": "m2"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_method",
+              "value": "reml"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_methodlabel",
+              "value": "REML"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_model",
+              "value": "random"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_modellabel",
+              "value": "Random effects"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_n1var",
+              "value": "n1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_n2var",
+              "value": "n2"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_sd1var",
+              "value": "sd1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_sd2var",
+              "value": "sd2"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_setcmdline",
+              "value": "meta esize n1 m1 sd1 n2 m2 sd2, esize(hedgesg, exact)"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_studylabel",
+              "value": "Generic"
+            }
+          ],
+          "sort_keys": [],
+          "unordered_tie_keys": null
+        },
+        "stdout": "\nMeta-analysis setting information\n\n Study information\n    No. of studies: 6\n       Study label: Generic\n        Study size: _meta_studysize\n      Summary data: n1 m1 sd1 n2 m2 sd2\n\n       Effect size\n              Type: hedgesg\n             Label: Hedges's g\n          Variable: _meta_es\n   Bias correction: Exact\n\n         Precision\n         Std. err.: _meta_se\n    Std. err. adj.: None\n                CI: [_meta_cil, _meta_ciu]\n          CI level: 95%\n\n  Model and method\n             Model: Random effects\n            Method: REML\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {},
+        "matrices": {},
+        "sample": null,
+        "dataset": {
+          "dataset_label": null,
+          "n_obs": 6,
+          "variables": [
+            {
+              "name": "_meta_es",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Hedges's g",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.5680064490902971
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.37729474981032224
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.6556111788690627
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.4694395457732846
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.2294260079156502
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.7813953488372092
+                  }
+                }
+              ]
+            },
+            {
+              "name": "_meta_se",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Std. err. for Hedges's g",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.25954144877335356
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.21931776879447726
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.2830104264317062
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.18674605194236468
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.23987758286150718
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0568962716814092
+                  }
+                }
+              ]
+            }
+          ],
+          "value_labels": {},
+          "characteristics": [
+            {
+              "target": "_dta",
+              "name": "_meta_K",
+              "value": "6"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datatype",
+              "value": "continuous"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datavars",
+              "value": "n1 m1 sd1 n2 m2 sd2"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esizeopt",
+              "value": "esize(hedgesg)"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabel",
+              "value": "Hedges's g"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabeldb",
+              "value": "Hedges's g"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esopt_holkinse",
+              "value": "holkinse"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_estype",
+              "value": "hedgesg"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esvardb",
+              "value": "_meta_es"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_level",
+              "value": "95"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_marker",
+              "value": "_meta_ds_1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_mean1var",
+              "value": "m1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_mean2var",
+              "value": "m2"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_method",
+              "value": "reml"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_methodlabel",
+              "value": "REML"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_model",
+              "value": "random"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_modellabel",
+              "value": "Random effects"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_n1var",
+              "value": "n1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_n2var",
+              "value": "n2"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_sd1var",
+              "value": "sd1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_sd2var",
+              "value": "sd2"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_setcmdline",
+              "value": "meta esize n1 m1 sd1 n2 m2 sd2, esize(hedgesg, holkinse)"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_studylabel",
+              "value": "Generic"
+            }
+          ],
+          "sort_keys": [],
+          "unordered_tie_keys": null
+        },
+        "stdout": "\nMeta-analysis setting information\n\n Study information\n    No. of studies: 6\n       Study label: Generic\n        Study size: _meta_studysize\n      Summary data: n1 m1 sd1 n2 m2 sd2\n\n       Effect size\n              Type: hedgesg\n             Label: Hedges's g\n          Variable: _meta_es\n   Bias correction: Approximate\n\n         Precision\n         Std. err.: _meta_se\n    Std. err. adj.: Hedges–Olkin\n                CI: [_meta_cil, _meta_ciu]\n          CI level: 95%\n\n  Model and method\n             Model: Random effects\n            Method: REML\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {},
+        "matrices": {},
+        "sample": null,
+        "dataset": {
+          "dataset_label": null,
+          "n_obs": 6,
+          "variables": [
+            {
+              "name": "_meta_es",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Cohen's d",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.5752268700533093
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.38074561642444105
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.6654453465520986
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.4725011080283278
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.23199420949679553
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.8399999999999999
+                  }
+                }
+              ]
+            },
+            {
+              "name": "_meta_se",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Std. err. for Cohen's d",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.25932945924125195
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.2192600524518801
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.28265139197682215
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.18669239800577603
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.23984848361949618
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0537892554357322
+                  }
+                }
+              ]
+            }
+          ],
+          "value_labels": {},
+          "characteristics": [
+            {
+              "target": "_dta",
+              "name": "_meta_K",
+              "value": "6"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datatype",
+              "value": "continuous"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datavars",
+              "value": "n1 m1 sd1 n2 m2 sd2"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esizeopt",
+              "value": "esize(cohend)"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabel",
+              "value": "Cohen's d"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabeldb",
+              "value": "Cohen's d"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_estype",
+              "value": "cohend"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esvardb",
+              "value": "_meta_es"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_level",
+              "value": "95"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_marker",
+              "value": "_meta_ds_1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_mean1var",
+              "value": "m1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_mean2var",
+              "value": "m2"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_method",
+              "value": "reml"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_methodlabel",
+              "value": "REML"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_model",
+              "value": "random"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_modellabel",
+              "value": "Random effects"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_n1var",
+              "value": "n1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_n2var",
+              "value": "n2"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_sd1var",
+              "value": "sd1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_sd2var",
+              "value": "sd2"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_setcmdline",
+              "value": "meta esize n1 m1 sd1 n2 m2 sd2, esize(cohend)"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_studylabel",
+              "value": "Generic"
+            }
+          ],
+          "sort_keys": [],
+          "unordered_tie_keys": null
+        },
+        "stdout": "\nMeta-analysis setting information\n\n Study information\n    No. of studies: 6\n       Study label: Generic\n        Study size: _meta_studysize\n      Summary data: n1 m1 sd1 n2 m2 sd2\n\n       Effect size\n              Type: cohend\n             Label: Cohen's d\n          Variable: _meta_es\n\n         Precision\n         Std. err.: _meta_se\n    Std. err. adj.: None\n                CI: [_meta_cil, _meta_ciu]\n          CI level: 95%\n\n  Model and method\n             Model: Random effects\n            Method: REML\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {},
+        "matrices": {},
+        "sample": null,
+        "dataset": {
+          "dataset_label": null,
+          "n_obs": 6,
+          "variables": [
+            {
+              "name": "_meta_es",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Cohen's d",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.5752268700533093
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.38074561642444105
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.6654453465520986
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.4725011080283278
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.23199420949679553
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.8399999999999999
+                  }
+                }
+              ]
+            },
+            {
+              "name": "_meta_se",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Std. err. for Cohen's d",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.25950089839329593
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.21930690539723446
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.2829410430534363
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.18673607555246421
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.23987205358930744
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0561278618643013
+                  }
+                }
+              ]
+            }
+          ],
+          "value_labels": {},
+          "characteristics": [
+            {
+              "target": "_dta",
+              "name": "_meta_K",
+              "value": "6"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datatype",
+              "value": "continuous"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datavars",
+              "value": "n1 m1 sd1 n2 m2 sd2"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esizeopt",
+              "value": "esize(cohend)"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabel",
+              "value": "Cohen's d"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabeldb",
+              "value": "Cohen's d"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esopt_holkinse",
+              "value": "holkinse"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_estype",
+              "value": "cohend"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esvardb",
+              "value": "_meta_es"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_level",
+              "value": "95"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_marker",
+              "value": "_meta_ds_1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_mean1var",
+              "value": "m1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_mean2var",
+              "value": "m2"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_method",
+              "value": "reml"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_methodlabel",
+              "value": "REML"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_model",
+              "value": "random"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_modellabel",
+              "value": "Random effects"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_n1var",
+              "value": "n1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_n2var",
+              "value": "n2"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_sd1var",
+              "value": "sd1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_sd2var",
+              "value": "sd2"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_setcmdline",
+              "value": "meta esize n1 m1 sd1 n2 m2 sd2, esize(cohend, holkinse)"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_studylabel",
+              "value": "Generic"
+            }
+          ],
+          "sort_keys": [],
+          "unordered_tie_keys": null
+        },
+        "stdout": "\nMeta-analysis setting information\n\n Study information\n    No. of studies: 6\n       Study label: Generic\n        Study size: _meta_studysize\n      Summary data: n1 m1 sd1 n2 m2 sd2\n\n       Effect size\n              Type: cohend\n             Label: Cohen's d\n          Variable: _meta_es\n\n         Precision\n         Std. err.: _meta_se\n    Std. err. adj.: Hedges–Olkin\n                CI: [_meta_cil, _meta_ciu]\n          CI level: 95%\n\n  Model and method\n             Model: Random effects\n            Method: REML\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {},
+        "matrices": {},
+        "sample": null,
+        "dataset": {
+          "dataset_label": null,
+          "n_obs": 6,
+          "variables": [
+            {
+              "name": "_meta_es",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Mean diff.",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.3000000000000007
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.9000000000000004
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.3000000000000007
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.299999999999999
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.5
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2.0999999999999996
+                  }
+                }
+              ]
+            },
+            {
+              "name": "_meta_se",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Std. err. for mean diff.",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.5743338532595827
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.5136659851601775
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.5375512482897005
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.5066311663564941
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.5151976042535247
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2.6020824993326657
+                  }
+                }
+              ]
+            }
+          ],
+          "value_labels": {},
+          "characteristics": [
+            {
+              "target": "_dta",
+              "name": "_meta_K",
+              "value": "6"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datatype",
+              "value": "continuous"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datavars",
+              "value": "n1 m1 sd1 n2 m2 sd2"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esizeopt",
+              "value": "esize(mdiff)"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabel",
+              "value": "Mean diff."
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabeldb",
+              "value": "Mean diff."
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_estype",
+              "value": "mdiff"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esvardb",
+              "value": "_meta_es"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_level",
+              "value": "95"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_marker",
+              "value": "_meta_ds_1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_mean1var",
+              "value": "m1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_mean2var",
+              "value": "m2"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_method",
+              "value": "reml"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_methodlabel",
+              "value": "REML"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_model",
+              "value": "random"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_modellabel",
+              "value": "Random effects"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_n1var",
+              "value": "n1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_n2var",
+              "value": "n2"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_sd1var",
+              "value": "sd1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_sd2var",
+              "value": "sd2"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_setcmdline",
+              "value": "meta esize n1 m1 sd1 n2 m2 sd2, esize(mdiff)"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_studylabel",
+              "value": "Generic"
+            }
+          ],
+          "sort_keys": [],
+          "unordered_tie_keys": null
+        },
+        "stdout": "\nMeta-analysis setting information\n\n Study information\n    No. of studies: 6\n       Study label: Generic\n        Study size: _meta_studysize\n      Summary data: n1 m1 sd1 n2 m2 sd2\n\n       Effect size\n              Type: mdiff\n             Label: Mean diff.\n          Variable: _meta_es\n\n         Precision\n         Std. err.: _meta_se\n    Std. err. adj.: None\n                CI: [_meta_cil, _meta_ciu]\n          CI level: 95%\n\n  Model and method\n             Model: Random effects\n            Method: REML\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {},
+        "matrices": {},
+        "sample": null,
+        "dataset": {
+          "dataset_label": null,
+          "n_obs": 6,
+          "variables": [
+            {
+              "name": "_meta_es",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Mean diff.",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.3000000000000007
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.9000000000000004
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.3000000000000007
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.299999999999999
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.5
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2.0999999999999996
+                  }
+                }
+              ]
+            },
+            {
+              "name": "_meta_se",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Std. err. for mean diff.",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.5718391382198319
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.5097929863080591
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.535963751439538
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.5063164246191115
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.5151976042535247
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2.3153473461520484
+                  }
+                }
+              ]
+            }
+          ],
+          "value_labels": {},
+          "characteristics": [
+            {
+              "target": "_dta",
+              "name": "_meta_K",
+              "value": "6"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datatype",
+              "value": "continuous"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datavars",
+              "value": "n1 m1 sd1 n2 m2 sd2"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esizeopt",
+              "value": "esize(mdiff)"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabel",
+              "value": "Mean diff."
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabeldb",
+              "value": "Mean diff."
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esopt_unequal",
+              "value": "unequal"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_estype",
+              "value": "mdiff"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esvardb",
+              "value": "_meta_es"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_level",
+              "value": "95"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_marker",
+              "value": "_meta_ds_1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_mean1var",
+              "value": "m1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_mean2var",
+              "value": "m2"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_method",
+              "value": "reml"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_methodlabel",
+              "value": "REML"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_model",
+              "value": "random"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_modellabel",
+              "value": "Random effects"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_n1var",
+              "value": "n1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_n2var",
+              "value": "n2"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_sd1var",
+              "value": "sd1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_sd2var",
+              "value": "sd2"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_setcmdline",
+              "value": "meta esize n1 m1 sd1 n2 m2 sd2, esize(mdiff, unequal)"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_studylabel",
+              "value": "Generic"
+            }
+          ],
+          "sort_keys": [],
+          "unordered_tie_keys": null
+        },
+        "stdout": "\nMeta-analysis setting information\n\n Study information\n    No. of studies: 6\n       Study label: Generic\n        Study size: _meta_studysize\n      Summary data: n1 m1 sd1 n2 m2 sd2\n\n       Effect size\n              Type: mdiff\n             Label: Mean diff.\n          Variable: _meta_es\n\n         Precision\n         Std. err.: _meta_se\n    Std. err. adj.: Unequal\n                CI: [_meta_cil, _meta_ciu]\n          CI level: 95%\n\n  Model and method\n             Model: Random effects\n            Method: REML\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {},
+        "matrices": {},
+        "sample": null,
+        "dataset": {
+          "dataset_label": null,
+          "n_obs": 6,
+          "variables": [
+            {
+              "name": "_meta_es",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Glass's Delta2",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.541666666666667
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.4090909090909092
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.6500000000000004
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.48148148148148107
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.2173913043478261
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.8399999999999999
+                  }
+                }
+              ]
+            },
+            {
+              "name": "_meta_se",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Std. err. for Glass's Delta2",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.2632786284541851
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.2221886673826063
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.2890300326754294
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.1895826824755879
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.24049499398361995
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0561278618643013
+                  }
+                }
+              ]
+            }
+          ],
+          "value_labels": {},
+          "characteristics": [
+            {
+              "target": "_dta",
+              "name": "_meta_K",
+              "value": "6"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datatype",
+              "value": "continuous"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datavars",
+              "value": "n1 m1 sd1 n2 m2 sd2"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esizeopt",
+              "value": "esize(glassdelta)"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabel",
+              "value": "Glass's Delta2"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabeldb",
+              "value": "Glass's Delta2"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_estype",
+              "value": "glassdelta"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esvardb",
+              "value": "_meta_es"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_level",
+              "value": "95"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_marker",
+              "value": "_meta_ds_1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_mean1var",
+              "value": "m1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_mean2var",
+              "value": "m2"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_method",
+              "value": "reml"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_methodlabel",
+              "value": "REML"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_model",
+              "value": "random"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_modellabel",
+              "value": "Random effects"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_n1var",
+              "value": "n1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_n2var",
+              "value": "n2"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_sd1var",
+              "value": "sd1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_sd2var",
+              "value": "sd2"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_setcmdline",
+              "value": "meta esize n1 m1 sd1 n2 m2 sd2, esize(glassdelta)"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_studylabel",
+              "value": "Generic"
+            }
+          ],
+          "sort_keys": [],
+          "unordered_tie_keys": null
+        },
+        "stdout": "\nMeta-analysis setting information\n\n Study information\n    No. of studies: 6\n       Study label: Generic\n        Study size: _meta_studysize\n      Summary data: n1 m1 sd1 n2 m2 sd2\n\n       Effect size\n              Type: glassdelta\n             Label: Glass's Delta2\n          Variable: _meta_es\n\n         Precision\n         Std. err.: _meta_se\n                CI: [_meta_cil, _meta_ciu]\n          CI level: 95%\n\n  Model and method\n             Model: Random effects\n            Method: REML\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {},
+        "matrices": {},
+        "sample": null,
+        "dataset": {
+          "dataset_label": null,
+          "n_obs": 6,
+          "variables": [
+            {
+              "name": "_meta_es",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Glass's Delta1",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.6190476190476194
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.36000000000000015
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.6842105263157898
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.4642857142857139
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.25
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.9545454545454543
+                  }
+                }
+              ]
+            },
+            {
+              "name": "_meta_se",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Std. err. for Glass's Delta1",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.26681561785383123
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.22066932159896965
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.29234788632320696
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.1890365996707003
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.2409605253769089
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                }
+              ]
+            }
+          ],
+          "value_labels": {},
+          "characteristics": [
+            {
+              "target": "_dta",
+              "name": "_meta_K",
+              "value": "6"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datatype",
+              "value": "continuous"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datavars",
+              "value": "n1 m1 sd1 n2 m2 sd2"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esizeopt",
+              "value": "esize(glassdelta1)"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabel",
+              "value": "Glass's Delta1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabeldb",
+              "value": "Glass's Delta1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_estype",
+              "value": "glassdelta1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esvardb",
+              "value": "_meta_es"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_level",
+              "value": "95"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_marker",
+              "value": "_meta_ds_1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_mean1var",
+              "value": "m1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_mean2var",
+              "value": "m2"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_method",
+              "value": "reml"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_methodlabel",
+              "value": "REML"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_model",
+              "value": "random"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_modellabel",
+              "value": "Random effects"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_n1var",
+              "value": "n1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_n2var",
+              "value": "n2"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_sd1var",
+              "value": "sd1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_sd2var",
+              "value": "sd2"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_setcmdline",
+              "value": "meta esize n1 m1 sd1 n2 m2 sd2, esize(glassdelta1)"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_studylabel",
+              "value": "Generic"
+            }
+          ],
+          "sort_keys": [],
+          "unordered_tie_keys": null
+        },
+        "stdout": "\nMeta-analysis setting information\n\n Study information\n    No. of studies: 6\n       Study label: Generic\n        Study size: _meta_studysize\n      Summary data: n1 m1 sd1 n2 m2 sd2\n\n       Effect size\n              Type: glassdelta1\n             Label: Glass's Delta1\n          Variable: _meta_es\n\n         Precision\n         Std. err.: _meta_se\n                CI: [_meta_cil, _meta_ciu]\n          CI level: 95%\n\n  Model and method\n             Model: Random effects\n            Method: REML\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {},
+        "matrices": {},
+        "sample": null,
+        "dataset": {
+          "dataset_label": null,
+          "n_obs": 6,
+          "variables": [
+            {
+              "name": "_meta_es",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Log odds-ratio",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.8397506547518208
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -2.367850094366983
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.7621400520468967
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.0245043165143877
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -0.06782259633876106
+                  }
+                }
+              ]
+            },
+            {
+              "name": "_meta_se",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Std. err. for log odds-ratio",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.5468482990747588
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.5191937126001112
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.44650316837070636
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.5590169943749475
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.44465598806149875
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2.016897271688409
+                  }
+                }
+              ]
+            }
+          ],
+          "value_labels": {},
+          "characteristics": [
+            {
+              "target": "_dta",
+              "name": "_meta_K",
+              "value": "6"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datatype",
+              "value": "binary"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datavars",
+              "value": "n11 n12 n21 n22"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esizeopt",
+              "value": "esize(lnoratio)"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabel",
+              "value": "Log odds-ratio"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabeldb",
+              "value": "Log odds-ratio"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_estype",
+              "value": "lnoratio"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esvardb",
+              "value": "_meta_es"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_level",
+              "value": "95"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_marker",
+              "value": "_meta_ds_1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_method",
+              "value": "reml"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_methodlabel",
+              "value": "REML"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_model",
+              "value": "random"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_modellabel",
+              "value": "Random effects"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_n11var",
+              "value": "n11"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_n12var",
+              "value": "n12"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_n21var",
+              "value": "n21"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_n22var",
+              "value": "n22"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_setcmdline",
+              "value": "meta esize n11 n12 n21 n22, esize(lnoratio)"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_studylabel",
+              "value": "Generic"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_zcadj",
+              "value": "only0"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_zcvalue",
+              "value": "0.5"
+            }
+          ],
+          "sort_keys": [],
+          "unordered_tie_keys": null
+        },
+        "stdout": "\nMeta-analysis setting information\n\n Study information\n    No. of studies: 6\n       Study label: Generic\n        Study size: _meta_studysize\n      Summary data: n11 n12 n21 n22\n\n       Effect size\n              Type: lnoratio\n             Label: Log odds-ratio\n          Variable: _meta_es\n   Zero-cells adj.: 0.5, only0\n\n         Precision\n         Std. err.: _meta_se\n                CI: [_meta_cil, _meta_ciu]\n          CI level: 95%\n\n  Model and method\n             Model: Random effects\n            Method: REML\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {},
+        "matrices": {},
+        "sample": null,
+        "dataset": {
+          "dataset_label": null,
+          "n_obs": 6,
+          "variables": [
+            {
+              "name": "_meta_es",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Log odds-ratio",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.79875741528512
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -2.367850094366983
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.7388647352717445
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.9975648584736413
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -0.06782259633876106
+                  }
+                }
+              ]
+            },
+            {
+              "name": "_meta_se",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Std. err. for log odds-ratio",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.5313116692982937
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.5191937126001112
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.4388889851145446
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.5448234385427267
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.4379556383676582
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2.016897271688409
+                  }
+                }
+              ]
+            }
+          ],
+          "value_labels": {},
+          "characteristics": [
+            {
+              "target": "_dta",
+              "name": "_meta_K",
+              "value": "6"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datatype",
+              "value": "binary"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datavars",
+              "value": "n11 n12 n21 n22"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esizeopt",
+              "value": "esize(lnoratio)"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabel",
+              "value": "Log odds-ratio"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabeldb",
+              "value": "Log odds-ratio"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_estype",
+              "value": "lnoratio"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esvardb",
+              "value": "_meta_es"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_level",
+              "value": "95"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_marker",
+              "value": "_meta_ds_1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_method",
+              "value": "reml"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_methodlabel",
+              "value": "REML"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_model",
+              "value": "random"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_modellabel",
+              "value": "Random effects"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_n11var",
+              "value": "n11"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_n12var",
+              "value": "n12"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_n21var",
+              "value": "n21"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_n22var",
+              "value": "n22"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_setcmdline",
+              "value": "meta esize n11 n12 n21 n22, esize(lnoratio) zerocells(0.5, all)"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_studylabel",
+              "value": "Generic"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_zcadj",
+              "value": "all"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_zcopt",
+              "value": "zerocells(0.5, all)"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_zcvalue",
+              "value": "0.5"
+            }
+          ],
+          "sort_keys": [],
+          "unordered_tie_keys": null
+        },
+        "stdout": "\nMeta-analysis setting information\n\n Study information\n    No. of studies: 6\n       Study label: Generic\n        Study size: _meta_studysize\n      Summary data: n11 n12 n21 n22\n\n       Effect size\n              Type: lnoratio\n             Label: Log odds-ratio\n          Variable: _meta_es\n   Zero-cells adj.: 0.5, all\n\n         Precision\n         Std. err.: _meta_se\n                CI: [_meta_cil, _meta_ciu]\n          CI level: 95%\n\n  Model and method\n             Model: Random effects\n            Method: REML\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {},
+        "matrices": {},
+        "sample": null,
+        "dataset": {
+          "dataset_label": null,
+          "n_obs": 6,
+          "variables": [
+            {
+              "name": "_meta_es",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Log odds-ratio",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.79875741528512
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -2.367850094366983
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.7388647352717445
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.9975648584736413
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -0.06782259633876106
+                  }
+                }
+              ]
+            },
+            {
+              "name": "_meta_se",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Std. err. for log odds-ratio",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.5313116692982937
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.5191937126001112
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.4388889851145446
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.5448234385427267
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.4379556383676582
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 2.016897271688409
+                  }
+                }
+              ]
+            }
+          ],
+          "value_labels": {},
+          "characteristics": [
+            {
+              "target": "_dta",
+              "name": "_meta_K",
+              "value": "6"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datatype",
+              "value": "binary"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datavars",
+              "value": "n11 n12 n21 n22"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esizeopt",
+              "value": "esize(lnoratio)"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabel",
+              "value": "Log odds-ratio"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabeldb",
+              "value": "Log odds-ratio"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_estype",
+              "value": "lnoratio"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esvardb",
+              "value": "_meta_es"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_level",
+              "value": "95"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_marker",
+              "value": "_meta_ds_1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_method",
+              "value": "reml"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_methodlabel",
+              "value": "REML"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_model",
+              "value": "random"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_modellabel",
+              "value": "Random effects"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_n11var",
+              "value": "n11"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_n12var",
+              "value": "n12"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_n21var",
+              "value": "n21"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_n22var",
+              "value": "n22"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_setcmdline",
+              "value": "meta esize n11 n12 n21 n22, esize(lnoratio) zerocells(0.5, allif0)"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_studylabel",
+              "value": "Generic"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_zcadj",
+              "value": "allif0"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_zcopt",
+              "value": "zerocells(0.5, allif0)"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_zcvalue",
+              "value": "0.5"
+            }
+          ],
+          "sort_keys": [],
+          "unordered_tie_keys": null
+        },
+        "stdout": "\nMeta-analysis setting information\n\n Study information\n    No. of studies: 6\n       Study label: Generic\n        Study size: _meta_studysize\n      Summary data: n11 n12 n21 n22\n\n       Effect size\n              Type: lnoratio\n             Label: Log odds-ratio\n          Variable: _meta_es\n   Zero-cells adj.: 0.5, allif0\n\n         Precision\n         Std. err.: _meta_se\n                CI: [_meta_cil, _meta_ciu]\n          CI level: 95%\n\n  Model and method\n             Model: Random effects\n            Method: REML\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {},
+        "matrices": {},
+        "sample": null,
+        "dataset": {
+          "dataset_label": null,
+          "n_obs": 6,
+          "variables": [
+            {
+              "name": "_meta_es",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Log risk-ratio",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.6931471805599453
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -2.1972245773362196
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.5877866649021191
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.6931471805599453
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -0.06669137449867228
+                  }
+                }
+              ]
+            },
+            {
+              "name": "_meta_se",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Std. err. for log risk-ratio",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.45825756949558405
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.4646839745484843
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.34960294939005054
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.4472135954999579
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.310424928708434
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.983244608429122
+                  }
+                }
+              ]
+            }
+          ],
+          "value_labels": {},
+          "characteristics": [
+            {
+              "target": "_dta",
+              "name": "_meta_K",
+              "value": "6"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datatype",
+              "value": "binary"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datavars",
+              "value": "n11 n12 n21 n22"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esizeopt",
+              "value": "esize(lnrratio)"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabel",
+              "value": "Log risk-ratio"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabeldb",
+              "value": "Log risk-ratio"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_estype",
+              "value": "lnrratio"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esvardb",
+              "value": "_meta_es"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_level",
+              "value": "95"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_marker",
+              "value": "_meta_ds_1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_method",
+              "value": "reml"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_methodlabel",
+              "value": "REML"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_model",
+              "value": "random"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_modellabel",
+              "value": "Random effects"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_n11var",
+              "value": "n11"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_n12var",
+              "value": "n12"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_n21var",
+              "value": "n21"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_n22var",
+              "value": "n22"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_setcmdline",
+              "value": "meta esize n11 n12 n21 n22, esize(lnrratio)"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_studylabel",
+              "value": "Generic"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_zcadj",
+              "value": "only0"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_zcvalue",
+              "value": "0.5"
+            }
+          ],
+          "sort_keys": [],
+          "unordered_tie_keys": null
+        },
+        "stdout": "\nMeta-analysis setting information\n\n Study information\n    No. of studies: 6\n       Study label: Generic\n        Study size: _meta_studysize\n      Summary data: n11 n12 n21 n22\n\n       Effect size\n              Type: lnrratio\n             Label: Log risk-ratio\n          Variable: _meta_es\n   Zero-cells adj.: 0.5, only0\n\n         Precision\n         Std. err.: _meta_se\n                CI: [_meta_cil, _meta_ciu]\n          CI level: 95%\n\n  Model and method\n             Model: Random effects\n            Method: REML\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {},
+        "matrices": {},
+        "sample": null,
+        "dataset": {
+          "dataset_label": null,
+          "n_obs": 6,
+          "variables": [
+            {
+              "name": "_meta_es",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Risk diff.",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.12
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -0.16
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.13333333333333333
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.22
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "_meta_se",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Std. err. for risk diff.",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0758946638440411
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.07332121111929343
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.07625493305232661
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.08944271909999159
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.09143303560529968
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                }
+              ]
+            }
+          ],
+          "value_labels": {},
+          "characteristics": [
+            {
+              "target": "_dta",
+              "name": "_meta_K",
+              "value": "6"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datatype",
+              "value": "binary"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datavars",
+              "value": "n11 n12 n21 n22"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esizeopt",
+              "value": "esize(rdiff)"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabel",
+              "value": "Risk diff."
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabeldb",
+              "value": "Risk diff."
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_estype",
+              "value": "rdiff"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esvardb",
+              "value": "_meta_es"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_level",
+              "value": "95"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_marker",
+              "value": "_meta_ds_1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_method",
+              "value": "reml"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_methodlabel",
+              "value": "REML"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_model",
+              "value": "random"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_modellabel",
+              "value": "Random effects"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_n11var",
+              "value": "n11"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_n12var",
+              "value": "n12"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_n21var",
+              "value": "n21"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_n22var",
+              "value": "n22"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_setcmdline",
+              "value": "meta esize n11 n12 n21 n22, esize(rdiff)"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_studylabel",
+              "value": "Generic"
+            }
+          ],
+          "sort_keys": [],
+          "unordered_tie_keys": null
+        },
+        "stdout": "\nMeta-analysis setting information\n\n Study information\n    No. of studies: 6\n       Study label: Generic\n        Study size: _meta_studysize\n      Summary data: n11 n12 n21 n22\n\n       Effect size\n              Type: rdiff\n             Label: Risk diff.\n          Variable: _meta_es\n\n         Precision\n         Std. err.: _meta_se\n                CI: [_meta_cil, _meta_ciu]\n          CI level: 95%\n\n  Model and method\n             Model: Random effects\n            Method: REML\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {},
+        "matrices": {},
+        "sample": null,
+        "dataset": {
+          "dataset_label": null,
+          "n_obs": 6,
+          "variables": [
+            {
+              "name": "_meta_es",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Log Peto's OR",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.8048780487804877
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -2.130434782608696
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.7391304347826086
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.0
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.9850746268656717
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                }
+              ]
+            },
+            {
+              "name": "_meta_se",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Std. err. for log Peto's OR",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.5179697702828122
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 1.03209369308428
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.42986347681054754
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.5555121510822243
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.42320736951515897
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "missing",
+                    "value": "."
+                  }
+                }
+              ]
+            }
+          ],
+          "value_labels": {},
+          "characteristics": [
+            {
+              "target": "_dta",
+              "name": "_meta_K",
+              "value": "6"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datatype",
+              "value": "binary"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datavars",
+              "value": "n11 n12 n21 n22"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esizeopt",
+              "value": "esize(lnorpeto)"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabel",
+              "value": "Log Peto's OR"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabeldb",
+              "value": "Log Peto's OR"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_estype",
+              "value": "lnorpeto"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esvardb",
+              "value": "_meta_es"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_level",
+              "value": "95"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_marker",
+              "value": "_meta_ds_1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_method",
+              "value": "reml"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_methodlabel",
+              "value": "REML"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_model",
+              "value": "random"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_modellabel",
+              "value": "Random effects"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_n11var",
+              "value": "n11"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_n12var",
+              "value": "n12"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_n21var",
+              "value": "n21"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_n22var",
+              "value": "n22"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_setcmdline",
+              "value": "meta esize n11 n12 n21 n22, esize(lnorpeto)"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_studylabel",
+              "value": "Generic"
+            }
+          ],
+          "sort_keys": [],
+          "unordered_tie_keys": null
+        },
+        "stdout": "\nMeta-analysis setting information\n\n Study information\n    No. of studies: 6\n       Study label: Generic\n        Study size: _meta_studysize\n      Summary data: n11 n12 n21 n22\n\n       Effect size\n              Type: lnorpeto\n             Label: Log Peto's OR\n          Variable: _meta_es\n\n         Precision\n         Std. err.: _meta_se\n                CI: [_meta_cil, _meta_ciu]\n          CI level: 95%\n\n  Model and method\n             Model: Random effects\n            Method: REML\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {},
+        "matrices": {},
+        "sample": null,
+        "dataset": {
+          "dataset_label": null,
+          "n_obs": 6,
+          "variables": [
+            {
+              "name": "_meta_es",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Fisher's z",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -0.11044691579009706
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.030009004863126475
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.1716666635005791
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.32054540930194614
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.4847002785940519
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.677666067757962
+                  }
+                }
+              ]
+            },
+            {
+              "name": "_meta_se",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Std. err. for Fisher's z",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.1767766952966369
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.1543033499620919
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.1386750490563073
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.1270001270001905
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.11785113019775792
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.11043152607484655
+                  }
+                }
+              ]
+            },
+            {
+              "name": "_meta_cil",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "95% lower CI limit for Fisher's z",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -0.4569228718775165
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -0.2724200037564536
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -0.10013143820410833
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.07162973434955988
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.2537163078691056
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.4612242538934669
+                  }
+                }
+              ]
+            },
+            {
+              "name": "_meta_ciu",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "95% upper CI limit for Fisher's z",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.2360290402973223
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.33243801348270646
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.44346476520526656
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.5694610842543324
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.7156842493189981
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.894107881622457
+                  }
+                }
+              ]
+            }
+          ],
+          "value_labels": {},
+          "characteristics": [
+            {
+              "target": "_dta",
+              "name": "_meta_K",
+              "value": "6"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datatype",
+              "value": "correlation"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datavars",
+              "value": "r_corr n_corr"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabel",
+              "value": "Fisher's z"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabeldb",
+              "value": "Fisher's z"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_estype",
+              "value": "fisherz"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esvardb",
+              "value": "_meta_es"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_level",
+              "value": "95"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_marker",
+              "value": "_meta_ds_1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_method",
+              "value": "reml"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_methodlabel",
+              "value": "REML"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_model",
+              "value": "random"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_modellabel",
+              "value": "Random effects"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_nvar",
+              "value": "n_corr"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_rvar",
+              "value": "r_corr"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_setcmdline",
+              "value": "meta esize r_corr n_corr, fisherz"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_studylabel",
+              "value": "Generic"
+            }
+          ],
+          "sort_keys": [],
+          "unordered_tie_keys": null
+        },
+        "stdout": "\nMeta-analysis setting information\n\n Study information\n    No. of studies: 6\n       Study label: Generic\n        Study size: _meta_studysize\n      Summary data: r_corr n_corr\n\n       Effect size\n              Type: fisherz\n             Label: Fisher's z\n          Variable: _meta_es\n\n         Precision\n         Std. err.: _meta_se\n                CI: [_meta_cil, _meta_ciu]\n          CI level: 95%\n\n  Model and method\n             Model: Random effects\n            Method: REML\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {},
+        "matrices": {},
+        "sample": null,
+        "dataset": {
+          "dataset_label": null,
+          "n_obs": 6,
+          "variables": [
+            {
+              "name": "_meta_es",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Correlation",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": -0.10999999999999999
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.030000000000000027
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.17000000000000004
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.31000000000000005
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.45000000000000007
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.5900000000000001
+                  }
+                }
+              ]
+            },
+            {
+              "name": "_meta_se",
+              "storage_type": {
+                "kind": "double"
+              },
+              "label": "Std. err. for correlation",
+              "display_format": "%10.0g",
+              "value_label_name": null,
+              "values": [
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.16942345226228447
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.15061999218382183
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.13214997162315245
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.11298749999999999
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.09270749189819587
+                  }
+                },
+                {
+                  "kind": "numeric",
+                  "value": {
+                    "kind": "finite",
+                    "value": 0.07112812132242172
+                  }
+                }
+              ]
+            }
+          ],
+          "value_labels": {},
+          "characteristics": [
+            {
+              "target": "_dta",
+              "name": "_meta_K",
+              "value": "6"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datatype",
+              "value": "correlation"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_datavars",
+              "value": "r_corr n_corr"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esizeopt",
+              "value": "esize(correlation)"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabel",
+              "value": "Correlation"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_eslabeldb",
+              "value": "Correlation"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_estype",
+              "value": "correlation"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_esvardb",
+              "value": "_meta_es"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_level",
+              "value": "95"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_marker",
+              "value": "_meta_ds_1"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_method",
+              "value": "reml"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_methodlabel",
+              "value": "REML"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_model",
+              "value": "random"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_modellabel",
+              "value": "Random effects"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_nvar",
+              "value": "n_corr"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_rvar",
+              "value": "r_corr"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_setcmdline",
+              "value": "meta esize r_corr n_corr, esize(corr)"
+            },
+            {
+              "target": "_dta",
+              "name": "_meta_studylabel",
+              "value": "Generic"
+            }
+          ],
+          "sort_keys": [],
+          "unordered_tie_keys": null
+        },
+        "stdout": "\nMeta-analysis setting information\n\n Study information\n    No. of studies: 6\n       Study label: Generic\n        Study size: _meta_studysize\n      Summary data: r_corr n_corr\n\n       Effect size\n              Type: correlation\n             Label: Correlation\n          Variable: _meta_es\n\n         Precision\n         Std. err.: _meta_se\n                CI: [_meta_cil, _meta_ciu]\n          CI level: 95%\n\n  Model and method\n             Model: Random effects\n            Method: REML\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

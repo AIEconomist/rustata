@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2a_m3_v114_empty_fmt",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(fmt_empty)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(fmt_empty_resaved)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(of_v115_comma_n)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(of_v115_comma_v1)": {
+        "kind": "float",
+        "value": 1.5
+      },
+      "scalar(of_v115_comma_w2)": {
+        "kind": "float",
+        "value": 2000.0
+      },
+      "scalar(of_v115_plain_n)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(of_v115_plain_v1)": {
+        "kind": "float",
+        "value": 1.5
+      },
+      "scalar(of_v115_plain_w2)": {
+        "kind": "float",
+        "value": 2000.0
+      },
+      "scalar(of_v118_comma_v1)": {
+        "kind": "float",
+        "value": 1.5
+      },
+      "scalar(of_v118_comma_w2)": {
+        "kind": "float",
+        "value": 2000.0
+      },
+      "scalar(of_v118_plain_v1)": {
+        "kind": "float",
+        "value": 1.5
+      },
+      "scalar(of_v118_plain_w2)": {
+        "kind": "float",
+        "value": 2000.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "(file v114_resaved.dta not found)\nfile v114_resaved.dta saved\n. * numeric values instead of writing blanks.\n. use \"v115_of_blank.dta\", clear\n(file of_v115_comma.txt not found)\n(file of_v115_plain.txt not found)\n(file v118_of_blank.dta not found)\nfile v118_of_blank.dta saved\n(file of_v118_comma.txt not found)\n(file of_v118_plain.txt not found)\n(2 observations read)\n(2 observations read)\n(encoding automatically selected: ISO-8859-1)\n(2 vars, 2 obs)\n(encoding automatically selected: UTF-8)\n(2 vars, 2 obs)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

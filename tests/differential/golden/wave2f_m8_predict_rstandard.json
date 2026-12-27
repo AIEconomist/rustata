@@ -1,0 +1,448 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2f_m8_predict_rstandard",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(areg_hat_m)": {
+        "kind": "float",
+        "value": 0.056571176601573826
+      },
+      "scalar(areg_hat_r5)": {
+        "kind": "float",
+        "value": 0.08553607761859894
+      },
+      "scalar(areg_hat_r70)": {
+        "kind": "float",
+        "value": 0.029076851904392242
+      },
+      "scalar(areg_rst_N)": {
+        "kind": "float",
+        "value": 80.0
+      },
+      "scalar(areg_rst_m)": {
+        "kind": "float",
+        "value": 0.67464844645001
+      },
+      "scalar(areg_rst_r5)": {
+        "kind": "float",
+        "value": -1.621288537979126
+      },
+      "scalar(areg_rst_r70)": {
+        "kind": "float",
+        "value": 3.426229953765869
+      },
+      "scalar(areg_rstu_m)": {
+        "kind": "float",
+        "value": 0.7524902843404562
+      },
+      "scalar(areg_rstu_r5)": {
+        "kind": "float",
+        "value": -1.6478116512298584
+      },
+      "scalar(areg_s80_hat)": {
+        "kind": "float",
+        "value": 0.03362885117530823
+      },
+      "scalar(areg_s80_rst)": {
+        "kind": "float",
+        "value": 3.5524134635925293
+      },
+      "scalar(areg_s80_rstu)": {
+        "kind": "float",
+        "value": 3.9013421535491943
+      },
+      "scalar(areg_strl_hat_m)": {
+        "kind": "float",
+        "value": 0.25
+      },
+      "scalar(areg_strl_hat_r1)": {
+        "kind": "float",
+        "value": 0.25
+      },
+      "scalar(aregaw_hat_m)": {
+        "kind": "float",
+        "value": 0.04402393198106438
+      },
+      "scalar(aregfw_hat_m)": {
+        "kind": "float",
+        "value": 0.01718337828642689
+      },
+      "scalar(aregfw_rst_m)": {
+        "kind": "float",
+        "value": -0.01260436763986945
+      },
+      "scalar(df1_hat_2)": {
+        "kind": "float",
+        "value": 0.586759626865387
+      },
+      "scalar(df1_rst_2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(df1_rstu_2_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(logcl_hat_m)": {
+        "kind": "float",
+        "value": 0.16800304027274252
+      },
+      "scalar(logcl_rs_m)": {
+        "kind": "float",
+        "value": 0.017387602292001248
+      },
+      "scalar(logcl_rs_sd)": {
+        "kind": "float",
+        "value": 0.6457195688273699
+      },
+      "scalar(logfw_hat_lbl_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(logfw_hat_m)": {
+        "kind": "float",
+        "value": 0.2505786385387182
+      },
+      "scalar(logfw_rs_m)": {
+        "kind": "float",
+        "value": 0.08236302118748426
+      },
+      "scalar(logit_hat_N)": {
+        "kind": "float",
+        "value": 65.0
+      },
+      "scalar(logit_hat_m)": {
+        "kind": "float",
+        "value": 0.2501194828977952
+      },
+      "scalar(logit_hat_sd)": {
+        "kind": "float",
+        "value": 0.08742411076261278
+      },
+      "scalar(logit_if_N)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(logit_if_h5)": {
+        "kind": "float",
+        "value": 0.24447748064994812
+      },
+      "scalar(logit_if_r5)": {
+        "kind": "float",
+        "value": 0.8771729469299316
+      },
+      "scalar(logit_lbl_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(logit_rs_N)": {
+        "kind": "float",
+        "value": 65.0
+      },
+      "scalar(logit_rs_m)": {
+        "kind": "float",
+        "value": 0.045408542900626105
+      },
+      "scalar(logit_rs_r5)": {
+        "kind": "float",
+        "value": 0.87717293669773
+      },
+      "scalar(logit_rs_r70_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(logit_rs_sd)": {
+        "kind": "float",
+        "value": 0.730857684792535
+      },
+      "scalar(logoff_hat_m)": {
+        "kind": "float",
+        "value": 0.06250000007257768
+      },
+      "scalar(logoff_rs_m)": {
+        "kind": "float",
+        "value": 0.04124228768050671
+      },
+      "scalar(logoff_rs_sd)": {
+        "kind": "float",
+        "value": 1.028473844539029
+      },
+      "scalar(nc_hat_m)": {
+        "kind": "float",
+        "value": 0.062499999999999986
+      },
+      "scalar(nc_hat_sd)": {
+        "kind": "float",
+        "value": 0.02568833074922383
+      },
+      "scalar(nc_rst_m)": {
+        "kind": "float",
+        "value": 0.4161344170761259
+      },
+      "scalar(nc_rst_sd)": {
+        "kind": "float",
+        "value": 0.8991777215840783
+      },
+      "scalar(nc_rstu_m)": {
+        "kind": "float",
+        "value": 0.42406535551567026
+      },
+      "scalar(pf_hat1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pf_hat3)": {
+        "kind": "float",
+        "value": 0.2611111104488373
+      },
+      "scalar(pf_rst1_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(pf_rstu1_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(rc_areg_lev)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_aregaw_rst)": {
+        "kind": "float",
+        "value": 135.0
+      },
+      "scalar(rc_combo)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_dropy_hat)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_dropy_rst)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_dropy_rstu)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_exist)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(rc_logdropy_h)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_logdropy_rs)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_logit_lev)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_logit_rstu)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_logiw_rs)": {
+        "kind": "float",
+        "value": 135.0
+      },
+      "scalar(rc_logpw_hat)": {
+        "kind": "float",
+        "value": 135.0
+      },
+      "scalar(rc_logpw_rs)": {
+        "kind": "float",
+        "value": 135.0
+      },
+      "scalar(rc_prob_hat)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_prob_rs)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_reg_h_ab)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_reg_l_ab)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_reg_rs)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_reg_rst_ab)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_reg_rstu_ab)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(rc_regaw_rst)": {
+        "kind": "float",
+        "value": 135.0
+      },
+      "scalar(rc_regaw_rstu)": {
+        "kind": "float",
+        "value": 135.0
+      },
+      "scalar(rc_reghc2_rst)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_regiw_rst)": {
+        "kind": "float",
+        "value": 135.0
+      },
+      "scalar(rc_regpw_hat)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_regpw_rst)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_regrob_hat)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_regrob_rst)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(reg_hat_N)": {
+        "kind": "float",
+        "value": 80.0
+      },
+      "scalar(reg_hat_m)": {
+        "kind": "float",
+        "value": 0.05047127585858106
+      },
+      "scalar(reg_hat_r5)": {
+        "kind": "float",
+        "value": 0.07592616230249405
+      },
+      "scalar(reg_hat_r70)": {
+        "kind": "float",
+        "value": 0.027983173727989197
+      },
+      "scalar(reg_hat_sd)": {
+        "kind": "float",
+        "value": 0.01956156791669155
+      },
+      "scalar(reg_lbl_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(reg_lev_eq_hat)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(reg_rst_N)": {
+        "kind": "float",
+        "value": 80.0
+      },
+      "scalar(reg_rst_m)": {
+        "kind": "float",
+        "value": 0.4664398944936693
+      },
+      "scalar(reg_rst_r5)": {
+        "kind": "float",
+        "value": -0.7570416927337646
+      },
+      "scalar(reg_rst_r70)": {
+        "kind": "float",
+        "value": 2.319658041000366
+      },
+      "scalar(reg_rst_sd)": {
+        "kind": "float",
+        "value": 1.2384960392310747
+      },
+      "scalar(reg_rstu_N)": {
+        "kind": "float",
+        "value": 80.0
+      },
+      "scalar(reg_rstu_m)": {
+        "kind": "float",
+        "value": 0.48396441220247655
+      },
+      "scalar(reg_rstu_r5)": {
+        "kind": "float",
+        "value": -0.7541726231575012
+      },
+      "scalar(reg_rstu_r70)": {
+        "kind": "float",
+        "value": 2.416086196899414
+      },
+      "scalar(reg_rstu_sd)": {
+        "kind": "float",
+        "value": 1.2760917848355684
+      },
+      "scalar(reg_type_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(regaw_hat_m)": {
+        "kind": "float",
+        "value": 0.03891479490557685
+      },
+      "scalar(regaw_hat_sd)": {
+        "kind": "float",
+        "value": 0.014827555492040326
+      },
+      "scalar(regfw_hat_m)": {
+        "kind": "float",
+        "value": 0.01503185995388776
+      },
+      "scalar(regfw_rst_m)": {
+        "kind": "float",
+        "value": -0.00639230728847906
+      },
+      "scalar(regfw_rstu_m)": {
+        "kind": "float",
+        "value": -0.006354202225338668
+      },
+      "scalar(regiw_hat_m)": {
+        "kind": "float",
+        "value": 0.02138712683226913
+      },
+      "scalar(ul_h1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ul_rs1_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ul_rs2)": {
+        "kind": "float",
+        "value": 1.028991510855053
+      },
+      "scalar(ul_rt1_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(ul_rt2)": {
+        "kind": "float",
+        "value": 1.0350983390135313
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 80.\n. regress y x1 x2 if _n <= 60\n\n      Source |       SS           df       MS      Number of obs   =        60\n-------------+----------------------------------   F(2, 57)        =     16.70\n       Model |  15.0858346         2  7.54291729   Prob > F        =    0.0000\n    Residual |  25.7523969        57  .451796438   R-squared       =    0.3694\n-------------+----------------------------------   Adj R-squared   =    0.3473\n       Total |  40.8382315        59  .692173416   Root MSE        =    .67216\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .5676924   .1197751     4.74   0.000     .3278469    .8075378\n          x2 |  -.3126721   .1234238    -2.53   0.014    -.5598239   -.0655202\n       _cons |   2.254356   .0868065    25.97   0.000     2.080529    2.428183\n------------------------------------------------------------------------------\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n       r_rst |         80    .4664399    1.238496  -2.121435   3.019564\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n      r_rstu |         80    .4839644    1.276092  -2.191019    3.26551\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n       r_hat |         80    .0504713    .0195616   .0174837   .1052368\n. regress y i.c1 x1 x2 xcol, noconstant\nnote: xcol omitted because of collinearity.\n\n      Source |       SS           df       MS      Number of obs   =        80\n-------------+----------------------------------   F(5, 75)        =     33.84\n       Model |  418.008738         5  83.6017477   Prob > F        =    0.0000\n    Residual |  185.270992        75  2.47027989   R-squared       =    0.6929\n-------------+----------------------------------   Adj R-squared   =    0.6724\n       Total |   603.27973        80  7.54099662   Root MSE        =    1.5717\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          c1 |\n          1  |   2.498833   .3516126     7.11   0.000     1.798385    3.199281\n          2  |   2.531922    .351596     7.20   0.000     1.831507    3.232337\n          3  |   2.606339   .3515822     7.41   0.000     1.905952    3.306727\n             |\n          x1 |   .6904158   .2404298     2.87   0.005      .211455    1.169377\n          x2 |  -.3121053   .2496038    -1.25   0.215    -.8093416     .185131\n        xcol |          0  (omitted)\n------------------------------------------------------------------------------\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n      nc_rst |         80    .4161344    .8991777  -1.038963   2.659177\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n     nc_rstu |         80    .4240654    .9147118  -1.039521   2.775468\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n      nc_hat |         80       .0625    .0256883   .0013842   .1070308\n\n      Source |       SS           df       MS      Number of obs   =       200\n-------------+----------------------------------   F(2, 197)       =     38.01\n       Model |   48.944728         2   24.472364   Prob > F        =    0.0000\n    Residual |  126.826742       197  .643790567   R-squared       =    0.2785\n-------------+----------------------------------   Adj R-squared   =    0.2711\n       Total |   175.77147       199  .883273717   Root MSE        =    .80237\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .6201803   .0776307     7.99   0.000     .4670864    .7732742\n          x2 |  -.2907685   .0808426    -3.60   0.000    -.4501966   -.1313405\n       _cons |   2.562439   .0568129    45.10   0.000     2.450399    2.674478\n------------------------------------------------------------------------------\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n      fw_rst |         80   -.0063923    1.016557  -2.120252   2.059707\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n     fw_rstu |         80   -.0063542     1.01997  -2.139415   2.076958\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n      fw_hat |         80    .0150319    .0054514   .0051356   .0277314\n(sum of wgt is 175)\n\n      Source |       SS           df       MS      Number of obs   =        80\n-------------+----------------------------------   F(2, 77)        =     16.49\n       Model |  22.9862787         2  11.4931393   Prob > F        =    0.0000\n    Residual |  53.6543162        77  .696809302   R-squared       =    0.2999\n-------------+----------------------------------   Adj R-squared   =    0.2817\n       Total |  76.6405949        79  .970134112   Root MSE        =    .83475\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .6798913   .1282836     5.30   0.000     .4244461    .9353366\n          x2 |  -.3127305   .1385866    -2.26   0.027    -.5886916   -.0367693\n       _cons |   2.548494   .0938398    27.16   0.000     2.361635    2.735353\n------------------------------------------------------------------------------\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n      aw_hat |         80    .0389148    .0148276   .0129304   .0763725\n\n      Source |       SS           df       MS      Number of obs   =       140\n-------------+----------------------------------   F(2, 137)       =     25.78\n       Model |  33.8471766         2  16.9235883   Prob > F        =    0.0000\n    Residual |  89.9401861       137  .656497709   R-squared       =    0.2734\n-------------+----------------------------------   Adj R-squared   =    0.2628\n       Total |  123.787363       139  .890556566   Root MSE        =    .81025\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .6017294    .093914     6.41   0.000      .416021    .7874378\n          x2 |  -.3193685   .0967553    -3.30   0.001    -.5106955   -.1280414\n       _cons |   2.547758   .0685666    37.16   0.000     2.412172    2.683344\n------------------------------------------------------------------------------\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n      iw_hat |         80    .0213871    .0077411    .007342   .0392603\n(sum of wgt is 137)\n\nLinear regression                               Number of obs     =         80\n                                                F(2, 77)          =      13.92\n                                                Prob > F          =     0.0000\n                                                R-squared         =     0.2928\n                                                Root MSE          =     .81896\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .6457374   .1338068     4.83   0.000     .3792941    .9121807\n          x2 |  -.3252212   .1341442    -2.42   0.018    -.5923364   -.0581059\n       _cons |   2.572653   .0975018    26.39   0.000     2.378502    2.766803\n------------------------------------------------------------------------------\n\nLinear regression                               Number of obs     =         80\n                                                F(2, 77)          =      14.53\n                                                Prob > F          =     0.0000\n                                                R-squared         =     0.2870\n                                                Root MSE          =      .8199\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .6420812   .1276018     5.03   0.000     .3879936    .8961689\n          x2 |  -.2882167   .1236718    -2.33   0.022    -.5344786   -.0419547\n       _cons |   2.556647   .0918391    27.84   0.000     2.373772    2.739522\n------------------------------------------------------------------------------\n\nLinear regression                               Number of obs     =         80\n                                                F(2, 77)          =      14.45\n                                                Prob > F          =     0.0000\n                                                R-squared         =     0.2870\n                                                Root MSE          =      .8199\n\n------------------------------------------------------------------------------\n             |             Robust HC2\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .6420812   .1280484     5.01   0.000     .3871043    .8970582\n          x2 |  -.2882167   .1241533    -2.32   0.023    -.5354375   -.0409959\n       _cons |   2.556647    .091795    27.85   0.000      2.37386    2.739434\n------------------------------------------------------------------------------\n. preserve\nNumber of observations (_N) was 0, now 8.\n\n      Source |       SS           df       MS      Number of obs   =         8\n-------------+----------------------------------   F(1, 6)         =     84.79\n       Model |  68.6428571         1  68.6428571   Prob > F        =    0.0001\n    Residual |  4.85714286         6   .80952381   R-squared       =    0.9339\n-------------+----------------------------------   Adj R-squared   =    0.9229\n       Total |        73.5         7        10.5   Root MSE        =    .89974\n\n------------------------------------------------------------------------------\n        depv | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          d1 |   8.857143   .9618576     9.21   0.000     6.503562    11.21072\n       _cons |   1.142857    .340068     3.36   0.015     .3107407    1.974974\n------------------------------------------------------------------------------\n(1 missing value generated)\n(1 missing value generated)\n(76 observations deleted)\n\n      Source |       SS           df       MS      Number of obs   =         4\n-------------+----------------------------------   F(2, 1)         =      0.44\n       Model |  .033573487         2  .016786744   Prob > F        =    0.7278\n    Residual |  .037810817         1  .037810817   R-squared       =    0.4703\n-------------+----------------------------------   Adj R-squared   =   -0.5890\n       Total |  .071384304         3  .023794768   Root MSE        =    .19445\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .4236829   1.232196     0.34   0.789    -15.23285    16.08021\n          x2 |   .2914793   .4566489     0.64   0.638    -5.510795    6.093753\n       _cons |   1.721561   1.184714     1.45   0.384    -13.33166    16.77478\n------------------------------------------------------------------------------\n(4 missing values generated)\nNumber of observations (_N) was 0, now 10.\n\n      Source |       SS           df       MS      Number of obs   =        10\n-------------+----------------------------------   F(2, 7)         =         .\n       Model |         630         2         315   Prob > F        =         .\n    Residual |           0         7           0   R-squared       =    1.0000\n-------------+----------------------------------   Adj R-squared   =    1.0000\n       Total |         630         9          70   Root MSE        =         0\n\n------------------------------------------------------------------------------\n          yp | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          z1 |          3          .        .       .            .           .\n          d1 |          5          .        .       .            .           .\n       _cons |          2          .        .       .            .           .\n------------------------------------------------------------------------------\n(10 missing values generated)\n(10 missing values generated)\n. areg y x1 x2 if _n <= 60, absorb(grp)\n\nLinear regression, absorbing indicators             Number of obs     =     60\nAbsorbed variable: grp                              No. of categories =      6\n                                                    F(2, 52)          =  45.44\n                                                    Prob > F          = 0.0000\n                                                    R-squared         = 0.7344\n                                                    Adj R-squared     = 0.6987\n                                                    Root MSE          = 0.4567\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .7152563   .0941037     7.60   0.000     .5264234    .9040892\n          x2 |  -.3779816   .0847362    -4.46   0.000    -.5480172   -.2079459\n       _cons |   2.256098   .0589863    38.25   0.000     2.137733    2.374462\n------------------------------------------------------------------------------\nF test of absorbed indicators: F(5, 52) = 14.294              Prob > F = 0.000\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n       a_rst |         80    .6746484     1.83396  -3.009614   4.192975\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n      a_rstu |         80    .7524903    2.009872  -3.279847   5.103974\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n       a_hat |         80    .0565712     .023491   .0175851   .1236227\n(1 real change made)\n\nLinear regression, absorbing indicators             Number of obs     =     80\nAbsorbed variable: grp                              No. of categories =      9\n                                                    F(2, 69)          =  46.81\n                                                    Prob > F          = 0.0000\n                                                    R-squared         = 0.8044\n                                                    Adj R-squared     = 0.7760\n                                                    Root MSE          = 0.4537\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .6836352   .0837393     8.16   0.000     .5165798    .8506906\n          x2 |  -.3902165   .0726993    -5.37   0.000    -.5352476   -.2451854\n       _cons |   2.556384     .05081    50.31   0.000      2.45502    2.657747\n------------------------------------------------------------------------------\nF test of absorbed indicators: F(8, 69) = 22.813              Prob > F = 0.000\n\nLinear regression, absorbing indicators             Number of obs     =    200\nAbsorbed variable: grp                              No. of categories =      8\n                                                    F(2, 190)         = 130.78\n                                                    Prob > F          = 0.0000\n                                                    R-squared         = 0.7986\n                                                    Adj R-squared     = 0.7890\n                                                    Root MSE          = 0.4317\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .6818838    .049653    13.73   0.000     .5839418    .7798259\n          x2 |  -.3956883   .0438706    -9.02   0.000    -.4822243   -.3091522\n       _cons |   2.561769     .03058    83.77   0.000     2.501449    2.622089\n------------------------------------------------------------------------------\nF test of absorbed indicators: F(7, 190) = 70.083             Prob > F = 0.000\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n     afw_rst |         80   -.0126044    1.900882  -3.768385   3.683473\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n     afw_hat |         80    .0171834    .0067397   .0051919   .0333772\n(sum of wgt is 175)\n\nLinear regression, absorbing indicators             Number of obs     =     80\nAbsorbed variable: grp                              No. of categories =      8\n                                                    F(2, 70)          =  54.21\n                                                    Prob > F          = 0.0000\n                                                    R-squared         = 0.8118\n                                                    Adj R-squared     = 0.7876\n                                                    Root MSE          = 0.4539\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .7418476   .0820957     9.04   0.000     .5781129    .9055823\n          x2 |  -.4087505   .0760525    -5.37   0.000    -.5604324   -.2570687\n       _cons |    2.54026   .0510676    49.74   0.000     2.438409    2.642111\n------------------------------------------------------------------------------\nF test of absorbed indicators: F(7, 70) = 27.202              Prob > F = 0.000\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n     aaw_hat |         80    .0440239    .0178271   .0130424   .0895826\n. logit yb c1 c2 if _n <= 65\n\nIteration 0:  Log likelihood = -44.676912  \nIteration 1:  Log likelihood =  -44.52521  \nIteration 2:  Log likelihood =   -44.5252  \nIteration 3:  Log likelihood =   -44.5252  \n\nLogistic regression                                     Number of obs =     65\n                                                        LR chi2(2)    =   0.30\n                                                        Prob > chi2   = 0.8592\nLog likelihood = -44.5252                               Pseudo R2     = 0.0034\n\n------------------------------------------------------------------------------\n          yb | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          c1 |   .0620356    .225323     0.28   0.783    -.3795894    .5036605\n          c2 |  -.1446565   .3080156    -0.47   0.639    -.7483561     .459043\n       _cons |   .2715697   .5277286     0.51   0.607    -.7627594    1.305899\n------------------------------------------------------------------------------\n(15 missing values generated)\n(15 missing values generated)\n(15 missing values generated)\n(50 missing values generated)\n(50 missing values generated)\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n      l_rs_d |         65    .0454085    .7308577  -.9339123   1.423364\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n       l_hat |         65    .2501195    .0874241   .0936767   .3913022\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n     l_if_rs |         30    .0932545    .7322739  -.9339123   1.423364\n\nLogistic regression                                     Number of obs =     80\n                                                        Wald chi2(2)  =   1.96\n                                                        Prob > chi2   = 0.3762\nLog pseudolikelihood = -54.639208                       Pseudo R2     = 0.0075\n\n                                    (Std. err. adjusted for 8 clusters in grp)\n------------------------------------------------------------------------------\n             |               Robust\n          yb | Odds ratio   std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          c1 |   1.122586   .1861333     0.70   0.486     .8111174    1.553657\n          c2 |   .8283884   .1230106    -1.27   0.205      .619207    1.108236\n       _cons |   1.246029   .4085981     0.67   0.502     .6552426    2.369487\n------------------------------------------------------------------------------\nNote: _cons estimates baseline odds.\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n       lg_rs |         80    .0173876    .6457196  -1.303322   .6678395\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n      lg_hat |         80     .168003    .0535287   .0933933    .251525\n\nIteration 0:  Log likelihood = -136.93464  \nIteration 1:  Log likelihood =  -135.3546  \nIteration 2:  Log likelihood = -135.35415  \nIteration 3:  Log likelihood = -135.35415  \n\nLogistic regression                                     Number of obs =    200\n                                                        LR chi2(2)    =   3.16\n                                                        Prob > chi2   = 0.2059\nLog likelihood = -135.35415                             Pseudo R2     = 0.0115\n\n------------------------------------------------------------------------------\n          yb | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          c1 |    .197009   .1436049     1.37   0.170    -.0844514    .4784694\n          c2 |  -.1874019    .176683    -1.06   0.289    -.5336941    .1588904\n       _cons |    .057738   .3700664     0.16   0.876    -.6675788    .7830549\n------------------------------------------------------------------------------\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n      lfw_rs |         80     .082363    1.078657  -2.086715   1.300931\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n     lfw_hat |         80    .2505786    .1015943   .0914624   .4563287\n\nIteration 0:  Log likelihood = -55.527678  \nIteration 1:  Log likelihood = -45.543313  \nIteration 2:  Log likelihood = -45.506394  \nIteration 3:  Log likelihood = -45.506355  \nIteration 4:  Log likelihood = -45.506355  \n\nLogistic regression                                     Number of obs =     80\n                                                        Wald chi2(5)  =  15.34\nLog likelihood = -45.506355                             Prob > chi2   = 0.0090\n\n------------------------------------------------------------------------------\n          yb | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          c1 |\n          1  |   .1605927   .5672273     0.28   0.777    -.9511523    1.272338\n          2  |   .1192588   .5669628     0.21   0.833    -.9919678    1.230485\n          3  |   .8474582   .5992456     1.41   0.157    -.3270416    2.021958\n             |\n          c2 |   -.142286    .261794    -0.54   0.587    -.6553929    .3708209\n        xcol |   .6686567   .1762956     3.79   0.000     .3231237     1.01419\n         off |          1  (offset)\n------------------------------------------------------------------------------\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n       lo_rs |         80    .0412423    1.028474  -2.639956     2.5438\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n      lo_hat |         80       .0625    .0227956   .0001982   .1015701\n\nIteration 0:  Log pseudolikelihood = -94.846679  \nIteration 1:  Log pseudolikelihood = -93.992251  \nIteration 2:  Log pseudolikelihood = -93.992186  \nIteration 3:  Log pseudolikelihood = -93.992186  \n\nLogistic regression                                     Number of obs =     80\n                                                        Wald chi2(2)  =   0.87\n                                                        Prob > chi2   = 0.6480\nLog pseudolikelihood = -93.992186                       Pseudo R2     = 0.0090\n\n------------------------------------------------------------------------------\n             |               Robust\n          yb | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          c1 |   .1917255   .2156402     0.89   0.374    -.2309215    .6143725\n          c2 |  -.0687954   .2907103    -0.24   0.813    -.6385771    .5009863\n       _cons |  -.1350148    .514227    -0.26   0.793    -1.142881    .8728515\n------------------------------------------------------------------------------\n\nIteration 0:  Log likelihood = -96.288364  \nIteration 1:  Log likelihood = -95.490831  \nIteration 2:  Log likelihood = -95.490694  \nIteration 3:  Log likelihood = -95.490694  \n\nLogistic regression                                     Number of obs =     80\n                                                        LR chi2(2)    =   1.60\n                                                        Prob > chi2   = 0.4504\nLog likelihood = -95.490694                             Pseudo R2     = 0.0083\n\n------------------------------------------------------------------------------\n          yb | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          c1 |   .0482955    .152161     0.32   0.751    -.2499346    .3465257\n          c2 |  -.2536565   .2105283    -1.20   0.228    -.6662843    .1589713\n       _cons |   .3953318    .361973     1.09   0.275    -.3141223    1.104786\n------------------------------------------------------------------------------\n\nIteration 0:  Log likelihood = -55.051105  \nIteration 1:  Log likelihood = -54.639275  \nIteration 2:  Log likelihood = -54.639208  \nIteration 3:  Log likelihood = -54.639208  \n\nLogistic regression                                     Number of obs =     80\n                                                        LR chi2(2)    =   0.82\n                                                        Prob > chi2   = 0.6624\nLog likelihood = -54.639208                             Pseudo R2     = 0.0075\n\n------------------------------------------------------------------------------\n          yb | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          c1 |   .1156345   .2025076     0.57   0.568     -.281273    .5125421\n          c2 |  -.1882731    .278293    -0.68   0.499    -.7337173    .3571711\n       _cons |   .2199619   .4789865     0.46   0.646    -.7188345    1.158758\n------------------------------------------------------------------------------\n\nIteration 0:  Log likelihood = -55.051105  \nIteration 1:  Log likelihood = -54.637704  \nIteration 2:  Log likelihood = -54.637666  \nIteration 3:  Log likelihood = -54.637666  \n\nProbit regression                                       Number of obs =     80\n                                                        LR chi2(2)    =   0.83\n                                                        Prob > chi2   = 0.6614\nLog likelihood = -54.637666                             Pseudo R2     = 0.0075\n\n------------------------------------------------------------------------------\n          yb | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          c1 |   .0726132   .1266016     0.57   0.566    -.1755214    .3207478\n          c2 |  -.1179442   .1737855    -0.68   0.497    -.4585576    .2226691\n       _cons |   .1373562   .2991596     0.46   0.646    -.4489859    .7236982\n------------------------------------------------------------------------------\n. preserve\nNumber of observations (_N) was 0, now 8.\n\nLinear regression, absorbing indicators             Number of obs     =      8\nAbsorbed variable: g_strl                           No. of categories =      4\n                                                    F(1, 3)           =      .\n                                                    Prob > F          =      .\n                                                    R-squared         = 1.0000\n                                                    Adj R-squared     = 1.0000\n                                                    Root MSE          = 0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |          2          .        .       .            .           .\n       _cons |        2.5          .        .       .            .           .\n------------------------------------------------------------------------------\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n  p_strl_hat |          8         .25           0        .25        .25\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "case_id": "aie279_m6_flat_expr_self_replace_and_panelsum",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(m6_carry_10)": {
+        "kind": "float",
+        "value": 22.5
+      },
+      "scalar(m6_carry_12)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "scalar(m6_carry_sum)": {
+        "kind": "float",
+        "value": 1710.0
+      },
+      "scalar(m6_cdev_sum)": {
+        "kind": "float",
+        "value": -276.17522949964996
+      },
+      "scalar(m6_clag_last)": {
+        "kind": "float",
+        "value": 5905580032.0
+      },
+      "scalar(m6_csym_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m6_csym_sum)": {
+        "kind": "float",
+        "value": 6540.443831366433
+      },
+      "scalar(m6_cwz_sum)": {
+        "kind": "float",
+        "value": 537.2333149176825
+      },
+      "scalar(m6_cxy_sum)": {
+        "kind": "float",
+        "value": 3330.4619340657223
+      },
+      "scalar(m6_e1_sum)": {
+        "kind": "float",
+        "value": 1017.0
+      },
+      "scalar(m6_e2_sum)": {
+        "kind": "float",
+        "value": 144.5
+      },
+      "scalar(m6_e3_sum)": {
+        "kind": "float",
+        "value": 2506.0
+      },
+      "scalar(m6_e4_sum)": {
+        "kind": "float",
+        "value": 478.625
+      },
+      "scalar(m6_e5_sum)": {
+        "kind": "float",
+        "value": 46.25
+      },
+      "scalar(m6_fwd_sum)": {
+        "kind": "float",
+        "value": 1288.5
+      },
+      "scalar(m6_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m6_p1_sum)": {
+        "kind": "float",
+        "value": 653.189856319894
+      },
+      "scalar(m6_p2_sum)": {
+        "kind": "float",
+        "value": 1632.9746407997343
+      },
+      "scalar(m6_p3_sum)": {
+        "kind": "float",
+        "value": 652.9027013921495
+      },
+      "scalar(m6_p4_sum)": {
+        "kind": "float",
+        "value": 650.4626444182708
+      },
+      "scalar(m6_promo_last)": {
+        "kind": "float",
+        "value": 2030.0
+      },
+      "scalar(m6_s_sum)": {
+        "kind": "float",
+        "value": 4.441408742339826
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 40.\n(1 real change made, 1 to missing)\n(1 real change made, 1 to missing)\n(1 real change made, 1 to missing)\n(1 real change made, 1 to missing)\n(1 real change made, 1 to missing)\n(1 real change made, 1 to missing)\n(27 missing values generated)\n(1 real change made)\n. qui reg d f b\n(1 missing value generated)\n(1 missing value generated)\n(3 missing values generated)\n(4 missing values generated)\n. gen double carry = cond(mod(_n, 4) == 1, _n * 2.5, .)\n(30 missing values generated)\n(26 real changes made)\nvariable promo was byte now int\n(39 real changes made)\n(39 real changes made)\n(29 real changes made)\n. mata:\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: mata clear\n\n: real scalar m6_mata_driver() {\n>     real matrix X, Z, info, p1, p2, p3, p4, c_sym, c_xy, c_wz, c_dev, S\n>     real colvector y, w, idx_f\n>     real scalar n, i, j\n> \n>     n = 160\n>     X = J(n, 9, 0)\n>     Z = J(n, 7, 0)\n>     y = J(n, 1, 0)\n>     w = J(n, 1, 0)\n>     for (i = 1; i <= n; i++) {\n>         w[i] = 0.5 + mod(i, 5) * 0.25\n>         y[i] = sin(i * 0.29) + i * 0.05\n>         for (j = 1; j <= 9; j++) {\n>             X[i, j] = cos(i * 0.13 + j * 0.37) + (j * 0.1)\n>         }\n>         for (j = 1; j <= 7; j++) {\n>             Z[i, j] = sin(i * 0.19 - j * 0.23)\n>         }\n>     }\n>     info = (1, 35 \\ 36, 90 \\ 91, 130 \\ 131, 160)\n>     p1 = panelsum(X, info)\n>     p2 = panelsum(X, J(n, 1, 2.5), info)\n>     p3 = panelsum(X, w, info)\n>     p4 = panelsum(y, w, info)\n> \n>     c_sym = cross(X, 1, X, 1)\n>     c_xy = cross(X, 1, y, 0)\n>     c_wz = cross(X, 1, w, Z, 1)\n>     c_dev = crossdev(X, 1, mean(X), w, Z, 1, mean(Z))\n> \n>     idx_f = (10 \\ 2 \\ 150 \\ 10 \\ 77)\n>     S = X[idx_f, (9, 1, 4)]\n> \n>     st_numscalar(\"m6_p1_sum\", sum(p1))\n>     st_numscalar(\"m6_p2_sum\", sum(p2))\n>     st_numscalar(\"m6_p3_sum\", sum(p3))\n>     st_numscalar(\"m6_p4_sum\", sum(p4))\n>     st_numscalar(\"m6_csym_ok\", issymmetric(c_sym))\n>     st_numscalar(\"m6_csym_sum\", sum(c_sym))\n>     st_numscalar(\"m6_cxy_sum\", sum(c_xy))\n>     st_numscalar(\"m6_cwz_sum\", sum(c_wz))\n>     st_numscalar(\"m6_cdev_sum\", sum(c_dev))\n>     st_numscalar(\"m6_s_sum\", sum(S))\n>     return(1)\n> }\n\n: st_numscalar(\"m6_ok\", m6_mata_driver())\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

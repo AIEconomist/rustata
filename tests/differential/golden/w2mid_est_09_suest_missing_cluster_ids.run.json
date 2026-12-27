@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "case_id": "w2mid_est_09_suest_missing_cluster_ids",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(n_b)": {
+            "kind": "float",
+            "value": 25.0
+          },
+          "scalar(nc_b)": {
+            "kind": "float",
+            "value": 6.0
+          },
+          "scalar(nc_d)": {
+            "kind": "float",
+            "value": 6.0
+          },
+          "scalar(nc_g)": {
+            "kind": "float",
+            "value": 6.0
+          },
+          "scalar(rc_a)": {
+            "kind": "float",
+            "value": 459.0
+          },
+          "scalar(rc_b)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_c)": {
+            "kind": "float",
+            "value": 459.0
+          },
+          "scalar(rc_d)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_e)": {
+            "kind": "float",
+            "value": 459.0
+          },
+          "scalar(rc_f)": {
+            "kind": "float",
+            "value": 459.0
+          },
+          "scalar(rc_g)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(v11_b)": {
+            "kind": "float",
+            "value": 0.002381538461538461
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 30.\n(5 missing values generated)\n(5 missing values generated)\n(1 missing value generated)\n\n      Source |       SS           df       MS      Number of obs   =        30\n-------------+----------------------------------   F(1, 28)        =   4195.33\n       Model |        8990         1        8990   Prob > F        =    0.0000\n    Residual |          60        28  2.14285714   R-squared       =    0.9934\n-------------+----------------------------------   Adj R-squared   =    0.9931\n       Total |        9050        29  312.068966   Root MSE        =    1.4639\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |          2   .0308778    64.77   0.000      1.93675     2.06325\n       _cons |          2   .5481721     3.65   0.001     .8771204     3.12288\n------------------------------------------------------------------------------\n\n      Source |       SS           df       MS      Number of obs   =        25\n-------------+----------------------------------   F(1, 23)        =   2392.00\n       Model |        5200         1        5200   Prob > F        =    0.0000\n    Residual |          50        23  2.17391304   R-squared       =    0.9905\n-------------+----------------------------------   Adj R-squared   =    0.9901\n       Total |        5250        24      218.75   Root MSE        =    1.4744\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |          2    .040893    48.91   0.000     1.915406    2.084594\n       _cons |          2   .7929455     2.52   0.019     .3596673    3.640333\n------------------------------------------------------------------------------\n\n      Source |       SS           df       MS      Number of obs   =        20\n-------------+----------------------------------   F(1, 18)        =   1197.00\n       Model |        2660         1        2660   Prob > F        =    0.0000\n    Residual |          40        18  2.22222222   R-squared       =    0.9852\n-------------+----------------------------------   Adj R-squared   =    0.9844\n       Total |        2700        19  142.105263   Root MSE        =    1.4907\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |          2   .0578073    34.60   0.000     1.878551    2.121449\n       _cons |          2   .6924826     2.89   0.010      .545148    3.454852\n------------------------------------------------------------------------------\ncluster variable g is not allowed to be missing within the estimation sample\n\nCluster adjusted results for m2                             Number of obs = 25\n\n                                      (Std. err. adjusted for 6 clusters in g)\n------------------------------------------------------------------------------\n             |               Robust\n             | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nmean         |\n           x |          2    .048801    40.98   0.000     1.904352    2.095648\n       _cons |          2   .8817744     2.27   0.023     .2717539    3.728246\n-------------+----------------------------------------------------------------\nlnvar        |\n       _cons |   .7765288   .0835347     9.30   0.000     .6128038    .9402538\n------------------------------------------------------------------------------\ncluster variable gs is not allowed to be missing within the estimation sample\n\nCluster adjusted results for m2                             Number of obs = 25\n\n                                     (Std. err. adjusted for 6 clusters in gs)\n------------------------------------------------------------------------------\n             |               Robust\n             | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nmean         |\n           x |          2    .048801    40.98   0.000     1.904352    2.095648\n       _cons |          2   .8817744     2.27   0.023     .2717539    3.728246\n-------------+----------------------------------------------------------------\nlnvar        |\n       _cons |   .7765288   .0835347     9.30   0.000     .6128038    .9402538\n------------------------------------------------------------------------------\ncluster variable g is not allowed to be missing within the estimation sample\ncluster variable gs is not allowed to be missing within the estimation sample\n\nCluster adjusted results for m3                             Number of obs = 20\n\n                                     (Std. err. adjusted for 6 clusters in g2)\n------------------------------------------------------------------------------\n             |               Robust\n             | Coefficient  std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\nmean         |\n           x |          2   .0735214    27.20   0.000     1.855901    2.144099\n       _cons |          2   .7905677     2.53   0.011     .4505159    3.549484\n-------------+----------------------------------------------------------------\nlnvar        |\n       _cons |   .7985077   .1631257     4.90   0.000     .4787872    1.118228\n------------------------------------------------------------------------------\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

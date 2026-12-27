@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "case_id": "gauntlet_w2_macro_extended_functions",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(probe_text)": {
+        "kind": "string",
+        "value": "more rc 0 [1] c=[off]|type rc 0 [float] c=[float]|varabbrev rc 198 [float] c=[on]|level rc 0 [95] c=[95]|maxvar rc 198 [95] c=[5000]|matsize rc 0 [400] c=[400]|pagesize rc 0 [23] c=[23]|dp rc 0 [period] c=[period]|nosuch rc 198 [period]|empty rc 198 [period]|s1 rc 0 [n mean Sum sd]|s2 rc 0 [n mean Sum x sd]|s3 rc 198 []|s4 rc 101 []|w1 rc 0 [2]|w2 rc 0 [b c]|s5 rc 0 [n mean Sum sd]|s6 rc 0 [n mean Sum, all sd]|D_1     .176470588235294|p_1     .598475922845408|D_2                    0|p_2                    1|D     .176470588235294|p     .959538317144298|p_cor     .928275749468533|p_exact                    .|g1 1 g2 2|ks12 1 < 2 p=0.60|a  1234.568|3.14    |abc12|b 12345.68|"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "(file __probe.txt not found)\nNumber of observations (_N) was 0, now 50.\n\nTwo-sample Kolmogorov–Smirnov test for equality of distribution functions\n\nSmaller group             D     p-value  \n---------------------------------------\n1                    0.1765       0.598\n2                    0.0000       1.000\nCombined K-S         0.1765       0.960\n.     tempname zzin\n.     file open `zzin' using \"__probe.txt\", read text\n.     file read `zzin' zzline\n.     while r(eof) == 0 {\n  2.         local zzall `\"`macval(zzall)'`macval(zzline)'|\"'\n  3.         file read `zzin' zzline\n  4.     }\n.     file close `zzin'\n. }\n",
+    "output_files": {},
+    "completed": true
+  }
+}

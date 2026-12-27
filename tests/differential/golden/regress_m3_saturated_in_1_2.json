@@ -1,0 +1,134 @@
+{
+  "schema_version": 1,
+  "case_id": "regress_m3_saturated_in_1_2",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "e(F)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "e(N)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "e(df_m)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "e(df_r)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "e(r2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "e(r2_a)": {
+        "kind": "missing",
+        "value": "."
+      },
+      "e(rank)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "e(rss)": {
+        "kind": "float",
+        "value": 0.0
+      }
+    },
+    "matrices": {
+      "e(V)": {
+        "rows": 2,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      },
+      "e(b)": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": -1.0000000000000002
+          },
+          {
+            "kind": "finite",
+            "value": 7.0
+          }
+        ]
+      }
+    },
+    "sample": [
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 12.\n\n      Source |       SS           df       MS      Number of obs   =         2\n-------------+----------------------------------   F(1, 0)         =         .\n       Model |          .5         1          .5   Prob > F        =         .\n    Residual |           0         0           .   R-squared       =    1.0000\n-------------+----------------------------------   Adj R-squared   =         .\n       Total |          .5         1          .5   Root MSE        =         0\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |         -1          .        .       .            .           .\n       _cons |          7          .        .       .            .           .\n------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "case_id": "mata_m1_round4_detach_pending_pointer_view",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(r4_comp_bx)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(r4_comp_ret)": {
+        "kind": "float",
+        "value": 8.0
+      },
+      "scalar(r4_fwd_bx)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(r4_fwd_ret)": {
+        "kind": "float",
+        "value": 77.0
+      },
+      "scalar(r4_idx_bx)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(r4_idx_ret)": {
+        "kind": "float",
+        "value": 77.0
+      },
+      "scalar(r4_paa_has)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r4_paa_val)": {
+        "kind": "float",
+        "value": 123.0
+      },
+      "scalar(r4_pd_cols)": {
+        "kind": "float",
+        "value": 8.0
+      },
+      "scalar(r4_pd_sum)": {
+        "kind": "float",
+        "value": 0.012301587301587301
+      },
+      "scalar(r4_peq_arr)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r4_peq_b11x)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r4_peq_bx)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r4_peq_nested)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r4_peq_q)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(r4_pm_bx)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(r4_pne_q)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(r4_pp_bx)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(r4_pp_ret)": {
+        "kind": "float",
+        "value": 78.0
+      },
+      "scalar(r4_ppair_bx)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(r4_subm_bx)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(r4_subm_ret)": {
+        "kind": "float",
+        "value": 77.0
+      },
+      "scalar(r4_view_rc)": {
+        "kind": "float",
+        "value": 3301.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 1.\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: struct R4LBox {\n>     real scalar x\n> }\n\n: struct R4LOuter {\n>     struct R4LBox scalar b\n>     struct R4LBox rowvector arr\n> }\n\n: real scalar r4l_reset(struct R4LBox scalar b) {\n>     b = R4LBox()\n>     b.x = 5\n>     return(1)\n> }\n\n: real scalar r4l_idx(struct R4LBox scalar b, real scalar y) {\n>     y[r4l_reset(b)] = 77\n>     return(y)\n> }\n\n: real scalar r4l_subm(struct R4LBox scalar b, real scalar y) {\n>     y[|1, r4l_reset(b)|] = 77\n>     return(y)\n> }\n\n: real scalar r4l_comp(struct R4LBox scalar b, real scalar y) {\n>     y = y + r4l_reset(b)\n>     return(y)\n> }\n\n: real scalar r4l_fwd(struct R4LBox scalar b, real scalar y) {\n>     return(r4l_idx(b, y))\n> }\n\n: void r4l_put(real scalar v, real scalar i, real scalar w) {\n>     v = 77\n>     w = w + 1\n> }\nnote: argument i unused.\n\n: void r4l_put2(real scalar v, real scalar w, real scalar i) {\n>     v = 77\n>     w = w + 1\n> }\nnote: argument i unused.\n\n: real scalar r4l_pend_param(struct R4LBox scalar b, real scalar y) {\n>     r4l_put(y, r4l_reset(b), y)\n>     return(y)\n> }\n\n: real scalar r4l_pend_member(struct R4LBox scalar b) {\n>     r4l_put(b.x, r4l_reset(b), b.x)\n>     return(b.x)\n> }\n\n: real scalar r4l_pend_pair(struct R4LBox scalar b) {\n>     r4l_put2(b.x, b.x, r4l_reset(b))\n>     return(b.x)\n> }\n\n: void r4l_ptr_eq(struct R4LBox scalar b, real scalar a, pointer scalar q) {\n>     pointer scalar p, pb, pb11\n>     transmorphic aa\n>     p = &a\n>     pb = &(b.x)\n>     pb11 = &(b[1, 1].x)\n>     st_numscalar(\"r4_peq_q\", p == q)\n>     st_numscalar(\"r4_peq_bx\", p == pb)\n>     st_numscalar(\"r4_peq_b11x\", p == pb11)\n>     st_numscalar(\"r4_pne_q\", p != q)\n>     aa = asarray_create(\"pointer\", 1)\n>     asarray(aa, pb, 123)\n>     st_numscalar(\"r4_paa_has\", asarray_contains(aa, p))\n>     st_numscalar(\"r4_paa_val\", asarray(aa, p))\n> }\n\n: void r4l_ptr_nested(real scalar a, pointer scalar q) {\n>     pointer scalar p\n>     p = &a\n>     st_numscalar(\"r4_peq_nested\", p == q)\n> }\n\n: real scalar r4l_rebind(real matrix X) {\n>     st_view(X=., ., \"v\")\n>     return(.)\n> }\n\n: struct R4LViewBox {\n>     real matrix X\n> }\n\n: void r4l_view_probe(real matrix A) {\n>     real matrix Z\n>     A = J(10, 0, 0)\n>     Z = A[1..10, r4l_rebind(A)]\n> }\nnote: variable Z set but not used.\n\n: void r4l_run() {\n>     struct R4LBox scalar b\n>     struct R4LOuter scalar o\n>     pointer scalar q, pa1, pa2\n>     real rowvector pd\n> \n>     b = R4LBox()\n>     b.x = 7\n>     st_numscalar(\"r4_idx_ret\", r4l_idx(b, b.x))\n>     st_numscalar(\"r4_idx_bx\", b.x)\n> \n>     b = R4LBox()\n>     b.x = 7\n>     st_numscalar(\"r4_subm_ret\", r4l_subm(b, b.x))\n>     st_numscalar(\"r4_subm_bx\", b.x)\n> \n>     b = R4LBox()\n>     b.x = 7\n>     st_numscalar(\"r4_comp_ret\", r4l_comp(b, b.x))\n>     st_numscalar(\"r4_comp_bx\", b.x)\n> \n>     b = R4LBox()\n>     b.x = 7\n>     st_numscalar(\"r4_fwd_ret\", r4l_fwd(b, b.x))\n>     st_numscalar(\"r4_fwd_bx\", b.x)\n> \n>     b = R4LBox()\n>     b.x = 7\n>     st_numscalar(\"r4_pp_ret\", r4l_pend_param(b, b.x))\n>     st_numscalar(\"r4_pp_bx\", b.x)\n> \n>     b = R4LBox()\n>     b.x = 7\n>     st_numscalar(\"r4_pm_bx\", r4l_pend_member(b))\n> \n>     b = R4LBox()\n>     b.x = 7\n>     st_numscalar(\"r4_ppair_bx\", r4l_pend_pair(b))\n> \n>     b = R4LBox()\n>     b.x = 7\n>     q = &(b.x)\n>     r4l_ptr_eq(b, b.x, q)\n> \n>     o = R4LOuter()\n>     o.b.x = 3\n>     o.arr = R4LBox(1, 2)\n>     o.arr[2].x = 4\n>     q = &(o.b.x)\n>     r4l_ptr_nested(o.b.x, q)\n>     pa1 = &(o.arr[2].x)\n>     pa2 = &(o.arr[1, 2].x)\n>     st_numscalar(\"r4_peq_arr\", pa1 == pa2)\n> \n>     pd = polyderiv((1, 2, 3), -5)\n>     st_numscalar(\"r4_pd_cols\", cols(pd))\n>     st_numscalar(\"r4_pd_sum\", sum(pd))\n> }\n\n: r4l_run()\n\n: r4l_vb = R4LViewBox()\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

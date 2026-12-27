@@ -1,0 +1,660 @@
+{
+  "schema_version": 1,
+  "case_id": "w2mid_est_22b_logit_probit_complete_separation",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(cn_be)": {
+            "kind": "string",
+            "value": "o.x7 _cons"
+          },
+          "scalar(cn_bf)": {
+            "kind": "string",
+            "value": "z o.z2 _cons"
+          },
+          "scalar(cn_bg)": {
+            "kind": "string",
+            "value": "o.x7 _cons"
+          },
+          "scalar(cn_bh)": {
+            "kind": "string",
+            "value": "z o.z2 _cons"
+          },
+          "scalar(cn_bj)": {
+            "kind": "string",
+            "value": "w 1b.g 2.g 3.g 4o.g z o.z2 _cons"
+          },
+          "scalar(ll_be)": {
+            "kind": "float",
+            "value": -126.83572714244114
+          },
+          "scalar(ll_bf)": {
+            "kind": "float",
+            "value": -126.81547158737104
+          },
+          "scalar(ll_bg)": {
+            "kind": "float",
+            "value": -126.83572714244113
+          },
+          "scalar(ll_bh)": {
+            "kind": "float",
+            "value": -126.81548161173309
+          },
+          "scalar(ll_bj)": {
+            "kind": "float",
+            "value": -95.43590322755031
+          },
+          "scalar(n_be)": {
+            "kind": "float",
+            "value": 200.0
+          },
+          "scalar(n_bf)": {
+            "kind": "float",
+            "value": 200.0
+          },
+          "scalar(n_bg)": {
+            "kind": "float",
+            "value": 200.0
+          },
+          "scalar(n_bh)": {
+            "kind": "float",
+            "value": 200.0
+          },
+          "scalar(n_bj)": {
+            "kind": "float",
+            "value": 150.0
+          },
+          "scalar(rc_ba)": {
+            "kind": "float",
+            "value": 2000.0
+          },
+          "scalar(rc_bb)": {
+            "kind": "float",
+            "value": 2000.0
+          },
+          "scalar(rc_bc)": {
+            "kind": "float",
+            "value": 2000.0
+          },
+          "scalar(rc_bd)": {
+            "kind": "float",
+            "value": 2000.0
+          },
+          "scalar(rc_be)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_bf)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_bg)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_bh)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_bj)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rk_be)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(rk_bf)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "scalar(rk_bg)": {
+            "kind": "float",
+            "value": 1.0
+          },
+          "scalar(rk_bh)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "scalar(rk_bj)": {
+            "kind": "float",
+            "value": 5.0
+          }
+        },
+        "matrices": {
+          "b_be": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "yb",
+                "o.x7"
+              ],
+              [
+                "yb",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": -0.7081850579244857
+              }
+            ]
+          },
+          "b_bf": {
+            "rows": 1,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "yb",
+                "z"
+              ],
+              [
+                "yb",
+                "o.z2"
+              ],
+              [
+                "yb",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.015230552687001162
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": -0.753880147707892
+              }
+            ]
+          },
+          "b_bg": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "yb",
+                "o.x7"
+              ],
+              [
+                "yb",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": -0.43991316567323374
+              }
+            ]
+          },
+          "b_bh": {
+            "rows": 1,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "yb",
+                "z"
+              ],
+              [
+                "yb",
+                "o.z2"
+              ],
+              [
+                "yb",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.009293972178741746
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": -0.4677769966258974
+              }
+            ]
+          },
+          "ru_be": {
+            "rows": 1,
+            "cols": 4,
+            "row_stripes": [
+              [
+                "",
+                "x7"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "c1"
+              ],
+              [
+                "",
+                "c2"
+              ],
+              [
+                "",
+                "c3"
+              ],
+              [
+                "",
+                "c4"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 4.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "ru_bf": {
+            "rows": 1,
+            "cols": 4,
+            "row_stripes": [
+              [
+                "",
+                "z2"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "c1"
+              ],
+              [
+                "",
+                "c2"
+              ],
+              [
+                "",
+                "c3"
+              ],
+              [
+                "",
+                "c4"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 4.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "ru_bg": {
+            "rows": 1,
+            "cols": 4,
+            "row_stripes": [
+              [
+                "",
+                "x7"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "c1"
+              ],
+              [
+                "",
+                "c2"
+              ],
+              [
+                "",
+                "c3"
+              ],
+              [
+                "",
+                "c4"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 4.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "ru_bh": {
+            "rows": 1,
+            "cols": 4,
+            "row_stripes": [
+              [
+                "",
+                "z2"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "c1"
+              ],
+              [
+                "",
+                "c2"
+              ],
+              [
+                "",
+                "c3"
+              ],
+              [
+                "",
+                "c4"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 4.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "ru_bj": {
+            "rows": 3,
+            "cols": 4,
+            "row_stripes": [
+              [
+                "",
+                "1b.g"
+              ],
+              [
+                "",
+                "4.g"
+              ],
+              [
+                "",
+                "z2"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "c1"
+              ],
+              [
+                "",
+                "c2"
+              ],
+              [
+                "",
+                "c3"
+              ],
+              [
+                "",
+                "c4"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 1.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 1.0
+              },
+              {
+                "kind": "finite",
+                "value": 50.0
+              },
+              {
+                "kind": "finite",
+                "value": 4.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 4.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "v_bg": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "yb",
+                "o.x7"
+              ],
+              [
+                "yb",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "yb",
+                "o.x7"
+              ],
+              [
+                "yb",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.008429170605040635
+              }
+            ]
+          },
+          "v_bh": {
+            "rows": 3,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "yb",
+                "z"
+              ],
+              [
+                "yb",
+                "o.z2"
+              ],
+              [
+                "yb",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "yb",
+                "z"
+              ],
+              [
+                "yb",
+                "o.z2"
+              ],
+              [
+                "yb",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.002133500939642571
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": -0.006404368793482261
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": -0.006404368793482261
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.02765501267205577
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 200.\n(34 real changes made)\n\noutcome = x7 > 1.00e+07 predicts data perfectly\n. scalar n_ba = e(N)\n. scalar rk_ba = e(rank)\n. scalar ll_ba = e(ll)\n. local cn : colnames e(b)\n. scalar cn_ba = \"`cn'\"\n. matrix b_ba = e(b)\n. capture matrix ru_ba = e(rules)\n. }\n\noutcome = x7 > 1.00e+07 predicts data perfectly\n. scalar n_bb = e(N)\n. scalar rk_bb = e(rank)\n. scalar ll_bb = e(ll)\n. local cn : colnames e(b)\n. scalar cn_bb = \"`cn'\"\n. matrix b_bb = e(b)\n. matrix v_bb = e(V)\n. capture matrix ru_bb = e(rules)\n. }\n\noutcome = x3 > 3000100 predicts data perfectly\n. scalar n_bc = e(N)\n. scalar rk_bc = e(rank)\n. scalar ll_bc = e(ll)\n. local cn : colnames e(b)\n. scalar cn_bc = \"`cn'\"\n. matrix b_bc = e(b)\n. capture matrix ru_bc = e(rules)\n. }\n\noutcome = x3 > 3000100 predicts data perfectly\n. scalar n_bd = e(N)\n. scalar rk_bd = e(rank)\n. scalar ll_bd = e(ll)\n. local cn : colnames e(b)\n. scalar cn_bd = \"`cn'\"\n. matrix b_bd = e(b)\n. matrix v_bd = e(V)\n. capture matrix ru_bd = e(rules)\n. }\n\nnote: x7 omitted because of collinearity.\nIteration 0:  Log likelihood = -126.83573  \nIteration 1:  Log likelihood = -126.83573  \n\nLogistic regression                                    Number of obs =     200\n                                                       LR chi2(0)    =   -0.00\n                                                       Prob > chi2   =       .\nLog likelihood = -126.83573                            Pseudo R2     = -0.0000\n\n------------------------------------------------------------------------------\n          yb | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x7 |          0  (omitted)\n       _cons |  -.7081851   .1503802    -4.71   0.000    -1.002925   -.4134453\n------------------------------------------------------------------------------\n. scalar n_be = e(N)\n. scalar rk_be = e(rank)\n. scalar ll_be = e(ll)\n. local cn : colnames e(b)\n. scalar cn_be = \"`cn'\"\n. matrix b_be = e(b)\n. capture matrix ru_be = e(rules)\n. }\n\nnote: z2 omitted because of collinearity.\nIteration 0:  Log likelihood = -126.83573  \nIteration 1:  Log likelihood = -126.81547  \nIteration 2:  Log likelihood = -126.81547  \n\nLogistic regression                                     Number of obs =    200\n                                                        LR chi2(1)    =   0.04\n                                                        Prob > chi2   = 0.8405\nLog likelihood = -126.81547                             Pseudo R2     = 0.0002\n\n------------------------------------------------------------------------------\n          yb | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           z |   .0152306   .0756775     0.20   0.840    -.1330947    .1635558\n          z2 |          0  (omitted)\n       _cons |  -.7538801   .2729877    -2.76   0.006    -1.288926   -.2188341\n------------------------------------------------------------------------------\n. scalar n_bf = e(N)\n. scalar rk_bf = e(rank)\n. scalar ll_bf = e(ll)\n. local cn : colnames e(b)\n. scalar cn_bf = \"`cn'\"\n. matrix b_bf = e(b)\n. capture matrix ru_bf = e(rules)\n. }\n\nnote: x7 omitted because of collinearity.\nIteration 0:  Log likelihood = -126.83573  \nIteration 1:  Log likelihood = -126.83573  \n\nProbit regression                                      Number of obs =     200\n                                                       LR chi2(0)    =   -0.00\n                                                       Prob > chi2   =       .\nLog likelihood = -126.83573                            Pseudo R2     = -0.0000\n\n------------------------------------------------------------------------------\n          yb | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x7 |          0  (omitted)\n       _cons |  -.4399132   .0918105    -4.79   0.000    -.6198585   -.2599679\n------------------------------------------------------------------------------\n. scalar n_bg = e(N)\n. scalar rk_bg = e(rank)\n. scalar ll_bg = e(ll)\n. local cn : colnames e(b)\n. scalar cn_bg = \"`cn'\"\n. matrix b_bg = e(b)\n. matrix v_bg = e(V)\n. capture matrix ru_bg = e(rules)\n. }\n\nnote: z2 omitted because of collinearity.\nIteration 0:  Log likelihood = -126.83573  \nIteration 1:  Log likelihood = -126.81548  \nIteration 2:  Log likelihood = -126.81548  \n\nProbit regression                                       Number of obs =    200\n                                                        LR chi2(1)    =   0.04\n                                                        Prob > chi2   = 0.8405\nLog likelihood = -126.81548                             Pseudo R2     = 0.0002\n\n------------------------------------------------------------------------------\n          yb | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           z |    .009294   .0461898     0.20   0.841    -.0812364    .0998244\n          z2 |          0  (omitted)\n       _cons |   -.467777    .166298    -2.81   0.005     -.793715    -.141839\n------------------------------------------------------------------------------\n. scalar n_bh = e(N)\n. scalar rk_bh = e(rank)\n. scalar ll_bh = e(ll)\n. local cn : colnames e(b)\n. scalar cn_bh = \"`cn'\"\n. matrix b_bh = e(b)\n. matrix v_bh = e(V)\n. capture matrix ru_bh = e(rules)\n. }\n\nnote: 1.g != 0 predicts success perfectly;\n      1.g omitted and 50 obs not used.\n\nnote: 4.g omitted because of collinearity.\nnote: z2 omitted because of collinearity.\nIteration 0:  Log likelihood = -95.477125  \nIteration 1:  Log likelihood = -95.435907  \nIteration 2:  Log likelihood = -95.435903  \n\nLogistic regression                                     Number of obs =    150\n                                                        LR chi2(4)    =   0.08\n                                                        Prob > chi2   = 0.9992\nLog likelihood = -95.435903                             Pseudo R2     = 0.0004\n\n------------------------------------------------------------------------------\n          yy | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           w |   .0149751   .1225147     0.12   0.903    -.2251492    .2550995\n             |\n           g |\n          1  |          0  (empty)\n          2  |  -.0901821   .4255315    -0.21   0.832    -.9242086    .7438443\n          3  |   .0001503   .4222367     0.00   1.000    -.8274183    .8277189\n          4  |          0  (omitted)\n             |\n           z |   .0074091   .0871458     0.09   0.932    -.1633935    .1782116\n          z2 |          0  (omitted)\n       _cons |  -.7155829   .4671136    -1.53   0.126    -1.631109    .1999429\n------------------------------------------------------------------------------\n. scalar n_bj = e(N)\n. scalar rk_bj = e(rank)\n. scalar ll_bj = e(ll)\n. local cn : colnames e(b)\n. scalar cn_bj = \"`cn'\"\n. matrix b_bj = e(b)\n. capture matrix ru_bj = e(rules)\n. }\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

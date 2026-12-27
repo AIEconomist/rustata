@@ -1,0 +1,168 @@
+{
+  "schema_version": 1,
+  "case_id": "ado_spine_wrapper_helpers",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(a1rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(a2rc)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(a3rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(a4rc)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(a5rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(a6rc)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(a7rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(cs1n)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(cs1rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(cs2)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(cs3)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(cs4)": {
+        "kind": "string",
+        "value": "[]"
+      },
+      "scalar(cs5)": {
+        "kind": "float",
+        "value": 199.0
+      },
+      "scalar(hp1)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(hp2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(hp3)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(hp4)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(hp5)": {
+        "kind": "string",
+        "value": "b V"
+      },
+      "scalar(hp5b)": {
+        "kind": "string",
+        "value": "b V svyb"
+      },
+      "scalar(hp5rc)": {
+        "kind": "float",
+        "value": 152.0
+      },
+      "scalar(hp6)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(hp7)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(hp8)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m1)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(m1s)": {
+        "kind": "string",
+        "value": "ols"
+      },
+      "scalar(m2s)": {
+        "kind": "string",
+        "value": "robust"
+      },
+      "scalar(m2v)": {
+        "kind": "string",
+        "value": "[robust]|[ y x, vce(robust)]|[mywrap, noeqlist ]"
+      },
+      "scalar(m2x)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(m3v)": {
+        "kind": "string",
+        "value": "[robust]|[ y x if x > 2, vce(r) level(90)]|[mywrap, noeqlist ]"
+      },
+      "scalar(m4rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m4v)": {
+        "kind": "string",
+        "value": "[cluster]|[ y x, vce(cluster x)]|[mywrap, noeqlist ]"
+      },
+      "scalar(m5v)": {
+        "kind": "string",
+        "value": "[]|[ y x, robust]|[mywrap, noeqlist ]"
+      },
+      "scalar(n1rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(n2)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(n3)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(n3rc)": {
+        "kind": "float",
+        "value": 459.0
+      },
+      "scalar(v_exit)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(v_s)": {
+        "kind": "string",
+        "value": "[]|[ y x, robust]|[mywrap, noeqlist ]"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 10.\n---------------------------------------------------------------BEGIN test title\n\n-> which cs_synth, usesysdir\n./cs_synth.ado\nNumber of observations (_N) was 0, now 10.\n-------------------------------------------------------------------------BEGIN \nNumber of observations (_N) was 0, now 10.\n\n      Source |       SS           df       MS      Number of obs   =        10\n-------------+----------------------------------   F(1, 8)         =      0.33\n       Model |         3.3         1         3.3   Prob > F        =    0.5796\n    Residual |        79.2         8         9.9   R-squared       =    0.0400\n-------------+----------------------------------   Adj R-squared   =   -0.0800\n       Total |        82.5         9  9.16666667   Root MSE        =    3.1464\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |        -.2   .3464102    -0.58   0.580    -.9988233    .5988233\n       _cons |        6.6   2.149419     3.07   0.015     1.643432    11.55657\n------------------------------------------------------------------------------\n\nLinear regression                               Number of obs     =         10\n                                                F(1, 8)           =       0.46\n                                                Prob > F          =     0.5162\n                                                R-squared         =     0.0400\n                                                Root MSE          =     3.1464\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |        -.2   .2944606    -0.68   0.516    -.8790275    .4790275\n       _cons |        6.6    1.90076     3.47   0.008     2.216839    10.98316\n------------------------------------------------------------------------------\n\nLinear regression                               Number of obs     =          8\n                                                F(1, 6)           =       1.12\n                                                Prob > F          =     0.3300\n                                                R-squared         =     0.1226\n                                                Root MSE          =     3.2869\n\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |  -.4642857   .4380641    -1.06   0.330     -1.53619    .6076186\n       _cons |   8.642857   3.129317     2.76   0.033     .9856943    16.30002\n------------------------------------------------------------------------------\n\nLinear regression                               Number of obs     =         10\n                                                F(1, 9)           =       0.46\n                                                Prob > F          =     0.5141\n                                                R-squared         =     0.0400\n                                                Root MSE          =     3.1464\n\n                                     (Std. err. adjusted for 10 clusters in x)\n------------------------------------------------------------------------------\n             |               Robust\n           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |        -.2   .2944606    -0.68   0.514    -.8661163    .4661163\n       _cons |        6.6    1.90076     3.47   0.007     2.300182    10.89982\n------------------------------------------------------------------------------\n\n      Source |       SS           df       MS      Number of obs   =        10\n-------------+----------------------------------   F(1, 8)         =      0.33\n       Model |         3.3         1         3.3   Prob > F        =    0.5796\n    Residual |        79.2         8         9.9   R-squared       =    0.0400\n-------------+----------------------------------   Adj R-squared   =   -0.0800\n       Total |        82.5         9  9.16666667   Root MSE        =    3.1464\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |        -.2   .3464102    -0.58   0.580    -.9988233    .5988233\n       _cons |        6.6   2.149419     3.07   0.015     1.643432    11.55657\n------------------------------------------------------------------------------\n'' found where ':' expected\n.     scalar n2 = 6\n. }\n.     scalar n3 = 7\n.     error 459\nsomething that should be true of your data is not\nr(459);\n. }\nassert failed: 1 == 2\nassert failed: 1 == 2\ncustom message\nsomething required\n",
+    "output_files": {},
+    "completed": true
+  }
+}

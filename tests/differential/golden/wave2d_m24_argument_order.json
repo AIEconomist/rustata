@@ -1,0 +1,532 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2d_m24_argument_order",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(cd_0)": {
+        "kind": "float",
+        "value": 0.6813445972514983
+      },
+      "scalar(cd_1)": {
+        "kind": "float",
+        "value": 0.3556549407322585
+      },
+      "scalar(cd_2)": {
+        "kind": "float",
+        "value": 0.7643998160658123
+      },
+      "scalar(cd_3)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(cd_4)": {
+        "kind": "float",
+        "value": 0.35306870430152837
+      },
+      "scalar(cd_5)": {
+        "kind": "float",
+        "value": 0.3647412646835393
+      },
+      "scalar(cd_6)": {
+        "kind": "float",
+        "value": 0.3318675343604131
+      },
+      "scalar(cd_7)": {
+        "kind": "float",
+        "value": 0.5458617469139165
+      },
+      "scalar(cm_0)": {
+        "kind": "float",
+        "value": 0.7742047083410961
+      },
+      "scalar(cm_1)": {
+        "kind": "float",
+        "value": 0.3225650947280751
+      },
+      "scalar(cm_2)": {
+        "kind": "float",
+        "value": 1.8969839161013355
+      },
+      "scalar(cm_3)": {
+        "kind": "float",
+        "value": 0.06784684211015701
+      },
+      "scalar(cm_4)": {
+        "kind": "float",
+        "value": 2.525101900100708
+      },
+      "scalar(cm_5)": {
+        "kind": "float",
+        "value": 0.4431597166666667
+      },
+      "scalar(cm_6)": {
+        "kind": "float",
+        "value": 0.2583488
+      },
+      "scalar(cm_7)": {
+        "kind": "float",
+        "value": 0.9266328710810221
+      },
+      "scalar(d_0)": {
+        "kind": "float",
+        "value": 0.5477225575051661
+      },
+      "scalar(d_1)": {
+        "kind": "float",
+        "value": 0.24093889707583926
+      },
+      "scalar(d_10)": {
+        "kind": "float",
+        "value": 0.3210260029905638
+      },
+      "scalar(d_11)": {
+        "kind": "float",
+        "value": 0.5673478748095134
+      },
+      "scalar(d_12)": {
+        "kind": "float",
+        "value": 18.598387026836495
+      },
+      "scalar(d_13)": {
+        "kind": "float",
+        "value": 0.04337764554677497
+      },
+      "scalar(d_14)": {
+        "kind": "float",
+        "value": 1.8945412716678252
+      },
+      "scalar(d_15)": {
+        "kind": "float",
+        "value": 0.11792905358690095
+      },
+      "scalar(d_16)": {
+        "kind": "float",
+        "value": 68206.00104218592
+      },
+      "scalar(d_17)": {
+        "kind": "float",
+        "value": 2120.8679984069413
+      },
+      "scalar(d_18)": {
+        "kind": "float",
+        "value": 1.3291601358251257
+      },
+      "scalar(d_19)": {
+        "kind": "float",
+        "value": 299.3103740266949
+      },
+      "scalar(d_2)": {
+        "kind": "float",
+        "value": 0.5548553205974149
+      },
+      "scalar(d_20)": {
+        "kind": "float",
+        "value": 25.059928172283335
+      },
+      "scalar(d_21)": {
+        "kind": "float",
+        "value": 0.6340537340104636
+      },
+      "scalar(d_22)": {
+        "kind": "float",
+        "value": 0.5881294299719886
+      },
+      "scalar(d_23)": {
+        "kind": "float",
+        "value": 2.2698111778334518
+      },
+      "scalar(d_24)": {
+        "kind": "float",
+        "value": 1.8210731462878083
+      },
+      "scalar(d_25)": {
+        "kind": "float",
+        "value": 0.17996394146206632
+      },
+      "scalar(d_26)": {
+        "kind": "float",
+        "value": 0.8807881750145113
+      },
+      "scalar(d_27)": {
+        "kind": "float",
+        "value": 0.38200388005600655
+      },
+      "scalar(d_28)": {
+        "kind": "float",
+        "value": 1.6949324557595686
+      },
+      "scalar(d_3)": {
+        "kind": "float",
+        "value": 0.13154394478578407
+      },
+      "scalar(d_4)": {
+        "kind": "float",
+        "value": 0.5163977794943223
+      },
+      "scalar(d_5)": {
+        "kind": "float",
+        "value": 0.5163977794943223
+      },
+      "scalar(d_6)": {
+        "kind": "float",
+        "value": 2.8816063555662925
+      },
+      "scalar(d_7)": {
+        "kind": "float",
+        "value": 0.24693114725288878
+      },
+      "scalar(d_8)": {
+        "kind": "float",
+        "value": 0.24777682751413246
+      },
+      "scalar(d_9)": {
+        "kind": "float",
+        "value": 0.6006576256808818
+      },
+      "scalar(m_0)": {
+        "kind": "float",
+        "value": 1.5
+      },
+      "scalar(m_1)": {
+        "kind": "float",
+        "value": 0.36307254998508726
+      },
+      "scalar(m_10)": {
+        "kind": "float",
+        "value": 0.6818308442992197
+      },
+      "scalar(m_11)": {
+        "kind": "float",
+        "value": 0.7492054543370221
+      },
+      "scalar(m_12)": {
+        "kind": "float",
+        "value": 14.5
+      },
+      "scalar(m_13)": {
+        "kind": "float",
+        "value": 0.28320869787616265
+      },
+      "scalar(m_14)": {
+        "kind": "float",
+        "value": 1.2306320499899
+      },
+      "scalar(m_15)": {
+        "kind": "float",
+        "value": 0.7105150530534226
+      },
+      "scalar(m_16)": {
+        "kind": "float",
+        "value": 34946.166666666664
+      },
+      "scalar(m_17)": {
+        "kind": "float",
+        "value": 3350.6666666666665
+      },
+      "scalar(m_18)": {
+        "kind": "float",
+        "value": 1.8333333333333333
+      },
+      "scalar(m_19)": {
+        "kind": "float",
+        "value": 545.5
+      },
+      "scalar(m_2)": {
+        "kind": "float",
+        "value": 0.931367167212012
+      },
+      "scalar(m_20)": {
+        "kind": "float",
+        "value": -27.0
+      },
+      "scalar(m_21)": {
+        "kind": "float",
+        "value": 1.3768321164660133
+      },
+      "scalar(m_22)": {
+        "kind": "float",
+        "value": 1.7598971656424494
+      },
+      "scalar(m_23)": {
+        "kind": "float",
+        "value": 4.008981234056373
+      },
+      "scalar(m_24)": {
+        "kind": "float",
+        "value": 0.01851419518013575
+      },
+      "scalar(m_25)": {
+        "kind": "float",
+        "value": 0.34343731744886347
+      },
+      "scalar(m_26)": {
+        "kind": "float",
+        "value": 0.9394431381890157
+      },
+      "scalar(m_27)": {
+        "kind": "float",
+        "value": 0.5014111399502358
+      },
+      "scalar(m_28)": {
+        "kind": "float",
+        "value": 0.21092796718377338
+      },
+      "scalar(m_3)": {
+        "kind": "float",
+        "value": 0.20739074976397584
+      },
+      "scalar(m_4)": {
+        "kind": "float",
+        "value": 0.6666666666666666
+      },
+      "scalar(m_5)": {
+        "kind": "float",
+        "value": 0.3333333333333333
+      },
+      "scalar(m_6)": {
+        "kind": "float",
+        "value": 3.90079943475984
+      },
+      "scalar(m_7)": {
+        "kind": "float",
+        "value": 0.1967139715244414
+      },
+      "scalar(m_8)": {
+        "kind": "float",
+        "value": 0.43207987682751997
+      },
+      "scalar(m_9)": {
+        "kind": "float",
+        "value": 0.876293218010311
+      },
+      "scalar(rc_0)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(rc_1)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_10)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_11)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_12)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_13)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(rc_14)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_15)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_16)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_17)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(rc_18)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_19)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_2)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_20)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_21)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_22)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_23)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_24)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_25)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_3)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_4)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(rc_5)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_6)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_7)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_8)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_9)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(z_0)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(z_1)": {
+        "kind": "float",
+        "value": 0.754385304152858
+      },
+      "scalar(z_10)": {
+        "kind": "float",
+        "value": 1.0438295738144334
+      },
+      "scalar(z_11)": {
+        "kind": "float",
+        "value": 1.2449077898201173
+      },
+      "scalar(z_12)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(z_13)": {
+        "kind": "float",
+        "value": 0.20321751251306663
+      },
+      "scalar(z_14)": {
+        "kind": "float",
+        "value": -0.8401529134407871
+      },
+      "scalar(z_15)": {
+        "kind": "float",
+        "value": 0.4950387130521593
+      },
+      "scalar(z_16)": {
+        "kind": "float",
+        "value": 1560780.0
+      },
+      "scalar(z_17)": {
+        "kind": "float",
+        "value": 2561.0
+      },
+      "scalar(z_18)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(z_19)": {
+        "kind": "float",
+        "value": 57.0
+      },
+      "scalar(z_2)": {
+        "kind": "float",
+        "value": 1.8986024057852886
+      },
+      "scalar(z_20)": {
+        "kind": "float",
+        "value": -19.0
+      },
+      "scalar(z_21)": {
+        "kind": "float",
+        "value": 0.9493012028926443
+      },
+      "scalar(z_22)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(z_23)": {
+        "kind": "float",
+        "value": 7.607427326418018
+      },
+      "scalar(z_24)": {
+        "kind": "float",
+        "value": -1.0288364888974633
+      },
+      "scalar(z_25)": {
+        "kind": "float",
+        "value": 0.11110210412638265
+      },
+      "scalar(z_26)": {
+        "kind": "float",
+        "value": -0.7919742585288764
+      },
+      "scalar(z_27)": {
+        "kind": "float",
+        "value": 0.5855961220750401
+      },
+      "scalar(z_28)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(z_3)": {
+        "kind": "float",
+        "value": 0.11741428103451812
+      },
+      "scalar(z_4)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(z_5)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(z_6)": {
+        "kind": "float",
+        "value": 9.807008953987154
+      },
+      "scalar(z_7)": {
+        "kind": "float",
+        "value": 0.44038837909214834
+      },
+      "scalar(z_8)": {
+        "kind": "float",
+        "value": 0.47465060144632215
+      },
+      "scalar(z_9)": {
+        "kind": "float",
+        "value": 0.8993111866981444
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 6.\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           v |          6         1.5    .5477226          1          2\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           v |          6    .3630725    .2409389   .0519669   .6730649\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           v |          6    .9313672    .5548553   .4429362   1.849032\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           v |          6    .2073907    .1315439   .0769892   .3894769\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           v |          6    .6666667    .5163978          0          1\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           v |          6    .3333333    .5163978          0          1\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           v |          6    3.900799    2.881606   .6730649   6.880758\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           v |          6     .196714    .2469311   .0004353   .6076225\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           v |          6    .4320799    .2477768   .0963424   .7939748\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           v |          6    .8762932    .6006576   .0571308   1.480143\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           v |          6    .6818308     .321026   .2431241   1.038753\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           v |          6    .7492055    .5673479  -.0805508   1.567365\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           v |          6        14.5    18.59839          2         52\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           v |          6    .2832087    .0433776   .2369684   .3515444\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           v |          6    1.230632    1.894541  -1.204588   3.448536\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           v |          6    .7105151    .1179291   .5665172   .8701739\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           v |          6    34946.17       68206          1     170544\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           v |          6    3350.667    2120.868       1042       6339\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           v |          6    1.833333     1.32916          1          4\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           v |          6       545.5    299.3104        133        991\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           v |          6         -27    25.05993        -58         -4\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           v |          6    1.376832    .6340537   .6730649   2.289785\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           v |          6    1.759897    .5881294    .559383          2\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           v |          6    4.008981    2.269811   1.767982    7.05378\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           v |          6    .0185142    1.821073  -2.201685   3.320104\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           v |          6    .3434373    .1799639   .0054803   .4940387\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           v |          6    .9394431    .8807882  -.7205282   1.830661\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           v |          6    .5014111    .3820039   .0603081   .9316606\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           v |          6     .210928    1.694932  -2.129282   2.703541\n(6 real changes made)\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           y |          6    .7742047    .6813446   .1807338   1.849032\n(3 real changes made)\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           y |          6    .3225651    .3556549          0   .6877792\n(6 real changes made)\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           y |          6    1.896984    .7643998   .6877792   2.847408\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           y |          6    .0678468           0   .0678468   .0678468\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           y |          6    2.525102    .3530687   2.202796   2.847408\n(6 real changes made)\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           y |          6    .4431597    .3647413   .0519669   .9245161\n(6 real changes made)\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           y |          6    .2583488    .3318675   .0384946   .9245161\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           y |          6    .9266329    .5458617   .1039338    1.58795\n",
+    "output_files": {},
+    "completed": true
+  }
+}

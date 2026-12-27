@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "case_id": "data_glue_fn_signrank",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(a_N)": {
+        "kind": "float",
+        "value": 19.0
+      },
+      "scalar(a_neg)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(a_p)": {
+        "kind": "float",
+        "value": 0.029774460841846644
+      },
+      "scalar(a_p1)": {
+        "kind": "float",
+        "value": 0.9851127695790767
+      },
+      "scalar(a_p2)": {
+        "kind": "float",
+        "value": 0.014887230420923322
+      },
+      "scalar(a_pos)": {
+        "kind": "float",
+        "value": 13.0
+      },
+      "scalar(a_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(a_sn)": {
+        "kind": "float",
+        "value": 41.0
+      },
+      "scalar(a_sp)": {
+        "kind": "float",
+        "value": 149.0
+      },
+      "scalar(a_tie)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(a_var)": {
+        "kind": "float",
+        "value": 617.5
+      },
+      "scalar(a_z)": {
+        "kind": "float",
+        "value": 2.173077818780941
+      },
+      "scalar(b_p)": {
+        "kind": "float",
+        "value": 0.09895736546518985
+      },
+      "scalar(b_z)": {
+        "kind": "float",
+        "value": 1.649929455000344
+      },
+      "scalar(c_tie)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(c_var)": {
+        "kind": "float",
+        "value": 715.375
+      },
+      "scalar(c_z)": {
+        "kind": "float",
+        "value": 2.4863070752864087
+      },
+      "scalar(d_p)": {
+        "kind": "float",
+        "value": 0.9850590576457481
+      },
+      "scalar(d_sp)": {
+        "kind": "float",
+        "value": 104.0
+      },
+      "scalar(e_N)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(e_p)": {
+        "kind": "float",
+        "value": 0.15250670437348707
+      },
+      "scalar(f_rc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(f_z)": {
+        "kind": "missing",
+        "value": "."
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 20.\n(1 real change made, 1 to missing)\n\nWilcoxon signed-rank test\n\n        Sign |      Obs   Sum ranks    Expected\n-------------+---------------------------------\n    Positive |       13         149          95\n    Negative |        6          41          95\n        Zero |        0           0           0\n-------------+---------------------------------\n         All |       19         190         190\n\nUnadjusted variance      617.50\nAdjustment for ties        0.00\nAdjustment for zeros       0.00\n                     ----------\nAdjusted variance        617.50\n\nH0: x = y\n         z =  2.173\nProb > |z| = 0.0298\nExact prob = 0.0289\n\nWilcoxon signed-rank test\n\n        Sign |      Obs   Sum ranks    Expected\n-------------+---------------------------------\n    Positive |       11         136          95\n    Negative |        8          54          95\n        Zero |        0           0           0\n-------------+---------------------------------\n         All |       19         190         190\n\nUnadjusted variance      617.50\nAdjustment for ties        0.00\nAdjustment for zeros       0.00\n                     ----------\nAdjusted variance        617.50\n\nH0: x = 5\n         z =  1.650\nProb > |z| = 0.0990\nExact prob = 0.1042\n\nWilcoxon signed-rank test\n\n        Sign |      Obs   Sum ranks    Expected\n-------------+---------------------------------\n    Positive |       14       171.5         105\n    Negative |        6        38.5         105\n        Zero |        0           0           0\n-------------+---------------------------------\n         All |       20         210         210\n\nUnadjusted variance      717.50\nAdjustment for ties       -2.12\nAdjustment for zeros       0.00\n                     ----------\nAdjusted variance        715.38\n\nH0: z = y\n         z =  2.486\nProb > |z| = 0.0129\nExact prob = 0.0109\n\nWilcoxon signed-rank test\n\n        Sign |      Obs   Sum ranks    Expected\n-------------+---------------------------------\n    Positive |        9         104       103.5\n    Negative |        9         103       103.5\n        Zero |        2           3           3\n-------------+---------------------------------\n         All |       20         210         210\n\nUnadjusted variance      717.50\nAdjustment for ties       -3.38\nAdjustment for zeros      -1.25\n                     ----------\nAdjusted variance        712.88\n\nH0: z = 7\n         z =  0.019\nProb > |z| = 0.9851\nExact prob = 0.9908\n\nWilcoxon signed-rank test\n\n        Sign |      Obs   Sum ranks    Expected\n-------------+---------------------------------\n    Positive |        6          41          27\n    Negative |        3          13          27\n        Zero |        1           1           1\n-------------+---------------------------------\n         All |       10          55          55\n\nUnadjusted variance       96.25\nAdjustment for ties       -0.25\nAdjustment for zeros      -0.25\n                     ----------\nAdjusted variance         95.75\n\nH0: y = 0 \n         z =  1.431\nProb > |z| = 0.1525\nExact prob = 0.1719\n\nWilcoxon signed-rank test\n\n        Sign |      Obs   Sum ranks    Expected\n-------------+---------------------------------\n    Positive |        0           0           0\n    Negative |        0           0           0\n        Zero |       20         210         210\n-------------+---------------------------------\n         All |       20         210         210\n\nUnadjusted variance      717.50\nAdjustment for ties        0.00\nAdjustment for zeros    -717.50\n                     ----------\nAdjusted variance          0.00\n\nH0: z = z\n         z =      .\nProb > |z| =      .\nExact prob = 1.0000\n",
+    "output_files": {},
+    "completed": true
+  }
+}

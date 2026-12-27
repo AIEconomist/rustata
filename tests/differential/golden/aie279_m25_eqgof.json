@@ -1,0 +1,848 @@
+{
+  "schema_version": 1,
+  "case_id": "aie279_m25_eqgof",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {
+      "C": {
+        "rows": 6,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ],
+          [
+            "",
+            "r3"
+          ],
+          [
+            "",
+            "r4"
+          ],
+          [
+            "",
+            "r5"
+          ],
+          [
+            "",
+            "r6"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.5698394142470018
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 90.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.3318771556167843
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 135.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.19353551485578813
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 90.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 90.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 90.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.07887346976263199
+          },
+          {
+            "kind": "finite",
+            "value": 1.0
+          },
+          {
+            "kind": "finite",
+            "value": 90.0
+          }
+        ]
+      },
+      "E0": {
+        "rows": 2,
+        "cols": 5,
+        "row_stripes": [
+          [
+            "observed",
+            "y"
+          ],
+          [
+            "observed",
+            "y2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "Variance",
+            "fitted"
+          ],
+          [
+            "Variance",
+            "predicted"
+          ],
+          [
+            "Variance",
+            "residual"
+          ],
+          [
+            "R-squared",
+            "_cons"
+          ],
+          [
+            "mc",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 6.864477510816395
+          },
+          {
+            "kind": "finite",
+            "value": 3.054836280874359
+          },
+          {
+            "kind": "finite",
+            "value": 3.809641229942039
+          },
+          {
+            "kind": "finite",
+            "value": 0.4450209467597255
+          },
+          {
+            "kind": "finite",
+            "value": 0.6670989032817589
+          },
+          {
+            "kind": "finite",
+            "value": 6.199402320065502
+          },
+          {
+            "kind": "finite",
+            "value": 2.614975496345711
+          },
+          {
+            "kind": "finite",
+            "value": 3.584426823719791
+          },
+          {
+            "kind": "finite",
+            "value": 0.4218109039127632
+          },
+          {
+            "kind": "finite",
+            "value": 0.6494697097731065
+          }
+        ]
+      },
+      "E1": {
+        "rows": 2,
+        "cols": 5,
+        "row_stripes": [
+          [
+            "observed",
+            "y"
+          ],
+          [
+            "observed",
+            "y2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "Variance",
+            "fitted"
+          ],
+          [
+            "Variance",
+            "predicted"
+          ],
+          [
+            "Variance",
+            "residual"
+          ],
+          [
+            "R-squared",
+            "_cons"
+          ],
+          [
+            "mc",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 6.316587912409948
+          },
+          {
+            "kind": "finite",
+            "value": 1.9448545950983187
+          },
+          {
+            "kind": "finite",
+            "value": 4.213576991314338
+          },
+          {
+            "kind": "finite",
+            "value": 0.33293463975446436
+          },
+          {
+            "kind": "finite",
+            "value": 0.5774458155117974
+          },
+          {
+            "kind": "finite",
+            "value": 5.31040033143086
+          },
+          {
+            "kind": "finite",
+            "value": 0.5850519139561942
+          },
+          {
+            "kind": "finite",
+            "value": 4.554399347501547
+          },
+          {
+            "kind": "finite",
+            "value": 0.1423623336746841
+          },
+          {
+            "kind": "finite",
+            "value": 0.3804127636277913
+          }
+        ]
+      },
+      "E2": {
+        "rows": 4,
+        "cols": 5,
+        "row_stripes": [
+          [
+            "observed",
+            "x1"
+          ],
+          [
+            "observed",
+            "x2"
+          ],
+          [
+            "observed",
+            "x3"
+          ],
+          [
+            "latent",
+            "F"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "Variance",
+            "fitted"
+          ],
+          [
+            "Variance",
+            "predicted"
+          ],
+          [
+            "Variance",
+            "residual"
+          ],
+          [
+            "R-squared",
+            "_cons"
+          ],
+          [
+            "mc",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.6691117712620338
+          },
+          {
+            "kind": "finite",
+            "value": 0.284517444969432
+          },
+          {
+            "kind": "finite",
+            "value": 1.3845943262926026
+          },
+          {
+            "kind": "finite",
+            "value": 0.17046039089060194
+          },
+          {
+            "kind": "finite",
+            "value": 0.4128684910363126
+          },
+          {
+            "kind": "finite",
+            "value": 1.2234778060425082
+          },
+          {
+            "kind": "finite",
+            "value": 0.2845174449694321
+          },
+          {
+            "kind": "finite",
+            "value": 0.9389603610730752
+          },
+          {
+            "kind": "finite",
+            "value": 0.23254810472593712
+          },
+          {
+            "kind": "finite",
+            "value": 0.48223241774681336
+          },
+          {
+            "kind": "finite",
+            "value": 0.994670478337241
+          },
+          {
+            "kind": "finite",
+            "value": 0.2845174449694321
+          },
+          {
+            "kind": "finite",
+            "value": 0.7101530333678089
+          },
+          {
+            "kind": "finite",
+            "value": 0.2860419115334064
+          },
+          {
+            "kind": "finite",
+            "value": 0.5348288619113655
+          },
+          {
+            "kind": "finite",
+            "value": 0.2845174449694319
+          },
+          {
+            "kind": "finite",
+            "value": 0.055064230197612196
+          },
+          {
+            "kind": "finite",
+            "value": 0.22945321477181954
+          },
+          {
+            "kind": "finite",
+            "value": 0.19353551485578802
+          },
+          {
+            "kind": "finite",
+            "value": 0.4399267153240275
+          }
+        ]
+      },
+      "E3": {
+        "rows": 2,
+        "cols": 5,
+        "row_stripes": [
+          [
+            "observed",
+            "y"
+          ],
+          [
+            "observed",
+            "y2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "Variance",
+            "fitted"
+          ],
+          [
+            "Variance",
+            "predicted"
+          ],
+          [
+            "Variance",
+            "residual"
+          ],
+          [
+            "R-squared",
+            "_cons"
+          ],
+          [
+            "mc",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 6.864477510816393
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 6.864477510816393
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          },
+          {
+            "kind": "finite",
+            "value": 5.562126023288801
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 5.562126023288801
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          }
+        ]
+      },
+      "E4": {
+        "rows": 2,
+        "cols": 5,
+        "row_stripes": [
+          [
+            "observed",
+            "y"
+          ],
+          [
+            "observed",
+            "y2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "Variance",
+            "fitted"
+          ],
+          [
+            "Variance",
+            "predicted"
+          ],
+          [
+            "Variance",
+            "residual"
+          ],
+          [
+            "R-squared",
+            "_cons"
+          ],
+          [
+            "mc",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 7.041622827779273
+          },
+          {
+            "kind": "finite",
+            "value": 1.3905315058222003
+          },
+          {
+            "kind": "finite",
+            "value": 5.651091321957073
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 5.562126023288801
+          },
+          {
+            "kind": "finite",
+            "value": 3.4388906397602274e-31
+          },
+          {
+            "kind": "finite",
+            "value": 5.5621260232887995
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          }
+        ]
+      },
+      "E5": {
+        "rows": 3,
+        "cols": 5,
+        "row_stripes": [
+          [
+            "observed",
+            "gap"
+          ],
+          [
+            "observed",
+            "y"
+          ],
+          [
+            "observed",
+            "y2"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "Variance",
+            "fitted"
+          ],
+          [
+            "Variance",
+            "predicted"
+          ],
+          [
+            "Variance",
+            "residual"
+          ],
+          [
+            "R-squared",
+            "_cons"
+          ],
+          [
+            "mc",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.7129505080494367
+          },
+          {
+            "kind": "finite",
+            "value": 0.13510635010152358
+          },
+          {
+            "kind": "finite",
+            "value": 1.5778441579479123
+          },
+          {
+            "kind": "finite",
+            "value": 0.07887346976263321
+          },
+          {
+            "kind": "finite",
+            "value": 0.28084420906017116
+          },
+          {
+            "kind": "finite",
+            "value": 6.864477468147368
+          },
+          {
+            "kind": "finite",
+            "value": 1.7414790648425365
+          },
+          {
+            "kind": "finite",
+            "value": 5.122998403304833
+          },
+          {
+            "kind": "finite",
+            "value": 0.253694337686061
+          },
+          {
+            "kind": "finite",
+            "value": 0.5036807894749024
+          },
+          {
+            "kind": "finite",
+            "value": 5.562126023288802
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 5.562126023288802
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "missing",
+            "value": "."
+          }
+        ]
+      },
+      "R": {
+        "rows": 20,
+        "cols": 1,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ],
+          [
+            "",
+            "r3"
+          ],
+          [
+            "",
+            "r4"
+          ],
+          [
+            "",
+            "r5"
+          ],
+          [
+            "",
+            "r6"
+          ],
+          [
+            "",
+            "r7"
+          ],
+          [
+            "",
+            "r8"
+          ],
+          [
+            "",
+            "r9"
+          ],
+          [
+            "",
+            "r10"
+          ],
+          [
+            "",
+            "r11"
+          ],
+          [
+            "",
+            "r12"
+          ],
+          [
+            "",
+            "r13"
+          ],
+          [
+            "",
+            "r14"
+          ],
+          [
+            "",
+            "r15"
+          ],
+          [
+            "",
+            "r16"
+          ],
+          [
+            "",
+            "r17"
+          ],
+          [
+            "",
+            "r18"
+          ],
+          [
+            "",
+            "r19"
+          ],
+          [
+            "",
+            "r20"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 321.0
+          },
+          {
+            "kind": "finite",
+            "value": 321.0
+          },
+          {
+            "kind": "finite",
+            "value": 101.0
+          },
+          {
+            "kind": "finite",
+            "value": 198.0
+          },
+          {
+            "kind": "finite",
+            "value": 111.0
+          },
+          {
+            "kind": "finite",
+            "value": 321.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 111.0
+          },
+          {
+            "kind": "finite",
+            "value": 111.0
+          },
+          {
+            "kind": "finite",
+            "value": 111.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 111.0
+          },
+          {
+            "kind": "finite",
+            "value": 111.0
+          },
+          {
+            "kind": "finite",
+            "value": 111.0
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 90.\n\nTime variable: id, 1 to 90\n        Delta: 1 unit\n(10 missing values generated)\n\nEquation-level goodness of fit\n\n------------------------------------------------------------------------------\n   Dependent |             Variance            |\n   variables |    Fitted  Predicted   Residual | R-squared        mc       mc2\n-------------+---------------------------------+------------------------------\nObserved     |                                 |\n           y |  6.864478   3.054836   3.809641 |  .4450209  .6670989  .4450209\n          y2 |  6.199402   2.614975   3.584427 |  .4218109  .6494697  .4218109\n-------------+---------------------------------+------------------------------\n     Overall |                                 |  .5698394\n------------------------------------------------------------------------------\nmc  = Correlation between dependent variable and its prediction.\nmc2 = mc^2 is the Bentler–Raykov squared multiple correlation coefficient.\n\nEquation-level goodness of fit\n\n------------------------------------------------------------------------------\n   Dependent |             Variance            |\n   variables |    Fitted  Predicted   Residual | R-squared        mc       mc2\n-------------+---------------------------------+------------------------------\nObserved     |                                 |\n           y |  6.316588   1.944855   4.213577 |  .3329346  .5774458  .3334437\n          y2 |    5.3104   .5850519   4.554399 |  .1423623  .3804128  .1447139\n-------------+---------------------------------+------------------------------\n     Overall |                                 |  .3318772\n------------------------------------------------------------------------------\nmc  = Correlation between dependent variable and its prediction.\nmc2 = mc^2 is the Bentler–Raykov squared multiple correlation coefficient.\n\nEquation-level goodness of fit\n\n------------------------------------------------------------------------------\n   Dependent |             Variance            |\n   variables |    Fitted  Predicted   Residual | R-squared        mc       mc2\n-------------+---------------------------------+------------------------------\nObserved     |                                 |\n          x1 |  1.669112   .2845174   1.384594 |  .1704604  .4128685  .1704604\n          x2 |  1.223478   .2845174   .9389604 |  .2325481  .4822324  .2325481\n          x3 |  .9946705   .2845174    .710153 |  .2860419  .5348289  .2860419\nLatent       |                                 |\n           F |  .2845174   .0550642   .2294532 |  .1935355  .4399267  .1935355\n-------------+---------------------------------+------------------------------\n     Overall |                                 |  .1935355\n------------------------------------------------------------------------------\nmc  = Correlation between dependent variable and its prediction.\nmc2 = mc^2 is the Bentler–Raykov squared multiple correlation coefficient.\n\nEquation-level goodness of fit\n\n------------------------------------------------------------------------------\n   Dependent |             Variance            |\n   variables |    Fitted  Predicted   Residual | R-squared        mc       mc2\n-------------+---------------------------------+------------------------------\nObserved     |                                 |\n           y |  6.864478          0   6.864478 |         0         .         .\n          y2 |  5.562126          0   5.562126 |         0         .         .\n-------------+---------------------------------+------------------------------\n     Overall |                                 |         0\n------------------------------------------------------------------------------\nmc  = Correlation between dependent variable and its prediction.\nmc2 = mc^2 is the Bentler–Raykov squared multiple correlation coefficient.\n\nEquation-level goodness of fit\n\n------------------------------------------------------------------------------\n   Dependent |             Variance            |\n   variables |    Fitted  Predicted   Residual | R-squared        mc       mc2\n-------------+---------------------------------+------------------------------\nObserved     |                                 |\n           y |  7.041623   1.390532   5.651091 |         0         0         0\n          y2 |  5.562126   3.44e-31   5.562126 |         0         0         0\n-------------+---------------------------------+------------------------------\n     Overall |                                 |         0\n------------------------------------------------------------------------------\nmc  = Correlation between dependent variable and its prediction.\nmc2 = mc^2 is the Bentler–Raykov squared multiple correlation coefficient.\n\nEquation-level goodness of fit\n\n------------------------------------------------------------------------------\n   Dependent |             Variance            |\n   variables |    Fitted  Predicted   Residual | R-squared        mc       mc2\n-------------+---------------------------------+------------------------------\nObserved     |                                 |\n         gap |  1.712951   .1351064   1.577844 |  .0788735  .2808442  .0788735\n           y |  6.864477   1.741479   5.122998 |  .2536943  .5036808  .2536943\n          y2 |  5.562126          0   5.562126 |         0         .         .\n-------------+---------------------------------+------------------------------\n     Overall |                                 |  .0788735\n------------------------------------------------------------------------------\nmc  = Correlation between dependent variable and its prediction.\nmc2 = mc^2 is the Bentler–Raykov squared multiple correlation coefficient.\n",
+    "output_files": {},
+    "completed": true
+  }
+}

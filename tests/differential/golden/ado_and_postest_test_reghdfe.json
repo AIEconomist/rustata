@@ -1,0 +1,168 @@
+{
+  "schema_version": 1,
+  "case_id": "ado_and_postest_test_reghdfe",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(l1df)": {
+        "kind": "float",
+        "value": 43.0
+      },
+      "scalar(l1est)": {
+        "kind": "float",
+        "value": 0.17256977256977252
+      },
+      "scalar(l1lb)": {
+        "kind": "float",
+        "value": -0.03309785524587211
+      },
+      "scalar(l1p)": {
+        "kind": "float",
+        "value": 0.09785307150996994
+      },
+      "scalar(l1se)": {
+        "kind": "float",
+        "value": 0.10198265649780039
+      },
+      "scalar(l1t)": {
+        "kind": "float",
+        "value": 1.692148238690905
+      },
+      "scalar(l1ub)": {
+        "kind": "float",
+        "value": 0.37823740038541714
+      },
+      "scalar(l2est)": {
+        "kind": "float",
+        "value": 1.576198741988215
+      },
+      "scalar(l2lb)": {
+        "kind": "float",
+        "value": 1.3016170195557155
+      },
+      "scalar(l2lev)": {
+        "kind": "float",
+        "value": 90.0
+      },
+      "scalar(l2se)": {
+        "kind": "float",
+        "value": 0.1633374027097184
+      },
+      "scalar(l2ub)": {
+        "kind": "float",
+        "value": 1.8507804644207146
+      },
+      "scalar(l3est)": {
+        "kind": "float",
+        "value": 0.9932759038022192
+      },
+      "scalar(l3se)": {
+        "kind": "float",
+        "value": 0.10350247517943179
+      },
+      "scalar(l4est)": {
+        "kind": "float",
+        "value": 0.08292283818599588
+      },
+      "scalar(l4se)": {
+        "kind": "float",
+        "value": 0.07259521261701204
+      },
+      "scalar(t1F)": {
+        "kind": "float",
+        "value": 64.47720133523558
+      },
+      "scalar(t1df)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(t1dfr)": {
+        "kind": "float",
+        "value": 43.0
+      },
+      "scalar(t1p)": {
+        "kind": "float",
+        "value": 4.3021216803327615e-10
+      },
+      "scalar(t2F)": {
+        "kind": "float",
+        "value": 47.50489734626052
+      },
+      "scalar(t2df)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(t2p)": {
+        "kind": "float",
+        "value": 1.2927326987502958e-11
+      },
+      "scalar(t3F)": {
+        "kind": "float",
+        "value": 92.09548267367595
+      },
+      "scalar(t3p)": {
+        "kind": "float",
+        "value": 2.966718229605464e-12
+      },
+      "scalar(t4F)": {
+        "kind": "float",
+        "value": 47.504897346260464
+      },
+      "scalar(t4df)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(t4p)": {
+        "kind": "float",
+        "value": 1.2927326987503232e-11
+      },
+      "scalar(t5F)": {
+        "kind": "float",
+        "value": 10.308248951032692
+      },
+      "scalar(t5p)": {
+        "kind": "float",
+        "value": 0.0025070786068219462
+      },
+      "scalar(t6F)": {
+        "kind": "float",
+        "value": 47.50489734626052
+      },
+      "scalar(t6df)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(t6p)": {
+        "kind": "float",
+        "value": 1.2927326987502958e-11
+      },
+      "scalar(t7F)": {
+        "kind": "float",
+        "value": 35.5635438197479
+      },
+      "scalar(t7p)": {
+        "kind": "float",
+        "value": 4.131479530972222e-7
+      },
+      "scalar(t8F)": {
+        "kind": "float",
+        "value": 64.47720133523558
+      },
+      "scalar(t8df)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(t8drop)": {
+        "kind": "float",
+        "value": 1.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n(MWFE estimator converged in 2 iterations)\n\nHDFE Linear regression                            Number of obs   =         60\nAbsorbing 2 HDFE groups                           F(   2,     43) =      47.50\n                                                  Prob > F        =     0.0000\n                                                  R-squared       =     0.9301\n                                                  Adj R-squared   =     0.9041\n                                                  Within R-sq.    =     0.6884\n                                                  Root MSE        =     0.3431\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .5829228   .0725952     8.03   0.000     .4365206     .729325\n          x2 |  -.4103531   .0727086    -5.64   0.000     -.556984   -.2637221\n       _cons |   3.519867   .0488903    72.00   0.000      3.42127    3.618464\n------------------------------------------------------------------------------\n\nAbsorbed degrees of freedom:\n-----------------------------------------------------+\n Absorbed FE | Categories  - Redundant  = Num. Coefs |\n-------------+---------------------------------------|\n        firm |        10           0          10     |\n        year |         6           1           5     |\n-----------------------------------------------------+\n\n ( 1)  x1 = 0\n\n       F(  1,    43) =   64.48\n            Prob > F =    0.0000\n\n ( 1)  x1 = 0\n ( 2)  x2 = 0\n\n       F(  2,    43) =   47.50\n            Prob > F =    0.0000\n\n ( 1)  x1 - x2 = 0\n\n       F(  1,    43) =   92.10\n            Prob > F =    0.0000\n\n ( 1)  x1 = 0\n ( 2)  - 2*x1 + x2 = 0\n\n       F(  2,    43) =   47.50\n            Prob > F =    0.0000\n\n ( 1)  x1 + x2 = .5\n\n       F(  1,    43) =   10.31\n            Prob > F =    0.0025\n\n ( 1)  x1 = 0\n\n       F(  1,    43) =   64.48\n            Prob > F =    0.0000\n\n ( 1)  x1 = 0\n ( 2)  x2 = 0\n\n       F(  2,    43) =   47.50\n            Prob > F =    0.0000\n\n ( 1)  2*x1 = .3\n\n       F(  1,    43) =   35.56\n            Prob > F =    0.0000\n\n ( 1)  x1 = 0\n ( 2)  2*x1 = 0\n       Constraint 1 dropped\n\n       F(  1,    43) =   64.48\n            Prob > F =    0.0000\n\n ( 1)  x1 + x2 = 0\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         (1) |   .1725698   .1019827     1.69   0.098    -.0330979    .3782374\n------------------------------------------------------------------------------\n\n ( 1)  2*x1 - x2 = 0\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [90% conf. interval]\n-------------+----------------------------------------------------------------\n         (1) |   1.576199   .1633374     9.65   0.000     1.301617     1.85078\n------------------------------------------------------------------------------\n\n ( 1)  x1 - x2 = 0\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         (1) |   .9932759   .1035025     9.60   0.000     .7845433    1.202009\n------------------------------------------------------------------------------\n\n ( 1)  x1 = .5\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         (1) |   .0829228   .0725952     1.14   0.260    -.0634794     .229325\n------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

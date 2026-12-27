@@ -1,0 +1,624 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2e_m19_ms_display_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(cmd_0)": {
+        "kind": "string",
+        "value": "0|regress|regress price mpg"
+      },
+      "scalar(cmd_1)": {
+        "kind": "string",
+        "value": "0|regress|regress price   mpg if foreign==0 , robust"
+      },
+      "scalar(cmd_2)": {
+        "kind": "string",
+        "value": "0|regress|regress price mpg [aw=weight] in 1/50, vce(cluster rep78) level(90)"
+      },
+      "scalar(cmd_3)": {
+        "kind": "string",
+        "value": "0|regress|regress price i.foreign##c.mpg"
+      },
+      "scalar(cmd_4)": {
+        "kind": "string",
+        "value": "0|regress|regress price i.foreign##c.mpg"
+      },
+      "scalar(cmd_5)": {
+        "kind": "string",
+        "value": "0|regress|regress price i.foreign##c.mpg"
+      },
+      "scalar(cmd_6)": {
+        "kind": "string",
+        "value": "0|regress|regress price mpg"
+      },
+      "scalar(cmd_7)": {
+        "kind": "string",
+        "value": "0|areg|areg price mpg, absorb(rep78)"
+      },
+      "scalar(cmd_8)": {
+        "kind": "string",
+        "value": "0|areg|areg price mpg   weight if foreign, a(rep78) vce(robust)"
+      },
+      "scalar(dsp_0_1)": {
+        "kind": "string",
+        "value": "0|first=1;k=0;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;term=1.foreign;type=factor;"
+      },
+      "scalar(dsp_10_1)": {
+        "kind": "string",
+        "value": "0|first=1;k=1;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;level=0;note=(empty);term=foreign;type=factor;"
+      },
+      "scalar(dsp_10_2)": {
+        "kind": "string",
+        "value": "0|first=0;k=1;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;level=1;term=foreign;type=factor;"
+      },
+      "scalar(dsp_10_3)": {
+        "kind": "string",
+        "value": "0|first=1;k=0;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=1;note=(omitted);term=price;type=variable;"
+      },
+      "scalar(dsp_11_1)": {
+        "kind": "string",
+        "value": "0|first=1;k=0;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;term=_pm_1;type=variable;"
+      },
+      "scalar(dsp_11_2)": {
+        "kind": "string",
+        "value": "0|first=1;k=0;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;term=tst;type=variable;"
+      },
+      "scalar(dsp_11_3)": {
+        "kind": "string",
+        "value": "0|first=1;k=0;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;term=nosuchvar;type=variable;"
+      },
+      "scalar(dsp_11_4)": {
+        "kind": "string",
+        "value": "0|first=1;k=0;k_di=0;k_level=0;k_operator=0;k_term=1;output=1;skip=0;term=averyveryverylongnamethatislong;term1=averyveryv~g;type=variable;"
+      },
+      "scalar(dsp_12_1)": {
+        "kind": "string",
+        "value": "0|first=1;k=0;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;term=_pm_1;type=variable;"
+      },
+      "scalar(dsp_12_2)": {
+        "kind": "string",
+        "value": "0|first=1;k=0;k_di=0;k_level=0;k_operator=0;k_term=1;output=1;skip=0;term=averyveryverylongnamethatislong;term1=averyver~g;type=variable;"
+      },
+      "scalar(dsp_13_1)": {
+        "kind": "string",
+        "value": "0|first=1;k=0;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;term=tst;type=variable;"
+      },
+      "scalar(dsp_13_2)": {
+        "kind": "string",
+        "value": "0|first=1;k=0;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;term=averyveryverylongnamethatislong;type=variable;"
+      },
+      "scalar(dsp_14_1)": {
+        "kind": "string",
+        "value": "0|first=1;k=1;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;level=5;term=nosuch;type=factor;"
+      },
+      "scalar(dsp_14_2)": {
+        "kind": "string",
+        "value": "0|first=0;k=1;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;level=6;term=nosuch;type=factor;"
+      },
+      "scalar(dsp_15_1)": {
+        "kind": "string",
+        "value": "0|first=1;k=0;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;note=(empty);term=1.foreign;type=factor;"
+      },
+      "scalar(dsp_15_2)": {
+        "kind": "string",
+        "value": "0|first=1;fullfactorial=0;k=2;k_di=0;k_level=0;k_operator=0;k_term=2;output=1;skip=1;level=1 0;note=(empty);term=foreign#rep78;term1=foreign#;term2=rep78;type=interaction;"
+      },
+      "scalar(dsp_16_1)": {
+        "kind": "string",
+        "value": "0|first=1;fullfactorial=0;k=2;k_di=0;k_level=0;k_operator=0;k_term=2;output=1;skip=0;level=1 2;term=foreign@rep78;term1=foreign@;term2=rep78;type=interaction;"
+      },
+      "scalar(dsp_16_2)": {
+        "kind": "string",
+        "value": "0|first=0;fullfactorial=0;k=2;k_di=0;k_level=0;k_operator=0;k_term=2;output=1;skip=0;level=1 3;term=foreign@rep78;term1=foreign@;term2=rep78;type=interaction;"
+      },
+      "scalar(dsp_17_1)": {
+        "kind": "string",
+        "value": "0|first=1;k=0;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;operator=L1.;term=price;type=variable;"
+      },
+      "scalar(dsp_17_2)": {
+        "kind": "string",
+        "value": "0|first=0;k=0;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;operator=D1.;term=price;type=variable;"
+      },
+      "scalar(dsp_17_3)": {
+        "kind": "string",
+        "value": "0|first=0;k=0;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;operator=L2D.;term=price;type=variable;"
+      },
+      "scalar(dsp_17_4)": {
+        "kind": "string",
+        "value": "0|first=0;k=0;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;note=(omitted);operator=--.;term=price;type=variable;"
+      },
+      "scalar(dsp_18_1)": {
+        "kind": "string",
+        "value": "0|first=1;fullfactorial=0;k=0;k_di=0;k_level=0;k_operator=0;k_term=2;output=1;skip=0;term=c.price#c.price;term1=c.price#;term2=c.price;type=interaction;"
+      },
+      "scalar(dsp_18_2)": {
+        "kind": "string",
+        "value": "0|first=1;fullfactorial=0;k=0;k_di=0;k_level=0;k_operator=0;k_term=3;output=1;skip=1;term=c.price#c.price#c.mpg;term1=c.price#;term2=c.price#;term3=c.mpg;type=interaction;"
+      },
+      "scalar(dsp_18_3)": {
+        "kind": "string",
+        "value": "0|first=1;fullfactorial=0;k=1;k_di=0;k_level=0;k_operator=0;k_term=3;output=1;skip=1;level=1;term=foreign#c.price#c.mpg;term1=foreign#;term2=c.price#;term3=c.mpg;type=interaction;"
+      },
+      "scalar(dsp_19_1)": {
+        "kind": "string",
+        "value": "0|first=1;k=0;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;term=x;type=variable;"
+      },
+      "scalar(dsp_19_2)": {
+        "kind": "string",
+        "value": "0|first=1;k=0;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;term=z;type=variable;"
+      },
+      "scalar(dsp_19_3)": {
+        "kind": "string",
+        "value": "125|"
+      },
+      "scalar(dsp_19_4)": {
+        "kind": "string",
+        "value": "125|"
+      },
+      "scalar(dsp_19_5)": {
+        "kind": "string",
+        "value": "125|"
+      },
+      "scalar(dsp_1_1)": {
+        "kind": "string",
+        "value": "0|first=1;k=0;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;term=price;type=variable;"
+      },
+      "scalar(dsp_1_2)": {
+        "kind": "string",
+        "value": "0|first=1;k=0;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;term=1.foreign;type=factor;"
+      },
+      "scalar(dsp_20_1)": {
+        "kind": "string",
+        "value": "0|first=1;k=0;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;term=x;type=variable;"
+      },
+      "scalar(dsp_20_2)": {
+        "kind": "string",
+        "value": "125|"
+      },
+      "scalar(dsp_20_3)": {
+        "kind": "string",
+        "value": "125|"
+      },
+      "scalar(dsp_20_4)": {
+        "kind": "string",
+        "value": "125|"
+      },
+      "scalar(dsp_20_5)": {
+        "kind": "string",
+        "value": "125|"
+      },
+      "scalar(dsp_21_1)": {
+        "kind": "string",
+        "value": "0|first=1;k=0;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;term=x;type=variable;"
+      },
+      "scalar(dsp_21_2)": {
+        "kind": "string",
+        "value": "125|"
+      },
+      "scalar(dsp_21_3)": {
+        "kind": "string",
+        "value": "125|"
+      },
+      "scalar(dsp_21_4)": {
+        "kind": "string",
+        "value": "125|"
+      },
+      "scalar(dsp_21_5)": {
+        "kind": "string",
+        "value": "125|"
+      },
+      "scalar(dsp_22_1)": {
+        "kind": "string",
+        "value": "0|first=1;k=0;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;term=/cut1;type=variable;"
+      },
+      "scalar(dsp_22_2)": {
+        "kind": "string",
+        "value": "0|first=1;k=0;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;term=/lnsig;type=variable;"
+      },
+      "scalar(dsp_22_3)": {
+        "kind": "string",
+        "value": "125|"
+      },
+      "scalar(dsp_22_4)": {
+        "kind": "string",
+        "value": "125|"
+      },
+      "scalar(dsp_22_5)": {
+        "kind": "string",
+        "value": "125|"
+      },
+      "scalar(dsp_23_1)": {
+        "kind": "string",
+        "value": "0|first=1;k=0;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;term=x;type=variable;"
+      },
+      "scalar(dsp_23_2)": {
+        "kind": "string",
+        "value": "0|first=1;k=0;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;term=z;type=variable;"
+      },
+      "scalar(dsp_23_3)": {
+        "kind": "string",
+        "value": "0|first=1;k=0;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;term=x;type=variable;"
+      },
+      "scalar(dsp_23_4)": {
+        "kind": "string",
+        "value": "0|first=1;k=0;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;term=/cut1;type=variable;"
+      },
+      "scalar(dsp_23_5)": {
+        "kind": "string",
+        "value": "0|first=1;k=0;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;term=/lnsig;type=variable;"
+      },
+      "scalar(dsp_24_1)": {
+        "kind": "string",
+        "value": "0|first=1;k=0;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;term=_cons;type=variable;"
+      },
+      "scalar(dsp_24_2)": {
+        "kind": "string",
+        "value": "125|"
+      },
+      "scalar(dsp_24_3)": {
+        "kind": "string",
+        "value": "125|"
+      },
+      "scalar(dsp_24_4)": {
+        "kind": "string",
+        "value": "125|"
+      },
+      "scalar(dsp_25_1)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(dsp_25_2)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(dsp_25_3)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(dsp_25_4)": {
+        "kind": "string",
+        "value": "198|"
+      },
+      "scalar(dsp_26_1)": {
+        "kind": "string",
+        "value": "303|"
+      },
+      "scalar(dsp_26_2)": {
+        "kind": "string",
+        "value": "303|"
+      },
+      "scalar(dsp_26_3)": {
+        "kind": "string",
+        "value": "303|"
+      },
+      "scalar(dsp_26_4)": {
+        "kind": "string",
+        "value": "303|"
+      },
+      "scalar(dsp_27_1)": {
+        "kind": "string",
+        "value": "0|first=1;k=0;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;term=1.foreign;type=factor;"
+      },
+      "scalar(dsp_27_2)": {
+        "kind": "string",
+        "value": "0|first=1;k=0;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;term=1.foreign;type=factor;"
+      },
+      "scalar(dsp_28_1)": {
+        "kind": "string",
+        "value": "0|first=1;k=1;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;level=0;term=foreign;type=factor;"
+      },
+      "scalar(dsp_28_2)": {
+        "kind": "string",
+        "value": "0|first=0;k=1;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;level=1;term=foreign;type=factor;"
+      },
+      "scalar(dsp_29_1)": {
+        "kind": "string",
+        "value": "0|first=1;k=0;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;term=r1;type=variable;"
+      },
+      "scalar(dsp_29_2)": {
+        "kind": "string",
+        "value": "125|"
+      },
+      "scalar(dsp_2_1)": {
+        "kind": "string",
+        "value": "0|first=1;k=0;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;term=1.foreign;type=factor;"
+      },
+      "scalar(dsp_2_2)": {
+        "kind": "string",
+        "value": "0|first=1;k=0;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;term=price;type=variable;"
+      },
+      "scalar(dsp_3_1)": {
+        "kind": "string",
+        "value": "0|first=1;k=1;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;level=0;term=foreign;type=factor;"
+      },
+      "scalar(dsp_3_2)": {
+        "kind": "string",
+        "value": "0|first=0;k=1;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;level=1;term=foreign;type=factor;"
+      },
+      "scalar(dsp_4_1)": {
+        "kind": "string",
+        "value": "0|first=1;k=0;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;term=1.foreign;type=factor;"
+      },
+      "scalar(dsp_4_2)": {
+        "kind": "string",
+        "value": "0|first=1;k=0;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;term=2.rep78;type=factor;"
+      },
+      "scalar(dsp_5_1)": {
+        "kind": "string",
+        "value": "0|first=1;fullfactorial=0;k=1;k_di=0;k_level=0;k_operator=0;k_term=2;output=1;skip=0;level=1;term=foreign#c.price;term1=foreign#;term2=c.price;type=interaction;"
+      },
+      "scalar(dsp_6_1)": {
+        "kind": "string",
+        "value": "0|first=1;fullfactorial=0;k=2;k_di=0;k_level=0;k_operator=0;k_term=2;output=1;skip=0;level=1 2;term=foreign#rep78;term1=foreign#;term2=rep78;type=interaction;"
+      },
+      "scalar(dsp_7_1)": {
+        "kind": "string",
+        "value": "0|first=1;k=0;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;term=1.foreign;type=factor;"
+      },
+      "scalar(dsp_7_2)": {
+        "kind": "string",
+        "value": "0|first=1;fullfactorial=0;k=1;k_di=0;k_level=0;k_operator=0;k_term=2;output=1;skip=1;level=1;term=foreign#c.price;term1=foreign#;term2=c.price;type=interaction;"
+      },
+      "scalar(dsp_8_1)": {
+        "kind": "string",
+        "value": "0|first=1;k=1;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;level=0;note=(empty);term=foreign;type=factor;"
+      },
+      "scalar(dsp_8_2)": {
+        "kind": "string",
+        "value": "0|first=0;k=1;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;level=1;term=foreign;type=factor;"
+      },
+      "scalar(dsp_8_3)": {
+        "kind": "string",
+        "value": "0|first=1;k=0;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=1;note=(omitted);term=price;type=variable;"
+      },
+      "scalar(dsp_9_1)": {
+        "kind": "string",
+        "value": "0|first=1;k=1;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;level=0;note=(empty);term=foreign;type=factor;"
+      },
+      "scalar(dsp_9_2)": {
+        "kind": "string",
+        "value": "0|first=0;k=1;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;level=1;term=foreign;type=factor;"
+      },
+      "scalar(dsp_9_3)": {
+        "kind": "string",
+        "value": "0|first=1;k=0;k_di=0;k_level=0;k_operator=0;k_term=0;output=0;skip=1;note=(omitted);term=price;type=variable;"
+      },
+      "scalar(fa_1)": {
+        "kind": "string",
+        "value": "0|first=1;k=0;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;term=mpg;type=variable;"
+      },
+      "scalar(fa_10)": {
+        "kind": "string",
+        "value": "0|first=0;fullfactorial=0;k=2;k_di=0;k_level=0;k_operator=0;k_term=2;output=1;skip=0;level=Foreign#4;term=foreign#rep78;term1=foreign#;term2=rep78;type=interaction;"
+      },
+      "scalar(fa_11)": {
+        "kind": "string",
+        "value": "0|first=0;fullfactorial=0;k=2;k_di=0;k_level=0;k_operator=0;k_term=2;output=1;skip=0;level=Foreign#5;note=(empty);term=foreign#rep78;term1=foreign#;term2=rep78;type=interaction;"
+      },
+      "scalar(fa_12)": {
+        "kind": "string",
+        "value": "0|first=1;k=0;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=1;term=_cons;type=variable;"
+      },
+      "scalar(fa_2)": {
+        "kind": "string",
+        "value": "0|first=1;fullfactorial=0;k=2;k_di=0;k_level=0;k_operator=0;k_term=2;output=1;skip=1;level=Domestic#1;note=(base);term=foreign#rep78;term1=foreign#;term2=rep78;type=interaction;"
+      },
+      "scalar(fa_3)": {
+        "kind": "string",
+        "value": "0|first=0;fullfactorial=0;k=2;k_di=0;k_level=0;k_operator=0;k_term=2;output=1;skip=0;level=Domestic#2;term=foreign#rep78;term1=foreign#;term2=rep78;type=interaction;"
+      },
+      "scalar(fa_4)": {
+        "kind": "string",
+        "value": "0|first=0;fullfactorial=0;k=2;k_di=0;k_level=0;k_operator=0;k_term=2;output=1;skip=0;level=Domestic#3;term=foreign#rep78;term1=foreign#;term2=rep78;type=interaction;"
+      },
+      "scalar(fa_5)": {
+        "kind": "string",
+        "value": "0|first=0;fullfactorial=0;k=2;k_di=0;k_level=0;k_operator=0;k_term=2;output=1;skip=0;level=Domestic#4;term=foreign#rep78;term1=foreign#;term2=rep78;type=interaction;"
+      },
+      "scalar(fa_6)": {
+        "kind": "string",
+        "value": "0|first=0;fullfactorial=0;k=2;k_di=0;k_level=0;k_operator=0;k_term=2;output=1;skip=0;level=Domestic#5;term=foreign#rep78;term1=foreign#;term2=rep78;type=interaction;"
+      },
+      "scalar(fa_7)": {
+        "kind": "string",
+        "value": "0|first=0;fullfactorial=0;k=2;k_di=0;k_level=0;k_operator=0;k_term=2;output=1;skip=0;level=Foreign#1;note=(empty);term=foreign#rep78;term1=foreign#;term2=rep78;type=interaction;"
+      },
+      "scalar(fa_8)": {
+        "kind": "string",
+        "value": "0|first=0;fullfactorial=0;k=2;k_di=0;k_level=0;k_operator=0;k_term=2;output=1;skip=0;level=Foreign#2;note=(empty);term=foreign#rep78;term1=foreign#;term2=rep78;type=interaction;"
+      },
+      "scalar(fa_9)": {
+        "kind": "string",
+        "value": "0|first=0;fullfactorial=0;k=2;k_di=0;k_level=0;k_operator=0;k_term=2;output=1;skip=0;level=Foreign#3;term=foreign#rep78;term1=foreign#;term2=rep78;type=interaction;"
+      },
+      "scalar(fa_fit)": {
+        "kind": "string",
+        "value": "0|"
+      },
+      "scalar(fb_1)": {
+        "kind": "string",
+        "value": "0|first=1;k=0;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;term=mpg;type=variable;"
+      },
+      "scalar(fb_2)": {
+        "kind": "string",
+        "value": "0|first=1;k=1;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=1;level=Domestic;note=(base);term=foreign;type=factor;"
+      },
+      "scalar(fb_3)": {
+        "kind": "string",
+        "value": "0|first=0;k=1;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;level=Foreign;term=foreign;type=factor;"
+      },
+      "scalar(fb_4)": {
+        "kind": "string",
+        "value": "0|first=1;k=1;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=1;level=1;note=(base);term=rep78;type=factor;"
+      },
+      "scalar(fb_5)": {
+        "kind": "string",
+        "value": "0|first=0;k=1;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;level=2;term=rep78;type=factor;"
+      },
+      "scalar(fb_6)": {
+        "kind": "string",
+        "value": "0|first=0;k=1;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;level=3;term=rep78;type=factor;"
+      },
+      "scalar(fb_7)": {
+        "kind": "string",
+        "value": "0|first=0;k=1;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;level=4;term=rep78;type=factor;"
+      },
+      "scalar(fb_8)": {
+        "kind": "string",
+        "value": "0|first=0;k=1;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;level=5;term=rep78;type=factor;"
+      },
+      "scalar(fb_9)": {
+        "kind": "string",
+        "value": "0|first=1;k=0;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=1;term=_cons;type=variable;"
+      },
+      "scalar(fb_fit)": {
+        "kind": "string",
+        "value": "0|"
+      },
+      "scalar(fv_1)": {
+        "kind": "string",
+        "value": "0|first=1;k=0;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;term=mpg;type=variable;"
+      },
+      "scalar(fv_10)": {
+        "kind": "string",
+        "value": "0|first=0;fullfactorial=0;k=2;k_di=0;k_level=0;k_operator=0;k_term=2;output=0;skip=0;level=Domestic#2;note=(base);term=foreign#rep78;term1=foreign#;term2=rep78;type=interaction;"
+      },
+      "scalar(fv_11)": {
+        "kind": "string",
+        "value": "0|first=0;fullfactorial=0;k=2;k_di=0;k_level=0;k_operator=0;k_term=2;output=0;skip=0;level=Domestic#3;note=(base);term=foreign#rep78;term1=foreign#;term2=rep78;type=interaction;"
+      },
+      "scalar(fv_12)": {
+        "kind": "string",
+        "value": "0|first=0;fullfactorial=0;k=2;k_di=0;k_level=0;k_operator=0;k_term=2;output=0;skip=0;level=Domestic#4;note=(base);term=foreign#rep78;term1=foreign#;term2=rep78;type=interaction;"
+      },
+      "scalar(fv_13)": {
+        "kind": "string",
+        "value": "0|first=0;fullfactorial=0;k=2;k_di=0;k_level=0;k_operator=0;k_term=2;output=0;skip=0;level=Domestic#5;note=(base);term=foreign#rep78;term1=foreign#;term2=rep78;type=interaction;"
+      },
+      "scalar(fv_14)": {
+        "kind": "string",
+        "value": "0|first=0;fullfactorial=0;k=2;k_di=0;k_level=0;k_operator=0;k_term=2;output=1;skip=0;level=Foreign#1;note=(empty);term=foreign#rep78;term1=foreign#;term2=rep78;type=interaction;"
+      },
+      "scalar(fv_15)": {
+        "kind": "string",
+        "value": "0|first=0;fullfactorial=0;k=2;k_di=0;k_level=0;k_operator=0;k_term=2;output=1;skip=0;level=Foreign#2;note=(empty);term=foreign#rep78;term1=foreign#;term2=rep78;type=interaction;"
+      },
+      "scalar(fv_16)": {
+        "kind": "string",
+        "value": "0|first=0;fullfactorial=0;k=2;k_di=0;k_level=0;k_operator=0;k_term=2;output=1;skip=0;level=Foreign#3;term=foreign#rep78;term1=foreign#;term2=rep78;type=interaction;"
+      },
+      "scalar(fv_17)": {
+        "kind": "string",
+        "value": "0|first=0;fullfactorial=0;k=2;k_di=0;k_level=0;k_operator=0;k_term=2;output=1;skip=0;level=Foreign#4;note=(omitted);term=foreign#rep78;term1=foreign#;term2=rep78;type=interaction;"
+      },
+      "scalar(fv_18)": {
+        "kind": "string",
+        "value": "0|first=0;fullfactorial=0;k=2;k_di=0;k_level=0;k_operator=0;k_term=2;output=1;skip=0;level=Foreign#5;note=(empty);term=foreign#rep78;term1=foreign#;term2=rep78;type=interaction;"
+      },
+      "scalar(fv_19)": {
+        "kind": "string",
+        "value": "0|first=1;fullfactorial=0;k=0;k_di=0;k_level=0;k_operator=0;k_term=2;output=1;skip=1;term=c.mpg#c.weight;term1=c.mpg#;term2=c.weight;type=interaction;"
+      },
+      "scalar(fv_2)": {
+        "kind": "string",
+        "value": "0|first=1;k=1;k_di=0;k_level=0;k_operator=0;k_term=0;output=0;skip=1;level=Domestic;note=(base);term=foreign;type=factor;"
+      },
+      "scalar(fv_20)": {
+        "kind": "string",
+        "value": "0|first=1;fullfactorial=0;k=1;k_di=0;k_level=0;k_operator=0;k_term=2;output=1;skip=1;level=Domestic;term=foreign#c.weight;term1=foreign#;term2=c.weight;type=interaction;"
+      },
+      "scalar(fv_21)": {
+        "kind": "string",
+        "value": "0|first=0;fullfactorial=0;k=1;k_di=0;k_level=0;k_operator=0;k_term=2;output=1;skip=0;level=Foreign;term=foreign#c.weight;term1=foreign#;term2=c.weight;type=interaction;"
+      },
+      "scalar(fv_22)": {
+        "kind": "string",
+        "value": "0|first=1;k=0;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=1;term=_cons;type=variable;"
+      },
+      "scalar(fv_3)": {
+        "kind": "string",
+        "value": "0|first=1;k=1;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=1;level=Foreign;term=foreign;type=factor;"
+      },
+      "scalar(fv_4)": {
+        "kind": "string",
+        "value": "0|first=1;k=1;k_di=0;k_level=0;k_operator=0;k_term=0;output=0;skip=1;level=1;note=(base);term=rep78;type=factor;"
+      },
+      "scalar(fv_5)": {
+        "kind": "string",
+        "value": "0|first=0;k=1;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;level=2;term=rep78;type=factor;"
+      },
+      "scalar(fv_6)": {
+        "kind": "string",
+        "value": "0|first=0;k=1;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;level=3;term=rep78;type=factor;"
+      },
+      "scalar(fv_7)": {
+        "kind": "string",
+        "value": "0|first=0;k=1;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;level=4;term=rep78;type=factor;"
+      },
+      "scalar(fv_8)": {
+        "kind": "string",
+        "value": "0|first=0;k=1;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;level=5;term=rep78;type=factor;"
+      },
+      "scalar(fv_9)": {
+        "kind": "string",
+        "value": "0|first=1;fullfactorial=0;k=2;k_di=0;k_level=0;k_operator=0;k_term=2;output=0;skip=1;level=Domestic#1;note=(base);term=foreign#rep78;term1=foreign#;term2=rep78;type=interaction;"
+      },
+      "scalar(fv_fit)": {
+        "kind": "string",
+        "value": "0|"
+      },
+      "scalar(ts_1)": {
+        "kind": "string",
+        "value": "0|first=1;k=0;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;operator=L1.;term=mpg;type=variable;"
+      },
+      "scalar(ts_10)": {
+        "kind": "string",
+        "value": "0|first=1;k=0;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=1;term=_cons;type=variable;"
+      },
+      "scalar(ts_2)": {
+        "kind": "string",
+        "value": "0|first=1;k=0;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=1;operator=LD.;term=weight;type=variable;"
+      },
+      "scalar(ts_3)": {
+        "kind": "string",
+        "value": "0|first=1;fullfactorial=0;k=1;k_di=0;k_level=0;k_operator=0;k_term=2;output=0;skip=1;level=Domestic;note=(base);term=foreign#cL.mpg;term1=foreign#;term2=cL.mpg;type=interaction;"
+      },
+      "scalar(ts_4)": {
+        "kind": "string",
+        "value": "0|first=0;fullfactorial=0;k=1;k_di=0;k_level=0;k_operator=0;k_term=2;output=1;skip=0;level=Foreign;term=foreign#cL.mpg;term1=foreign#;term2=cL.mpg;type=interaction;"
+      },
+      "scalar(ts_5)": {
+        "kind": "string",
+        "value": "0|first=1;k=1;k_di=0;k_level=0;k_operator=0;k_term=0;output=0;skip=1;level=1;note=(base);term=L2.rep78;type=factor;"
+      },
+      "scalar(ts_6)": {
+        "kind": "string",
+        "value": "0|first=0;k=1;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;level=2;term=L2.rep78;type=factor;"
+      },
+      "scalar(ts_7)": {
+        "kind": "string",
+        "value": "0|first=0;k=1;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;level=3;term=L2.rep78;type=factor;"
+      },
+      "scalar(ts_8)": {
+        "kind": "string",
+        "value": "0|first=0;k=1;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;level=4;term=L2.rep78;type=factor;"
+      },
+      "scalar(ts_9)": {
+        "kind": "string",
+        "value": "0|first=0;k=1;k_di=0;k_level=0;k_operator=0;k_term=0;output=1;skip=0;level=5;term=L2.rep78;type=factor;"
+      },
+      "scalar(ts_fit)": {
+        "kind": "string",
+        "value": "0|"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n(5 missing values generated)\n. program define m19_ri, rclass\n  1.     return add\n  2.     matrix X = return(b)\n  3.     return scalar inner = X[1, 2] + return(s)\n  4. end\nNumber of observations (_N) was 0, now 74.\n(21 real changes made)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

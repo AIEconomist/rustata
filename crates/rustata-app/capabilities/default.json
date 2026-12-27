@@ -1,0 +1,22 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "The workbench window: listen for shell events and call the Rustata IPC commands, nothing else.",
+  "windows": ["main"],
+  "platforms": ["linux", "macOS", "windows"],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "allow-rustata-rpc",
+    "allow-rustata-pending-open-files",
+    "allow-rustata-menu-state",
+    "allow-rustata-quit",
+    "allow-rustata-telemetry-state",
+    "allow-rustata-telemetry-set",
+    "allow-rustata-telemetry-emit",
+    "allow-rustata-update-state",
+    "allow-rustata-update-start",
+    "allow-rustata-update-restart",
+    "allow-rustata-update-automatic"
+  ]
+}

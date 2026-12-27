@@ -1,0 +1,748 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2d_m17_xi_wrangle_macro_iv_anova",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(m17_an_ambig_rc)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(m17_an_c_f)": {
+        "kind": "float",
+        "value": 0.12211017475517373
+      },
+      "scalar(m17_an_dhash_f)": {
+        "kind": "float",
+        "value": 0.12211017475517373
+      },
+      "scalar(m17_an_hash_f)": {
+        "kind": "float",
+        "value": 0.12211017475517373
+      },
+      "scalar(m17_an_miss_rc)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(m17_an_pdash_f)": {
+        "kind": "float",
+        "value": 0.12211017475517373
+      },
+      "scalar(m17_an_pipe_f)": {
+        "kind": "float",
+        "value": 0.12211017475517373
+      },
+      "scalar(m17_an_qm_f)": {
+        "kind": "float",
+        "value": 0.12211017475517373
+      },
+      "scalar(m17_an_revdash_rc)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(m17_an_slash_f)": {
+        "kind": "float",
+        "value": 0.12211017475517373
+      },
+      "scalar(m17_an_slash_f1)": {
+        "kind": "float",
+        "value": 0.3045921338487285
+      },
+      "scalar(m17_an_spdash_f)": {
+        "kind": "float",
+        "value": 0.12211017475517373
+      },
+      "scalar(m17_an_tilde_f)": {
+        "kind": "float",
+        "value": 0.2425228900230899
+      },
+      "scalar(m17_an_wild_df)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(m17_an_wild_f)": {
+        "kind": "float",
+        "value": 0.12211017475517373
+      },
+      "scalar(m17_iv_ambig_tilde_rc)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(m17_iv_cc_b)": {
+        "kind": "float",
+        "value": 0.6807199512805483
+      },
+      "scalar(m17_iv_cc_p_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_iv_cc_se)": {
+        "kind": "float",
+        "value": 0.013932936982695961
+      },
+      "scalar(m17_iv_endog_d)": {
+        "kind": "float",
+        "value": 16.244224956066457
+      },
+      "scalar(m17_iv_endog_w)": {
+        "kind": "float",
+        "value": 16.244224956066457
+      },
+      "scalar(m17_iv_fv_wild_b)": {
+        "kind": "float",
+        "value": 0.6806948654308024
+      },
+      "scalar(m17_iv_fwl_b)": {
+        "kind": "float",
+        "value": 0.6595537063152964
+      },
+      "scalar(m17_iv_miss_prec_rc)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(m17_iv_orthog_c)": {
+        "kind": "float",
+        "value": 3.905269545400724
+      },
+      "scalar(m17_iv_orthog_d)": {
+        "kind": "float",
+        "value": 0.8062528741976336
+      },
+      "scalar(m17_iv_pall_b)": {
+        "kind": "float",
+        "value": 0.6595537063152964
+      },
+      "scalar(m17_iv_pall_nc_b)": {
+        "kind": "float",
+        "value": 0.8909822120392658
+      },
+      "scalar(m17_iv_pall_nc_pcons)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m17_iv_pall_noex_b)": {
+        "kind": "float",
+        "value": 0.6557136450377447
+      },
+      "scalar(m17_iv_pall_noex_pcons)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(m17_iv_pall_pcons)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_iv_paren_b)": {
+        "kind": "float",
+        "value": 0.6595537063152964
+      },
+      "scalar(m17_iv_qm_b)": {
+        "kind": "float",
+        "value": 0.6595537063152964
+      },
+      "scalar(m17_iv_revdash_rc)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(m17_iv_role_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m17_iv_spdash_b)": {
+        "kind": "float",
+        "value": 0.6595537063152964
+      },
+      "scalar(m17_iv_spdash_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_iv_tilde_b)": {
+        "kind": "float",
+        "value": 0.6595537063152964
+      },
+      "scalar(m17_iv_tilde_p_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_iv_wild_b)": {
+        "kind": "float",
+        "value": 0.6595537063152964
+      },
+      "scalar(m17_iv_wild_p_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_md_all_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_md_both_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_md_lower_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_md_sfn_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_md_sfnd_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_md_sfnstar_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_md_sstar_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_r2_an_2x2_ss5)": {
+        "kind": "float",
+        "value": 0.2972460750890864
+      },
+      "scalar(m17_r2_an_2x2_ss6)": {
+        "kind": "float",
+        "value": 0.04871081308181502
+      },
+      "scalar(m17_r2_an_2x2_ss7)": {
+        "kind": "float",
+        "value": 1.1721360508712682
+      },
+      "scalar(m17_r2_an_2x2_ss8)": {
+        "kind": "float",
+        "value": 0.26291364516565885
+      },
+      "scalar(m17_r2_an_3w_ss11)": {
+        "kind": "float",
+        "value": 1.551137739727853
+      },
+      "scalar(m17_r2_an_3w_ss4)": {
+        "kind": "float",
+        "value": 0.8297984785646122
+      },
+      "scalar(m17_r2_an_3w_ss5)": {
+        "kind": "float",
+        "value": 0.016315554120986064
+      },
+      "scalar(m17_r2_an_3w_ss6)": {
+        "kind": "float",
+        "value": 0.6487593937039442
+      },
+      "scalar(m17_r2_an_cldash_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m17_r2_an_cpdash_f)": {
+        "kind": "float",
+        "value": 3.4493317617988932
+      },
+      "scalar(m17_r2_an_ldash_dh_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m17_r2_an_ldash_h_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m17_r2_an_ldash_p_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m17_r2_an_lhs_ss2)": {
+        "kind": "float",
+        "value": 0.7170384674288179
+      },
+      "scalar(m17_r2_an_lhs_ss3)": {
+        "kind": "float",
+        "value": 18.1601556976077
+      },
+      "scalar(m17_r2_an_lhs_ss4)": {
+        "kind": "float",
+        "value": 4.305483362895249
+      },
+      "scalar(m17_r2_an_middash_f)": {
+        "kind": "float",
+        "value": 5.869175757815568
+      },
+      "scalar(m17_r2_an_pdash_ss3)": {
+        "kind": "float",
+        "value": 18.1601556976077
+      },
+      "scalar(m17_r2_an_pdash_ss4)": {
+        "kind": "float",
+        "value": 4.305483362895249
+      },
+      "scalar(m17_r2_an_rhsdash_f)": {
+        "kind": "float",
+        "value": 11.723176927851314
+      },
+      "scalar(m17_r2_an_t1_f3)": {
+        "kind": "float",
+        "value": 0.033967252362720544
+      },
+      "scalar(m17_r2_an_t1_f4)": {
+        "kind": "float",
+        "value": 10.18532506394838
+      },
+      "scalar(m17_r2_an_t1_ss3)": {
+        "kind": "float",
+        "value": 0.014358446000766634
+      },
+      "scalar(m17_r2_an_t1_ss4)": {
+        "kind": "float",
+        "value": 4.305483362895252
+      },
+      "scalar(m17_r2_an_t3_ss3)": {
+        "kind": "float",
+        "value": 0.017856549812786615
+      },
+      "scalar(m17_r2_an_t3_ss4)": {
+        "kind": "float",
+        "value": 4.129028441202435
+      },
+      "scalar(m17_r2_an_t3_ss5)": {
+        "kind": "float",
+        "value": 0.13350619275052633
+      },
+      "scalar(m17_r2_iv_cambig_rc)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(m17_r2_iv_cpdash_b)": {
+        "kind": "float",
+        "value": 0.8049146792298084
+      },
+      "scalar(m17_r2_iv_cprev_rc)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(m17_r2_iv_crev_rc)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(m17_r2_iv_ctilde_b)": {
+        "kind": "float",
+        "value": 0.8049146792298086
+      },
+      "scalar(m17_r2_iv_ctilde_p_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_r2_iv_endog_all_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m17_r2_iv_htilde_b)": {
+        "kind": "float",
+        "value": 0.7797220284948032
+      },
+      "scalar(m17_r2_iv_irev_rc)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(m17_r2_iv_itilde_b)": {
+        "kind": "float",
+        "value": 0.8049146792298084
+      },
+      "scalar(m17_r2_iv_l12tilde_b)": {
+        "kind": "float",
+        "value": 0.7521754826060254
+      },
+      "scalar(m17_r2_iv_ltilde_b)": {
+        "kind": "float",
+        "value": 0.6861335290514152
+      },
+      "scalar(m17_r2_iv_orthog_all_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m17_r2_iv_prev_rc)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(m17_r2_iv_ptilde_b)": {
+        "kind": "float",
+        "value": 0.8716756680230567
+      },
+      "scalar(m17_r2_rt_crev_rc)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(m17_r2_rt_ctilde_chi2)": {
+        "kind": "float",
+        "value": 16.757438042067925
+      },
+      "scalar(m17_r2_xi_badc_nv_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_r2_xi_badc_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m17_r2_xi_barepre_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_r2_xi_dig_nv_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_r2_xi_dig_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m17_r2_xi_dup_unm_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_r2_xi_len5_nv_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_r2_xi_len5_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m17_r2_xi_mix0_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m17_r2_xi_mix1_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m17_r2_xi_mix2_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m17_r2_xi_ncol_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m17_r2_xi_no_sppre_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_r2_xi_p21_1_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_r2_xi_p21_2a_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_r2_xi_p21_2b_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_r2_xi_pcol2_rc)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(m17_r2_xi_pcol_nv_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_r2_xi_pcol_rc)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(m17_r2_xi_unm_nv_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_r2_xi_unm_rc)": {
+        "kind": "float",
+        "value": 132.0
+      },
+      "scalar(m17_rt_tilde_chi2)": {
+        "kind": "float",
+        "value": 22.843313726791024
+      },
+      "scalar(m17_rt_wild_chi2)": {
+        "kind": "float",
+        "value": 22.87680556605914
+      },
+      "scalar(m17_w_append_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_w_collapse_clr)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_w_contract_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_w_cross_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_w_expand_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_w_fillin_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_w_merge_af_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_w_merge_af_rc)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(m17_w_merge_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_xi_abbr_vaoff_rc)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(m17_xi_allmiss_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m17_xi_bad_pfx_rc)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(m17_xi_bare_colon_rc)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(m17_xi_bare_drop_i_rc)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(m17_xi_bare_keep_z_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_xi_big10_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_xi_big9_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_xi_colon_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_xi_comma_ia_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m17_xi_dedup1_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_xi_dedup2_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_xi_dedup3_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_xi_dup_pre_lead_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_xi_dup_pre_pfx_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m17_xi_dup_pre_tr_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m17_xi_lead_if_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_xi_mal_bare_rc)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(m17_xi_mal_cdot_rc)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(m17_xi_mal_hash_rc)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(m17_xi_mal_paren_rc)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(m17_xi_mal_pipe_rc)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(m17_xi_mal_range_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m17_xi_mal_star_rc)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(m17_xi_noomit_up_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m17_xi_omit_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m17_xi_one_cc_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_xi_one_cc_v_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_xi_part_mal_rc)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(m17_xi_part_mal_v_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_xi_pre_cq_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_xi_pre_digit_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m17_xi_pre_emp_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_xi_pre_empq_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_xi_pre_len5_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m17_xi_pre_p_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m17_xi_pre_q_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_xi_pre_sp_lead_rc)": {
+        "kind": "float",
+        "value": 100.0
+      },
+      "scalar(m17_xi_pre_sp_pfx_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_xi_pre_spq_char_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_xi_pre_spq_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_xi_qm1_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_xi_qm_ambig_rc)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(m17_xi_qm_cc_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_xi_qm_miss_rc)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(m17_xi_sa_brack_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_xi_sa_if_rc)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(m17_xi_sa_in_rc)": {
+        "kind": "float",
+        "value": 101.0
+      },
+      "scalar(m17_xi_sa_paren_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_xi_strl_rc)": {
+        "kind": "float",
+        "value": 109.0
+      },
+      "scalar(m17_xi_tilde1_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_xi_tilde2_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_xi_tilde_ambig_rc)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(m17_xi_tilde_cc_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_xi_tilde_cx_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_xi_tilde_miss_rc)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(m17_xi_tilde_vaoff_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(m17_xi_zero_obs_rc)": {
+        "kind": "float",
+        "value": 198.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": ". * Wave 2D M17: xi / wrangle filedate / macro drop S_FN / ivreg2 & anova wildcards\n. * ============================================================================\n. clear all\nNumber of observations (_N) was 0, now 40.\n(file m17_base.dta not found)\nfile m17_base.dta saved\n. use \"m17_base.dta\", clear\ni.distcode7       _Idistcode7_1-4     (naturally coded; _Idistcode7_1 omitted)\ni.distcode7       _Idistcode7_1-4     (naturally coded; _Idistcode7_1 omitted)\ni.date_id         _Idate_id_1-3       (naturally coded; _Idate_id_1 omitted)\ni.rank_id         _Irank_id_1-2       (naturally coded; _Irank_id_1 omitted)\ni.dat~d*i.ran~d   _IdatXran_#_#       (coded as above)\ni.a               _Ia_1-3             (naturally coded; _Ia_1 omitted)\ni.a*distcode7     _IaXdistc_#         (coded as above)\ni.distcode7       _Idistcode7_1-4     (naturally coded; _Idistcode7_1 omitted)\ni.distcode7       _Idistcode7_1-4     (naturally coded; _Idistcode7_1 omitted)\ni.date_id         _Idate_id_1-3       (naturally coded; _Idate_id_1 omitted)\ni.rank_id         _Irank_id_1-2       (naturally coded; _Irank_id_1 omitted)\ni.dat~d*i.ran~d   _IdatXran_#_#       (coded as above)\ni.a               _Ia_1-3             (naturally coded; _Ia_1 omitted)\ni.b               _Ib_1-2             (naturally coded; _Ib_1 omitted)\ni.date_id         _Idate_id_1-3       (naturally coded; _Idate_id_1 omitted)\ni.rank_id         _Irank_id_1-2       (naturally coded; _Irank_id_1 omitted)\ni.dat~d*i.ran~d   _IdatXran_#_#       (coded as above)\n. use \"m17_base.dta\", clear\ni.a               _Ia_1-3             (naturally coded; _Ia_1 omitted)\ni.b               _Zb_1-2             (naturally coded; _Zb_1 omitted)\n. use \"m17_base.dta\", clear\ni.a               _Ia_1-3             (naturally coded; _Ia_1 omitted)\ni.a               _Ia_1-3             (naturally coded; _Ia_1 omitted)\n\n      Source |       SS           df       MS      Number of obs   =        40\n-------------+----------------------------------   F(2, 37)        =      0.84\n       Model |   28.971849         2  14.4859245   Prob > F        =    0.4397\n    Residual |  638.020211        37  17.2437895   R-squared       =    0.0434\n-------------+----------------------------------   Adj R-squared   =   -0.0083\n       Total |   666.99206        39  17.1023605   Root MSE        =    4.1526\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _Ia_2 |    .934263    1.59942     0.58   0.563     -2.30647    4.174996\n       _Ia_3 |    2.10651    1.62877     1.29   0.204    -1.193691    5.406711\n       _cons |   12.31314   1.151714    10.69   0.000     9.979543    14.64673\n------------------------------------------------------------------------------\ni.a               _Za_1-3             (naturally coded; _Za_1 omitted)\n\n      Source |       SS           df       MS      Number of obs   =        40\n-------------+----------------------------------   F(2, 37)        =      0.84\n       Model |   28.971849         2  14.4859245   Prob > F        =    0.4397\n    Residual |  638.020211        37  17.2437895   R-squared       =    0.0434\n-------------+----------------------------------   Adj R-squared   =   -0.0083\n       Total |   666.99206        39  17.1023605   Root MSE        =    4.1526\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _Za_2 |    .934263    1.59942     0.58   0.563     -2.30647    4.174996\n       _Za_3 |    2.10651    1.62877     1.29   0.204    -1.193691    5.406711\n       _cons |   12.31314   1.151714    10.69   0.000     9.979543    14.64673\n------------------------------------------------------------------------------\ni.a               _Za_1-3             (naturally coded; _Za_1 omitted)\n\n      Source |       SS           df       MS      Number of obs   =        40\n-------------+----------------------------------   F(2, 37)        =      0.84\n       Model |   28.971849         2  14.4859245   Prob > F        =    0.4397\n    Residual |  638.020211        37  17.2437895   R-squared       =    0.0434\n-------------+----------------------------------   Adj R-squared   =   -0.0083\n       Total |   666.99206        39  17.1023605   Root MSE        =    4.1526\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _Za_2 |    .934263    1.59942     0.58   0.563     -2.30647    4.174996\n       _Za_3 |    2.10651    1.62877     1.29   0.204    -1.193691    5.406711\n       _cons |   12.31314   1.151714    10.69   0.000     9.979543    14.64673\n------------------------------------------------------------------------------\ni.distco~789012   distcode789_1-3     (naturally coded; distcode789_1 omitted)\ni.a               _Za_1-3             (naturally coded; _Za_1 omitted)\n\n      Source |       SS           df       MS      Number of obs   =        40\n-------------+----------------------------------   F(2, 37)        =      0.84\n       Model |   28.971849         2  14.4859245   Prob > F        =    0.4397\n    Residual |  638.020211        37  17.2437895   R-squared       =    0.0434\n-------------+----------------------------------   Adj R-squared   =   -0.0083\n       Total |   666.99206        39  17.1023605   Root MSE        =    4.1526\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _Za_2 |    .934263    1.59942     0.58   0.563     -2.30647    4.174996\n       _Za_3 |    2.10651    1.62877     1.29   0.204    -1.193691    5.406711\n       _cons |   12.31314   1.151714    10.69   0.000     9.979543    14.64673\n------------------------------------------------------------------------------\ni.a               _Za_1-3             (naturally coded; _Za_1 omitted)\n. use \"m17_base.dta\", clear\ni.big9            _Ibig9_1-999999999  (naturally coded; _Ibig9_1 omitted)\ni.big10           _Ibig10_1-2         (_Ibig10_1 for big10==1 omitted)\ni.b               _Ib_1-2             (naturally coded; _Ib_1 omitted)\ni.big10*i.b       _IbigXb_#_#         (coded as above)\n(40 missing values generated)\n(40 observations deleted)\n. use \"m17_base.dta\", clear\ni.a               _Ia_1-3             (naturally coded; _Ia_1 omitted)\ni.a|x1            _IaXx1_#            (coded as above)\ni.a*x1            _IaXx1a#            (coded as above)\ni.a               _Ia_1-3             (naturally coded; _Ia_1 omitted)\ni.a*x1            _IaXx1_#            (coded as above)\ni.b               _Ib_1-2             (naturally coded; _Ib_1 omitted)\ni.b|x1            _IbXx1_#            (coded as above)\ni.a               _Ia_1-3             (naturally coded; _Ia_1 omitted)\ni.a*x1            _IaXx1_#            (coded as above)\ni.one             _Ione_1-1           (naturally coded; _Ione_1 omitted)\ni.b               _Ib_1-2             (naturally coded; _Ib_1 omitted)\ni.one*i.b                             (requires no interaction terms)\n. use \"m17_base.dta\", clear\n. clear\nNumber of observations (_N) was 0, now 4.\n(file m17_w_base.dta not found)\nfile m17_w_base.dta saved\nNumber of observations (_N) was 0, now 2.\n(file m17_w_um.dta not found)\nfile m17_w_um.dta saved\nNumber of observations (_N) was 0, now 2.\n(file m17_w_ua.dta not found)\nfile m17_w_ua.dta saved\n\n    Result                      Number of obs\n    -----------------------------------------\n    Not matched                             2\n        from master                         2  \n        from using                          0  \n\n    Matched                                 2  \n    -----------------------------------------\n(2 observations created)\n. use \"m17_base.dta\", clear\ni.date_id         _Idate_id_1-3       (naturally coded; _Idate_id_1 omitted)\ni.rank_id         _Irank_id_1-2       (naturally coded; _Irank_id_1 omitted)\ni.dat~d*i.ran~d   _IdatXran_#_#       (coded as above)\n\nIV (2SLS) estimation\n--------------------\n\nEstimates efficient for homoskedasticity only\nStatistics consistent for homoskedasticity only\n\n                                                      Number of obs =       40\n                                                      F(  4,    33) =   524.16\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =   657.769793                Centered R2   =   0.9905\nTotal (uncentered) SS   =   657.769793                Uncentered R2 =   0.9905\nResidual SS             =  6.235358315                Root MSE      =    .3948\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |     .68072   .0139329    48.86   0.000     .6534119     .708028\n _Idate_id_2 |   1.300119   .2198547     5.91   0.000     .8692121    1.731027\n _Idate_id_3 |   2.738808   .2196744    12.47   0.000     2.308254    3.169362\n _Irank_id_2 |   .5803527   .2198149     2.64   0.008     .1495235    1.011182\n------------------------------------------------------------------------------\nUnderidentification test (Anderson canon. corr. LM statistic):          22.982\n                                                   Chi-sq(1) P-val =    0.0000\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               44.567\nStock-Yogo weak ID test critical values: 10% maximal IV size             16.38\n                                         15% maximal IV size              8.96\n                                         20% maximal IV size              6.66\n                                         25% maximal IV size              5.53\nSource: Stock-Yogo (2005).  Reproduced by permission.\n------------------------------------------------------------------------------\nSargan statistic (overidentification test of all instruments):           0.000\n                                                 (equation exactly identified)\n------------------------------------------------------------------------------\nInstrumented:         x1\nIncluded instruments: _Idate_id_2 _Idate_id_3 _Irank_id_2\nExcluded instruments: z1\nPartialled-out:       _IdatXran_2_2 _IdatXran_3_2 _cons\n                      nb: total SS, model F and R2s are after partialling-out;\n                          any small-sample adjustments include partialled-out\n                          variables in regressor count K\n------------------------------------------------------------------------------\ni.distcode7       _Idistcode7_1-4     (naturally coded; _Idistcode7_1 omitted)\n\nIV (2SLS) estimation\n--------------------\n\nEstimates efficient for homoskedasticity only\nStatistics consistent for homoskedasticity only\n\n                                                      Number of obs =       40\n                                                      F(  1,    35) =   258.43\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  660.2732197                Centered R2   =   0.9286\nTotal (uncentered) SS   =  660.2732197                Uncentered R2 =   0.9286\nResidual SS             =  47.17333731                Root MSE      =    1.086\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .6595537   .0383784    17.19   0.000     .5843335    .7347739\n------------------------------------------------------------------------------\nUnderidentification test (Anderson canon. corr. LM statistic):          22.877\n                                                   Chi-sq(1) P-val =    0.0000\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               46.760\nStock-Yogo weak ID test critical values: 10% maximal IV size             16.38\n                                         15% maximal IV size              8.96\n                                         20% maximal IV size              6.66\n                                         25% maximal IV size              5.53\nSource: Stock-Yogo (2005).  Reproduced by permission.\n------------------------------------------------------------------------------\nSargan statistic (overidentification test of all instruments):           0.000\n                                                 (equation exactly identified)\n------------------------------------------------------------------------------\nInstrumented:         x1\nExcluded instruments: z1\nPartialled-out:       _Idistcode7_2 _Idistcode7_3 _Idistcode7_4 _cons\n                      nb: total SS, model F and R2s are after partialling-out;\n                          any small-sample adjustments include partialled-out\n                          variables in regressor count K\n------------------------------------------------------------------------------\n\nIV (2SLS) estimation\n--------------------\n\nEstimates efficient for homoskedasticity only\nStatistics consistent for homoskedasticity only\n\n                                                      Number of obs =       40\n                                                      F(  1,    35) =   258.43\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  660.2732197                Centered R2   =   0.9286\nTotal (uncentered) SS   =  660.2732197                Uncentered R2 =   0.9286\nResidual SS             =  47.17333731                Root MSE      =    1.086\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .6595537   .0383784    17.19   0.000     .5843335    .7347739\n------------------------------------------------------------------------------\nUnderidentification test (Anderson canon. corr. LM statistic):          22.877\n                                                   Chi-sq(1) P-val =    0.0000\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               46.760\nStock-Yogo weak ID test critical values: 10% maximal IV size             16.38\n                                         15% maximal IV size              8.96\n                                         20% maximal IV size              6.66\n                                         25% maximal IV size              5.53\nSource: Stock-Yogo (2005).  Reproduced by permission.\n------------------------------------------------------------------------------\nSargan statistic (overidentification test of all instruments):           0.000\n                                                 (equation exactly identified)\n------------------------------------------------------------------------------\nInstrumented:         x1\nExcluded instruments: z1\nPartialled-out:       _Idistcode7_2 _Idistcode7_3 _Idistcode7_4 _cons\n                      nb: total SS, model F and R2s are after partialling-out;\n                          any small-sample adjustments include partialled-out\n                          variables in regressor count K\n------------------------------------------------------------------------------\n\nIV (2SLS) estimation\n--------------------\n\nEstimates efficient for homoskedasticity only\nStatistics consistent for homoskedasticity only\n\n                                                      Number of obs =       40\n                                                      F(  1,    35) =   258.43\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  660.2732197                Centered R2   =   0.9286\nTotal (uncentered) SS   =  660.2732197                Uncentered R2 =   0.9286\nResidual SS             =  47.17333731                Root MSE      =    1.086\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .6595537   .0383784    17.19   0.000     .5843335    .7347739\n------------------------------------------------------------------------------\nUnderidentification test (Anderson canon. corr. LM statistic):          22.877\n                                                   Chi-sq(1) P-val =    0.0000\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               46.760\nStock-Yogo weak ID test critical values: 10% maximal IV size             16.38\n                                         15% maximal IV size              8.96\n                                         20% maximal IV size              6.66\n                                         25% maximal IV size              5.53\nSource: Stock-Yogo (2005).  Reproduced by permission.\n------------------------------------------------------------------------------\nSargan statistic (overidentification test of all instruments):           0.000\n                                                 (equation exactly identified)\n------------------------------------------------------------------------------\nInstrumented:         x1\nExcluded instruments: z1\nPartialled-out:       _Idistcode7_2 _Idistcode7_3 _Idistcode7_4 _cons\n                      nb: total SS, model F and R2s are after partialling-out;\n                          any small-sample adjustments include partialled-out\n                          variables in regressor count K\n------------------------------------------------------------------------------\n\nIV (2SLS) estimation\n--------------------\n\nEstimates efficient for homoskedasticity only\nStatistics consistent for homoskedasticity only\n\n                                                      Number of obs =       40\n                                                      F(  3,    35) =    86.76\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  662.7621911                Centered R2   =   0.9288\nTotal (uncentered) SS   =  662.7621911                Uncentered R2 =   0.9288\nResidual SS             =  47.17333731                Root MSE      =    1.086\n\n-------------------------------------------------------------------------------\n            y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n--------------+----------------------------------------------------------------\n           x1 |   .6595537   .0383784    17.19   0.000     .5843335    .7347739\n_Idistcode7_3 |   .7188087   .4871751     1.48   0.140     -.236037    1.673654\n_Idistcode7_4 |   .9682658     .48604     1.99   0.046     .0156449    1.920887\n-------------------------------------------------------------------------------\nUnderidentification test (Anderson canon. corr. LM statistic):          22.877\n                                                   Chi-sq(1) P-val =    0.0000\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               46.760\nStock-Yogo weak ID test critical values: 10% maximal IV size             16.38\n                                         15% maximal IV size              8.96\n                                         20% maximal IV size              6.66\n                                         25% maximal IV size              5.53\nSource: Stock-Yogo (2005).  Reproduced by permission.\n------------------------------------------------------------------------------\nSargan statistic (overidentification test of all instruments):           0.000\n                                                 (equation exactly identified)\n------------------------------------------------------------------------------\nInstrumented:         x1\nIncluded instruments: _Idistcode7_3 _Idistcode7_4\nExcluded instruments: z1\nPartialled-out:       _Idistcode7_2 _cons\n                      nb: total SS, model F and R2s are after partialling-out;\n                          any small-sample adjustments include partialled-out\n                          variables in regressor count K\n------------------------------------------------------------------------------\n\nIV (2SLS) estimation\n--------------------\n\nEstimates efficient for homoskedasticity only\nStatistics consistent for homoskedasticity only\n\n                                                      Number of obs =       40\n                                                      F(  1,    35) =   258.43\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  660.2732197                Centered R2   =   0.9286\nTotal (uncentered) SS   =  660.2732197                Uncentered R2 =   0.9286\nResidual SS             =  47.17333731                Root MSE      =    1.086\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .6595537   .0383784    17.19   0.000     .5843335    .7347739\n------------------------------------------------------------------------------\nUnderidentification test (Anderson canon. corr. LM statistic):          22.877\n                                                   Chi-sq(1) P-val =    0.0000\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               46.760\nStock-Yogo weak ID test critical values: 10% maximal IV size             16.38\n                                         15% maximal IV size              8.96\n                                         20% maximal IV size              6.66\n                                         25% maximal IV size              5.53\nSource: Stock-Yogo (2005).  Reproduced by permission.\n------------------------------------------------------------------------------\nSargan statistic (overidentification test of all instruments):           0.000\n                                                 (equation exactly identified)\n------------------------------------------------------------------------------\nInstrumented:         x1\nExcluded instruments: z1\nPartialled-out:       _Idistcode7_2 _Idistcode7_3 _Idistcode7_4 _cons\n                      nb: total SS, model F and R2s are after partialling-out;\n                          any small-sample adjustments include partialled-out\n                          variables in regressor count K\n------------------------------------------------------------------------------\n\nIV (2SLS) estimation\n--------------------\n\nEstimates efficient for homoskedasticity only\nStatistics consistent for homoskedasticity only\n\n                                                      Number of obs =       40\n                                                      F(  1,    36) =   472.71\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  1982.943517                Centered R2   =   0.9246\nTotal (uncentered) SS   =  2423.833616                Uncentered R2 =   0.9383\nResidual SS             =  149.5259294                Root MSE      =    1.933\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .8909822   .0388769    22.92   0.000     .8147849    .9671795\n------------------------------------------------------------------------------\nUnderidentification test (Anderson canon. corr. LM statistic):          32.017\n                                                   Chi-sq(1) P-val =    0.0000\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):              144.374\nStock-Yogo weak ID test critical values: 10% maximal IV size             16.38\n                                         15% maximal IV size              8.96\n                                         20% maximal IV size              6.66\n                                         25% maximal IV size              5.53\nSource: Stock-Yogo (2005).  Reproduced by permission.\n------------------------------------------------------------------------------\nSargan statistic (overidentification test of all instruments):           0.000\n                                                 (equation exactly identified)\n------------------------------------------------------------------------------\nInstrumented:         x1\nExcluded instruments: z1\nPartialled-out:       _Idistcode7_2 _Idistcode7_3 _Idistcode7_4\n                      nb: total SS, model F and R2s are after partialling-out;\n                          any small-sample adjustments include partialled-out\n                          variables in regressor count K\n------------------------------------------------------------------------------\n\nIV (2SLS) estimation\n--------------------\n\nEstimates efficient for homoskedasticity only\nStatistics consistent for homoskedasticity only\n\n                                                      Number of obs =       40\n                                                      F(  1,    38) =   252.82\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  666.9920596                Centered R2   =   0.9216\nTotal (uncentered) SS   =  7768.945796                Uncentered R2 =   0.9933\nResidual SS             =  52.31315638                Root MSE      =    1.144\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .6557136   .0401946    16.31   0.000     .5769337    .7344936\n       _cons |   5.292253   .5245357    10.09   0.000     4.264182    6.320325\n------------------------------------------------------------------------------\nUnderidentification test (Anderson canon. corr. LM statistic):          22.924\n                                                   Chi-sq(1) P-val =    0.0000\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               51.013\nStock-Yogo weak ID test critical values: 10% maximal IV size             16.38\n                                         15% maximal IV size              8.96\n                                         20% maximal IV size              6.66\n                                         25% maximal IV size              5.53\nSource: Stock-Yogo (2005).  Reproduced by permission.\n------------------------------------------------------------------------------\nSargan statistic (overidentification test of all instruments):           0.000\n                                                 (equation exactly identified)\n------------------------------------------------------------------------------\nInstrumented:         x1\nExcluded instruments: z1\n------------------------------------------------------------------------------\n\nIV (2SLS) estimation\n--------------------\n\nEstimates efficient for homoskedasticity only\nStatistics consistent for homoskedasticity only\n\n                                                      Number of obs =       40\n                                                      F(  2,    35) =   129.97\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  662.3115606                Centered R2   =   0.9288\nTotal (uncentered) SS   =  662.3115606                Uncentered R2 =   0.9288\nResidual SS             =  47.17333731                Root MSE      =    1.086\n\n-------------------------------------------------------------------------------\n            y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n--------------+----------------------------------------------------------------\n           x1 |   .6595537   .0383784    17.19   0.000     .5843335    .7347739\n_Idistcode7_4 |   .9682658     .48604     1.99   0.046     .0156449    1.920887\n-------------------------------------------------------------------------------\nUnderidentification test (Anderson canon. corr. LM statistic):          22.877\n                                                   Chi-sq(1) P-val =    0.0000\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               46.760\nStock-Yogo weak ID test critical values: 10% maximal IV size             16.38\n                                         15% maximal IV size              8.96\n                                         20% maximal IV size              6.66\n                                         25% maximal IV size              5.53\nSource: Stock-Yogo (2005).  Reproduced by permission.\n------------------------------------------------------------------------------\nSargan statistic (overidentification test of all instruments):           0.000\n                                                 (equation exactly identified)\n------------------------------------------------------------------------------\nInstrumented:         x1\nIncluded instruments: _Idistcode7_4\nExcluded instruments: z1\nPartialled-out:       _Idistcode7_2 _Idistcode7_3 _cons\n                      nb: total SS, model F and R2s are after partialling-out;\n                          any small-sample adjustments include partialled-out\n                          variables in regressor count K\n------------------------------------------------------------------------------\n\nIV (2SLS) estimation\n--------------------\n\nEstimates efficient for homoskedasticity only\nStatistics consistent for homoskedasticity only\n\n                                                      Number of obs =       40\n                                                      F(  1,    35) =   258.43\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  660.2732197                Centered R2   =   0.9286\nTotal (uncentered) SS   =  660.2732197                Uncentered R2 =   0.9286\nResidual SS             =  47.17333731                Root MSE      =    1.086\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .6595537   .0383784    17.19   0.000     .5843335    .7347739\n------------------------------------------------------------------------------\nUnderidentification test (Anderson canon. corr. LM statistic):          22.877\n                                                   Chi-sq(1) P-val =    0.0000\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               46.760\nStock-Yogo weak ID test critical values: 10% maximal IV size             16.38\n                                         15% maximal IV size              8.96\n                                         20% maximal IV size              6.66\n                                         25% maximal IV size              5.53\nSource: Stock-Yogo (2005).  Reproduced by permission.\n------------------------------------------------------------------------------\nSargan statistic (overidentification test of all instruments):           0.000\n                                                 (equation exactly identified)\n------------------------------------------------------------------------------\nInstrumented:         x1\nExcluded instruments: z1\nPartialled-out:       _Idistcode7_2 _Idistcode7_3 _Idistcode7_4 _cons\n                      nb: total SS, model F and R2s are after partialling-out;\n                          any small-sample adjustments include partialled-out\n                          variables in regressor count K\n------------------------------------------------------------------------------\n\nIV (2SLS) estimation\n--------------------\n\nEstimates efficient for homoskedasticity only\nStatistics consistent for homoskedasticity only\n\n                                                      Number of obs =       40\n                                                      F(  1,    33) =  4658.91\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  629.9389608                Centered R2   =   0.9958\nTotal (uncentered) SS   =  629.9389608                Uncentered R2 =   0.9958\nResidual SS             =  2.619394612                Root MSE      =    .2559\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .6806949   .0090581    75.15   0.000     .6629413    .6984484\n------------------------------------------------------------------------------\nUnderidentification test (Anderson canon. corr. LM statistic):          22.856\n                                                   Chi-sq(1) P-val =    0.0000\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               43.997\nStock-Yogo weak ID test critical values: 10% maximal IV size             16.38\n                                         15% maximal IV size              8.96\n                                         20% maximal IV size              6.66\n                                         25% maximal IV size              5.53\nSource: Stock-Yogo (2005).  Reproduced by permission.\n------------------------------------------------------------------------------\nSargan statistic (overidentification test of all instruments):           0.000\n                                                 (equation exactly identified)\n------------------------------------------------------------------------------\nInstrumented:         x1\nExcluded instruments: z1\nPartialled-out:       2.a 3.a _Idistcode7_2 _Idistcode7_3 _Idistcode7_4 _cons\n                      nb: total SS, model F and R2s are after partialling-out;\n                          any small-sample adjustments include partialled-out\n                          variables in regressor count K\n------------------------------------------------------------------------------\n\nIV (2SLS) estimation\n--------------------\n\nEstimates efficient for homoskedasticity only\nStatistics consistent for homoskedasticity only\n\n                                                      Number of obs =       40\n                                                      F(  1,    38) =   254.19\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  666.9920596                Centered R2   =   0.9216\nTotal (uncentered) SS   =  7768.945796                Uncentered R2 =   0.9933\nResidual SS             =  52.31029522                Root MSE      =    1.144\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .6559773   .0401022    16.36   0.000     .5773785    .7345761\n       _cons |   5.289024   .5234714    10.10   0.000     4.263039    6.315009\n------------------------------------------------------------------------------\nUnderidentification test (Anderson canon. corr. LM statistic):          23.028\n                                                   Chi-sq(4) P-val =    0.0001\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               11.873\nStock-Yogo weak ID test critical values:  5% maximal IV relative bias    16.85\n                                         10% maximal IV relative bias    10.27\n                                         20% maximal IV relative bias     6.71\n                                         30% maximal IV relative bias     5.34\n                                         10% maximal IV size             24.58\n                                         15% maximal IV size             13.96\n                                         20% maximal IV size             10.26\n                                         25% maximal IV size              8.31\nSource: Stock-Yogo (2005).  Reproduced by permission.\n------------------------------------------------------------------------------\nSargan statistic (overidentification test of all instruments):           3.905\n                                                   Chi-sq(3) P-val =    0.2719\n-orthog- option:\nSargan statistic (eqn. excluding suspect orthogonality conditions):      0.000\n                                                   Chi-sq(0) P-val =         .\nC statistic (exogeneity/orthogonality of suspect instruments):           3.905\n                                                   Chi-sq(3) P-val =    0.2719\nInstruments tested:   _Idistcode7_2 _Idistcode7_3 _Idistcode7_4\n------------------------------------------------------------------------------\nInstrumented:         x1\nExcluded instruments: z1 _Idistcode7_2 _Idistcode7_3 _Idistcode7_4\n------------------------------------------------------------------------------\n\nIV (2SLS) estimation\n--------------------\n\nEstimates efficient for homoskedasticity only\nStatistics consistent for homoskedasticity only\n\n                                                      Number of obs =       40\n                                                      F(  1,    38) =   340.47\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  666.9920596                Centered R2   =   0.9215\nTotal (uncentered) SS   =  7768.945796                Uncentered R2 =   0.9933\nResidual SS             =  52.35579342                Root MSE      =    1.144\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    .666467    .035205    18.93   0.000     .5974666    .7354675\n       _cons |   5.160524   .4676627    11.03   0.000     4.243922    6.077126\n------------------------------------------------------------------------------\nUnderidentification test (Anderson canon. corr. LM statistic):          29.907\n                                                   Chi-sq(5) P-val =    0.0000\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               20.149\nStock-Yogo weak ID test critical values:  5% maximal IV relative bias    18.37\n                                         10% maximal IV relative bias    10.83\n                                         20% maximal IV relative bias     6.77\n                                         30% maximal IV relative bias     5.25\n                                         10% maximal IV size             26.87\n                                         15% maximal IV size             15.09\n                                         20% maximal IV size             10.98\n                                         25% maximal IV size              8.84\nSource: Stock-Yogo (2005).  Reproduced by permission.\n------------------------------------------------------------------------------\nSargan statistic (overidentification test of all instruments):           4.199\n                                                   Chi-sq(4) P-val =    0.3797\n-orthog- option:\nSargan statistic (eqn. excluding suspect orthogonality conditions):      3.393\n                                                   Chi-sq(2) P-val =    0.1833\nC statistic (exogeneity/orthogonality of suspect instruments):           0.806\n                                                   Chi-sq(2) P-val =    0.6682\nInstruments tested:   z1 z2\n------------------------------------------------------------------------------\nInstrumented:         x1\nExcluded instruments: z1 z2 _Idistcode7_2 _Idistcode7_3 _Idistcode7_4\n------------------------------------------------------------------------------\n\nIV (2SLS) estimation\n--------------------\n\nEstimates efficient for homoskedasticity only\nStatistics consistent for homoskedasticity only\n\n                                                      Number of obs =       40\n                                                      F(  2,    37) =   355.39\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  666.9920596                Centered R2   =   0.9630\nTotal (uncentered) SS   =  7768.945796                Uncentered R2 =   0.9968\nResidual SS             =   24.6915494                Root MSE      =    .7857\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .4723992   .0708624     6.67   0.000     .3335115     .611287\n          x2 |   .3279935   .1125784     2.91   0.004      .107344    .5486431\n       _cons |   4.372717    .419836    10.42   0.000     3.549854    5.195581\n------------------------------------------------------------------------------\nUnderidentification test (Anderson canon. corr. LM statistic):          18.003\n                                                   Chi-sq(4) P-val =    0.0012\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):                5.565\nStock-Yogo weak ID test critical values:  5% maximal IV relative bias    13.97\n                                         10% maximal IV relative bias     8.78\n                                         20% maximal IV relative bias     5.91\n                                         30% maximal IV relative bias     4.79\n                                         10% maximal IV size             19.45\n                                         15% maximal IV size             11.22\n                                         20% maximal IV size              8.38\n                                         25% maximal IV size              6.89\nSource: Stock-Yogo (2005).  Reproduced by permission.\n------------------------------------------------------------------------------\nSargan statistic (overidentification test of all instruments):           0.415\n                                                   Chi-sq(3) P-val =    0.9370\n-endog- option:\nEndogeneity test of endogenous regressors:                              16.244\n                                                   Chi-sq(2) P-val =    0.0003\nRegressors tested:    x1 x2\n------------------------------------------------------------------------------\nInstrumented:         x1 x2\nExcluded instruments: z1 z2 _Idistcode7_2 _Idistcode7_3 _Idistcode7_4\n------------------------------------------------------------------------------\n\nIV (2SLS) estimation\n--------------------\n\nEstimates efficient for homoskedasticity only\nStatistics consistent for homoskedasticity only\n\n                                                      Number of obs =       40\n                                                      F(  2,    37) =   355.39\n                                                      Prob > F      =   0.0000\nTotal (centered) SS     =  666.9920596                Centered R2   =   0.9630\nTotal (uncentered) SS   =  7768.945796                Uncentered R2 =   0.9968\nResidual SS             =   24.6915494                Root MSE      =    .7857\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .4723992   .0708624     6.67   0.000     .3335115     .611287\n          x2 |   .3279935   .1125784     2.91   0.004      .107344    .5486431\n       _cons |   4.372717    .419836    10.42   0.000     3.549854    5.195581\n------------------------------------------------------------------------------\nUnderidentification test (Anderson canon. corr. LM statistic):          18.003\n                                                   Chi-sq(4) P-val =    0.0012\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):                5.565\nStock-Yogo weak ID test critical values:  5% maximal IV relative bias    13.97\n                                         10% maximal IV relative bias     8.78\n                                         20% maximal IV relative bias     5.91\n                                         30% maximal IV relative bias     4.79\n                                         10% maximal IV size             19.45\n                                         15% maximal IV size             11.22\n                                         20% maximal IV size              8.38\n                                         25% maximal IV size              6.89\nSource: Stock-Yogo (2005).  Reproduced by permission.\n------------------------------------------------------------------------------\nSargan statistic (overidentification test of all instruments):           0.415\n                                                   Chi-sq(3) P-val =    0.9370\n-endog- option:\nEndogeneity test of endogenous regressors:                              16.244\n                                                   Chi-sq(2) P-val =    0.0003\nRegressors tested:    x1 x2\n------------------------------------------------------------------------------\nInstrumented:         x1 x2\nExcluded instruments: z1 z2 _Idistcode7_2 _Idistcode7_3 _Idistcode7_4\n------------------------------------------------------------------------------\n\nAnderson canonical correlations LM test of rank of matrix\n  Test consistent for homoskedasticity only\nTest of rank=  0  rk=   22.88  Chi-sq(  1) p-value=0.0000\n\nAnderson canonical correlations LM test of rank of matrix\n  Test consistent for homoskedasticity only\nTest of rank=  0  rk=   22.84  Chi-sq(  1) p-value=0.0000\n. use \"m17_base.dta\", clear\ni.distcode7       _Idistcode7_1-4     (naturally coded; _Idistcode7_1 omitted)\n\n                         Number of obs =         40    R-squared     =  0.0101\n                         Root MSE      =    4.28263    Adj R-squared = -0.0724\n\n                  Source | Partial SS         df         MS        F    Prob>F\n             ------------+----------------------------------------------------\n                   Model |  6.7188399          3   2.2396133      0.12  0.9465\n                         |\n             _Idistcod~2 |  1.3437257          1   1.3437257      0.07  0.7882\n             _Idistcod~3 |  .01755574          1   .01755574      0.00  0.9755\n             _Idistcod~4 |  2.0383409          1   2.0383409      0.11  0.7408\n                         |\n                Residual |  660.27322         36   18.340923  \n             ------------+----------------------------------------------------\n                   Total |  666.99206         39   17.102361  \n\n                         Number of obs =         40    R-squared     =  0.0101\n                         Root MSE      =    4.28263    Adj R-squared = -0.0724\n\n                  Source | Partial SS         df         MS        F    Prob>F\n             ------------+----------------------------------------------------\n                   Model |  6.7188399          3   2.2396133      0.12  0.9465\n                         |\n             _Idistcod~2 |  1.3437257          1   1.3437257      0.07  0.7882\n             _Idistcod~3 |  .01755574          1   .01755574      0.00  0.9755\n             _Idistcod~4 |  2.0383409          1   2.0383409      0.11  0.7408\n                         |\n                Residual |  660.27322         36   18.340923  \n             ------------+----------------------------------------------------\n                   Total |  666.99206         39   17.102361  \n\n                         Number of obs =         40    R-squared     =  0.0101\n                         Root MSE      =    4.28263    Adj R-squared = -0.0724\n\n                  Source | Partial SS         df         MS        F    Prob>F\n             ------------+----------------------------------------------------\n                   Model |  6.7188399          3   2.2396133      0.12  0.9465\n                         |\n             _Idistcod~2 |  1.3437257          1   1.3437257      0.07  0.7882\n             _Idistcod~3 |  .01755574          1   .01755574      0.00  0.9755\n             _Idistcod~4 |  2.0383409          1   2.0383409      0.11  0.7408\n                         |\n                Residual |  660.27322         36   18.340923  \n             ------------+----------------------------------------------------\n                   Total |  666.99206         39   17.102361  \n\n                         Number of obs =         40    R-squared     =  0.0101\n                         Root MSE      =    4.28263    Adj R-squared = -0.0724\n\n                  Source | Partial SS         df         MS        F    Prob>F\n             ------------+----------------------------------------------------\n                   Model |  6.7188399          3   2.2396133      0.12  0.9465\n                         |\n             _Idistcod~2 |  1.3437257          1   1.3437257      0.07  0.7882\n             _Idistcod~3 |  .01755574          1   .01755574      0.00  0.9755\n             _Idistcod~4 |  2.0383409          1   2.0383409      0.11  0.7408\n                         |\n                Residual |  660.27322         36   18.340923  \n             ------------+----------------------------------------------------\n                   Total |  666.99206         39   17.102361  \n\n                         Number of obs =         40    R-squared     =  0.0063\n                         Root MSE      =    4.17626    Adj R-squared = -0.0198\n\n                  Source | Partial SS         df         MS        F    Prob>F\n             ------------+----------------------------------------------------\n                   Model |  4.2298685          1   4.2298685      0.24  0.6252\n                         |\n             _Idistcod~2 |  4.2298685          1   4.2298685      0.24  0.6252\n                         |\n                Residual |  662.76219         38    17.44111  \n             ------------+----------------------------------------------------\n                   Total |  666.99206         39   17.102361  \n\n                         Number of obs =         40    R-squared     =  0.0101\n                         Root MSE      =    4.28263    Adj R-squared = -0.0724\n\n                  Source | Partial SS         df         MS        F    Prob>F\n           --------------+----------------------------------------------------\n                   Model |  6.7188399          3   2.2396133      0.12  0.9465\n                         |\n           b#_Idistcod~2 |  6.7160672          2   3.3580336      0.18  0.8335\n           b#_Idistcod~3 |  .01755574          1   .01755574      0.00  0.9755\n           b#_Idistcod~4 |          0          0\n                         |\n                Residual |  660.27322         36   18.340923  \n           --------------+----------------------------------------------------\n                   Total |  666.99206         39   17.102361  \n\n                         Number of obs =         40    R-squared     =  0.0101\n                         Root MSE      =    4.28263    Adj R-squared = -0.0724\n\n                  Source | Partial SS         df         MS        F    Prob>F\n           --------------+----------------------------------------------------\n                   Model |  6.7188399          3   2.2396133      0.12  0.9465\n                         |\n                       b |  2.0383409          1   2.0383409      0.11  0.7408\n             _Idistcod~2 |  6.6920341          1   6.6920341      0.36  0.5496\n             _Idistcod~3 |  .01755574          1   .01755574      0.00  0.9755\n             _Idistcod~4 |          0          0\n           b#_Idistcod~2 |          0          0\n           b#_Idistcod~3 |          0          0\n           b#_Idistcod~4 |          0          0\n                         |\n                Residual |  660.27322         36   18.340923  \n           --------------+----------------------------------------------------\n                   Total |  666.99206         39   17.102361  \n\n                         Number of obs =         40    R-squared     =  0.0101\n                         Root MSE      =    4.28263    Adj R-squared = -0.0724\n\n                  Source | Partial SS         df         MS        F    Prob>F\n           --------------+----------------------------------------------------\n                   Model |  6.7188399          3   2.2396133      0.12  0.9465\n                         |\n           b|_Idistcod~2 |  6.7160672          2   3.3580336      0.18  0.8335\n           b|_Idistcod~3 |  .01755574          1   .01755574      0.00  0.9755\n           b|_Idistcod~4 |          0          0\n                         |\n                Residual |  660.27322         36   18.340923  \n           --------------+----------------------------------------------------\n                   Total |  666.99206         39   17.102361  \n\n                         Number of obs =         40    R-squared     =  0.0101\n                         Root MSE      =    4.28263    Adj R-squared = -0.0724\n\n                  Source | Partial SS         df         MS        F    Prob>F\n             ------------+----------------------------------------------------\n                   Model |  6.7188399          3   2.2396133      0.12  0.9465\n                         |\n             _Idistcod~2 |  1.3437257          1   1.3437257      0.07  0.7882\n             _Idistcod~3 |  .01755574          1   .01755574      0.00  0.9755\n             _Idistcod~4 |  2.0383409          1   2.0383409      0.11  0.7408\n                         |\n                Residual |  660.27322         36   18.340923  \n             ------------+----------------------------------------------------\n                   Total |  666.99206         39   17.102361  \n\n                         Number of obs =         40    R-squared     =  0.0101\n                         Root MSE      =    4.28263    Adj R-squared = -0.0724\n\n                  Source | Partial SS         df         MS        F    Prob>F\n             ------------+----------------------------------------------------\n                   Model |  6.7188399          3   2.2396133      0.12  0.9465\n                         |\n                       b |  2.0383409          1   2.0383409      0.30  0.6790\n             _Idistcod~2 |  6.6920341          1   6.6920341  \n             ------------+----------------------------------------------------\n             _Idistcod~3 |  .01755574          1   .01755574      0.00  0.9755\n             _Idistcod~4 |          0          0\n                         |\n                Residual |  660.27322         36   18.340923  \n             ------------+----------------------------------------------------\n                   Total |  666.99206         39   17.102361  \n. clear\nNumber of observations (_N) was 0, now 53.\n(file m17_r2_unbal.dta not found)\nfile m17_r2_unbal.dta saved\n. use \"m17_r2_unbal.dta\", clear\ni.c               _Ic_1-3             (naturally coded; _Ic_1 omitted)\ni.a               _Aa_1-3             (naturally coded; _Aa_1 omitted)\n\n                         Number of obs =         53    R-squared     =  0.5550\n                         Root MSE      =    .650165    Adj R-squared =  0.5076\n\n                  Source | Partial SS         df         MS        F    Prob>F\n              -----------+----------------------------------------------------\n                   Model |  24.777777          5   4.9555555     11.72  0.0000\n                         |\n                       b |  6.2729489          1   6.2729489     14.84  0.0004\n                   _Ic_2 |  .46781734          1   .46781734      1.11  0.2982\n                   _Ic_3 |  .01785655          1   .01785655      0.04  0.8380\n                 b#_Ic_2 |  4.1290284          1   4.1290284      9.77  0.0030\n                 b#_Ic_3 |  .13350619          1   .13350619      0.32  0.5768\n                         |\n                Residual |  19.867576         47   .42271438  \n              -----------+----------------------------------------------------\n                   Total |  44.645353         52   .85856448  \n\n                         Number of obs =         53    R-squared     =  0.5550\n                         Root MSE      =    .650165    Adj R-squared =  0.5076\n\n                  Source |    Seq. SS         df         MS        F    Prob>F\n              -----------+----------------------------------------------------\n                   Model |  24.777777          5   4.9555555     11.72  0.0000\n                         |\n                       b |   19.58467          1    19.58467     46.33  0.0000\n                   _Ic_2 |  .73975884          1   .73975884      1.75  0.1923\n                   _Ic_3 |  .01435845          1   .01435845      0.03  0.8546\n                 b#_Ic_2 |  4.3054834          1   4.3054834     10.19  0.0025\n                 b#_Ic_3 |  .13350619          1   .13350619      0.32  0.5768\n                         |\n                Residual |  19.867576         47   .42271438  \n              -----------+----------------------------------------------------\n                   Total |  44.645353         52   .85856448  \n\n                         Number of obs =         53    R-squared     =  0.5550\n                         Root MSE      =    .650165    Adj R-squared =  0.5076\n\n                  Source |    Seq. SS         df         MS        F    Prob>F\n              -----------+----------------------------------------------------\n                   Model |  24.777777          5   4.9555555     11.72  0.0000\n                         |\n                   _Ic_2 |  1.4615936          1   1.4615936      3.46  0.0692\n                   _Ic_3 |  .71703847          1   .71703847      1.70  0.1991\n                       b |  18.160156          1   18.160156     42.96  0.0000\n                 _Ic_2#b |  4.3054834          1   4.3054834     10.19  0.0025\n                 _Ic_3#b |  .13350619          1   .13350619      0.32  0.5768\n                         |\n                Residual |  19.867576         47   .42271438  \n              -----------+----------------------------------------------------\n                   Total |  44.645353         52   .85856448  \n\n                         Number of obs =         53    R-squared     =  0.3239\n                         Root MSE      =    .828281    Adj R-squared =  0.2009\n\n                  Source |    Seq. SS         df         MS        F    Prob>F\n             ------------+----------------------------------------------------\n                   Model |  14.459143          8   1.8073928      2.63  0.0188\n                         |\n                   _Aa_2 |  7.9448065          1   7.9448065     11.58  0.0014\n                   _Aa_3 |  2.4430032          1   2.4430032      3.56  0.0658\n                   _Ic_2 |  1.7090788          1   1.7090788      2.49  0.1216\n                   _Ic_3 |  .58124769          1   .58124769      0.85  0.3624\n             _Aa_2#_Ic_2 |  .29724608          1   .29724608      0.43  0.5138\n             _Aa_2#_Ic_3 |  .04871081          1   .04871081      0.07  0.7911\n             _Aa_3#_Ic_2 |  1.1721361          1   1.1721361      1.71  0.1980\n             _Aa_3#_Ic_3 |  .26291365          1   .26291365      0.38  0.5391\n                         |\n                Residual |   30.18621         44   .68605024  \n             ------------+----------------------------------------------------\n                   Total |  44.645353         52   .85856448  \n\n                         Number of obs =         53    R-squared     =  0.7403\n                         Root MSE      =    .575548    Adj R-squared =  0.6142\n\n                  Source |    Seq. SS         df         MS        F    Prob>F\n              -----------+----------------------------------------------------\n                   Model |  33.051394         17   1.9441996      5.87  0.0000\n                         |\n                       a |   10.38781          2   5.1939048     15.68  0.0000\n                       b |  15.644308          1   15.644308     47.23  0.0000\n                     a#b |  .23772307          2   .11886153      0.36  0.7010\n                   _Ic_2 |  .82979848          1   .82979848      2.51  0.1225\n                   _Ic_3 |  .01631555          1   .01631555      0.05  0.8257\n                 a#_Ic_2 |  .64875939          2    .3243797      0.98  0.3856\n                 a#_Ic_3 |   .1656399          2   .08281995      0.25  0.7802\n                 b#_Ic_2 |  2.9910476          1   2.9910476      9.03  0.0049\n                 b#_Ic_3 |  .06445205          1   .06445205      0.19  0.6619\n               a#b#_Ic_2 |  .51440166          2   .25720083      0.78  0.4678\n               a#b#_Ic_3 |  1.5511377          2   .77556887      2.34  0.1111\n                         |\n                Residual |   11.59396         35   .33125599  \n              -----------+----------------------------------------------------\n                   Total |  44.645353         52   .85856448  \n\n                         Number of obs =         53    R-squared     =  0.5550\n                         Root MSE      =    .650165    Adj R-squared =  0.5076\n\n                  Source |    Seq. SS         df         MS        F    Prob>F\n              -----------+----------------------------------------------------\n                   Model |  24.777777          5   4.9555555     11.72  0.0000\n                         |\n                   _Ic_2 |  1.4615936          1   1.4615936      3.46  0.0692\n                   _Ic_3 |  .71703847          1   .71703847      1.70  0.1991\n                       b |  18.160156          1   18.160156     42.96  0.0000\n                 _Ic_2#b |  4.3054834          1   4.3054834     10.19  0.0025\n                 _Ic_3#b |  .13350619          1   .13350619      0.32  0.5768\n                         |\n                Residual |  19.867576         47   .42271438  \n              -----------+----------------------------------------------------\n                   Total |  44.645353         52   .85856448  \n\n                         Number of obs =         53    R-squared     =  0.2233\n                         Root MSE      =    .849969    Adj R-squared =  0.1585\n\n                  Source | Partial SS         df         MS        F    Prob>F\n              -----------+----------------------------------------------------\n                   Model |  9.9678508          4   2.4919627      3.45  0.0148\n                         |\n                 b#_Ic_2 |  2.6809215          2   1.3404607      1.86  0.1674\n                 b#_Ic_3 |  7.9289348          2   3.9644674      5.49  0.0071\n                         |\n                Residual |  34.677502         48   .72244796  \n              -----------+----------------------------------------------------\n                   Total |  44.645353         52   .85856448  \n\n                         Number of obs =         53    R-squared     =  0.5550\n                         Root MSE      =    .650165    Adj R-squared =  0.5076\n\n                  Source | Partial SS         df         MS        F    Prob>F\n              -----------+----------------------------------------------------\n                   Model |  24.777777          5   4.9555555     11.72  0.0000\n                         |\n                 b#_Ic_2 |   13.46111          3   4.4870367     10.61  0.0000\n                 b#_Ic_3 |  .14906967          2   .07453484      0.18  0.8389\n                         |\n                Residual |  19.867576         47   .42271438  \n              -----------+----------------------------------------------------\n                   Total |  44.645353         52   .85856448  \n\n                         Number of obs =         53    R-squared     =  0.7403\n                         Root MSE      =    .575548    Adj R-squared =  0.6142\n\n                  Source | Partial SS         df         MS        F    Prob>F\n              -----------+----------------------------------------------------\n                   Model |  33.051394         17   1.9441996      5.87  0.0000\n                         |\n               a#_Ic_2#b |  15.292613         11   1.3902375      4.20  0.0006\n               a#_Ic_3#b |  1.7543413          6   .29239021      0.88  0.5178\n                         |\n                Residual |   11.59396         35   .33125599  \n              -----------+----------------------------------------------------\n                   Total |  44.645353         52   .85856448  \n. use \"m17_r2_unbal.dta\", clear\ni.a               _Za_1-3             (naturally coded; _Za_1 omitted)\n. use \"m17_r2_unbal.dta\", clear\ni.a               a_1-3               (naturally coded; a_1 omitted)\ni.b               b_1-2               (naturally coded; b_1 omitted)\ni.a               a_1-3               (naturally coded; a_1 omitted)\ni.b               _Zb_1-2             (naturally coded; _Zb_1 omitted)\ni.c               _Zc_1-3             (naturally coded; _Zc_1 omitted)\n. use \"m17_r2_unbal.dta\", clear\n. use \"m17_r2_unbal.dta\", clear\n. use \"m17_r2_unbal.dta\", clear\ni.distcode7       _Idistcode7_1-3     (naturally coded; _Idistcode7_1 omitted)\n\nTime variable: id, 1 to 53\n        Delta: 1 unit\n\nIV (2SLS) estimation\n--------------------\n\nEstimates efficient for homoskedasticity only\nStatistics consistent for homoskedasticity only\n\n                                                      Number of obs =       53\n                                                      F(  2,    49) =     7.59\n                                                      Prob > F      =   0.0013\nTotal (centered) SS     =  43.18375955                Centered R2   =   0.5190\nTotal (uncentered) SS   =  43.18375955                Uncentered R2 =   0.5190\nResidual SS             =  20.77244466                Root MSE      =     .626\n\n-------------------------------------------------------------------------------\n            y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n--------------+----------------------------------------------------------------\n           x1 |   .8049147   .2107301     3.82   0.000     .3918912    1.217938\n_Idistcode7_3 |   .6758129   .2367263     2.85   0.004     .2118378    1.139788\n-------------------------------------------------------------------------------\nUnderidentification test (Anderson canon. corr. LM statistic):          15.389\n                                                   Chi-sq(1) P-val =    0.0001\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               20.049\nStock-Yogo weak ID test critical values: 10% maximal IV size             16.38\n                                         15% maximal IV size              8.96\n                                         20% maximal IV size              6.66\n                                         25% maximal IV size              5.53\nSource: Stock-Yogo (2005).  Reproduced by permission.\n------------------------------------------------------------------------------\nSargan statistic (overidentification test of all instruments):           0.000\n                                                 (equation exactly identified)\n------------------------------------------------------------------------------\nInstrumented:         x1\nIncluded instruments: _Idistcode7_3\nExcluded instruments: z1\nPartialled-out:       _Idistcode7_2 _cons\n                      nb: total SS, model F and R2s are after partialling-out;\n                          any small-sample adjustments include partialled-out\n                          variables in regressor count K\n------------------------------------------------------------------------------\n\nIV (2SLS) estimation\n--------------------\n\nEstimates efficient for homoskedasticity only\nStatistics consistent for homoskedasticity only\n\n                                                      Number of obs =       53\n                                                      F(  1,    49) =    13.49\n                                                      Prob > F      =   0.0006\nTotal (centered) SS     =  42.46672108                Centered R2   =   0.5109\nTotal (uncentered) SS   =  42.46672108                Uncentered R2 =   0.5109\nResidual SS             =  20.77244466                Root MSE      =     .626\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .8049147   .2107301     3.82   0.000     .3918912    1.217938\n------------------------------------------------------------------------------\nUnderidentification test (Anderson canon. corr. LM statistic):          15.389\n                                                   Chi-sq(1) P-val =    0.0001\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               20.049\nStock-Yogo weak ID test critical values: 10% maximal IV size             16.38\n                                         15% maximal IV size              8.96\n                                         20% maximal IV size              6.66\n                                         25% maximal IV size              5.53\nSource: Stock-Yogo (2005).  Reproduced by permission.\n------------------------------------------------------------------------------\nSargan statistic (overidentification test of all instruments):           0.000\n                                                 (equation exactly identified)\n------------------------------------------------------------------------------\nInstrumented:         x1\nExcluded instruments: z1\nPartialled-out:       2.distcode7 3.distcode7 _cons\n                      nb: total SS, model F and R2s are after partialling-out;\n                          any small-sample adjustments include partialled-out\n                          variables in regressor count K\n------------------------------------------------------------------------------\n\nIV (2SLS) estimation\n--------------------\n\nEstimates efficient for homoskedasticity only\nStatistics consistent for homoskedasticity only\n\n                                                      Number of obs =       53\n                                                      F(  2,    47) =    11.05\n                                                      Prob > F      =   0.0001\nTotal (centered) SS     =  32.54846469                Centered R2   =   0.5957\nTotal (uncentered) SS   =  32.54846469                Uncentered R2 =   0.5957\nResidual SS             =  13.15934558                Root MSE      =    .4983\n\n-------------------------------------------------------------------------------\n            y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n--------------+----------------------------------------------------------------\n           x1 |   .8716757   .1834788     4.75   0.000     .5120638    1.231288\n_Idistcode7_3 |   .6548925   .1898026     3.45   0.001     .2828862    1.026899\n-------------------------------------------------------------------------------\nUnderidentification test (Anderson canon. corr. LM statistic):          14.821\n                                                   Chi-sq(1) P-val =    0.0001\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               18.244\nStock-Yogo weak ID test critical values: 10% maximal IV size             16.38\n                                         15% maximal IV size              8.96\n                                         20% maximal IV size              6.66\n                                         25% maximal IV size              5.53\nSource: Stock-Yogo (2005).  Reproduced by permission.\n------------------------------------------------------------------------------\nSargan statistic (overidentification test of all instruments):           0.000\n                                                 (equation exactly identified)\n------------------------------------------------------------------------------\nInstrumented:         x1\nIncluded instruments: _Idistcode7_3\nExcluded instruments: z1\nPartialled-out:       2.a 3.a _Idistcode7_2 _cons\n                      nb: total SS, model F and R2s are after partialling-out;\n                          any small-sample adjustments include partialled-out\n                          variables in regressor count K\n------------------------------------------------------------------------------\n\nIV (2SLS) estimation\n--------------------\n\nEstimates efficient for homoskedasticity only\nStatistics consistent for homoskedasticity only\n\n                                                      Number of obs =       52\n                                                      F(  1,    49) =     8.61\n                                                      Prob > F      =   0.0051\nTotal (centered) SS     =  44.47416398                Centered R2   =   0.3993\nTotal (uncentered) SS   =  44.47416398                Uncentered R2 =   0.3993\nResidual SS             =  26.71503855                Root MSE      =    .7168\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .6861335   .2269379     3.02   0.002     .2413434    1.130924\n------------------------------------------------------------------------------\nUnderidentification test (Anderson canon. corr. LM statistic):          16.183\n                                                   Chi-sq(1) P-val =    0.0001\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               22.139\nStock-Yogo weak ID test critical values: 10% maximal IV size             16.38\n                                         15% maximal IV size              8.96\n                                         20% maximal IV size              6.66\n                                         25% maximal IV size              5.53\nSource: Stock-Yogo (2005).  Reproduced by permission.\n------------------------------------------------------------------------------\nSargan statistic (overidentification test of all instruments):           0.000\n                                                 (equation exactly identified)\n------------------------------------------------------------------------------\nInstrumented:         x1\nExcluded instruments: z1\nPartialled-out:       L._Idistcode7_2 _cons\n                      nb: total SS, model F and R2s are after partialling-out;\n                          any small-sample adjustments include partialled-out\n                          variables in regressor count K\n------------------------------------------------------------------------------\n\nIV (2SLS) estimation\n--------------------\n\nEstimates efficient for homoskedasticity only\nStatistics consistent for homoskedasticity only\n\n                                                      Number of obs =       51\n                                                      F(  1,    47) =    11.13\n                                                      Prob > F      =   0.0017\nTotal (centered) SS     =  42.87505734                Centered R2   =   0.4374\nTotal (uncentered) SS   =  42.87505734                Uncentered R2 =   0.4374\nResidual SS             =   24.1193778                Root MSE      =    .6877\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .7521755    .216478     3.47   0.001     .3278865    1.176465\n------------------------------------------------------------------------------\nUnderidentification test (Anderson canon. corr. LM statistic):          16.142\n                                                   Chi-sq(1) P-val =    0.0001\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               21.765\nStock-Yogo weak ID test critical values: 10% maximal IV size             16.38\n                                         15% maximal IV size              8.96\n                                         20% maximal IV size              6.66\n                                         25% maximal IV size              5.53\nSource: Stock-Yogo (2005).  Reproduced by permission.\n------------------------------------------------------------------------------\nSargan statistic (overidentification test of all instruments):           0.000\n                                                 (equation exactly identified)\n------------------------------------------------------------------------------\nInstrumented:         x1\nExcluded instruments: z1\nPartialled-out:       L._Idistcode7_2 L2._Idistcode7_2 _cons\n                      nb: total SS, model F and R2s are after partialling-out;\n                          any small-sample adjustments include partialled-out\n                          variables in regressor count K\n------------------------------------------------------------------------------\n\nIV (2SLS) estimation\n--------------------\n\nEstimates efficient for homoskedasticity only\nStatistics consistent for homoskedasticity only\n\n                                                      Number of obs =       53\n                                                      F(  1,    48) =    13.26\n                                                      Prob > F      =   0.0007\nTotal (centered) SS     =  41.91806941                Centered R2   =   0.4830\nTotal (uncentered) SS   =  41.91806941                Uncentered R2 =   0.4830\nResidual SS             =  21.67285405                Root MSE      =    .6395\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    .779722   .2037495     3.83   0.000     .3803804    1.179064\n------------------------------------------------------------------------------\nUnderidentification test (Anderson canon. corr. LM statistic):          16.592\n                                                   Chi-sq(1) P-val =    0.0000\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               21.875\nStock-Yogo weak ID test critical values: 10% maximal IV size             16.38\n                                         15% maximal IV size              8.96\n                                         20% maximal IV size              6.66\n                                         25% maximal IV size              5.53\nSource: Stock-Yogo (2005).  Reproduced by permission.\n------------------------------------------------------------------------------\nSargan statistic (overidentification test of all instruments):           0.000\n                                                 (equation exactly identified)\n------------------------------------------------------------------------------\nInstrumented:         x1\nExcluded instruments: z1\nPartialled-out:       1b.a#c._Idistcode7_2 2.a#c._Idistcode7_2\n                      3.a#c._Idistcode7_2 _cons\n                      nb: total SS, model F and R2s are after partialling-out;\n                          any small-sample adjustments include partialled-out\n                          variables in regressor count K\n------------------------------------------------------------------------------\n\nIV (2SLS) estimation\n--------------------\n\nEstimates efficient for homoskedasticity only\nStatistics consistent for homoskedasticity only\n\n                                                      Number of obs =       53\n                                                      F(  1,    49) =    13.49\n                                                      Prob > F      =   0.0006\nTotal (centered) SS     =  42.46672108                Centered R2   =   0.5109\nTotal (uncentered) SS   =  42.46672108                Uncentered R2 =   0.5109\nResidual SS             =  20.77244466                Root MSE      =     .626\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   .8049147   .2107301     3.82   0.000     .3918912    1.217938\n------------------------------------------------------------------------------\nUnderidentification test (Anderson canon. corr. LM statistic):          15.389\n                                                   Chi-sq(1) P-val =    0.0001\n------------------------------------------------------------------------------\nWeak identification test (Cragg-Donald Wald F statistic):               20.049\nStock-Yogo weak ID test critical values: 10% maximal IV size             16.38\n                                         15% maximal IV size              8.96\n                                         20% maximal IV size              6.66\n                                         25% maximal IV size              5.53\nSource: Stock-Yogo (2005).  Reproduced by permission.\n------------------------------------------------------------------------------\nSargan statistic (overidentification test of all instruments):           0.000\n                                                 (equation exactly identified)\n------------------------------------------------------------------------------\nInstrumented:         x1\nExcluded instruments: z1\nPartialled-out:       _Idistcode7_2 _Idistcode7_3 _cons\n                      nb: total SS, model F and R2s are after partialling-out;\n                          any small-sample adjustments include partialled-out\n                          variables in regressor count K\n------------------------------------------------------------------------------\n\nAnderson canonical correlations LM test of rank of matrix\n  Test consistent for homoskedasticity only\nTest of rank=  0  rk=   16.76  Chi-sq(  1) p-value=0.0000\n",
+    "output_files": {},
+    "completed": true
+  }
+}

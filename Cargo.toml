@@ -1,0 +1,86 @@
+[workspace]
+members = [
+    "crates/rustata-kernel",
+    "crates/rustata-mata",
+    "crates/rustata-cli",
+    "crates/rustata-protocol",
+    "crates/rustata-stata-test",
+    "crates/rustata-test-features",
+]
+exclude = ["crates/rustata-app", "crates/rustata-wasm"]
+resolver = "2"
+
+[workspace.package]
+version = "0.2.0-beta.9"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/AIEconomist/rustata"
+
+# Without this line rustc runs "thin local LTO" inside every crate built with opt-level 1 or more: it
+# optimizes the crate's few hundred parts again, across each other. An edit to one function of
+# `rustata-kernel` then rebuilds most of the kernel. `"off"` skips that step in dev and test builds
+# only; `false` would not (it means thin local LTO). The release profiles below keep theirs.
+[profile.dev]
+lto = "off"
+
+# Speed up Tier-1 `cargo test` execution (Mata-heavy community `.ado` parity and 1M-row
+# viewport checks) without paying cold-build opt-level=2 across unrelated crates (tokio,
+# rustls, reqwest, etc.). Debug assertions stay enabled.
+[profile.dev.package.rustata-mata]
+opt-level = 2
+
+[profile.dev.package.rustata-kernel]
+opt-level = 1
+
+[profile.dev.package.faer]
+opt-level = 2
+
+[profile.dev.package.faer-traits]
+opt-level = 2
+
+[profile.dev.package.gemm]
+opt-level = 2
+
+[profile.dev.package.gemm-f64]
+opt-level = 2
+
+[profile.dev.package.gemm-c64]
+opt-level = 2
+
+[profile.dev.package.nano-gemm]
+opt-level = 2
+
+[profile.dev.package.nano-gemm-f64]
+opt-level = 2
+
+[profile.dev.package.pulp]
+opt-level = 2
+
+[profile.dev.package.fixreg-core]
+opt-level = 2
+
+[profile.dev.package.statrs]
+opt-level = 2
+
+# Single-threaded release codegen tuning: cross-crate ThinLTO + single codegen unit.
+# Keep `panic = "unwind"` (default) because `rustata-protocol` catches kernel panics via
+# `std::panic::catch_unwind`.
+[profile.release]
+lto = "thin"
+codegen-units = 1
+
+# A release build that compiles faster, for checks of results. Keep `[profile.release]` for
+# benchmarks (`RUSTATA_BENCH=1`) and installers.
+[profile.release-parity]
+inherits = "release"
+lto = false
+codegen-units = 16
+
+# The vendored copy the browser build uses: the pinned upstream revision plus wasm32 branches and a
+# faster `e(condxx)` / `e(condzz)`.
+[patch."https://github.com/leoliu0/fixreg"]
+fixreg-core = { path = "crates/rustata-wasm/vendor/fixreg-core" }
+
+# The matrix products below `faer`, with a faster look at the cache sizes on Linux.
+[patch.crates-io]
+private-gemm-x86 = { path = "crates/rustata-wasm/vendor/private-gemm-x86" }

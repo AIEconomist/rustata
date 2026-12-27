@@ -1,0 +1,161 @@
+{
+  "schema_version": 1,
+  "case_id": "rdrobust_rdbwselect_single_full",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "e(N)": {
+        "kind": "float",
+        "value": 1500.0
+      },
+      "e(N_l)": {
+        "kind": "float",
+        "value": 943.0
+      },
+      "e(N_r)": {
+        "kind": "float",
+        "value": 557.0
+      },
+      "e(b_msetwo_l)": {
+        "kind": "float",
+        "value": 22.345551380395108
+      },
+      "e(b_msetwo_r)": {
+        "kind": "float",
+        "value": 15.366337269970177
+      },
+      "e(bwselect)": {
+        "kind": "string",
+        "value": "msetwo"
+      },
+      "e(c)": {
+        "kind": "float",
+        "value": 59.1968
+      },
+      "e(cmd)": {
+        "kind": "string",
+        "value": "rdbwselect"
+      },
+      "e(cmdline)": {
+        "kind": "string",
+        "value": "rdbwselect y x, c(59.1968) bwselect(msetwo) covs(z1 z2) vce(hc1)"
+      },
+      "e(covs)": {
+        "kind": "string",
+        "value": "z1 z2"
+      },
+      "e(depvar)": {
+        "kind": "string",
+        "value": "y"
+      },
+      "e(h_msetwo_l)": {
+        "kind": "float",
+        "value": 14.435109217498866
+      },
+      "e(h_msetwo_r)": {
+        "kind": "float",
+        "value": 10.238290760463846
+      },
+      "e(kernel)": {
+        "kind": "string",
+        "value": "Triangular"
+      },
+      "e(p)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "e(precision)": {
+        "kind": "string",
+        "value": "double"
+      },
+      "e(q)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "e(runningvar)": {
+        "kind": "string",
+        "value": "x"
+      },
+      "e(title)": {
+        "kind": "string",
+        "value": "RD bandwidth selection (sharp), covariate-adjusted"
+      },
+      "e(vce_select)": {
+        "kind": "string",
+        "value": "hc1"
+      },
+      "e(vce_type)": {
+        "kind": "string",
+        "value": "HC1"
+      }
+    },
+    "matrices": {
+      "e(mat_b)": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 22.345551380395108
+          },
+          {
+            "kind": "finite",
+            "value": 15.366337269970177
+          }
+        ]
+      },
+      "e(mat_h)": {
+        "rows": 1,
+        "cols": 2,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 14.435109217498866
+          },
+          {
+            "kind": "finite",
+            "value": 10.238290760463846
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 1,500.\n\nBandwidth estimators for covariate-adjusted sharp RD local polynomial regression.\n\n Cutoff c = 59.1968 | Left of c Right of c            Number of obs =       1500\n-------------------+----------------------            Kernel        = Triangular\n     Number of obs |       943         557            VCE method    =        HC1\n          Min of x |    15.010      59.333\n          Max of x |    59.131      84.856\n    Order est. (p) |         1           1\n    Order bias (q) |         2           2\n\nOutcome: y. Running variable: x.\n--------------------------------------------------------------------------------\n                   |         BW est. (h)          |        BW bias (b)\n            Method | Left of c         Right of c | Left of c        Right of c\n-------------------+------------------------------+-----------------------------\n            msetwo |    14.435             10.238 |    22.346            15.366\n--------------------------------------------------------------------------------\nCovariate-adjusted estimates. Additional covariates included: 2\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -1,0 +1,3045 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2i_xtgls_panels_corr_igls_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(by_N)": {
+        "kind": "float",
+        "value": 20.0
+      },
+      "scalar(by_b1)": {
+        "kind": "float",
+        "value": 1.933484542176597
+      },
+      "scalar(corr_chi2)": {
+        "kind": "float",
+        "value": 1536.8244310638408
+      },
+      "scalar(corr_dfp)": {
+        "kind": "float",
+        "value": 27.0
+      },
+      "scalar(corr_igls_dfic)": {
+        "kind": "float",
+        "value": 13.0
+      },
+      "scalar(corr_igls_ll)": {
+        "kind": "float",
+        "value": -3.255477575910042
+      },
+      "scalar(corr_meta_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(corr_ncv)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(corr_pc)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(het_ar1_igls_ll_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(het_chi2)": {
+        "kind": "float",
+        "value": 553.5623399698068
+      },
+      "scalar(het_dfp)": {
+        "kind": "float",
+        "value": 33.0
+      },
+      "scalar(het_igls_Nic)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "scalar(het_igls_dfic)": {
+        "kind": "float",
+        "value": 7.0
+      },
+      "scalar(het_igls_ll)": {
+        "kind": "float",
+        "value": -21.24281114583509
+      },
+      "scalar(het_it2_ll)": {
+        "kind": "float",
+        "value": -21.24409225615444
+      },
+      "scalar(het_ll_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(het_ncv)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(het_vt_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(iid_N)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "scalar(iid_Ng)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(iid_Nt)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(iid_ar1_corr_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(iid_ar1_ll_miss)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(iid_ar1_ncr)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(iid_ar1_rho)": {
+        "kind": "float",
+        "value": 0.4407554215813985
+      },
+      "scalar(iid_chi2)": {
+        "kind": "float",
+        "value": 411.81518314989603
+      },
+      "scalar(iid_df)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(iid_dfp)": {
+        "kind": "float",
+        "value": 36.0
+      },
+      "scalar(iid_gavg)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(iid_gmax)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(iid_gmin)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(iid_igls_Nic)": {
+        "kind": "float",
+        "value": 40.0
+      },
+      "scalar(iid_igls_dfic)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(iid_igls_ll)": {
+        "kind": "float",
+        "value": -25.56083192787742
+      },
+      "scalar(iid_ll)": {
+        "kind": "float",
+        "value": -25.56083192787742
+      },
+      "scalar(iid_macros_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(iid_ncf)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(iid_ncr)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(iid_ncv)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(iid_nmk_chi2)": {
+        "kind": "float",
+        "value": 380.92904441365386
+      },
+      "scalar(iid_nmk_ll)": {
+        "kind": "float",
+        "value": -25.56083192787742
+      },
+      "scalar(iid_pc)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(iid_rank)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(post_lincom_est)": {
+        "kind": "float",
+        "value": 2.7779108080664647
+      },
+      "scalar(post_lincom_se)": {
+        "kind": "float",
+        "value": 0.15195931190967926
+      },
+      "scalar(post_test_chi2)": {
+        "kind": "float",
+        "value": 334.1811569871342
+      },
+      "scalar(pred_se_mean)": {
+        "kind": "float",
+        "value": 0.1359511979137184
+      },
+      "scalar(pred_xb_mean)": {
+        "kind": "float",
+        "value": 3.0829002755322015
+      },
+      "scalar(psar1_corr_ok)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(psar1_ncr)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(replay_ok)": {
+        "kind": "float",
+        "value": 1.0
+      }
+    },
+    "matrices": {
+      "B_corr": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 2.0453052818958097
+          },
+          {
+            "kind": "finite",
+            "value": -0.7967912673362001
+          },
+          {
+            "kind": "finite",
+            "value": 1.4888663077612074
+          }
+        ]
+      },
+      "B_corr_ar1": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 2.079765782798205
+          },
+          {
+            "kind": "finite",
+            "value": -0.8265275660219048
+          },
+          {
+            "kind": "finite",
+            "value": 1.48920088910472
+          }
+        ]
+      },
+      "B_corr_ar1_igls": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 2.3752660909109555
+          },
+          {
+            "kind": "finite",
+            "value": -0.8186039186405092
+          },
+          {
+            "kind": "finite",
+            "value": 1.4637393128659855
+          }
+        ]
+      },
+      "B_corr_igls": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 2.219677322520395
+          },
+          {
+            "kind": "finite",
+            "value": -0.8531672361907526
+          },
+          {
+            "kind": "finite",
+            "value": 1.4397990260345312
+          }
+        ]
+      },
+      "B_corr_psar1": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 2.0980930501631114
+          },
+          {
+            "kind": "finite",
+            "value": -0.832393512769383
+          },
+          {
+            "kind": "finite",
+            "value": 1.4659077330416608
+          }
+        ]
+      },
+      "B_corr_psar1_igls": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 2.3594990077765314
+          },
+          {
+            "kind": "finite",
+            "value": -0.8052272760360802
+          },
+          {
+            "kind": "finite",
+            "value": 1.468099956460121
+          }
+        ]
+      },
+      "B_het": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.959917184798921
+          },
+          {
+            "kind": "finite",
+            "value": -0.7747362816151888
+          },
+          {
+            "kind": "finite",
+            "value": 1.5333553863619809
+          }
+        ]
+      },
+      "B_het_ar1": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.984827852611983
+          },
+          {
+            "kind": "finite",
+            "value": -0.7930829554544818
+          },
+          {
+            "kind": "finite",
+            "value": 1.5437512642098339
+          }
+        ]
+      },
+      "B_het_ar1_igls": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 2.0143343859050424
+          },
+          {
+            "kind": "finite",
+            "value": -0.8073488757731573
+          },
+          {
+            "kind": "finite",
+            "value": 1.524428724670286
+          }
+        ]
+      },
+      "B_het_igls": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.9683052770417997
+          },
+          {
+            "kind": "finite",
+            "value": -0.7781809419292669
+          },
+          {
+            "kind": "finite",
+            "value": 1.528630061394968
+          }
+        ]
+      },
+      "B_het_it2": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.9635898305015544
+          },
+          {
+            "kind": "finite",
+            "value": -0.7757058079272534
+          },
+          {
+            "kind": "finite",
+            "value": 1.5316224270448906
+          }
+        ]
+      },
+      "B_het_psar1": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.9866715992854047
+          },
+          {
+            "kind": "finite",
+            "value": -0.7931298950304582
+          },
+          {
+            "kind": "finite",
+            "value": 1.5401134092313358
+          }
+        ]
+      },
+      "B_iid": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.9435917558997775
+          },
+          {
+            "kind": "finite",
+            "value": -0.7968621751331528
+          },
+          {
+            "kind": "finite",
+            "value": 1.5170822376014588
+          }
+        ]
+      },
+      "B_iid_ar1": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.9449417840018506
+          },
+          {
+            "kind": "finite",
+            "value": -0.8134770301226335
+          },
+          {
+            "kind": "finite",
+            "value": 1.5375326025933456
+          }
+        ]
+      },
+      "B_iid_psar1": {
+        "rows": 1,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "y1"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 1.9509739087761906
+          },
+          {
+            "kind": "finite",
+            "value": -0.812077228474128
+          },
+          {
+            "kind": "finite",
+            "value": 1.5383954097315886
+          }
+        ]
+      },
+      "S_corr": {
+        "rows": 4,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "_ee"
+          ],
+          [
+            "",
+            "_ee2"
+          ],
+          [
+            "",
+            "_ee3"
+          ],
+          [
+            "",
+            "_ee4"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "_ee"
+          ],
+          [
+            "",
+            "_ee2"
+          ],
+          [
+            "",
+            "_ee3"
+          ],
+          [
+            "",
+            "_ee4"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.08257801715485971
+          },
+          {
+            "kind": "finite",
+            "value": -0.0007538502285921816
+          },
+          {
+            "kind": "finite",
+            "value": 0.08085701430458014
+          },
+          {
+            "kind": "finite",
+            "value": -0.010627623158057292
+          },
+          {
+            "kind": "finite",
+            "value": -0.0007538502285921816
+          },
+          {
+            "kind": "finite",
+            "value": 0.11188795339540841
+          },
+          {
+            "kind": "finite",
+            "value": -0.053872583700343896
+          },
+          {
+            "kind": "finite",
+            "value": 0.1552402663975789
+          },
+          {
+            "kind": "finite",
+            "value": 0.08085701430458014
+          },
+          {
+            "kind": "finite",
+            "value": -0.053872583700343896
+          },
+          {
+            "kind": "finite",
+            "value": 0.20783616936173216
+          },
+          {
+            "kind": "finite",
+            "value": -0.18234675561409863
+          },
+          {
+            "kind": "finite",
+            "value": -0.010627623158057292
+          },
+          {
+            "kind": "finite",
+            "value": 0.1552402663975789
+          },
+          {
+            "kind": "finite",
+            "value": -0.18234675561409863
+          },
+          {
+            "kind": "finite",
+            "value": 0.43838045100667034
+          }
+        ]
+      },
+      "S_corr_ar1": {
+        "rows": 4,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "_ee"
+          ],
+          [
+            "",
+            "_ee2"
+          ],
+          [
+            "",
+            "_ee3"
+          ],
+          [
+            "",
+            "_ee4"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "_ee"
+          ],
+          [
+            "",
+            "_ee2"
+          ],
+          [
+            "",
+            "_ee3"
+          ],
+          [
+            "",
+            "_ee4"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.07244585892465738
+          },
+          {
+            "kind": "finite",
+            "value": 0.010755649558497324
+          },
+          {
+            "kind": "finite",
+            "value": 0.06713047790592092
+          },
+          {
+            "kind": "finite",
+            "value": 0.0015328887666067955
+          },
+          {
+            "kind": "finite",
+            "value": 0.010755649558497324
+          },
+          {
+            "kind": "finite",
+            "value": 0.09679079689468144
+          },
+          {
+            "kind": "finite",
+            "value": -0.032161552160300554
+          },
+          {
+            "kind": "finite",
+            "value": 0.1306624682056598
+          },
+          {
+            "kind": "finite",
+            "value": 0.06713047790592092
+          },
+          {
+            "kind": "finite",
+            "value": -0.032161552160300554
+          },
+          {
+            "kind": "finite",
+            "value": 0.14045295375295755
+          },
+          {
+            "kind": "finite",
+            "value": -0.09935094227331079
+          },
+          {
+            "kind": "finite",
+            "value": 0.0015328887666067955
+          },
+          {
+            "kind": "finite",
+            "value": 0.1306624682056598
+          },
+          {
+            "kind": "finite",
+            "value": -0.09935094227331079
+          },
+          {
+            "kind": "finite",
+            "value": 0.3155417397007921
+          }
+        ]
+      },
+      "S_corr_igls": {
+        "rows": 4,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "_ee"
+          ],
+          [
+            "",
+            "_ee2"
+          ],
+          [
+            "",
+            "_ee3"
+          ],
+          [
+            "",
+            "_ee4"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "_ee"
+          ],
+          [
+            "",
+            "_ee2"
+          ],
+          [
+            "",
+            "_ee3"
+          ],
+          [
+            "",
+            "_ee4"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.13942800879110392
+          },
+          {
+            "kind": "finite",
+            "value": 0.0017784500211254213
+          },
+          {
+            "kind": "finite",
+            "value": 0.09118833212981808
+          },
+          {
+            "kind": "finite",
+            "value": -0.007399226509486832
+          },
+          {
+            "kind": "finite",
+            "value": 0.0017784500211254213
+          },
+          {
+            "kind": "finite",
+            "value": 0.16263858488562988
+          },
+          {
+            "kind": "finite",
+            "value": -0.03941474535606466
+          },
+          {
+            "kind": "finite",
+            "value": 0.31167498791949927
+          },
+          {
+            "kind": "finite",
+            "value": 0.09118833212981808
+          },
+          {
+            "kind": "finite",
+            "value": -0.03941474535606466
+          },
+          {
+            "kind": "finite",
+            "value": 0.0870038024014198
+          },
+          {
+            "kind": "finite",
+            "value": -0.0921724508400812
+          },
+          {
+            "kind": "finite",
+            "value": -0.007399226509486832
+          },
+          {
+            "kind": "finite",
+            "value": 0.31167498791949927
+          },
+          {
+            "kind": "finite",
+            "value": -0.0921724508400812
+          },
+          {
+            "kind": "finite",
+            "value": 0.66105081349958
+          }
+        ]
+      },
+      "S_corr_psar1": {
+        "rows": 4,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "_ee"
+          ],
+          [
+            "",
+            "_ee2"
+          ],
+          [
+            "",
+            "_ee3"
+          ],
+          [
+            "",
+            "_ee4"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "_ee"
+          ],
+          [
+            "",
+            "_ee2"
+          ],
+          [
+            "",
+            "_ee3"
+          ],
+          [
+            "",
+            "_ee4"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.07368712820609215
+          },
+          {
+            "kind": "finite",
+            "value": 0.0023956247511359267
+          },
+          {
+            "kind": "finite",
+            "value": 0.0700769274883664
+          },
+          {
+            "kind": "finite",
+            "value": -0.028396549321827922
+          },
+          {
+            "kind": "finite",
+            "value": 0.0023956247511359267
+          },
+          {
+            "kind": "finite",
+            "value": 0.09651034330401106
+          },
+          {
+            "kind": "finite",
+            "value": -0.032080293678031745
+          },
+          {
+            "kind": "finite",
+            "value": 0.1365982814234706
+          },
+          {
+            "kind": "finite",
+            "value": 0.0700769274883664
+          },
+          {
+            "kind": "finite",
+            "value": -0.032080293678031745
+          },
+          {
+            "kind": "finite",
+            "value": 0.13656110842604974
+          },
+          {
+            "kind": "finite",
+            "value": -0.10062468659494726
+          },
+          {
+            "kind": "finite",
+            "value": -0.028396549321827922
+          },
+          {
+            "kind": "finite",
+            "value": 0.1365982814234706
+          },
+          {
+            "kind": "finite",
+            "value": -0.10062468659494726
+          },
+          {
+            "kind": "finite",
+            "value": 0.3097028113599858
+          }
+        ]
+      },
+      "S_het": {
+        "rows": 4,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ],
+          [
+            "",
+            "r3"
+          ],
+          [
+            "",
+            "r4"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ],
+          [
+            "",
+            "c4"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.08257801715485971
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.11188795339540843
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.2078361693617322
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.43838045100667034
+          }
+        ]
+      },
+      "S_het_ar1": {
+        "rows": 4,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ],
+          [
+            "",
+            "r3"
+          ],
+          [
+            "",
+            "r4"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ],
+          [
+            "",
+            "c4"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0724458589246574
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.09679079689468145
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.14045295375295758
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.31554173970079213
+          }
+        ]
+      },
+      "S_het_igls": {
+        "rows": 4,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ],
+          [
+            "",
+            "r3"
+          ],
+          [
+            "",
+            "r4"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ],
+          [
+            "",
+            "c4"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.08450388593712681
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.10865640640498697
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.19750958325963458
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.4536381183652415
+          }
+        ]
+      },
+      "S_het_psar1": {
+        "rows": 4,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ],
+          [
+            "",
+            "r3"
+          ],
+          [
+            "",
+            "r4"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ],
+          [
+            "",
+            "c4"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.07368712820609218
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.09651034330401106
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.1365611084260497
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.30970281135998573
+          }
+        ]
+      },
+      "S_iid": {
+        "rows": 4,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ],
+          [
+            "",
+            "r3"
+          ],
+          [
+            "",
+            "r4"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ],
+          [
+            "",
+            "c4"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.2101706477296676
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.2101706477296676
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.2101706477296676
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.2101706477296676
+          }
+        ]
+      },
+      "S_iid_ar1": {
+        "rows": 4,
+        "cols": 4,
+        "row_stripes": [
+          [
+            "",
+            "r1"
+          ],
+          [
+            "",
+            "r2"
+          ],
+          [
+            "",
+            "r3"
+          ],
+          [
+            "",
+            "r4"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "c1"
+          ],
+          [
+            "",
+            "c2"
+          ],
+          [
+            "",
+            "c3"
+          ],
+          [
+            "",
+            "c4"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.1563078373182721
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.1563078373182721
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.1563078373182721
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.0
+          },
+          {
+            "kind": "finite",
+            "value": 0.1563078373182721
+          }
+        ]
+      },
+      "V_corr": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0027377153974626517
+          },
+          {
+            "kind": "finite",
+            "value": -0.0009085854130184052
+          },
+          {
+            "kind": "finite",
+            "value": -0.0018787384031671434
+          },
+          {
+            "kind": "finite",
+            "value": -0.0009085854130184052
+          },
+          {
+            "kind": "finite",
+            "value": 0.0018823742392825766
+          },
+          {
+            "kind": "finite",
+            "value": 0.0014568861671138704
+          },
+          {
+            "kind": "finite",
+            "value": -0.0018787384031671434
+          },
+          {
+            "kind": "finite",
+            "value": 0.0014568861671138704
+          },
+          {
+            "kind": "finite",
+            "value": 0.005903095204977577
+          }
+        ]
+      },
+      "V_corr_ar1": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.004128525075606289
+          },
+          {
+            "kind": "finite",
+            "value": -0.000688956388449306
+          },
+          {
+            "kind": "finite",
+            "value": -0.003016667405203762
+          },
+          {
+            "kind": "finite",
+            "value": -0.000688956388449306
+          },
+          {
+            "kind": "finite",
+            "value": 0.002870700875815669
+          },
+          {
+            "kind": "finite",
+            "value": 0.001935932267901463
+          },
+          {
+            "kind": "finite",
+            "value": -0.003016667405203762
+          },
+          {
+            "kind": "finite",
+            "value": 0.001935932267901463
+          },
+          {
+            "kind": "finite",
+            "value": 0.013997272128777032
+          }
+        ]
+      },
+      "V_corr_ar1_igls": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0013182141309181822
+          },
+          {
+            "kind": "finite",
+            "value": 0.00018912084635843796
+          },
+          {
+            "kind": "finite",
+            "value": -0.0009642770477945044
+          },
+          {
+            "kind": "finite",
+            "value": 0.00018912084635843796
+          },
+          {
+            "kind": "finite",
+            "value": 0.000544907230261982
+          },
+          {
+            "kind": "finite",
+            "value": 0.00005928154318663749
+          },
+          {
+            "kind": "finite",
+            "value": -0.0009642770477945044
+          },
+          {
+            "kind": "finite",
+            "value": 0.00005928154318663749
+          },
+          {
+            "kind": "finite",
+            "value": 0.004603608199885836
+          }
+        ]
+      },
+      "V_corr_igls": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0011045193310190804
+          },
+          {
+            "kind": "finite",
+            "value": -0.00016262902356757282
+          },
+          {
+            "kind": "finite",
+            "value": -0.0007633958693101057
+          },
+          {
+            "kind": "finite",
+            "value": -0.00016262902356757282
+          },
+          {
+            "kind": "finite",
+            "value": 0.000620948124617288
+          },
+          {
+            "kind": "finite",
+            "value": 0.0002888254478406607
+          },
+          {
+            "kind": "finite",
+            "value": -0.0007633958693101057
+          },
+          {
+            "kind": "finite",
+            "value": 0.0002888254478406607
+          },
+          {
+            "kind": "finite",
+            "value": 0.0032068650077832182
+          }
+        ]
+      },
+      "V_corr_nmk": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0029596923215812455
+          },
+          {
+            "kind": "finite",
+            "value": -0.000982254500560438
+          },
+          {
+            "kind": "finite",
+            "value": -0.0020310685439644794
+          },
+          {
+            "kind": "finite",
+            "value": -0.000982254500560438
+          },
+          {
+            "kind": "finite",
+            "value": 0.002034999177602786
+          },
+          {
+            "kind": "finite",
+            "value": 0.0015750120725555356
+          },
+          {
+            "kind": "finite",
+            "value": -0.0020310685439644794
+          },
+          {
+            "kind": "finite",
+            "value": 0.0015750120725555356
+          },
+          {
+            "kind": "finite",
+            "value": 0.0063817245459217055
+          }
+        ]
+      },
+      "V_corr_psar1": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.004193147472775093
+          },
+          {
+            "kind": "finite",
+            "value": -0.0008125800274439147
+          },
+          {
+            "kind": "finite",
+            "value": -0.0025862952135917707
+          },
+          {
+            "kind": "finite",
+            "value": -0.0008125800274439147
+          },
+          {
+            "kind": "finite",
+            "value": 0.0031061209997193607
+          },
+          {
+            "kind": "finite",
+            "value": 0.002466453091255605
+          },
+          {
+            "kind": "finite",
+            "value": -0.0025862952135917707
+          },
+          {
+            "kind": "finite",
+            "value": 0.002466453091255605
+          },
+          {
+            "kind": "finite",
+            "value": 0.012327156492043178
+          }
+        ]
+      },
+      "V_corr_psar1_igls": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.0012583846382983178
+          },
+          {
+            "kind": "finite",
+            "value": 0.0002897660014697399
+          },
+          {
+            "kind": "finite",
+            "value": -0.001072162775635489
+          },
+          {
+            "kind": "finite",
+            "value": 0.0002897660014697399
+          },
+          {
+            "kind": "finite",
+            "value": 0.000605716427818739
+          },
+          {
+            "kind": "finite",
+            "value": -0.0000620058235572148
+          },
+          {
+            "kind": "finite",
+            "value": -0.001072162775635489
+          },
+          {
+            "kind": "finite",
+            "value": -0.0000620058235572148
+          },
+          {
+            "kind": "finite",
+            "value": 0.0072663637788384985
+          }
+        ]
+      },
+      "V_het": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.007168028196937108
+          },
+          {
+            "kind": "finite",
+            "value": -0.0017780792816683023
+          },
+          {
+            "kind": "finite",
+            "value": -0.004332344175418764
+          },
+          {
+            "kind": "finite",
+            "value": -0.0017780792816683023
+          },
+          {
+            "kind": "finite",
+            "value": 0.005152967961174594
+          },
+          {
+            "kind": "finite",
+            "value": 0.003848456723738175
+          },
+          {
+            "kind": "finite",
+            "value": -0.004332344175418764
+          },
+          {
+            "kind": "finite",
+            "value": 0.003848456723738175
+          },
+          {
+            "kind": "finite",
+            "value": 0.007805002467461715
+          }
+        ]
+      },
+      "V_het_ar1": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.01052000606928627
+          },
+          {
+            "kind": "finite",
+            "value": -0.001839782979210067
+          },
+          {
+            "kind": "finite",
+            "value": -0.00700948158588833
+          },
+          {
+            "kind": "finite",
+            "value": -0.001839782979210067
+          },
+          {
+            "kind": "finite",
+            "value": 0.008892060448356782
+          },
+          {
+            "kind": "finite",
+            "value": 0.006039305854309374
+          },
+          {
+            "kind": "finite",
+            "value": -0.00700948158588833
+          },
+          {
+            "kind": "finite",
+            "value": 0.006039305854309374
+          },
+          {
+            "kind": "finite",
+            "value": 0.015397437529039484
+          }
+        ]
+      },
+      "V_het_ar1_igls": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.01023336726862838
+          },
+          {
+            "kind": "finite",
+            "value": -0.001318961396351344
+          },
+          {
+            "kind": "finite",
+            "value": -0.006670729534918148
+          },
+          {
+            "kind": "finite",
+            "value": -0.001318961396351344
+          },
+          {
+            "kind": "finite",
+            "value": 0.0086663750979861
+          },
+          {
+            "kind": "finite",
+            "value": 0.005569587083086499
+          },
+          {
+            "kind": "finite",
+            "value": -0.006670729534918148
+          },
+          {
+            "kind": "finite",
+            "value": 0.005569587083086499
+          },
+          {
+            "kind": "finite",
+            "value": 0.014916286183137981
+          }
+        ]
+      },
+      "V_het_igls": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.007051904545458372
+          },
+          {
+            "kind": "finite",
+            "value": -0.001647667475210033
+          },
+          {
+            "kind": "finite",
+            "value": -0.004218223071872918
+          },
+          {
+            "kind": "finite",
+            "value": -0.001647667475210033
+          },
+          {
+            "kind": "finite",
+            "value": 0.0050448721463443
+          },
+          {
+            "kind": "finite",
+            "value": 0.0037079863193005664
+          },
+          {
+            "kind": "finite",
+            "value": -0.004218223071872918
+          },
+          {
+            "kind": "finite",
+            "value": 0.0037079863193005664
+          },
+          {
+            "kind": "finite",
+            "value": 0.007646690189867285
+          }
+        ]
+      },
+      "V_het_nmk": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.007749219672364442
+          },
+          {
+            "kind": "finite",
+            "value": -0.0019222478720738404
+          },
+          {
+            "kind": "finite",
+            "value": -0.004683615324777042
+          },
+          {
+            "kind": "finite",
+            "value": -0.0019222478720738404
+          },
+          {
+            "kind": "finite",
+            "value": 0.0055707761742428055
+          },
+          {
+            "kind": "finite",
+            "value": 0.004160493755392622
+          },
+          {
+            "kind": "finite",
+            "value": -0.004683615324777042
+          },
+          {
+            "kind": "finite",
+            "value": 0.004160493755392622
+          },
+          {
+            "kind": "finite",
+            "value": 0.008437840505364017
+          }
+        ]
+      },
+      "V_het_psar1": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.010118259953038711
+          },
+          {
+            "kind": "finite",
+            "value": -0.0022490872572675526
+          },
+          {
+            "kind": "finite",
+            "value": -0.006597157236641444
+          },
+          {
+            "kind": "finite",
+            "value": -0.0022490872572675526
+          },
+          {
+            "kind": "finite",
+            "value": 0.008457908814523478
+          },
+          {
+            "kind": "finite",
+            "value": 0.006245034983913311
+          },
+          {
+            "kind": "finite",
+            "value": -0.006597157236641444
+          },
+          {
+            "kind": "finite",
+            "value": 0.006245034983913311
+          },
+          {
+            "kind": "finite",
+            "value": 0.014351638879235325
+          }
+        ]
+      },
+      "V_iid": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.009936085421373706
+          },
+          {
+            "kind": "finite",
+            "value": -0.0014869411552815574
+          },
+          {
+            "kind": "finite",
+            "value": -0.006431831469765167
+          },
+          {
+            "kind": "finite",
+            "value": -0.0014869411552815574
+          },
+          {
+            "kind": "finite",
+            "value": 0.008317230617025707
+          },
+          {
+            "kind": "finite",
+            "value": 0.005112738831855292
+          },
+          {
+            "kind": "finite",
+            "value": -0.006431831469765167
+          },
+          {
+            "kind": "finite",
+            "value": 0.005112738831855292
+          },
+          {
+            "kind": "finite",
+            "value": 0.01154556346509757
+          }
+        ]
+      },
+      "V_iid_ar1": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.013980766513777627
+          },
+          {
+            "kind": "finite",
+            "value": -0.0013697288942572327
+          },
+          {
+            "kind": "finite",
+            "value": -0.009883841387232533
+          },
+          {
+            "kind": "finite",
+            "value": -0.0013697288942572327
+          },
+          {
+            "kind": "finite",
+            "value": 0.013219351951311818
+          },
+          {
+            "kind": "finite",
+            "value": 0.00791618447066366
+          },
+          {
+            "kind": "finite",
+            "value": -0.009883841387232533
+          },
+          {
+            "kind": "finite",
+            "value": 0.00791618447066366
+          },
+          {
+            "kind": "finite",
+            "value": 0.021469757433200603
+          }
+        ]
+      },
+      "V_iid_nmk": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.010741713969052656
+          },
+          {
+            "kind": "finite",
+            "value": -0.0016075039516557379
+          },
+          {
+            "kind": "finite",
+            "value": -0.006953331318665046
+          },
+          {
+            "kind": "finite",
+            "value": -0.0016075039516557379
+          },
+          {
+            "kind": "finite",
+            "value": 0.008991600667054818
+          },
+          {
+            "kind": "finite",
+            "value": 0.005527285223627342
+          },
+          {
+            "kind": "finite",
+            "value": -0.006953331318665046
+          },
+          {
+            "kind": "finite",
+            "value": 0.005527285223627342
+          },
+          {
+            "kind": "finite",
+            "value": 0.012481690232537914
+          }
+        ]
+      },
+      "V_iid_psar1": {
+        "rows": 3,
+        "cols": 3,
+        "row_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "col_stripes": [
+          [
+            "",
+            "x1"
+          ],
+          [
+            "",
+            "x2"
+          ],
+          [
+            "",
+            "_cons"
+          ]
+        ],
+        "values": [
+          {
+            "kind": "finite",
+            "value": 0.01358762069188445
+          },
+          {
+            "kind": "finite",
+            "value": -0.0019297071383520823
+          },
+          {
+            "kind": "finite",
+            "value": -0.009287337080768086
+          },
+          {
+            "kind": "finite",
+            "value": -0.0019297071383520823
+          },
+          {
+            "kind": "finite",
+            "value": 0.012663232266679645
+          },
+          {
+            "kind": "finite",
+            "value": 0.0083580355195362
+          },
+          {
+            "kind": "finite",
+            "value": -0.009287337080768086
+          },
+          {
+            "kind": "finite",
+            "value": 0.0083580355195362
+          },
+          {
+            "kind": "finite",
+            "value": 0.020848998259988278
+          }
+        ]
+      }
+    },
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 40.\n\nPanel variable: id (strongly balanced)\n Time variable: t, 1 to 10\n         Delta: 1 unit\n. xtgls y x1 x2\n\nCross-sectional time-series FGLS regression\n\nCoefficients:  generalized least squares\nPanels:        homoskedastic\nCorrelation:   no autocorrelation\n\nEstimated covariances      =         1          Number of obs     =         40\nEstimated autocorrelations =         0          Number of groups  =          4\nEstimated coefficients     =         3          Time periods      =         10\n                                                Wald chi2(2)      =     411.82\nLog likelihood             = -25.56083          Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.943592   .0996799    19.50   0.000     1.748223    2.138961\n          x2 |  -.7968622   .0911989    -8.74   0.000    -.9756086   -.6181157\n       _cons |   1.517082   .1074503    14.12   0.000     1.306484    1.727681\n------------------------------------------------------------------------------\n. xtgls y x1 x2, panels(iid) nmk\n\nCross-sectional time-series FGLS regression\n\nCoefficients:  generalized least squares\nPanels:        homoskedastic\nCorrelation:   no autocorrelation\n\nEstimated covariances      =         1          Number of obs     =         40\nEstimated autocorrelations =         0          Number of groups  =          4\nEstimated coefficients     =         3          Time periods      =         10\n                                                Wald chi2(2)      =     380.93\nLog likelihood             = -25.56083          Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.943592   .1036422    18.75   0.000     1.740457    2.146727\n          x2 |  -.7968622   .0948241    -8.40   0.000    -.9827139   -.6110105\n       _cons |   1.517082   .1117215    13.58   0.000     1.298112    1.736052\n------------------------------------------------------------------------------\n\nIteration 1:  Tolerance = 0\n\nCross-sectional time-series FGLS regression\n\nCoefficients:  generalized least squares\nPanels:        homoskedastic\nCorrelation:   no autocorrelation\n\nEstimated covariances      =         1          Number of obs     =         40\nEstimated autocorrelations =         0          Number of groups  =          4\nEstimated coefficients     =         3          Time periods      =         10\n                                                Wald chi2(2)      =     411.82\nLog likelihood             = -25.56083          Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.943592   .0996799    19.50   0.000     1.748223    2.138961\n          x2 |  -.7968622   .0911989    -8.74   0.000    -.9756086   -.6181157\n       _cons |   1.517082   .1074503    14.12   0.000     1.306484    1.727681\n------------------------------------------------------------------------------\n. xtgls y x1 x2, panels(het)\n\nCross-sectional time-series FGLS regression\n\nCoefficients:  generalized least squares\nPanels:        heteroskedastic\nCorrelation:   no autocorrelation\n\nEstimated covariances      =         4          Number of obs     =         40\nEstimated autocorrelations =         0          Number of groups  =          4\nEstimated coefficients     =         3          Time periods      =         10\n                                                Wald chi2(2)      =     553.56\n                                                Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.959917   .0846642    23.15   0.000     1.793978    2.125856\n          x2 |  -.7747363   .0717842   -10.79   0.000    -.9154307   -.6340419\n       _cons |   1.533355   .0883459    17.36   0.000     1.360201     1.70651\n------------------------------------------------------------------------------\n\nIteration 1:  Tolerance = .00124079\nIteration 2:  Tolerance = .00065604\nIteration 3:  Tolerance = .00038323\nIteration 4:  Tolerance = .00022567\nIteration 5:  Tolerance = .00013314\nIteration 6:  Tolerance = .00007862\nIteration 7:  Tolerance = .00004645\nIteration 8:  Tolerance = .00002746\nIteration 9:  Tolerance = .00001623\nIteration 10: Tolerance = 9.596e-06\nIteration 11: Tolerance = 5.674e-06\nIteration 12: Tolerance = 3.355e-06\nIteration 13: Tolerance = 1.984e-06\nIteration 14: Tolerance = 1.173e-06\nIteration 15: Tolerance = 6.937e-07\nIteration 16: Tolerance = 4.102e-07\nIteration 17: Tolerance = 2.425e-07\nIteration 18: Tolerance = 1.434e-07\nIteration 19: Tolerance = 8.481e-08\n\nCross-sectional time-series FGLS regression\n\nCoefficients:  generalized least squares\nPanels:        heteroskedastic\nCorrelation:   no autocorrelation\n\nEstimated covariances      =         4          Number of obs     =         40\nEstimated autocorrelations =         0          Number of groups  =          4\nEstimated coefficients     =         3          Time periods      =         10\n                                                Wald chi2(2)      =     571.13\nLog likelihood             = -21.24281          Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.968305   .0839756    23.44   0.000     1.803716    2.132894\n          x2 |  -.7781809   .0710273   -10.96   0.000    -.9173918   -.6389701\n       _cons |    1.52863   .0874454    17.48   0.000      1.35724     1.70002\n------------------------------------------------------------------------------\n\nIteration 1:  Tolerance = .00124079\nconvergence not achieved\n\nCross-sectional time-series FGLS regression\n\nCoefficients:  generalized least squares\nPanels:        heteroskedastic\nCorrelation:   no autocorrelation\n\nEstimated covariances      =         4          Number of obs     =         40\nEstimated autocorrelations =         0          Number of groups  =          4\nEstimated coefficients     =         3          Time periods      =         10\n                                                Wald chi2(2)      =     565.48\nLog likelihood             = -21.24409          Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |    1.96359   .0840662    23.36   0.000     1.798823    2.128357\n          x2 |  -.7757058    .071081   -10.91   0.000     -.915022   -.6363896\n       _cons |   1.531622   .0875779    17.49   0.000     1.359973    1.703272\n------------------------------------------------------------------------------\n\nCross-sectional time-series FGLS regression\n\nCoefficients:  generalized least squares\nPanels:        heteroskedastic\nCorrelation:   no autocorrelation\n\nEstimated covariances      =         4          Number of obs     =         40\nEstimated autocorrelations =         0          Number of groups  =          4\nEstimated coefficients     =         3          Time periods      =         10\n                                                Wald chi2(2)      =     512.05\n                                                Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.959917   .0880297    22.26   0.000     1.787382    2.132452\n          x2 |  -.7747363   .0746376   -10.38   0.000    -.9210234   -.6284492\n       _cons |   1.533355   .0918577    16.69   0.000     1.353318    1.713393\n------------------------------------------------------------------------------\n. xtgls y x1 x2, panels(corr)\n\nCross-sectional time-series FGLS regression\n\nCoefficients:  generalized least squares\nPanels:        heteroskedastic with cross-sectional correlation\nCorrelation:   no autocorrelation\n\nEstimated covariances      =        10          Number of obs     =         40\nEstimated autocorrelations =         0          Number of groups  =          4\nEstimated coefficients     =         3          Time periods      =         10\n                                                Wald chi2(2)      =    1536.82\n                                                Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   2.045305   .0523232    39.09   0.000     1.942754    2.147857\n          x2 |  -.7967913   .0433863   -18.37   0.000    -.8818269   -.7117556\n       _cons |   1.488866   .0768316    19.38   0.000     1.338279    1.639453\n------------------------------------------------------------------------------\n\nIteration 1:  Tolerance = .01971501\nIteration 2:  Tolerance = .01275437\nIteration 3:  Tolerance = .00820407\nIteration 4:  Tolerance = .00519288\nIteration 5:  Tolerance = .0032741\nIteration 6:  Tolerance = .00207699\nIteration 7:  Tolerance = .0013368\nIteration 8:  Tolerance = .00087983\nIteration 9:  Tolerance = .00059618\nIteration 10: Tolerance = .00041784\nIteration 11: Tolerance = .0003034\nIteration 12: Tolerance = .00022789\nIteration 13: Tolerance = .00017638\nIteration 14: Tolerance = .00014482\nIteration 15: Tolerance = .00012554\nIteration 16: Tolerance = .00010787\nIteration 17: Tolerance = .00009222\nIteration 18: Tolerance = .00007862\nIteration 19: Tolerance = .00006693\nIteration 20: Tolerance = .00005696\nIteration 21: Tolerance = .00004847\nIteration 22: Tolerance = .00004126\nIteration 23: Tolerance = .00003514\nIteration 24: Tolerance = .00002995\nIteration 25: Tolerance = .00002553\nIteration 26: Tolerance = .00002178\nIteration 27: Tolerance = .00001859\nIteration 28: Tolerance = .00001587\nIteration 29: Tolerance = .00001355\nIteration 30: Tolerance = .00001158\nIteration 31: Tolerance = 9.898e-06\nIteration 32: Tolerance = 8.461e-06\nIteration 33: Tolerance = 7.235e-06\nIteration 34: Tolerance = 6.187e-06\nIteration 35: Tolerance = 5.292e-06\nIteration 36: Tolerance = 4.527e-06\nIteration 37: Tolerance = 3.874e-06\nIteration 38: Tolerance = 3.314e-06\nIteration 39: Tolerance = 2.836e-06\nIteration 40: Tolerance = 2.427e-06\nIteration 41: Tolerance = 2.077e-06\nIteration 42: Tolerance = 1.778e-06\nIteration 43: Tolerance = 1.522e-06\nIteration 44: Tolerance = 1.303e-06\nIteration 45: Tolerance = 1.115e-06\nIteration 46: Tolerance = 9.547e-07\nIteration 47: Tolerance = 8.173e-07\nIteration 48: Tolerance = 6.996e-07\nIteration 49: Tolerance = 5.990e-07\nIteration 50: Tolerance = 5.128e-07\nIteration 51: Tolerance = 4.390e-07\nIteration 52: Tolerance = 3.758e-07\nIteration 53: Tolerance = 3.218e-07\nIteration 54: Tolerance = 2.755e-07\nIteration 55: Tolerance = 2.359e-07\nIteration 56: Tolerance = 2.019e-07\nIteration 57: Tolerance = 1.729e-07\nIteration 58: Tolerance = 1.480e-07\nIteration 59: Tolerance = 1.267e-07\nIteration 60: Tolerance = 1.085e-07\nIteration 61: Tolerance = 9.290e-08\n\nCross-sectional time-series FGLS regression\n\nCoefficients:  generalized least squares\nPanels:        heteroskedastic with cross-sectional correlation\nCorrelation:   no autocorrelation\n\nEstimated covariances      =        10          Number of obs     =         40\nEstimated autocorrelations =         0          Number of groups  =          4\nEstimated coefficients     =         3          Time periods      =         10\n                                                Wald chi2(2)      =    4924.78\nLog likelihood             = -3.255478          Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   2.219677   .0332343    66.79   0.000     2.154539    2.284815\n          x2 |  -.8531672   .0249188   -34.24   0.000    -.9020072   -.8043272\n       _cons |   1.439799   .0566292    25.43   0.000     1.328808     1.55079\n------------------------------------------------------------------------------\n\nCross-sectional time-series FGLS regression\n\nCoefficients:  generalized least squares\nPanels:        heteroskedastic with cross-sectional correlation\nCorrelation:   no autocorrelation\n\nEstimated covariances      =        10          Number of obs     =         40\nEstimated autocorrelations =         0          Number of groups  =          4\nEstimated coefficients     =         3          Time periods      =         10\n                                                Wald chi2(2)      =    1421.56\n                                                Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   2.045305   .0544031    37.60   0.000     1.938677    2.151933\n          x2 |  -.7967913    .045111   -17.66   0.000    -.8852071   -.7083754\n       _cons |   1.488866   .0798857    18.64   0.000     1.332293    1.645439\n------------------------------------------------------------------------------\n. xtgls y x1 x2, corr(ar1)\n\nCross-sectional time-series FGLS regression\n\nCoefficients:  generalized least squares\nPanels:        homoskedastic\nCorrelation:   common AR(1) coefficient for all panels  (0.4408)\n\nEstimated covariances      =         1          Number of obs     =         40\nEstimated autocorrelations =         1          Number of groups  =          4\nEstimated coefficients     =         3          Time periods      =         10\n                                                Wald chi2(2)      =     300.23\n                                                Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.944942   .1182403    16.45   0.000     1.713195    2.176688\n          x2 |   -.813477   .1149754    -7.08   0.000    -1.038825   -.5881293\n       _cons |   1.537533   .1465256    10.49   0.000     1.250348    1.824718\n------------------------------------------------------------------------------\n\nCross-sectional time-series FGLS regression\n\nCoefficients:  generalized least squares\nPanels:        heteroskedastic\nCorrelation:   common AR(1) coefficient for all panels  (0.4408)\n\nEstimated covariances      =         4          Number of obs     =         40\nEstimated autocorrelations =         1          Number of groups  =          4\nEstimated coefficients     =         3          Time periods      =         10\n                                                Wald chi2(2)      =     397.69\n                                                Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.984828   .1025671    19.35   0.000       1.7838    2.185856\n          x2 |   -.793083   .0942977    -8.41   0.000    -.9779031   -.6082628\n       _cons |   1.543751   .1240864    12.44   0.000     1.300546    1.786956\n------------------------------------------------------------------------------\n\nIteration 1:  Tolerance = .00457737\nIteration 2:  Tolerance = .00242595\nIteration 3:  Tolerance = .00130935\nIteration 4:  Tolerance = .00070737\nIteration 5:  Tolerance = .00038222\nIteration 6:  Tolerance = .00020654\nIteration 7:  Tolerance = .00011161\nIteration 8:  Tolerance = .00006031\nIteration 9:  Tolerance = .00003259\nIteration 10: Tolerance = .00001761\nIteration 11: Tolerance = 9.518e-06\nIteration 12: Tolerance = 5.144e-06\nIteration 13: Tolerance = 2.780e-06\nIteration 14: Tolerance = 1.502e-06\nIteration 15: Tolerance = 8.117e-07\nIteration 16: Tolerance = 4.387e-07\nIteration 17: Tolerance = 2.370e-07\nIteration 18: Tolerance = 1.281e-07\nIteration 19: Tolerance = 6.922e-08\n\nCross-sectional time-series FGLS regression\n\nCoefficients:  generalized least squares\nPanels:        heteroskedastic\nCorrelation:   common AR(1) coefficient for all panels  (0.4408)\n\nEstimated covariances      =         4          Number of obs     =         40\nEstimated autocorrelations =         1          Number of groups  =          4\nEstimated coefficients     =         3          Time periods      =         10\n                                                Wald chi2(2)      =     431.81\n                                                Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   2.014334   .1011601    19.91   0.000     1.816064    2.212605\n          x2 |  -.8073489   .0930934    -8.67   0.000    -.9898085   -.6248892\n       _cons |   1.524429   .1221322    12.48   0.000     1.285054    1.763804\n------------------------------------------------------------------------------\n\nCross-sectional time-series FGLS regression\n\nCoefficients:  generalized least squares\nPanels:        heteroskedastic with cross-sectional correlation\nCorrelation:   common AR(1) coefficient for all panels  (0.4408)\n\nEstimated covariances      =        10          Number of obs     =         40\nEstimated autocorrelations =         1          Number of groups  =          4\nEstimated coefficients     =         3          Time periods      =         10\n                                                Wald chi2(2)      =    1131.11\n                                                Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   2.079766   .0642536    32.37   0.000     1.953831    2.205701\n          x2 |  -.8265276   .0535789   -15.43   0.000    -.9315403   -.7215148\n       _cons |   1.489201   .1183101    12.59   0.000     1.257317    1.721084\n------------------------------------------------------------------------------\n\nIteration 1:  Tolerance = .02628455\nIteration 2:  Tolerance = .0161394\nIteration 3:  Tolerance = .01046724\nIteration 4:  Tolerance = .00723484\nIteration 5:  Tolerance = .00535533\nIteration 6:  Tolerance = .00421728\nIteration 7:  Tolerance = .00346831\nIteration 8:  Tolerance = .00292281\nIteration 9:  Tolerance = .00249046\nIteration 10: Tolerance = .00212908\nIteration 11: Tolerance = .00181887\nIteration 12: Tolerance = .00154987\nIteration 13: Tolerance = .00131634\nIteration 14: Tolerance = .00111421\nIteration 15: Tolerance = .00094009\nIteration 16: Tolerance = .00079088\nIteration 17: Tolerance = .00066367\nIteration 18: Tolerance = .00055569\nIteration 19: Tolerance = .00046441\nIteration 20: Tolerance = .00038752\nIteration 21: Tolerance = .00032293\nIteration 22: Tolerance = .0002688\nIteration 23: Tolerance = .00022355\nIteration 24: Tolerance = .00018577\nIteration 25: Tolerance = .00015428\nIteration 26: Tolerance = .00012805\nIteration 27: Tolerance = .00010624\nIteration 28: Tolerance = .00008811\nIteration 29: Tolerance = .00007306\nIteration 30: Tolerance = .00006056\nIteration 31: Tolerance = .00005019\nIteration 32: Tolerance = .00004158\nIteration 33: Tolerance = .00003445\nIteration 34: Tolerance = .00002854\nIteration 35: Tolerance = .00002364\nIteration 36: Tolerance = .00001958\nIteration 37: Tolerance = .00001622\nIteration 38: Tolerance = .00001343\nIteration 39: Tolerance = .00001112\nIteration 40: Tolerance = 9.208e-06\nIteration 41: Tolerance = 7.625e-06\nIteration 42: Tolerance = 6.314e-06\nIteration 43: Tolerance = 5.228e-06\nIteration 44: Tolerance = 4.328e-06\nIteration 45: Tolerance = 3.584e-06\nIteration 46: Tolerance = 2.967e-06\nIteration 47: Tolerance = 2.457e-06\nIteration 48: Tolerance = 2.034e-06\nIteration 49: Tolerance = 1.684e-06\nIteration 50: Tolerance = 1.394e-06\nIteration 51: Tolerance = 1.154e-06\nIteration 52: Tolerance = 9.558e-07\nIteration 53: Tolerance = 7.913e-07\nIteration 54: Tolerance = 6.552e-07\nIteration 55: Tolerance = 5.424e-07\nIteration 56: Tolerance = 4.491e-07\nIteration 57: Tolerance = 3.718e-07\nIteration 58: Tolerance = 3.078e-07\nIteration 59: Tolerance = 2.549e-07\nIteration 60: Tolerance = 2.110e-07\nIteration 61: Tolerance = 1.747e-07\nIteration 62: Tolerance = 1.446e-07\nIteration 63: Tolerance = 1.197e-07\nIteration 64: Tolerance = 9.914e-08\n\nCross-sectional time-series FGLS regression\n\nCoefficients:  generalized least squares\nPanels:        heteroskedastic with cross-sectional correlation\nCorrelation:   common AR(1) coefficient for all panels  (0.4408)\n\nEstimated covariances      =        10          Number of obs     =         40\nEstimated autocorrelations =         1          Number of groups  =          4\nEstimated coefficients     =         3          Time periods      =         10\n                                                Wald chi2(2)      =    6875.97\n                                                Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   2.375266   .0363072    65.42   0.000     2.304105    2.446427\n          x2 |  -.8186039   .0233432   -35.07   0.000    -.8643558    -.772852\n       _cons |   1.463739   .0678499    21.57   0.000     1.330756    1.596723\n------------------------------------------------------------------------------\n. xtgls y x1 x2, corr(psar1)\n\nCross-sectional time-series FGLS regression\n\nCoefficients:  generalized least squares\nPanels:        homoskedastic\nCorrelation:   panel-specific AR(1)\n\nEstimated covariances      =         1          Number of obs     =         40\nEstimated autocorrelations =         4          Number of groups  =          4\nEstimated coefficients     =         3          Time periods      =         10\n                                                Wald chi2(2)      =     303.23\n                                                Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.950974   .1165659    16.74   0.000     1.722509    2.179439\n          x2 |  -.8120772    .112531    -7.22   0.000    -1.032634   -.5915205\n       _cons |   1.538395   .1443918    10.65   0.000     1.255393    1.821398\n------------------------------------------------------------------------------\n\nCross-sectional time-series FGLS regression\n\nCoefficients:  generalized least squares\nPanels:        heteroskedastic\nCorrelation:   panel-specific AR(1)\n\nEstimated covariances      =         4          Number of obs     =         40\nEstimated autocorrelations =         4          Number of groups  =          4\nEstimated coefficients     =         3          Time periods      =         10\n                                                Wald chi2(2)      =     405.60\n                                                Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.986672   .1005896    19.75   0.000      1.78952    2.183824\n          x2 |  -.7931299   .0919669    -8.62   0.000    -.9733817   -.6128781\n       _cons |   1.540113   .1197983    12.86   0.000     1.305313    1.774914\n------------------------------------------------------------------------------\n\nCross-sectional time-series FGLS regression\n\nCoefficients:  generalized least squares\nPanels:        heteroskedastic with cross-sectional correlation\nCorrelation:   panel-specific AR(1)\n\nEstimated covariances      =        10          Number of obs     =         40\nEstimated autocorrelations =         4          Number of groups  =          4\nEstimated coefficients     =         3          Time periods      =         10\n                                                Wald chi2(2)      =    1111.30\n                                                Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   2.098093   .0647545    32.40   0.000     1.971177     2.22501\n          x2 |  -.8323935   .0557326   -14.94   0.000    -.9416274   -.7231597\n       _cons |   1.465908   .1110277    13.20   0.000     1.248297    1.683518\n------------------------------------------------------------------------------\n\nIteration 1:  Tolerance = .02702118\nIteration 2:  Tolerance = .01564635\nIteration 3:  Tolerance = .00967938\nIteration 4:  Tolerance = .00645644\nIteration 5:  Tolerance = .00462947\nIteration 6:  Tolerance = .0035011\nIteration 7:  Tolerance = .00273358\nIteration 8:  Tolerance = .00217299\nIteration 9:  Tolerance = .00174609\nIteration 10: Tolerance = .00141332\nIteration 11: Tolerance = .00115023\nIteration 12: Tolerance = .00094019\nIteration 13: Tolerance = .00077123\nIteration 14: Tolerance = .00063451\nIteration 15: Tolerance = .0005233\nIteration 16: Tolerance = .00043247\nIteration 17: Tolerance = .00035802\nIteration 18: Tolerance = .00029681\nIteration 19: Tolerance = .00024637\nIteration 20: Tolerance = .0002047\nIteration 21: Tolerance = .00017022\nIteration 22: Tolerance = .00014165\nIteration 23: Tolerance = .00011794\nIteration 24: Tolerance = .00009825\nIteration 25: Tolerance = .00008188\nIteration 26: Tolerance = .00006826\nIteration 27: Tolerance = .00005692\nIteration 28: Tolerance = .00004748\nIteration 29: Tolerance = .00003961\nIteration 30: Tolerance = .00003305\nIteration 31: Tolerance = .00002758\nIteration 32: Tolerance = .00002302\nIteration 33: Tolerance = .00001922\nIteration 34: Tolerance = .00001604\nIteration 35: Tolerance = .00001339\nIteration 36: Tolerance = .00001118\nIteration 37: Tolerance = 9.335e-06\nIteration 38: Tolerance = 7.794e-06\nIteration 39: Tolerance = 6.508e-06\nIteration 40: Tolerance = 5.434e-06\nIteration 41: Tolerance = 4.538e-06\nIteration 42: Tolerance = 3.789e-06\nIteration 43: Tolerance = 3.164e-06\nIteration 44: Tolerance = 2.642e-06\nIteration 45: Tolerance = 2.207e-06\nIteration 46: Tolerance = 1.843e-06\nIteration 47: Tolerance = 1.539e-06\nIteration 48: Tolerance = 1.285e-06\nIteration 49: Tolerance = 1.073e-06\nIteration 50: Tolerance = 8.961e-07\nIteration 51: Tolerance = 7.484e-07\nIteration 52: Tolerance = 6.250e-07\nIteration 53: Tolerance = 5.219e-07\nIteration 54: Tolerance = 4.359e-07\nIteration 55: Tolerance = 3.640e-07\nIteration 56: Tolerance = 3.040e-07\nIteration 57: Tolerance = 2.539e-07\nIteration 58: Tolerance = 2.120e-07\nIteration 59: Tolerance = 1.770e-07\nIteration 60: Tolerance = 1.478e-07\nIteration 61: Tolerance = 1.235e-07\nIteration 62: Tolerance = 1.031e-07\nIteration 63: Tolerance = 8.611e-08\n\nCross-sectional time-series FGLS regression\n\nCoefficients:  generalized least squares\nPanels:        heteroskedastic with cross-sectional correlation\nCorrelation:   panel-specific AR(1)\n\nEstimated covariances      =        10          Number of obs     =         40\nEstimated autocorrelations =         4          Number of groups  =          4\nEstimated coefficients     =         3          Time periods      =         10\n                                                Wald chi2(2)      =    7798.14\n                                                Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   2.359499   .0354737    66.51   0.000     2.289972    2.429026\n          x2 |  -.8052273   .0246113   -32.72   0.000    -.8534646     -.75699\n       _cons |     1.4681    .085243    17.22   0.000     1.301027    1.635173\n------------------------------------------------------------------------------\n. xtgls y x1 x2, panels(het) corr(ar1)\n\nCross-sectional time-series FGLS regression\n\nCoefficients:  generalized least squares\nPanels:        heteroskedastic\nCorrelation:   common AR(1) coefficient for all panels  (0.4408)\n\nEstimated covariances      =         4          Number of obs     =         40\nEstimated autocorrelations =         1          Number of groups  =          4\nEstimated coefficients     =         3          Time periods      =         10\n                                                Wald chi2(2)      =     397.69\n                                                Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.984828   .1025671    19.35   0.000       1.7838    2.185856\n          x2 |   -.793083   .0942977    -8.41   0.000    -.9779031   -.6082628\n       _cons |   1.543751   .1240864    12.44   0.000     1.300546    1.786956\n------------------------------------------------------------------------------\n\nCross-sectional time-series FGLS regression\n\nCoefficients:  generalized least squares\nPanels:        heteroskedastic\nCorrelation:   common AR(1) coefficient for all panels  (0.4408)\n\nEstimated covariances      =         4          Number of obs     =         40\nEstimated autocorrelations =         1          Number of groups  =          4\nEstimated coefficients     =         3          Time periods      =         10\n                                                Wald chi2(2)      =     397.69\n                                                Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [90% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.984828   .1025671    19.35   0.000      1.81612    2.153536\n          x2 |   -.793083   .0942977    -8.41   0.000    -.9481889    -.637977\n       _cons |   1.543751   .1240864    12.44   0.000     1.339647    1.747855\n------------------------------------------------------------------------------\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n    yhat_gls |         40      3.0829    1.516737    .403403   5.790844\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n      se_gls |         40    .1359512    .0266435   .0926286   .1830776\n\n ( 1)  x1 - x2 = 0\n\n           chi2(  1) =  334.18\n         Prob > chi2 =    0.0000\n\n ( 1)  x1 - x2 = 0\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         (1) |   2.777911   .1519593    18.28   0.000     2.480076    3.075746\n------------------------------------------------------------------------------\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> grp = 0\n\nCross-sectional time-series FGLS regression\n\nCoefficients:  generalized least squares\nPanels:        homoskedastic\nCorrelation:   no autocorrelation\n\nEstimated covariances      =         1          Number of obs     =         20\nEstimated autocorrelations =         0          Number of groups  =          2\nEstimated coefficients     =         3          Time periods      =         10\n                                                Wald chi2(2)      =     344.50\nLog likelihood             = -4.314856          Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.865748   .1009395    18.48   0.000      1.66791    2.063586\n          x2 |   -.701637   .0783693    -8.95   0.000    -.8552381   -.5480359\n       _cons |   1.610948   .1008824    15.97   0.000     1.413222    1.808674\n------------------------------------------------------------------------------\n\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n-> grp = 1\n\nCross-sectional time-series FGLS regression\n\nCoefficients:  generalized least squares\nPanels:        homoskedastic\nCorrelation:   no autocorrelation\n\nEstimated covariances      =         1          Number of obs     =         20\nEstimated autocorrelations =         0          Number of groups  =          2\nEstimated coefficients     =         3          Time periods      =         10\n                                                Wald chi2(2)      =     170.13\nLog likelihood             =  -16.7723          Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n          x1 |   1.933485   .1871472    10.33   0.000     1.566683    2.300286\n          x2 |  -.9592007   .2106576    -4.55   0.000    -1.372082   -.5463193\n       _cons |   1.461511   .1881296     7.77   0.000     1.092783    1.830238\n------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

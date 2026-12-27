@@ -1,0 +1,4776 @@
+{
+  "schema_version": 1,
+  "case_id": "w2mid_est_23a_margins_interaction_estimability",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(cn_a)": {
+            "kind": "string",
+            "value": "_cons"
+          },
+          "scalar(cn_b)": {
+            "kind": "string",
+            "value": "_cons"
+          },
+          "scalar(cn_c)": {
+            "kind": "string",
+            "value": "_cons"
+          },
+          "scalar(cn_d)": {
+            "kind": "string",
+            "value": "_cons"
+          },
+          "scalar(cn_e)": {
+            "kind": "string",
+            "value": "_cons"
+          },
+          "scalar(cn_f)": {
+            "kind": "string",
+            "value": "_cons"
+          },
+          "scalar(cn_g)": {
+            "kind": "string",
+            "value": "_cons"
+          },
+          "scalar(cn_h)": {
+            "kind": "string",
+            "value": "_cons"
+          },
+          "scalar(cn_i)": {
+            "kind": "string",
+            "value": "_cons"
+          },
+          "scalar(cn_j)": {
+            "kind": "string",
+            "value": "_cons"
+          },
+          "scalar(cn_k)": {
+            "kind": "string",
+            "value": "_cons"
+          },
+          "scalar(cn_l)": {
+            "kind": "string",
+            "value": "x"
+          },
+          "scalar(cn_m)": {
+            "kind": "string",
+            "value": "x"
+          },
+          "scalar(cn_n)": {
+            "kind": "string",
+            "value": "x"
+          },
+          "scalar(cn_o)": {
+            "kind": "string",
+            "value": "0bn.g 1.g 2.g"
+          },
+          "scalar(cn_p)": {
+            "kind": "string",
+            "value": "0bn.g 1.g 2.g"
+          },
+          "scalar(cn_pa)": {
+            "kind": "string",
+            "value": "_cons"
+          },
+          "scalar(cn_pb)": {
+            "kind": "string",
+            "value": "_cons"
+          },
+          "scalar(cn_pc)": {
+            "kind": "string",
+            "value": "_cons"
+          },
+          "scalar(cn_pd)": {
+            "kind": "string",
+            "value": "0bn.g 1.g 2.g"
+          },
+          "scalar(cn_q)": {
+            "kind": "string",
+            "value": "1bn._at 2._at"
+          },
+          "scalar(cn_r)": {
+            "kind": "string",
+            "value": "_cons"
+          },
+          "scalar(cn_s)": {
+            "kind": "string",
+            "value": "_cons"
+          },
+          "scalar(cn_t)": {
+            "kind": "string",
+            "value": "_cons"
+          },
+          "scalar(cn_v)": {
+            "kind": "string",
+            "value": "_cons"
+          },
+          "scalar(en_pa)": {
+            "kind": "float",
+            "value": 50.0
+          },
+          "scalar(en_pb)": {
+            "kind": "float",
+            "value": 50.0
+          },
+          "scalar(en_pc)": {
+            "kind": "float",
+            "value": 49.0
+          },
+          "scalar(en_pd)": {
+            "kind": "float",
+            "value": 50.0
+          },
+          "scalar(n_a)": {
+            "kind": "float",
+            "value": 50.0
+          },
+          "scalar(n_b)": {
+            "kind": "float",
+            "value": 50.0
+          },
+          "scalar(n_c)": {
+            "kind": "float",
+            "value": 50.0
+          },
+          "scalar(n_d)": {
+            "kind": "float",
+            "value": 50.0
+          },
+          "scalar(n_e)": {
+            "kind": "float",
+            "value": 50.0
+          },
+          "scalar(n_f)": {
+            "kind": "float",
+            "value": 50.0
+          },
+          "scalar(n_g)": {
+            "kind": "float",
+            "value": 50.0
+          },
+          "scalar(n_h)": {
+            "kind": "float",
+            "value": 50.0
+          },
+          "scalar(n_i)": {
+            "kind": "float",
+            "value": 50.0
+          },
+          "scalar(n_j)": {
+            "kind": "float",
+            "value": 50.0
+          },
+          "scalar(n_k)": {
+            "kind": "float",
+            "value": 50.0
+          },
+          "scalar(n_l)": {
+            "kind": "float",
+            "value": 50.0
+          },
+          "scalar(n_m)": {
+            "kind": "float",
+            "value": 50.0
+          },
+          "scalar(n_n)": {
+            "kind": "float",
+            "value": 50.0
+          },
+          "scalar(n_o)": {
+            "kind": "float",
+            "value": 50.0
+          },
+          "scalar(n_p)": {
+            "kind": "float",
+            "value": 50.0
+          },
+          "scalar(n_q)": {
+            "kind": "float",
+            "value": 50.0
+          },
+          "scalar(n_r)": {
+            "kind": "float",
+            "value": 50.0
+          },
+          "scalar(n_s)": {
+            "kind": "float",
+            "value": 50.0
+          },
+          "scalar(n_t)": {
+            "kind": "float",
+            "value": 50.0
+          },
+          "scalar(n_v)": {
+            "kind": "float",
+            "value": 50.0
+          },
+          "scalar(rc_a)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_b)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_c)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_d)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_e)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_f)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_g)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_h)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_i)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_j)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_k)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_l)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_m)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_n)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_o)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_p)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_pa)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_pb)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_pc)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_pd)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_q)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_r)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_s)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_t)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_u)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_v)": {
+            "kind": "float",
+            "value": 0.0
+          },
+          "scalar(rc_w)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_x)": {
+            "kind": "float",
+            "value": 198.0
+          },
+          "scalar(rc_y)": {
+            "kind": "float",
+            "value": 198.0
+          }
+        },
+        "matrices": {
+          "eb_pa": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 3.396583097452506
+              }
+            ]
+          },
+          "eb_pb": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 52.507931661949044
+              }
+            ]
+          },
+          "eb_pc": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 53.51020408163265
+              }
+            ]
+          },
+          "eb_pd": {
+            "rows": 1,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "0bn.g"
+              ],
+              [
+                "",
+                "1.g"
+              ],
+              [
+                "",
+                "2.g"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 54.22231159791049
+              },
+              {
+                "kind": "finite",
+                "value": 54.79103480858579
+              },
+              {
+                "kind": "finite",
+                "value": 3.396583097452506
+              }
+            ]
+          },
+          "ee_pa": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "ee_pb": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "ee_pc": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "ee_pd": {
+            "rows": 1,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "0bn.g"
+              ],
+              [
+                "",
+                "1.g"
+              ],
+              [
+                "",
+                "2.g"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "ev_pa": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.3605977700660478
+              }
+            ]
+          },
+          "ev_pb": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.08750015277725122
+              }
+            ]
+          },
+          "ev_pc": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.08739087001723173
+              }
+            ]
+          },
+          "ev_pd": {
+            "rows": 3,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "0bn.g"
+              ],
+              [
+                "",
+                "1.g"
+              ],
+              [
+                "",
+                "2.g"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "0bn.g"
+              ],
+              [
+                "",
+                "1.g"
+              ],
+              [
+                "",
+                "2.g"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.15942070968702987
+              },
+              {
+                "kind": "finite",
+                "value": 0.018566805216332798
+              },
+              {
+                "kind": "finite",
+                "value": 0.07911073526959211
+              },
+              {
+                "kind": "finite",
+                "value": 0.018566805216332798
+              },
+              {
+                "kind": "finite",
+                "value": 0.15357019484616247
+              },
+              {
+                "kind": "finite",
+                "value": 0.08463008889305207
+              },
+              {
+                "kind": "finite",
+                "value": 0.07911073526959211
+              },
+              {
+                "kind": "finite",
+                "value": 0.08463008889305207
+              },
+              {
+                "kind": "finite",
+                "value": 0.3605977700660478
+              }
+            ]
+          },
+          "rb_a": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 3.396583097452506
+              }
+            ]
+          },
+          "rb_b": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 52.507931661949044
+              }
+            ]
+          },
+          "rb_c": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 3.3973688790096874
+              }
+            ]
+          },
+          "rb_d": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 3.397545679895787
+              }
+            ]
+          },
+          "rb_e": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 3.397584968930766
+              }
+            ]
+          },
+          "rb_f": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 3.397761769874038
+              }
+            ]
+          },
+          "rb_g": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 3.396585061906444
+              }
+            ]
+          },
+          "rb_h": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 3.396585061906444
+              }
+            ]
+          },
+          "rb_i": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 3.396583883234092
+              }
+            ]
+          },
+          "rb_j": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 3.4062089218853107
+              }
+            ]
+          },
+          "rb_k": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 3.406601812921181
+              }
+            ]
+          },
+          "rb_l": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 1.9644539425798617
+              }
+            ]
+          },
+          "rb_m": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 1.9644539425798617
+              }
+            ]
+          },
+          "rb_n": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 1.9644539425798617
+              }
+            ]
+          },
+          "rb_o": {
+            "rows": 1,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "0bn.g"
+              ],
+              [
+                "",
+                "1.g"
+              ],
+              [
+                "",
+                "2.g"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 3.396583097452506
+              },
+              {
+                "kind": "finite",
+                "value": 3.396583097452506
+              },
+              {
+                "kind": "finite",
+                "value": 3.396583097452506
+              }
+            ]
+          },
+          "rb_p": {
+            "rows": 1,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "0bn.g"
+              ],
+              [
+                "",
+                "1.g"
+              ],
+              [
+                "",
+                "2.g"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 3.396583097452506
+              },
+              {
+                "kind": "finite",
+                "value": 3.396583097452506
+              },
+              {
+                "kind": "finite",
+                "value": 3.396583097452506
+              }
+            ]
+          },
+          "rb_q": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "1bn._at"
+              ],
+              [
+                "",
+                "2._at"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 3.396583097452506
+              },
+              {
+                "kind": "finite",
+                "value": 5.361037040032368
+              }
+            ]
+          },
+          "rb_r": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 5.361037040032368
+              }
+            ]
+          },
+          "rb_s": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 121.26381965224421
+              }
+            ]
+          },
+          "rb_t": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 3.396583097452506
+              }
+            ]
+          },
+          "rb_v": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 3.396583097452506
+              }
+            ]
+          },
+          "re_a": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "re_b": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "re_c": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "re_d": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "re_e": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "re_f": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "re_g": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "re_h": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "re_i": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "re_j": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "re_k": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "re_l": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "re_m": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "re_n": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "re_o": {
+            "rows": 1,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "0bn.g"
+              ],
+              [
+                "",
+                "1.g"
+              ],
+              [
+                "",
+                "2.g"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "re_p": {
+            "rows": 1,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "0bn.g"
+              ],
+              [
+                "",
+                "1.g"
+              ],
+              [
+                "",
+                "2.g"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "re_q": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "1bn._at"
+              ],
+              [
+                "",
+                "2._at"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "re_r": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "re_s": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "re_t": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "re_v": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "rn_a": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 50.0
+              }
+            ]
+          },
+          "rn_b": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 50.0
+              }
+            ]
+          },
+          "rn_c": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 50.0
+              }
+            ]
+          },
+          "rn_d": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 50.0
+              }
+            ]
+          },
+          "rn_e": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 50.0
+              }
+            ]
+          },
+          "rn_f": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 50.0
+              }
+            ]
+          },
+          "rn_g": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 50.0
+              }
+            ]
+          },
+          "rn_h": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 50.0
+              }
+            ]
+          },
+          "rn_i": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 50.0
+              }
+            ]
+          },
+          "rn_j": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 50.0
+              }
+            ]
+          },
+          "rn_k": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 50.0
+              }
+            ]
+          },
+          "rn_l": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "x",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 50.0
+              }
+            ]
+          },
+          "rn_m": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "x",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 50.0
+              }
+            ]
+          },
+          "rn_n": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "x",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 50.0
+              }
+            ]
+          },
+          "rn_o": {
+            "rows": 1,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "c1"
+              ],
+              [
+                "",
+                "c1"
+              ],
+              [
+                "",
+                "c1"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 50.0
+              },
+              {
+                "kind": "finite",
+                "value": 50.0
+              },
+              {
+                "kind": "finite",
+                "value": 50.0
+              }
+            ]
+          },
+          "rn_p": {
+            "rows": 1,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "0bn.g"
+              ],
+              [
+                "",
+                "1.g"
+              ],
+              [
+                "",
+                "2.g"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 24.0
+              },
+              {
+                "kind": "finite",
+                "value": 25.0
+              },
+              {
+                "kind": "finite",
+                "value": 1.0
+              }
+            ]
+          },
+          "rn_q": {
+            "rows": 1,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "1bn._at"
+              ],
+              [
+                "",
+                "2._at"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 50.0
+              },
+              {
+                "kind": "finite",
+                "value": 50.0
+              }
+            ]
+          },
+          "rn_r": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 50.0
+              }
+            ]
+          },
+          "rn_s": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 50.0
+              }
+            ]
+          },
+          "rn_t": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 50.0
+              }
+            ]
+          },
+          "rn_v": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "r1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 50.0
+              }
+            ]
+          },
+          "rt_a": {
+            "rows": 9,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "t"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 3.396583097452506
+              },
+              {
+                "kind": "finite",
+                "value": 0.6004979351055654
+              },
+              {
+                "kind": "finite",
+                "value": 5.656277730339571
+              },
+              {
+                "kind": "finite",
+                "value": 9.453691807669775e-7
+              },
+              {
+                "kind": "finite",
+                "value": 2.18784344671831
+              },
+              {
+                "kind": "finite",
+                "value": 4.605322748186703
+              },
+              {
+                "kind": "finite",
+                "value": 46.0
+              },
+              {
+                "kind": "finite",
+                "value": 2.0128955989194273
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "rt_b": {
+            "rows": 9,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "t"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 52.507931661949044
+              },
+              {
+                "kind": "finite",
+                "value": 0.2958042473955559
+              },
+              {
+                "kind": "finite",
+                "value": 177.50905243674305
+              },
+              {
+                "kind": "finite",
+                "value": 6.811138434303142e-67
+              },
+              {
+                "kind": "finite",
+                "value": 51.91250859422485
+              },
+              {
+                "kind": "finite",
+                "value": 53.103354729673235
+              },
+              {
+                "kind": "finite",
+                "value": 46.0
+              },
+              {
+                "kind": "finite",
+                "value": 2.0128955989194273
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "rt_c": {
+            "rows": 9,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "t"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 3.3973688790096874
+              },
+              {
+                "kind": "finite",
+                "value": 0.6004908012326667
+              },
+              {
+                "kind": "finite",
+                "value": 5.657653492835671
+              },
+              {
+                "kind": "finite",
+                "value": 9.409172865284135e-7
+              },
+              {
+                "kind": "finite",
+                "value": 2.188643588016852
+              },
+              {
+                "kind": "finite",
+                "value": 4.606094170002523
+              },
+              {
+                "kind": "finite",
+                "value": 46.0
+              },
+              {
+                "kind": "finite",
+                "value": 2.0128955989194273
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "rt_d": {
+            "rows": 9,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "t"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 3.397545679895787
+              },
+              {
+                "kind": "finite",
+                "value": 0.6004891961146761
+              },
+              {
+                "kind": "finite",
+                "value": 5.657963043929525
+              },
+              {
+                "kind": "finite",
+                "value": 9.39918469591084e-7
+              },
+              {
+                "kind": "finite",
+                "value": 2.1888236198378905
+              },
+              {
+                "kind": "finite",
+                "value": 4.606267739953683
+              },
+              {
+                "kind": "finite",
+                "value": 46.0
+              },
+              {
+                "kind": "finite",
+                "value": 2.0128955989194273
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "rt_e": {
+            "rows": 9,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "t"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 3.397584968930766
+              },
+              {
+                "kind": "finite",
+                "value": 0.6004888394224371
+              },
+              {
+                "kind": "finite",
+                "value": 5.658031833195493
+              },
+              {
+                "kind": "finite",
+                "value": 9.396966529292116e-7
+              },
+              {
+                "kind": "finite",
+                "value": 2.1888636268571076
+              },
+              {
+                "kind": "finite",
+                "value": 4.606306311004424
+              },
+              {
+                "kind": "finite",
+                "value": 46.0
+              },
+              {
+                "kind": "finite",
+                "value": 2.0128955989194273
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "rt_f": {
+            "rows": 9,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "t"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 3.397761769874038
+              },
+              {
+                "kind": "finite",
+                "value": 0.600487234305605
+              },
+              {
+                "kind": "finite",
+                "value": 5.658341386396268
+              },
+              {
+                "kind": "finite",
+                "value": 9.386991165141157e-7
+              },
+              {
+                "kind": "finite",
+                "value": 2.1890436587329867
+              },
+              {
+                "kind": "finite",
+                "value": 4.606479881015089
+              },
+              {
+                "kind": "finite",
+                "value": 46.0
+              },
+              {
+                "kind": "finite",
+                "value": 2.0128955989194273
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "rt_g": {
+            "rows": 9,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "t"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 3.396585061906444
+              },
+              {
+                "kind": "finite",
+                "value": 0.600497917270849
+              },
+              {
+                "kind": "finite",
+                "value": 5.65628116970545
+              },
+              {
+                "kind": "finite",
+                "value": 9.453580251112319e-7
+              },
+              {
+                "kind": "finite",
+                "value": 2.1878454470716697
+              },
+              {
+                "kind": "finite",
+                "value": 4.605324676741218
+              },
+              {
+                "kind": "finite",
+                "value": 46.0
+              },
+              {
+                "kind": "finite",
+                "value": 2.0128955989194273
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "rt_h": {
+            "rows": 9,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "t"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 3.396585061906444
+              },
+              {
+                "kind": "finite",
+                "value": 0.600497917270849
+              },
+              {
+                "kind": "finite",
+                "value": 5.65628116970545
+              },
+              {
+                "kind": "finite",
+                "value": 9.453580251112319e-7
+              },
+              {
+                "kind": "finite",
+                "value": 2.1878454470716697
+              },
+              {
+                "kind": "finite",
+                "value": 4.605324676741218
+              },
+              {
+                "kind": "finite",
+                "value": 46.0
+              },
+              {
+                "kind": "finite",
+                "value": 2.0128955989194273
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "rt_i": {
+            "rows": 9,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "t"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 3.396583883234092
+              },
+              {
+                "kind": "finite",
+                "value": 0.6004979279716787
+              },
+              {
+                "kind": "finite",
+                "value": 5.656279106085917
+              },
+              {
+                "kind": "finite",
+                "value": 9.453647184890042e-7
+              },
+              {
+                "kind": "finite",
+                "value": 2.1878442468596653
+              },
+              {
+                "kind": "finite",
+                "value": 4.605323519608519
+              },
+              {
+                "kind": "finite",
+                "value": 46.0
+              },
+              {
+                "kind": "finite",
+                "value": 2.0128955989194273
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "rt_j": {
+            "rows": 9,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "t"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 3.4062089218853107
+              },
+              {
+                "kind": "finite",
+                "value": 0.6004105470275937
+              },
+              {
+                "kind": "finite",
+                "value": 5.67313305661962
+              },
+              {
+                "kind": "finite",
+                "value": 8.922393576915363e-7
+              },
+              {
+                "kind": "finite",
+                "value": 2.1976451742286613
+              },
+              {
+                "kind": "finite",
+                "value": 4.61477266954196
+              },
+              {
+                "kind": "finite",
+                "value": 46.0
+              },
+              {
+                "kind": "finite",
+                "value": 2.0128955989194273
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "rt_k": {
+            "rows": 9,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "t"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 3.406601812921181
+              },
+              {
+                "kind": "finite",
+                "value": 0.6004069802515011
+              },
+              {
+                "kind": "finite",
+                "value": 5.673821132949202
+              },
+              {
+                "kind": "finite",
+                "value": 8.901346655707801e-7
+              },
+              {
+                "kind": "finite",
+                "value": 2.198045244812431
+              },
+              {
+                "kind": "finite",
+                "value": 4.61515838102993
+              },
+              {
+                "kind": "finite",
+                "value": 46.0
+              },
+              {
+                "kind": "finite",
+                "value": 2.0128955989194273
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "rt_l": {
+            "rows": 9,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "t"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 1.9644539425798617
+              },
+              {
+                "kind": "finite",
+                "value": 0.020489525394479315
+              },
+              {
+                "kind": "finite",
+                "value": 95.87601004702447
+              },
+              {
+                "kind": "finite",
+                "value": 1.271014492228198e-54
+              },
+              {
+                "kind": "finite",
+                "value": 1.9232106670893665
+              },
+              {
+                "kind": "finite",
+                "value": 2.005697218070357
+              },
+              {
+                "kind": "finite",
+                "value": 46.0
+              },
+              {
+                "kind": "finite",
+                "value": 2.0128955989194273
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "rt_m": {
+            "rows": 9,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "t"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 1.9644539425798617
+              },
+              {
+                "kind": "finite",
+                "value": 0.020489525394479315
+              },
+              {
+                "kind": "finite",
+                "value": 95.87601004702447
+              },
+              {
+                "kind": "finite",
+                "value": 1.271014492228198e-54
+              },
+              {
+                "kind": "finite",
+                "value": 1.9232106670893665
+              },
+              {
+                "kind": "finite",
+                "value": 2.005697218070357
+              },
+              {
+                "kind": "finite",
+                "value": 46.0
+              },
+              {
+                "kind": "finite",
+                "value": 2.0128955989194273
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "rt_n": {
+            "rows": 9,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "t"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 1.9644539425798617
+              },
+              {
+                "kind": "finite",
+                "value": 0.020489525394479315
+              },
+              {
+                "kind": "finite",
+                "value": 95.87601004702447
+              },
+              {
+                "kind": "finite",
+                "value": 1.271014492228198e-54
+              },
+              {
+                "kind": "finite",
+                "value": 1.9232106670893665
+              },
+              {
+                "kind": "finite",
+                "value": 2.005697218070357
+              },
+              {
+                "kind": "finite",
+                "value": 46.0
+              },
+              {
+                "kind": "finite",
+                "value": 2.0128955989194273
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "rt_o": {
+            "rows": 9,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "t"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "0bn.g"
+              ],
+              [
+                "",
+                "1.g"
+              ],
+              [
+                "",
+                "2.g"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 3.396583097452506
+              },
+              {
+                "kind": "finite",
+                "value": 3.396583097452506
+              },
+              {
+                "kind": "finite",
+                "value": 3.396583097452506
+              },
+              {
+                "kind": "finite",
+                "value": 0.6004979351055654
+              },
+              {
+                "kind": "finite",
+                "value": 0.6004979351055654
+              },
+              {
+                "kind": "finite",
+                "value": 0.6004979351055654
+              },
+              {
+                "kind": "finite",
+                "value": 5.656277730339571
+              },
+              {
+                "kind": "finite",
+                "value": 5.656277730339571
+              },
+              {
+                "kind": "finite",
+                "value": 5.656277730339571
+              },
+              {
+                "kind": "finite",
+                "value": 9.453691807669775e-7
+              },
+              {
+                "kind": "finite",
+                "value": 9.453691807669775e-7
+              },
+              {
+                "kind": "finite",
+                "value": 9.453691807669775e-7
+              },
+              {
+                "kind": "finite",
+                "value": 2.18784344671831
+              },
+              {
+                "kind": "finite",
+                "value": 2.18784344671831
+              },
+              {
+                "kind": "finite",
+                "value": 2.18784344671831
+              },
+              {
+                "kind": "finite",
+                "value": 4.605322748186703
+              },
+              {
+                "kind": "finite",
+                "value": 4.605322748186703
+              },
+              {
+                "kind": "finite",
+                "value": 4.605322748186703
+              },
+              {
+                "kind": "finite",
+                "value": 46.0
+              },
+              {
+                "kind": "finite",
+                "value": 46.0
+              },
+              {
+                "kind": "finite",
+                "value": 46.0
+              },
+              {
+                "kind": "finite",
+                "value": 2.0128955989194273
+              },
+              {
+                "kind": "finite",
+                "value": 2.0128955989194273
+              },
+              {
+                "kind": "finite",
+                "value": 2.0128955989194273
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "rt_p": {
+            "rows": 9,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "t"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "0bn.g"
+              ],
+              [
+                "",
+                "1.g"
+              ],
+              [
+                "",
+                "2.g"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 3.396583097452506
+              },
+              {
+                "kind": "finite",
+                "value": 3.396583097452506
+              },
+              {
+                "kind": "finite",
+                "value": 3.396583097452506
+              },
+              {
+                "kind": "finite",
+                "value": 0.6004979351055654
+              },
+              {
+                "kind": "finite",
+                "value": 0.6004979351055654
+              },
+              {
+                "kind": "finite",
+                "value": 0.6004979351055654
+              },
+              {
+                "kind": "finite",
+                "value": 5.656277730339571
+              },
+              {
+                "kind": "finite",
+                "value": 5.656277730339571
+              },
+              {
+                "kind": "finite",
+                "value": 5.656277730339571
+              },
+              {
+                "kind": "finite",
+                "value": 9.453691807669775e-7
+              },
+              {
+                "kind": "finite",
+                "value": 9.453691807669775e-7
+              },
+              {
+                "kind": "finite",
+                "value": 9.453691807669775e-7
+              },
+              {
+                "kind": "finite",
+                "value": 2.18784344671831
+              },
+              {
+                "kind": "finite",
+                "value": 2.18784344671831
+              },
+              {
+                "kind": "finite",
+                "value": 2.18784344671831
+              },
+              {
+                "kind": "finite",
+                "value": 4.605322748186703
+              },
+              {
+                "kind": "finite",
+                "value": 4.605322748186703
+              },
+              {
+                "kind": "finite",
+                "value": 4.605322748186703
+              },
+              {
+                "kind": "finite",
+                "value": 46.0
+              },
+              {
+                "kind": "finite",
+                "value": 46.0
+              },
+              {
+                "kind": "finite",
+                "value": 46.0
+              },
+              {
+                "kind": "finite",
+                "value": 2.0128955989194273
+              },
+              {
+                "kind": "finite",
+                "value": 2.0128955989194273
+              },
+              {
+                "kind": "finite",
+                "value": 2.0128955989194273
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "rt_q": {
+            "rows": 9,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "t"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "1bn._at"
+              ],
+              [
+                "",
+                "2._at"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 3.396583097452506
+              },
+              {
+                "kind": "finite",
+                "value": 5.361037040032368
+              },
+              {
+                "kind": "finite",
+                "value": 0.6004979351055654
+              },
+              {
+                "kind": "finite",
+                "value": 0.5827505210234579
+              },
+              {
+                "kind": "finite",
+                "value": 5.656277730339571
+              },
+              {
+                "kind": "finite",
+                "value": 9.19954053514534
+              },
+              {
+                "kind": "finite",
+                "value": 9.453691807669775e-7
+              },
+              {
+                "kind": "finite",
+                "value": 5.395006246919323e-12
+              },
+              {
+                "kind": "finite",
+                "value": 2.18784344671831
+              },
+              {
+                "kind": "finite",
+                "value": 4.188021080996247
+              },
+              {
+                "kind": "finite",
+                "value": 4.605322748186703
+              },
+              {
+                "kind": "finite",
+                "value": 6.534052999068489
+              },
+              {
+                "kind": "finite",
+                "value": 46.0
+              },
+              {
+                "kind": "finite",
+                "value": 46.0
+              },
+              {
+                "kind": "finite",
+                "value": 2.0128955989194273
+              },
+              {
+                "kind": "finite",
+                "value": 2.0128955989194273
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "rt_r": {
+            "rows": 9,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "t"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 5.361037040032368
+              },
+              {
+                "kind": "finite",
+                "value": 0.5827505210234579
+              },
+              {
+                "kind": "finite",
+                "value": 9.19954053514534
+              },
+              {
+                "kind": "finite",
+                "value": 5.395006246919323e-12
+              },
+              {
+                "kind": "finite",
+                "value": 4.188021080996247
+              },
+              {
+                "kind": "finite",
+                "value": 6.534052999068489
+              },
+              {
+                "kind": "finite",
+                "value": 46.0
+              },
+              {
+                "kind": "finite",
+                "value": 2.0128955989194273
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "rt_s": {
+            "rows": 9,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "t"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 121.26381965224421
+              },
+              {
+                "kind": "finite",
+                "value": 0.7660201403645096
+              },
+              {
+                "kind": "finite",
+                "value": 158.30369628994478
+              },
+              {
+                "kind": "finite",
+                "value": 1.3095007373960127e-64
+              },
+              {
+                "kind": "finite",
+                "value": 119.72190108302084
+              },
+              {
+                "kind": "finite",
+                "value": 122.80573822146758
+              },
+              {
+                "kind": "finite",
+                "value": 46.0
+              },
+              {
+                "kind": "finite",
+                "value": 2.0128955989194273
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "rt_t": {
+            "rows": 9,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "t"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 3.396583097452506
+              },
+              {
+                "kind": "finite",
+                "value": 0.6004979351055654
+              },
+              {
+                "kind": "finite",
+                "value": 5.656277730339571
+              },
+              {
+                "kind": "finite",
+                "value": 9.453691807669775e-7
+              },
+              {
+                "kind": "finite",
+                "value": 2.18784344671831
+              },
+              {
+                "kind": "finite",
+                "value": 4.605322748186703
+              },
+              {
+                "kind": "finite",
+                "value": 46.0
+              },
+              {
+                "kind": "finite",
+                "value": 2.0128955989194273
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "rt_v": {
+            "rows": 9,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "b"
+              ],
+              [
+                "",
+                "se"
+              ],
+              [
+                "",
+                "t"
+              ],
+              [
+                "",
+                "pvalue"
+              ],
+              [
+                "",
+                "ll"
+              ],
+              [
+                "",
+                "ul"
+              ],
+              [
+                "",
+                "df"
+              ],
+              [
+                "",
+                "crit"
+              ],
+              [
+                "",
+                "eform"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 3.396583097452506
+              },
+              {
+                "kind": "finite",
+                "value": 0.6004979351055654
+              },
+              {
+                "kind": "finite",
+                "value": 5.656277730339571
+              },
+              {
+                "kind": "finite",
+                "value": 9.453691807669775e-7
+              },
+              {
+                "kind": "finite",
+                "value": 2.18784344671831
+              },
+              {
+                "kind": "finite",
+                "value": 4.605322748186703
+              },
+              {
+                "kind": "finite",
+                "value": 46.0
+              },
+              {
+                "kind": "finite",
+                "value": 2.0128955989194273
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              }
+            ]
+          },
+          "rv_a": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.3605977700660478
+              }
+            ]
+          },
+          "rv_b": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.08750015277725122
+              }
+            ]
+          },
+          "rv_c": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.36058920236505004
+              }
+            ]
+          },
+          "rv_d": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.36058727465045
+              }
+            ]
+          },
+          "rv_e": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.3605868462709055
+              }
+            ]
+          },
+          "rv_f": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.36058491856399455
+              }
+            ]
+          },
+          "rv_g": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.36059774864662736
+              }
+            ]
+          },
+          "rv_h": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.36059774864662736
+              }
+            ]
+          },
+          "rv_i": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.3605977614982794
+              }
+            ]
+          },
+          "rv_j": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.3604928249819743
+              }
+            ]
+          },
+          "rv_k": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.3604885419347264
+              }
+            ]
+          },
+          "rv_l": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "x"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0004198206508910128
+              }
+            ]
+          },
+          "rv_m": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "x"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0004198206508910128
+              }
+            ]
+          },
+          "rv_n": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "x"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "x"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.0004198206508910128
+              }
+            ]
+          },
+          "rv_o": {
+            "rows": 3,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "0bn.g"
+              ],
+              [
+                "",
+                "1.g"
+              ],
+              [
+                "",
+                "2.g"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "0bn.g"
+              ],
+              [
+                "",
+                "1.g"
+              ],
+              [
+                "",
+                "2.g"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.3605977700660478
+              },
+              {
+                "kind": "finite",
+                "value": 0.3605977700660478
+              },
+              {
+                "kind": "finite",
+                "value": 0.3605977700660478
+              },
+              {
+                "kind": "finite",
+                "value": 0.3605977700660478
+              },
+              {
+                "kind": "finite",
+                "value": 0.3605977700660478
+              },
+              {
+                "kind": "finite",
+                "value": 0.3605977700660478
+              },
+              {
+                "kind": "finite",
+                "value": 0.3605977700660478
+              },
+              {
+                "kind": "finite",
+                "value": 0.3605977700660478
+              },
+              {
+                "kind": "finite",
+                "value": 0.3605977700660478
+              }
+            ]
+          },
+          "rv_p": {
+            "rows": 3,
+            "cols": 3,
+            "row_stripes": [
+              [
+                "",
+                "0bn.g"
+              ],
+              [
+                "",
+                "1.g"
+              ],
+              [
+                "",
+                "2.g"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "0bn.g"
+              ],
+              [
+                "",
+                "1.g"
+              ],
+              [
+                "",
+                "2.g"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.3605977700660478
+              },
+              {
+                "kind": "finite",
+                "value": 0.3605977700660478
+              },
+              {
+                "kind": "finite",
+                "value": 0.3605977700660478
+              },
+              {
+                "kind": "finite",
+                "value": 0.3605977700660478
+              },
+              {
+                "kind": "finite",
+                "value": 0.3605977700660478
+              },
+              {
+                "kind": "finite",
+                "value": 0.3605977700660478
+              },
+              {
+                "kind": "finite",
+                "value": 0.3605977700660478
+              },
+              {
+                "kind": "finite",
+                "value": 0.3605977700660478
+              },
+              {
+                "kind": "finite",
+                "value": 0.3605977700660478
+              }
+            ]
+          },
+          "rv_q": {
+            "rows": 2,
+            "cols": 2,
+            "row_stripes": [
+              [
+                "",
+                "1bn._at"
+              ],
+              [
+                "",
+                "2._at"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "1bn._at"
+              ],
+              [
+                "",
+                "2._at"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.3605977700660478
+              },
+              {
+                "kind": "finite",
+                "value": 0.3498880595841342
+              },
+              {
+                "kind": "finite",
+                "value": 0.3498880595841342
+              },
+              {
+                "kind": "finite",
+                "value": 0.33959816975311163
+              }
+            ]
+          },
+          "rv_r": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.33959816975311163
+              }
+            ]
+          },
+          "rv_s": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.586786855444063
+              }
+            ]
+          },
+          "rv_t": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.3605977700660478
+              }
+            ]
+          },
+          "rv_v": {
+            "rows": 1,
+            "cols": 1,
+            "row_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "",
+                "_cons"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 0.3605977700660478
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 50.\n(1 real change made)\n\n      Source |       SS           df       MS      Number of obs   =        49\n-------------+----------------------------------   F(2, 46)        =   4600.64\n       Model |  39401.2659         2  19700.6329   Prob > F        =    0.0000\n    Residual |  196.979021        46  4.28215263   R-squared       =    0.9950\n-------------+----------------------------------   Adj R-squared   =    0.9948\n       Total |  39598.2449        48  824.963435   Root MSE        =    2.0693\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       g#c.x |\n          0  |   1.993166   .0235881    84.50   0.000     1.945686    2.040646\n          1  |   2.015469   .0230309    87.51   0.000      1.96911    2.061828\n             |\n       _cons |   3.396583   .6004979     5.66   0.000     2.187843    4.605323\n------------------------------------------------------------------------------\n\nPredictive margins                                          Number of obs = 50\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\nAt: x = 0\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   3.396583   .6004979     5.66   0.000     2.187843    4.605323\n------------------------------------------------------------------------------\n. scalar n_a = r(N)\n. matrix rb_a = r(b)\n. local cn : colnames rb_a\n. scalar cn_a = \"`cn'\"\n. matrix rv_a = r(V)\n. matrix re_a = r(error)\n. matrix rn_a = r(_N)\n. matrix rt_a = r(table)\n. }\n\nPredictive margins                                          Number of obs = 50\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   52.50793   .2958042   177.51   0.000     51.91251    53.10335\n------------------------------------------------------------------------------\n. scalar n_b = r(N)\n. matrix rb_b = r(b)\n. local cn : colnames rb_b\n. scalar cn_b = \"`cn'\"\n. matrix rv_b = r(V)\n. matrix re_b = r(error)\n. matrix rn_b = r(_N)\n. matrix rt_b = r(table)\n. }\n\nPredictive margins                                          Number of obs = 50\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\nAt: x = .0004\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   3.397369   .6004908     5.66   0.000     2.188644    4.606094\n------------------------------------------------------------------------------\n. scalar n_c = r(N)\n. matrix rb_c = r(b)\n. local cn : colnames rb_c\n. scalar cn_c = \"`cn'\"\n. matrix rv_c = r(V)\n. matrix re_c = r(error)\n. matrix rn_c = r(_N)\n. matrix rt_c = r(table)\n. }\n\nPredictive margins                                          Number of obs = 50\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\nAt: x = .00049\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   3.397546   .6004892     5.66   0.000     2.188824    4.606268\n------------------------------------------------------------------------------\n. scalar n_d = r(N)\n. matrix rb_d = r(b)\n. local cn : colnames rb_d\n. scalar cn_d = \"`cn'\"\n. matrix rv_d = r(V)\n. matrix re_d = r(error)\n. matrix rn_d = r(_N)\n. matrix rt_d = r(table)\n. }\n\nPredictive margins                                          Number of obs = 50\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\nAt: x = .00051\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   3.397585   .6004888     5.66   0.000     2.188864    4.606306\n------------------------------------------------------------------------------\n. scalar n_e = r(N)\n. matrix rb_e = r(b)\n. local cn : colnames rb_e\n. scalar cn_e = \"`cn'\"\n. matrix rv_e = r(V)\n. matrix re_e = r(error)\n. matrix rn_e = r(_N)\n. matrix rt_e = r(table)\n. }\n\nPredictive margins                                          Number of obs = 50\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\nAt: x = .0006\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   3.397762   .6004872     5.66   0.000     2.189044     4.60648\n------------------------------------------------------------------------------\n. scalar n_f = r(N)\n. matrix rb_f = r(b)\n. local cn : colnames rb_f\n. scalar cn_f = \"`cn'\"\n. matrix rv_f = r(V)\n. matrix re_f = r(error)\n. matrix rn_f = r(_N)\n. matrix rt_f = r(table)\n. }\n\nPredictive margins                                          Number of obs = 50\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\nAt: x = 1.00e-06\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   3.396585   .6004979     5.66   0.000     2.187845    4.605325\n------------------------------------------------------------------------------\n. scalar n_g = r(N)\n. matrix rb_g = r(b)\n. local cn : colnames rb_g\n. scalar cn_g = \"`cn'\"\n. matrix rv_g = r(V)\n. matrix re_g = r(error)\n. matrix rn_g = r(_N)\n. matrix rt_g = r(table)\n. }\n\nPredictive margins                                          Number of obs = 50\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\nAt: x = 1.00e-06\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   3.396585   .6004979     5.66   0.000     2.187845    4.605325\n------------------------------------------------------------------------------\n. scalar n_h = r(N)\n. matrix rb_h = r(b)\n. local cn : colnames rb_h\n. scalar cn_h = \"`cn'\"\n. matrix rv_h = r(V)\n. matrix re_h = r(error)\n. matrix rn_h = r(_N)\n. matrix rt_h = r(table)\n. }\n\nPredictive margins                                          Number of obs = 50\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\nAt: x = 4.00e-07\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   3.396584   .6004979     5.66   0.000     2.187844    4.605324\n------------------------------------------------------------------------------\n. scalar n_i = r(N)\n. matrix rb_i = r(b)\n. local cn : colnames rb_i\n. scalar cn_i = \"`cn'\"\n. matrix rv_i = r(V)\n. matrix re_i = r(error)\n. matrix rn_i = r(_N)\n. matrix rt_i = r(table)\n. }\n\nPredictive margins                                          Number of obs = 50\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\nAt: x = .0049\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   3.406209   .6004105     5.67   0.000     2.197645    4.614773\n------------------------------------------------------------------------------\n. scalar n_j = r(N)\n. matrix rb_j = r(b)\n. local cn : colnames rb_j\n. scalar cn_j = \"`cn'\"\n. matrix rv_j = r(V)\n. matrix re_j = r(error)\n. matrix rn_j = r(_N)\n. matrix rt_j = r(table)\n. }\n\nPredictive margins                                          Number of obs = 50\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\nAt: x = .0051\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   3.406602    .600407     5.67   0.000     2.198045    4.615158\n------------------------------------------------------------------------------\n. scalar n_k = r(N)\n. matrix rb_k = r(b)\n. local cn : colnames rb_k\n. scalar cn_k = \"`cn'\"\n. matrix rv_k = r(V)\n. matrix re_k = r(error)\n. matrix rn_k = r(_N)\n. matrix rt_k = r(table)\n. }\n\nAverage marginal effects                                    Number of obs = 50\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\ndy/dx wrt:  x\nAt: x = 0\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.964454   .0204895    95.88   0.000     1.923211    2.005697\n------------------------------------------------------------------------------\n. scalar n_l = r(N)\n. matrix rb_l = r(b)\n. local cn : colnames rb_l\n. scalar cn_l = \"`cn'\"\n. matrix rv_l = r(V)\n. matrix re_l = r(error)\n. matrix rn_l = r(_N)\n. matrix rt_l = r(table)\n. }\n\nAverage marginal effects                                    Number of obs = 50\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\ndy/dx wrt:  x\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.964454   .0204895    95.88   0.000     1.923211    2.005697\n------------------------------------------------------------------------------\n. scalar n_m = r(N)\n. matrix rb_m = r(b)\n. local cn : colnames rb_m\n. scalar cn_m = \"`cn'\"\n. matrix rv_m = r(V)\n. matrix re_m = r(error)\n. matrix rn_m = r(_N)\n. matrix rt_m = r(table)\n. }\n\nAverage marginal effects                                    Number of obs = 50\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\ndy/dx wrt:  x\nAt: x = .001\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |      dy/dx   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   1.964454   .0204895    95.88   0.000     1.923211    2.005697\n------------------------------------------------------------------------------\n. scalar n_n = r(N)\n. matrix rb_n = r(b)\n. local cn : colnames rb_n\n. scalar cn_n = \"`cn'\"\n. matrix rv_n = r(V)\n. matrix re_n = r(error)\n. matrix rn_n = r(_N)\n. matrix rt_n = r(table)\n. }\n\nAdjusted predictions                                        Number of obs = 50\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\nAt: x = 0\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           g |\n          0  |   3.396583   .6004979     5.66   0.000     2.187843    4.605323\n          1  |   3.396583   .6004979     5.66   0.000     2.187843    4.605323\n          2  |   3.396583   .6004979     5.66   0.000     2.187843    4.605323\n------------------------------------------------------------------------------\n. scalar n_o = r(N)\n. matrix rb_o = r(b)\n. local cn : colnames rb_o\n. scalar cn_o = \"`cn'\"\n. matrix rv_o = r(V)\n. matrix re_o = r(error)\n. matrix rn_o = r(_N)\n. matrix rt_o = r(table)\n. }\n\nPredictive margins                                          Number of obs = 50\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\nOver:       g\nAt: 0.g\n        x = 0\n    1.g\n        x = 0\n    2.g\n        x = 0\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           g |\n          0  |   3.396583   .6004979     5.66   0.000     2.187843    4.605323\n          1  |   3.396583   .6004979     5.66   0.000     2.187843    4.605323\n          2  |   3.396583   .6004979     5.66   0.000     2.187843    4.605323\n------------------------------------------------------------------------------\n. scalar n_p = r(N)\n. matrix rb_p = r(b)\n. local cn : colnames rb_p\n. scalar cn_p = \"`cn'\"\n. matrix rv_p = r(V)\n. matrix re_p = r(error)\n. matrix rn_p = r(_N)\n. matrix rt_p = r(table)\n. }\n\nPredictive margins                                          Number of obs = 50\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n1._at: x = 0\n2._at: x = 1\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n         _at |\n          1  |   3.396583   .6004979     5.66   0.000     2.187843    4.605323\n          2  |   5.361037   .5827505     9.20   0.000     4.188021    6.534053\n------------------------------------------------------------------------------\n. scalar n_q = r(N)\n. matrix rb_q = r(b)\n. local cn : colnames rb_q\n. scalar cn_q = \"`cn'\"\n. matrix rv_q = r(V)\n. matrix re_q = r(error)\n. matrix rn_q = r(_N)\n. matrix rt_q = r(table)\n. }\n\nPredictive margins                                          Number of obs = 50\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\nAt: x = 1\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   5.361037   .5827505     9.20   0.000     4.188021    6.534053\n------------------------------------------------------------------------------\n. scalar n_r = r(N)\n. matrix rb_r = r(b)\n. local cn : colnames rb_r\n. scalar cn_r = \"`cn'\"\n. matrix rv_r = r(V)\n. matrix re_r = r(error)\n. matrix rn_r = r(_N)\n. matrix rt_r = r(table)\n. }\n\nPredictive margins                                          Number of obs = 50\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\nAt: x = 60\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   121.2638   .7660201   158.30   0.000     119.7219    122.8057\n------------------------------------------------------------------------------\n. scalar n_s = r(N)\n. matrix rb_s = r(b)\n. local cn : colnames rb_s\n. scalar cn_s = \"`cn'\"\n. matrix rv_s = r(V)\n. matrix re_s = r(error)\n. matrix rn_s = r(_N)\n. matrix rt_s = r(table)\n. }\n\nPredictive margins                                          Number of obs = 50\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\nAt: x = 0\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   3.396583   .6004979     5.66   0.000     2.187843    4.605323\n------------------------------------------------------------------------------\n. scalar n_t = r(N)\n. matrix rb_t = r(b)\n. local cn : colnames rb_t\n. scalar cn_t = \"`cn'\"\n. matrix rv_t = r(V)\n. matrix re_t = r(error)\n. matrix rn_t = r(_N)\n. matrix rt_t = r(table)\n. }\ninvalid estimtolerance() option;\nnegative values not allowed\n. scalar n_u = r(N)\n. matrix rb_u = r(b)\n. local cn : colnames rb_u\n. scalar cn_u = \"`cn'\"\n. matrix rv_u = r(V)\n. matrix re_u = r(error)\n. matrix rn_u = r(_N)\n. matrix rt_u = r(table)\n. }\n\nPredictive margins                                          Number of obs = 50\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\nAt: x = 0\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   3.396583   .6004979     5.66   0.000     2.187843    4.605323\n------------------------------------------------------------------------------\n. scalar n_v = r(N)\n. matrix rb_v = r(b)\n. local cn : colnames rb_v\n. scalar cn_v = \"`cn'\"\n. matrix rv_v = r(V)\n. matrix re_v = r(error)\n. matrix rn_v = r(_N)\n. matrix rt_v = r(table)\n. }\noption estimto() not allowed\n. scalar n_w = r(N)\n. matrix rb_w = r(b)\n. local cn : colnames rb_w\n. scalar cn_w = \"`cn'\"\n. matrix rv_w = r(V)\n. matrix re_w = r(error)\n. matrix rn_w = r(_N)\n. matrix rt_w = r(table)\n. }\noption estimtolerance() not allowed\n. scalar n_x = r(N)\n. matrix rb_x = r(b)\n. local cn : colnames rb_x\n. scalar cn_x = \"`cn'\"\n. matrix rv_x = r(V)\n. matrix re_x = r(error)\n. matrix rn_x = r(_N)\n. matrix rt_x = r(table)\n. }\noption estimtolerance() not allowed\n. scalar n_y = r(N)\n. matrix rb_y = r(b)\n. local cn : colnames rb_y\n. scalar cn_y = \"`cn'\"\n. matrix rv_y = r(V)\n. matrix re_y = r(error)\n. matrix rn_y = r(_N)\n. matrix rt_y = r(table)\n. }\n(results M are active now)\n\nPredictive margins                                          Number of obs = 50\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\nAt: x = 0\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   3.396583   .6004979     5.66   0.000     2.187843    4.605323\n------------------------------------------------------------------------------\n. matrix ee_pa = e(error)\n. matrix eb_pa = e(b)\n. local cn : colnames e(b)\n. scalar cn_pa = \"`cn'\"\n. matrix ev_pa = e(V)\n. scalar en_pa = e(N)\n. }\n(results M are active now)\n\nPredictive margins                                          Number of obs = 50\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |   52.50793   .2958042   177.51   0.000     51.91251    53.10335\n------------------------------------------------------------------------------\n. matrix ee_pb = e(error)\n. matrix eb_pb = e(b)\n. local cn : colnames e(b)\n. scalar cn_pb = \"`cn'\"\n. matrix ev_pb = e(V)\n. scalar en_pb = e(N)\n. }\n(results M are active now)\n\nPredictive margins                                          Number of obs = 49\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n       _cons |    53.5102   .2956195   181.01   0.000     52.91515    54.10526\n------------------------------------------------------------------------------\n. matrix ee_pc = e(error)\n. matrix eb_pc = e(b)\n. local cn : colnames e(b)\n. scalar cn_pc = \"`cn'\"\n. matrix ev_pc = e(V)\n. scalar en_pc = e(N)\n. }\n(results M are active now)\n\nPredictive margins                                          Number of obs = 50\nModel VCE: OLS\n\nExpression: Linear prediction, predict()\n\n------------------------------------------------------------------------------\n             |            Delta-method\n             |     Margin   std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           g |\n          0  |   54.22231   .3992752   135.80   0.000     53.41861    55.02601\n          1  |   54.79103   .3918803   139.82   0.000     54.00222    55.57985\n          2  |   3.396583   .6004979     5.66   0.000     2.187843    4.605323\n------------------------------------------------------------------------------\n. matrix ee_pd = e(error)\n. matrix eb_pd = e(b)\n. local cn : colnames e(b)\n. scalar cn_pd = \"`cn'\"\n. matrix ev_pd = e(V)\n. scalar en_pd = e(N)\n. }\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

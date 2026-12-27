@@ -1,0 +1,3042 @@
+//! `bsample` (bootstrap sampling with replacement) and the `bootstrap` prefix.
+//!
+//! The sampling stream is black-box derived from Stata 19.5 (`runiform()` draws only, verified
+//! draw-for-draw against `bsample, weight()` frequencies and `bootstrap ..., saving()`
+//! replicates):
+//!
+//! - every batch draws one uniform per *sampling unit slot*: all observations for unclustered
+//!   sampling (eligible `if`/`in` rows first, so they take the leading draws of each batch), or
+//!   one per cluster;
+//! - batch 1 gives every unit the index `j = floor(N_s * u) + 1` (`N_s` the unit count of its
+//!   stratum), batch 2 a tie-breaker `t`; units are ordered by `(stratum, j, t)` and the *last*
+//!   unit of every `(stratum, j)` group receives the group size as its frequency;
+//! - clusters receive the frequency of the position given by their own sorted rank: cluster `k`
+//!   (in cluster-value order) gets the frequency at position `order[k]`;
+//! - a sample smaller than the unit count (`bsample #`) draws a third batch over the expanded
+//!   sample and keeps the `#` items with the smallest draws, in draw order: unclustered items are
+//!   the kept units in position order followed by their extra copies (one draw each); cluster
+//!   copies are laid out in cluster order with copies adjacent, one draw per expanded
+//!   *observation*, and every copy is keyed by the draw of its first row;
+//! - with `strata()` the size counts for each stratum, and the third batch orders the items inside
+//!   their stratum. A sample of rows in place always draws it, and the rows outside the sample form
+//!   strata of their own, whose items are thrown away. But if the first two batches draw every row
+//!   once and no size is smaller than its stratum, nothing more is drawn and all rows stay.
+//!
+//! The `bootstrap` prefix runs the command once on the full data, keeps only `e(sample)` (for
+//! estimation commands), then for every replication restores the data, draws one `bsample`
+//! and re-runs the command. Replicates are stored as `float` (as `postfile` does by default)
+//! and every summary (`e(b_bs)`, `e(V)`, confidence intervals) is computed from the rounded
+//! replicates.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use statrs::distribution::ContinuousCDF;
+
+use crate::commands::data_glue::{norm_cdf, norm_inv};
+use crate::commands::{
+    ParsedOption, eval_row_mask, extract_if_in, parse_options, resolve_varlist_repeats,
+    split_options,
+};
+use crate::dataset::{
+    ColumnData, PackedCol, PackedDouble, PackedLong, StataDataset, StataNum, StataValue,
+    StataVariable,
+};
+use crate::estimation::fixreg_bridge::scale_invariant_rank_row_major;
+use crate::estimation::ml_common::abbrev;
+use crate::estimation::result::{
+    DisplayOptions, EstimationResult, PredictionLink, is_level_option, parse_level_option,
+};
+use crate::estimation::sample::extract_weight_clause;
+use crate::estimation::survival::{StregDist, cell_key, post_streg_r_table};
+use crate::runtime::ado_loader::{OptionToken, split_option_tokens};
+use crate::runtime::expr::ByGroupContext;
+use crate::session::{
+    MatrixCell, SessionError, StataMatrix, StataMissing, StataScalar, StataSession,
+};
+
+// =============================================================================================
+// Sampling core
+// =============================================================================================
+
+/// One drawn bootstrap sample over sampling units (`0..n_units`, in unit order).
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct UnitSample {
+    /// Frequency of every unit (`0..n_units`).
+    weights: Vec<usize>,
+    /// Units in the order the sample lays them out (with repeats), for in-place sampling.
+    layout: Vec<usize>,
+    /// Units sorted by `(stratum, index, tie)` (the data order `bsample, weight()` leaves).
+    order: Vec<usize>,
+}
+
+/// Draw `batch` uniforms.
+fn draw_batch(session: &StataSession, batch: usize) -> Result<Vec<f64>, SessionError> {
+    let mut out = Vec::with_capacity(batch);
+    for _ in 0..batch {
+        let u = session.rng_uniform();
+        if !u.is_finite() {
+            return Err(SessionError::not_implemented(
+                "bsample with a random-number generator state Rustata cannot draw from",
+            ));
+        }
+        out.push(u);
+    }
+    Ok(out)
+}
+
+/// Give every unit the index `floor(N_s * u) + 1`, sort the units by `(stratum, index, tie)` and
+/// give each `(stratum, index)` group's last unit the group size. Returns `(order, weight by
+/// position)`. `strata` does not decrease.
+fn group_last_positions(strata: &[usize], u: &[f64], tie: &[f64]) -> (Vec<usize>, Vec<usize>) {
+    let n = strata.len();
+    // The groups in order: `N_s` for stratum `s`, and one for a product rounded up to `N_s`.
+    let mut group_of = Vec::with_capacity(n);
+    let mut n_groups = 0usize;
+    for units in strata.chunk_by(|a, b| a == b) {
+        let draws = &u[group_of.len()..][..units.len()];
+        let ns = units.len() as f64;
+        group_of.extend(draws.iter().map(|u| n_groups + (ns * u).floor() as usize));
+        n_groups += units.len() + 1;
+    }
+    // A counting sort by group: `next` holds the start of every group, then moves to its end.
+    let mut next = vec![0usize; n_groups + 1];
+    for &g in &group_of {
+        next[g + 1] += 1;
+    }
+    for g in 0..n_groups {
+        next[g + 1] += next[g];
+    }
+    let mut order = vec![0usize; n];
+    for (unit, &g) in group_of.iter().enumerate() {
+        order[next[g]] = unit;
+        next[g] += 1;
+    }
+    let mut wp = vec![0usize; n];
+    let mut start = 0usize;
+    for &end in &next[..n_groups] {
+        if end > start {
+            // Equal ties stay in unit order.
+            order[start..end].sort_by(|&a, &b| tie[a].total_cmp(&tie[b]));
+            wp[end - 1] = end - start;
+            start = end;
+        }
+    }
+    (order, wp)
+}
+
+/// Draw one bootstrap sample over `n_units` units (already in sampling order), each tagged
+/// with a stratum (non-decreasing). `batch` is the number of draws per batch (at least `n_units`).
+/// `thin` gives the size of every stratum when a third batch thins them (0: none of its units may
+/// stay). `clusters` (cluster sampling): see [`SamplingUnits::clusters`].
+fn draw_units(
+    session: &StataSession,
+    strata: &[usize],
+    batch: usize,
+    clusters: Option<&[usize]>,
+    thin: Option<&[usize]>,
+) -> Result<UnitSample, SessionError> {
+    let clustered = clusters.is_some();
+    let n = strata.len();
+    let batch = batch.max(n);
+    let u1 = draw_batch(session, batch)?;
+    let u2 = draw_batch(session, batch)?;
+    let (order, wp) = group_last_positions(strata, &u1, &u2);
+
+    let mut weights = vec![0usize; n];
+    if clustered {
+        for k in 0..n {
+            weights[k] = wp[order[k]];
+        }
+    } else {
+        for (p, &unit) in order.iter().enumerate() {
+            weights[unit] = wp[p];
+        }
+    }
+
+    // Expanded sample: cluster copies in cluster order (copies adjacent); else the kept units in
+    // position order, then their extra copies.
+    let mut items: Vec<usize> = Vec::with_capacity(n);
+    if clustered {
+        items.extend((0..n).flat_map(|k| std::iter::repeat_n(k, weights[k])));
+    } else {
+        items.extend(order.iter().filter(|&&u| weights[u] > 0));
+        for p in 0..items.len() {
+            let u = items[p];
+            items.extend(std::iter::repeat_n(u, weights[u] - 1));
+        }
+    }
+    // Nothing is left to thin when every unit was drawn once and each stratum may keep all.
+    let once = weights.iter().all(|&w| w == 1);
+    let full = |sizes: &[usize]| {
+        let mut strata = strata.chunk_by(|a, b| a == b);
+        strata.all(|units| [0, units.len()].contains(&sizes[units[0]]))
+    };
+    let Some(sizes) = thin.filter(|sizes| !(once && full(sizes))) else {
+        return Ok(UnitSample {
+            weights,
+            layout: items,
+            order,
+        });
+    };
+
+    // One draw per item, or per row of the expanded clusters (the first row of a copy counts).
+    let rows_of = |u: usize| clusters.map_or(1, |starts| starts[u + 1] - starts[u]);
+    let draws = draw_batch(session, items.iter().map(|&u| rows_of(u)).sum())?;
+    let mut row = 0;
+    let mut picks: Vec<Vec<(f64, usize)>> = vec![Vec::new(); sizes.len()];
+    for u in items {
+        picks[strata[u]].push((draws[row], u));
+        row += rows_of(u);
+    }
+    let mut weights = vec![0usize; n];
+    let mut layout = Vec::new();
+    for (pick, &size) in picks.iter_mut().zip(sizes).filter(|(_, size)| **size > 0) {
+        pick.sort_by(|a, b| a.0.total_cmp(&b.0));
+        for &(_, u) in pick.iter().take(size) {
+            weights[u] += 1;
+            layout.push(u);
+        }
+    }
+    Ok(UnitSample {
+        weights,
+        layout,
+        order,
+    })
+}
+
+/// Numeric or string key of one row over `vars` (missing keys allowed; they sort last).
+pub(super) fn row_key(
+    ds: &StataDataset,
+    vars: &[String],
+    row: usize,
+) -> Result<Vec<KeyAtom>, SessionError> {
+    let mut out = Vec::with_capacity(vars.len());
+    for name in vars {
+        let var = ds
+            .variable(name)
+            .ok_or_else(|| SessionError::runtime(111, format!("variable {name} not found")))?;
+        match var.data().get(row) {
+            Some(StataValue::Numeric(StataNum::Finite(v))) => out.push(KeyAtom::Num(v)),
+            Some(StataValue::Str(s)) => out.push(KeyAtom::Str(s.into_bytes())),
+            Some(StataValue::StrBytes(b)) => out.push(KeyAtom::Str(b)),
+            Some(StataValue::StrL(v)) => out.push(KeyAtom::Str(v.as_bytes().to_vec())),
+            Some(StataValue::Numeric(StataNum::Missing(code))) => out.push(KeyAtom::Missing(code)),
+            None => out.push(KeyAtom::Missing(StataMissing::Dot)),
+        }
+    }
+    Ok(out)
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub(super) enum KeyAtom {
+    Num(f64),
+    Str(Vec<u8>),
+    Missing(StataMissing),
+}
+
+pub(super) fn cmp_keys(a: &[KeyAtom], b: &[KeyAtom]) -> std::cmp::Ordering {
+    use std::cmp::Ordering;
+    for (x, y) in a.iter().zip(b) {
+        let ord = match (x, y) {
+            (KeyAtom::Num(p), KeyAtom::Num(q)) => p.total_cmp(q),
+            (KeyAtom::Str(p), KeyAtom::Str(q)) => p.cmp(q),
+            (KeyAtom::Missing(p), KeyAtom::Missing(q)) => p.cmp(q),
+            (KeyAtom::Missing(_), _) => Ordering::Greater,
+            (_, KeyAtom::Missing(_)) => Ordering::Less,
+            (KeyAtom::Num(_), KeyAtom::Str(_)) => Ordering::Less,
+            (KeyAtom::Str(_), KeyAtom::Num(_)) => Ordering::Greater,
+        };
+        if ord != Ordering::Equal {
+            return ord;
+        }
+    }
+    Ordering::Equal
+}
+
+impl KeyAtom {
+    fn is_missing(&self) -> bool {
+        match self {
+            KeyAtom::Num(_) => false,
+            KeyAtom::Str(text) => text.is_empty(),
+            KeyAtom::Missing(_) => true,
+        }
+    }
+}
+
+/// The `rows` that agree in `vars`, in the order of the values: one group without `vars`.
+fn group_rows(
+    ds: &StataDataset,
+    vars: &[String],
+    rows: impl IntoIterator<Item = usize>,
+) -> Result<Vec<Vec<usize>>, SessionError> {
+    if vars.is_empty() {
+        let rows: Vec<usize> = rows.into_iter().collect();
+        return Ok(if rows.is_empty() { vec![] } else { vec![rows] });
+    }
+    let mut keyed = Vec::new();
+    for r in rows {
+        keyed.push((row_key(ds, vars, r)?, r));
+    }
+    keyed.sort_by(|a, b| cmp_keys(&a.0, &b.0));
+    let groups = keyed.chunk_by(|a, b| cmp_keys(&a.0, &b.0).is_eq());
+    Ok(groups
+        .map(|rows| rows.iter().map(|(_, r)| *r).collect())
+        .collect())
+}
+
+/// How many units to draw in each stratum: the value of `exp`, one whole number for all rows of the
+/// stratum, which `_N` and subscripts count there.
+fn sample_sizes(
+    session: &mut StataSession,
+    exp: &str,
+    eligible: &[bool],
+    design: &SamplingDesign,
+) -> Result<Vec<usize>, SessionError> {
+    let expr = crate::runtime::expr::parse_expr(exp)?;
+    let data = session.dataset().clone();
+    let n_total = data.n_obs();
+    let rows = (0..n_total).filter(|&r| eligible[r]);
+    let strata = group_rows(&data, &design.strata, rows)?;
+    if matches!(expr, crate::runtime::expr::Expr::Num(_)) {
+        return strata
+            .iter()
+            .map(|_| constant_size(session, &expr, 0..1))
+            .collect();
+    }
+    // The strata one after another, each a by-group, and then the rows outside the sample. Without
+    // strata there are no by-groups, so `_N` counts all rows. `c(N)` always does.
+    let mut rows = strata.concat();
+    let mut starts: Vec<usize> = strata
+        .iter()
+        .scan(0, |end, rows| {
+            Some(std::mem::replace(end, *end + rows.len()))
+        })
+        .collect();
+    let sample = rows.len();
+    let ranges: Vec<_> = (0..starts.len())
+        .map(|s| starts[s]..starts.get(s + 1).copied().unwrap_or(sample))
+        .collect();
+    if sample < n_total {
+        starts.push(sample);
+        rows.extend((0..n_total).filter(|&r| !eligible[r]));
+    }
+    let by = ByGroupContext::from_group_starts(design.strata.clone(), n_total, &starts)?;
+    // Rows that are in place keep the sort order, which `L.x` needs.
+    if !rows.is_sorted() {
+        session.set_dataset(data.select_rows(&rows)?);
+    }
+    let before = session.set_by_group_context((!design.strata.is_empty()).then_some(by));
+    let sizes = ranges
+        .into_iter()
+        .map(|rows| constant_size(session, &expr, rows))
+        .collect();
+    session.set_by_group_context(before);
+    session.set_dataset(data);
+    sizes
+}
+
+/// The value that `expr` has in each of the `rows`.
+fn constant_size(
+    session: &StataSession,
+    expr: &crate::runtime::expr::Expr,
+    rows: std::ops::Range<usize>,
+) -> Result<usize, SessionError> {
+    let mut size: Option<f64> = None;
+    for row in rows {
+        let value = crate::runtime::expr::eval_expr(expr, session, Some(row))?;
+        match value.as_num()? {
+            StataNum::Finite(v) if v.fract() == 0.0 && size.is_none_or(|s| s == v) => {
+                size = Some(v)
+            }
+            _ => {
+                return Err(SessionError::runtime(
+                    198,
+                    "the sample size must be one whole number",
+                ));
+            }
+        }
+    }
+    let size = size.filter(|&v| v >= 1.0).map(|v| v as usize);
+    size.ok_or_else(|| SessionError::runtime(498, "the sample size must be a positive number"))
+}
+
+/// Parsed `bsample` / `bootstrap` sampling design.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct SamplingDesign {
+    pub strata: Vec<String>,
+    pub cluster: Vec<String>,
+    pub idcluster: Option<String>,
+    /// The variable of `bsample, weight()`.
+    pub weight: Option<String>,
+}
+
+/// The sampling units a design forms in one data set. Every sample of a `bootstrap` draws from
+/// the same units.
+struct SamplingUnits {
+    /// Stratum of every unit (`0..`, not decreasing).
+    strata: Vec<usize>,
+    /// The rows of the units, one unit after the other.
+    rows: Vec<usize>,
+    /// Where each cluster starts in `rows`, and the end of the last; `None`: a unit is one row.
+    clusters: Option<Vec<usize>>,
+    /// Number of draws in each batch.
+    batch: usize,
+    /// The size of every stratum when a third batch thins the samples: see [`draw_units`].
+    thin: Option<Vec<usize>>,
+    /// Whether the data are sorted by the variables of `strata()` after a sample.
+    sorted: bool,
+}
+
+impl SamplingUnits {
+    /// The units that the rows flagged in `eligible` form under `design`. A sample has as many
+    /// units as there are, or `sizes` of them in the strata (see [`sample_sizes`]).
+    fn new(
+        ds: &StataDataset,
+        eligible: &[bool],
+        design: &SamplingDesign,
+        sizes: Option<&[usize]>,
+    ) -> Result<Self, SessionError> {
+        let n_total = ds.n_obs();
+        let sampled = (0..n_total).filter(|&r| eligible[r]);
+        let others = || (0..n_total).filter(|&r| !eligible[r]);
+        let (stratified, clustered) = (!design.strata.is_empty(), !design.cluster.is_empty());
+        // Units in (stratum, cluster key) order: the rows, or the rows of each cluster.
+        let mut strata: Vec<usize> = Vec::with_capacity(n_total);
+        let mut rows: Vec<usize> = Vec::with_capacity(n_total);
+        let mut starts = Vec::new();
+        let mut in_strata = Vec::new();
+        for (s, members) in group_rows(ds, &design.strata, sampled)?
+            .into_iter()
+            .enumerate()
+        {
+            let mut n = members.len();
+            if clustered {
+                let clusters = group_rows(ds, &design.cluster, members)?;
+                n = clusters.len();
+                for cluster in clusters {
+                    starts.push(rows.len());
+                    rows.extend(cluster);
+                }
+            } else {
+                rows.extend(members);
+            }
+            if stratified && clustered && n == 1 {
+                return Err(SessionError::runtime(
+                    460,
+                    "only one cluster in a stratum of strata()",
+                ));
+            }
+            if sizes.is_some_and(|sizes| sizes[s] > n) {
+                return Err(SessionError::runtime(
+                    498,
+                    "the sample size must not exceed the number of observations or clusters",
+                ));
+            }
+            strata.resize(strata.len() + n, s);
+            in_strata.push(n);
+        }
+        starts.push(rows.len());
+        let mut sizes = sizes.unwrap_or(&in_strata).to_vec();
+        let rows_in_place = stratified && !clustered && design.weight.is_none();
+        let thin = rows_in_place || sizes != in_strata;
+        if rows_in_place {
+            // The other rows are drawn as well, in strata of their own, and then left out.
+            for members in group_rows(ds, &design.strata, others())? {
+                strata.resize(strata.len() + members.len(), sizes.len());
+                rows.extend(members);
+                sizes.push(0);
+            }
+        }
+        let sorted = if clustered {
+            thin && design.weight.is_none()
+        } else {
+            others().next().is_none()
+        };
+        Ok(Self {
+            batch: if clustered { strata.len() } else { n_total },
+            strata,
+            rows,
+            clusters: clustered.then_some(starts),
+            thin: thin.then_some(sizes),
+            sorted: sorted && stratified,
+        })
+    }
+
+    /// Draw one bootstrap sample.
+    fn draw(&self, session: &StataSession) -> Result<UnitSample, SessionError> {
+        let (clusters, thin) = (self.clusters.as_deref(), self.thin.as_deref());
+        draw_units(session, &self.strata, self.batch, clusters, thin)
+    }
+
+    fn rows_of(&self, unit: usize) -> &[usize] {
+        match &self.clusters {
+            Some(starts) => &self.rows[starts[unit]..starts[unit + 1]],
+            None => &self.rows[unit..=unit],
+        }
+    }
+
+    /// Rows of the resampled data (with repeats), and for clusters the number of the drawn copy
+    /// (`1..`) each of them belongs to.
+    fn sampled_rows(&self, sample: &UnitSample) -> (Vec<usize>, Vec<i32>) {
+        let mut rows = Vec::with_capacity(self.rows.len());
+        let mut copies = Vec::new();
+        for (copy, &unit) in sample.layout.iter().enumerate() {
+            rows.extend_from_slice(self.rows_of(unit));
+            if self.clusters.is_some() {
+                copies.resize(rows.len(), copy as i32 + 1);
+            }
+        }
+        (rows, copies)
+    }
+}
+
+/// Add the variable `idcluster()` names to resampled data: the number of the drawn cluster copy.
+fn add_cluster_ids(ds: &mut StataDataset, name: &str, copies: &[i32]) -> Result<(), SessionError> {
+    let ids: PackedCol<PackedLong> = copies.iter().map(|&c| PackedLong::finite(c)).collect();
+    if ds.variable(name).is_some() {
+        ds.remove_variable(name)?;
+    }
+    ds.add_variable(StataVariable::new(name, ColumnData::Long(ids)))
+}
+
+fn parse_design_option(
+    lower: &str,
+    arg: Option<&str>,
+    design: &mut SamplingDesign,
+) -> Result<bool, SessionError> {
+    let varlist = |arg: Option<&str>| -> Vec<String> {
+        arg.unwrap_or_default()
+            .split_whitespace()
+            .map(str::to_string)
+            .collect()
+    };
+    if lower.len() >= 3 && "strata".starts_with(lower) {
+        design.strata = varlist(arg);
+        return Ok(true);
+    }
+    if lower.len() >= 2 && "cluster".starts_with(lower) {
+        design.cluster = varlist(arg);
+        return Ok(true);
+    }
+    if lower == "idcluster" {
+        let names = varlist(arg);
+        if names.len() != 1 {
+            return Err(SessionError::syntax(
+                "idcluster() requires one new variable name",
+            ));
+        }
+        design.idcluster = Some(names[0].clone());
+        return Ok(true);
+    }
+    Ok(false)
+}
+
+/// Check the design options and write out the abbreviations and patterns in their variable lists.
+fn resolve_design_vars(
+    session: &StataSession,
+    design: &mut SamplingDesign,
+) -> Result<(), SessionError> {
+    for vars in [&mut design.strata, &mut design.cluster] {
+        if !vars.is_empty() {
+            *vars = resolve_varlist_repeats(session.dataset(), &vars.join(" "))?;
+        }
+    }
+    if design.idcluster.is_some() && design.cluster.is_empty() {
+        return Err(SessionError::runtime(
+            198,
+            "idcluster() can only be specified with the cluster() option",
+        ));
+    }
+    Ok(())
+}
+
+/// Execute `bsample [exp] [if] [in] [, strata(varlist) cluster(varlist) idcluster(newvar)
+/// weight(varname)]`.
+pub fn exec_bsample(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    let (main, opts_raw) = split_options(rest);
+    let mut design = SamplingDesign::default();
+    for opt in parse_options(opts_raw)? {
+        let lower = opt.name.to_ascii_lowercase();
+        if parse_design_option(&lower, opt.arg.as_deref(), &mut design)? {
+            continue;
+        }
+        if lower == "weight" {
+            let name = opt.arg.as_deref().unwrap_or_default().trim().to_string();
+            if name.is_empty() || name.contains(char::is_whitespace) {
+                return Err(SessionError::syntax("weight() requires one variable name"));
+            }
+            design.weight = Some(name);
+            continue;
+        }
+        return Err(SessionError::option_not_allowed(&opt.name));
+    }
+    resolve_design_vars(session, &mut design)?;
+    if design.weight.is_some() && design.idcluster.is_some() {
+        return Err(SessionError::runtime(
+            198,
+            "options weight() and idcluster() may not be combined",
+        ));
+    }
+    let (exp_text, if_expr, in_range) = extract_if_in(main)?;
+    let mut eligible = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
+    if !design.strata.is_empty() {
+        for (r, keep) in eligible.iter_mut().enumerate() {
+            let key = row_key(session.dataset(), &design.strata, r)?;
+            *keep &= !key.iter().any(KeyAtom::is_missing);
+        }
+    }
+    let size = exp_text.trim();
+    let n = eligible.iter().filter(|&&keep| keep).count();
+    // The size sees the new `r(N)`.
+    let restricted = if_expr.is_some() || in_range.is_some();
+    if restricted
+        || n == 0
+        || !(size.is_empty() && design.strata.is_empty() && design.cluster.is_empty())
+    {
+        let r = session.r_returns_mut();
+        r.clear();
+        r.set_scalar("N", StataScalar::from_f64(n as f64));
+    }
+    if n == 0 {
+        return Err(SessionError::runtime(198, "no observations to sample from"));
+    }
+    let sizes = match size {
+        "" => None,
+        exp => Some(sample_sizes(session, exp, &eligible, &design)?),
+    };
+    if let Some(name) = &design.weight {
+        let Some(var) = session.dataset().variable(name) else {
+            return Err(SessionError::runtime(
+                111,
+                format!("variable {name} not found"),
+            ));
+        };
+        if !var.storage_type().is_numeric() {
+            return Err(SessionError::type_mismatch(format!(
+                "variable {name} is string; numeric variable required"
+            )));
+        }
+    }
+    let units = SamplingUnits::new(session.dataset(), &eligible, &design, sizes.as_deref())?;
+    let sample = units.draw(session)?;
+    match &design.weight {
+        Some(name) => {
+            // Frequency of every row (`0` for rows not drawn or not eligible).
+            let mut row_weights = vec![0usize; eligible.len()];
+            for (u, &w) in sample.weights.iter().enumerate() {
+                for &r in units.rows_of(u) {
+                    row_weights[r] = w;
+                }
+            }
+            let original = session
+                .dataset()
+                .variable(name)
+                .map(|v| v.storage_type())
+                .expect("checked above");
+            let values: PackedCol<PackedLong> = row_weights
+                .iter()
+                .map(|&w| PackedLong::finite(w as i32))
+                .collect();
+            let col = crate::dataset::cast_column(&ColumnData::Long(values), original)
+                .unwrap_or_else(|_| {
+                    ColumnData::Long(
+                        row_weights
+                            .iter()
+                            .map(|&w| PackedLong::finite(w as i32))
+                            .collect(),
+                    )
+                });
+            session.dataset_mut().replace_variable_data(name, col)?;
+            if units.clusters.is_none() {
+                let mut order: Vec<usize> = sample.order.iter().map(|&u| units.rows[u]).collect();
+                order.extend((0..eligible.len()).filter(|&r| !eligible[r]));
+                let reordered = session.dataset().select_rows(&order)?;
+                session.set_dataset(reordered);
+            }
+        }
+        None => {
+            let (rows, copies) = units.sampled_rows(&sample);
+            let mut ds = session.dataset().select_rows(&rows)?;
+            if let Some(name) = &design.idcluster {
+                add_cluster_ids(&mut ds, name, &copies)?;
+            }
+            session.set_dataset(ds);
+        }
+    }
+    if units.sorted {
+        session.dataset_mut().set_sort_keys(design.strata);
+    }
+    Ok(())
+}
+
+// =============================================================================================
+// bootstrap prefix
+// =============================================================================================
+
+/// One element of the `bootstrap` expression list.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) enum ExpItem {
+    /// `_b` / `_se`: every coefficient of `e(b)` (`se = true` for standard errors).
+    Blanket { se: bool, eq: Option<String> },
+    /// `[name=]exp` inside an optional `(eq: ...)` group.
+    Expr {
+        eq: Option<String>,
+        name: Option<String>,
+        text: String,
+    },
+}
+
+/// One resolved statistic: equation/name stripe, saved variable name, and how to compute it.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct Stat {
+    pub(crate) stripe: (String, String),
+    pub(crate) var: String,
+    pub(crate) source: StatSource,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) enum StatSource {
+    Coef(usize),
+    Se(usize),
+    Expr(String),
+}
+
+/// Split `text` at whitespace outside parentheses, brackets and quotes.
+fn split_top_tokens(text: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    let mut depth = 0i32;
+    let mut in_quote = false;
+    for ch in text.chars() {
+        match ch {
+            '"' => {
+                in_quote = !in_quote;
+                cur.push(ch);
+            }
+            '(' | '[' if !in_quote => {
+                depth += 1;
+                cur.push(ch);
+            }
+            ')' | ']' if !in_quote => {
+                depth -= 1;
+                cur.push(ch);
+            }
+            c if c.is_whitespace() && depth == 0 && !in_quote => {
+                if !cur.is_empty() {
+                    out.push(std::mem::take(&mut cur));
+                }
+            }
+            _ => cur.push(ch),
+        }
+    }
+    if !cur.is_empty() {
+        out.push(cur);
+    }
+    out
+}
+
+/// Position of the first top-level `ch` (outside parentheses, brackets and quotes).
+pub(crate) fn find_top_level(text: &str, target: char) -> Option<usize> {
+    let mut depth = 0i32;
+    let mut in_quote = false;
+    for (i, ch) in text.char_indices() {
+        match ch {
+            '"' => in_quote = !in_quote,
+            '(' | '[' if !in_quote => depth += 1,
+            ')' | ']' if !in_quote => depth -= 1,
+            c if c == target && depth == 0 && !in_quote => return Some(i),
+            _ => {}
+        }
+    }
+    None
+}
+
+fn parse_exp_token(
+    token: &str,
+    eq: Option<&str>,
+    out: &mut Vec<ExpItem>,
+) -> Result<(), SessionError> {
+    let t = token.trim();
+    if t == "_b" || t == "_coef" {
+        out.push(ExpItem::Blanket {
+            se: false,
+            eq: eq.map(str::to_string),
+        });
+        return Ok(());
+    }
+    if t == "_se" {
+        out.push(ExpItem::Blanket {
+            se: true,
+            eq: eq.map(str::to_string),
+        });
+        return Ok(());
+    }
+    // `name=exp` (a single `=` that is not part of `==`, `<=`, `>=`, `!=`).
+    if let Some(pos) = find_top_level(t, '=') {
+        let before = &t[..pos];
+        let after = &t[pos + 1..];
+        let simple_name = !before.is_empty()
+            && before.chars().all(|c| c.is_alphanumeric() || c == '_')
+            && !before.chars().next().is_some_and(|c| c.is_ascii_digit());
+        if simple_name && !after.starts_with('=') {
+            out.push(ExpItem::Expr {
+                eq: eq.map(str::to_string),
+                name: Some(before.to_string()),
+                text: strip_parens(after).to_string(),
+            });
+            return Ok(());
+        }
+    }
+    out.push(ExpItem::Expr {
+        eq: eq.map(str::to_string),
+        name: None,
+        text: strip_parens(t).to_string(),
+    });
+    Ok(())
+}
+
+fn strip_parens(text: &str) -> &str {
+    let t = text.trim();
+    if t.starts_with('(') && t.ends_with(')') {
+        // Only strip when the outer parentheses enclose the whole expression.
+        let mut depth = 0i32;
+        for (i, ch) in t.char_indices() {
+            match ch {
+                '(' => depth += 1,
+                ')' => {
+                    depth -= 1;
+                    if depth == 0 && i != t.len() - 1 {
+                        return t;
+                    }
+                }
+                _ => {}
+            }
+        }
+        return t[1..t.len() - 1].trim();
+    }
+    t
+}
+
+/// Rejoin `name = expr`, `name= expr`, and `name =expr` tokens split by whitespace around `=`.
+fn merge_named_exp_tokens(tokens: Vec<String>) -> Vec<String> {
+    let is_simple_name = |s: &str| {
+        !s.is_empty()
+            && s.chars().all(|c| c.is_alphanumeric() || c == '_')
+            && !s.chars().next().is_some_and(|c| c.is_ascii_digit())
+    };
+    let mut out = Vec::with_capacity(tokens.len());
+    let mut i = 0usize;
+    while i < tokens.len() {
+        let cur = &tokens[i];
+        // Case 1: `name` `=` `expr`
+        if i + 2 < tokens.len() && is_simple_name(cur) && tokens[i + 1] == "=" {
+            out.push(format!("{cur}={}", tokens[i + 2]));
+            i += 3;
+            continue;
+        }
+        // Case 2: `name=` `expr`
+        if i + 1 < tokens.len()
+            && let Some(lhs) = cur.strip_suffix('=')
+            && is_simple_name(lhs)
+        {
+            out.push(format!("{cur}{}", tokens[i + 1]));
+            i += 2;
+            continue;
+        }
+        // Case 3: `name` `=expr` (single `=`, not `==`)
+        if i + 1 < tokens.len()
+            && is_simple_name(cur)
+            && tokens[i + 1].starts_with('=')
+            && !tokens[i + 1].starts_with("==")
+        {
+            out.push(format!("{cur}{}", tokens[i + 1]));
+            i += 2;
+            continue;
+        }
+        out.push(cur.clone());
+        i += 1;
+    }
+    out
+}
+
+pub(crate) fn parse_exp_list(text: &str) -> Result<Vec<ExpItem>, SessionError> {
+    let mut items = Vec::new();
+    for token in merge_named_exp_tokens(split_top_tokens(text)) {
+        // `(eq: exp ...)` groups expressions into an equation.
+        if token.starts_with('(') && token.ends_with(')') {
+            let inner = &token[1..token.len() - 1];
+            if let Some(colon) = find_top_level(inner, ':') {
+                let eq = inner[..colon].trim();
+                let body = &inner[colon + 1..];
+                if !eq.is_empty() && eq.chars().all(|c| c.is_alphanumeric() || c == '_') {
+                    for sub in merge_named_exp_tokens(split_top_tokens(body)) {
+                        parse_exp_token(&sub, Some(eq), &mut items)?;
+                    }
+                    continue;
+                }
+            }
+        }
+        parse_exp_token(&token, None, &mut items)?;
+    }
+    Ok(items)
+}
+
+/// Saved-variable name of a coefficient stripe (`_b_x`, `_b_cons`, `eq_b_x`).
+fn coef_var_name(prefix: &str, eq: &str, term: &str) -> String {
+    let clean = |s: &str| -> String {
+        s.chars()
+            .map(|c| {
+                if c.is_alphanumeric() || c == '_' {
+                    c
+                } else {
+                    '_'
+                }
+            })
+            .collect()
+    };
+    let term = term.strip_prefix('_').unwrap_or(term);
+    let name = if eq.is_empty() {
+        format!("{prefix}_{}", clean(term))
+    } else {
+        format!("{}{prefix}_{}", clean(eq), clean(term))
+    };
+    name.chars().take(32).collect()
+}
+
+/// Resolve the expression list against the results of the full-data run, in Stata's order: `_b`,
+/// `_se`, the `(eq: ...)` groups, then every ungrouped expression as one more equation. Unnamed
+/// expressions are numbered by their position in the equation, and a coefficient whose variable
+/// name would be invalid (factor terms, long names) by its position in the list.
+pub(crate) fn resolve_stats(
+    session: &StataSession,
+    items: &[ExpItem],
+) -> Result<Vec<Stat>, SessionError> {
+    let mut stats = Vec::new();
+    let mut kinds = 0;
+    for (want, prefix) in [(false, "_b"), (true, "_se")] {
+        let blanket = |i: &&ExpItem| matches!(i, ExpItem::Blanket { se, .. } if *se == want);
+        let mut found = items.iter().filter(blanket);
+        if let Some(item) = found.next() {
+            kinds += 1;
+            let item = std::slice::from_ref(item);
+            stats.extend(resolve_stats_with_prefix(session, item, "_bs", false)?);
+        }
+        if found.next().is_some() {
+            return Err(SessionError::runtime(
+                110,
+                format!("{prefix} already defined"),
+            ));
+        }
+    }
+    let equations = coefficient_equations(&stats);
+    for (j, stat) in stats.iter_mut().enumerate() {
+        let is_se = matches!(stat.source, StatSource::Se(_));
+        let (eq, term) = (&equations[j].1, &stat.stripe.1);
+        let prefix = if is_se { "_se" } else { "_b" };
+        let len = eq.len() + prefix.len() + 1 + term.trim_start_matches('_').len();
+        stat.var = if len > 32 || !crate::commands::is_valid_stata_name_syntax(term) {
+            format!("_bs_{}", j + 1)
+        } else {
+            coef_var_name(prefix, eq, term)
+        };
+    }
+    let has_coefs = !stats.is_empty();
+    let mut groups: Vec<(&str, Vec<(String, &str)>)> = Vec::new();
+    let mut ungrouped = Vec::new();
+    let mut last_eq = "";
+    for item in items {
+        let ExpItem::Expr { eq, name, text } = item else {
+            continue;
+        };
+        let eq = eq.as_deref().unwrap_or_default();
+        if !eq.is_empty() && eq != last_eq {
+            if groups.iter().any(|g| g.0 == eq) {
+                return Err(SessionError::runtime(110, format!("{eq} already defined")));
+            }
+            groups.push((eq, Vec::new()));
+        }
+        last_eq = eq;
+        let group = match groups.last_mut() {
+            Some(g) if !eq.is_empty() => &mut g.1,
+            _ => &mut ungrouped,
+        };
+        let name = name.clone();
+        let name = name.unwrap_or_else(|| format!("_bs_{}", group.len() + 1));
+        group.push((name, text));
+    }
+    // `_b e(N)` puts `e(N)` in `_eq2`, or after the last equation of a command that has several.
+    let rest = match equations.last() {
+        Some((n, _)) if groups.is_empty() && *n > kinds => n + 1,
+        _ => (groups.len() + 1).max(2),
+    };
+    let rest = format!("_eq{rest}");
+    let alone = groups.is_empty() && !has_coefs;
+    groups.push((if alone { "" } else { &rest }, ungrouped));
+    for (eq, exprs) in groups {
+        for (name, text) in exprs {
+            let sep = if name.starts_with('_') { "" } else { "_" };
+            let var = match eq {
+                "" => name.clone(),
+                _ if eq.len() + sep.len() + name.len() > 32 => {
+                    let short: String = eq.chars().take(12).collect();
+                    format!("{short}{sep}{name}")
+                }
+                _ => format!("{eq}{sep}{name}"),
+            };
+            stats.push(Stat {
+                stripe: (eq.to_string(), name),
+                var,
+                source: StatSource::Expr(text.to_string()),
+            });
+        }
+    }
+    Ok(stats)
+}
+
+/// The number and the label of the equation of each leading `_b` / `_se` statistic. Equations are
+/// numbered through both lists, and one whose name is not a Stata name (`/`, or the outcomes
+/// `1`, `2`, ... of `mlogit`) is labelled `_eq<number>`.
+fn coefficient_equations(stats: &[Stat]) -> Vec<(usize, String)> {
+    let mut out: Vec<(usize, String)> = Vec::new();
+    let mut last = None;
+    for stat in stats {
+        let is_se = match stat.source {
+            StatSource::Expr(_) => break,
+            StatSource::Se(_) => true,
+            StatSource::Coef(_) => false,
+        };
+        let eq = stat.stripe.0.as_str();
+        let number = out.last().map_or(0, |e| e.0) + usize::from(last != Some((is_se, eq)));
+        last = Some((is_se, eq));
+        let named = eq.is_empty() || crate::commands::is_valid_stata_name_syntax(eq);
+        let label = if named {
+            eq.to_string()
+        } else {
+            format!("_eq{number}")
+        };
+        out.push((number, label));
+    }
+    out
+}
+
+/// The `e(b)` column stripes of the statistics. `Stat::stripe` keeps the command's own stripe of a
+/// coefficient (needed to look it up again); with other statistics next to it, the coefficients of
+/// a command without equation names form the equation `b`, `se`, or `_eq1`.
+pub(crate) fn posted_stripes(stats: &[Stat]) -> Vec<(String, String)> {
+    let any = |f: fn(&StatSource) -> bool| stats.iter().any(|s| f(&s.source));
+    let has_se = any(|s| matches!(s, StatSource::Se(_)));
+    let has_expr = any(|s| matches!(s, StatSource::Expr(_)));
+    let equations = coefficient_equations(stats);
+    let stripe = |(j, s): (usize, &Stat)| {
+        let (eq, name) = &s.stripe;
+        let eq = match &s.source {
+            StatSource::Se(_) if eq.is_empty() => "se".to_string(),
+            StatSource::Se(_) => format!("{}_se", equations[j].1),
+            StatSource::Coef(_) if eq.is_empty() && has_se => "b".to_string(),
+            StatSource::Coef(_) if eq.is_empty() && has_expr => "_eq1".to_string(),
+            _ => eq.clone(),
+        };
+        (eq, name.clone())
+    };
+    stats.iter().enumerate().map(stripe).collect()
+}
+
+/// Resolve an `exp_list` naming unnamed expressions `<unnamed_prefix>_<k>`. When
+/// `count_all_exprs` is true (Stata's `rolling` / `statsby` rule), `<k>` is the 1-based position
+/// among all explicit expressions (so `m=r(mean) r(sd)` names `r(sd)` `_stat_2`); otherwise
+/// (`bootstrap`), `<k>` counts only unnamed expressions.
+pub(crate) fn resolve_stats_with_prefix(
+    session: &StataSession,
+    items: &[ExpItem],
+    unnamed_prefix: &str,
+    count_all_exprs: bool,
+) -> Result<Vec<Stat>, SessionError> {
+    let mut stats = Vec::new();
+    let mut expr_idx = 0usize;
+    let any_eq = items.iter().any(|i| match i {
+        ExpItem::Expr { eq, .. } | ExpItem::Blanket { eq, .. } => eq.is_some(),
+    });
+    // Expressions outside a named group join the next numbered equation (`_eq2`, ...).
+    let mut eq_names: Vec<String> = Vec::new();
+    let mut current_default_eq: Option<String> = None;
+    for item in items {
+        match item {
+            ExpItem::Blanket { se, .. } => {
+                let b = session
+                    .e_returns()
+                    .get_matrix("b")
+                    .ok_or_else(|| SessionError::runtime(301, "last estimates not found"))?;
+                for (j, (eq, term)) in b.col_stripes.iter().enumerate() {
+                    let prefix = if *se { "_se" } else { "_b" };
+                    stats.push(Stat {
+                        stripe: (eq.clone(), term.clone()),
+                        var: coef_var_name(prefix, eq, term),
+                        source: if *se {
+                            StatSource::Se(j)
+                        } else {
+                            StatSource::Coef(j)
+                        },
+                    });
+                }
+            }
+            ExpItem::Expr { eq, name, text } => {
+                let eq_name = match eq {
+                    Some(e) => {
+                        if !eq_names.contains(e) {
+                            eq_names.push(e.clone());
+                        }
+                        current_default_eq = None;
+                        e.clone()
+                    }
+                    None if any_eq => {
+                        if current_default_eq.is_none() {
+                            let label = format!("_eq{}", eq_names.len() + 1);
+                            eq_names.push(label.clone());
+                            current_default_eq = Some(label);
+                        }
+                        current_default_eq.clone().unwrap_or_default()
+                    }
+                    None => String::new(),
+                };
+                let stat_name = match name {
+                    Some(n) => {
+                        if count_all_exprs {
+                            expr_idx += 1;
+                        }
+                        n.clone()
+                    }
+                    None => {
+                        expr_idx += 1;
+                        format!("{unnamed_prefix}_{expr_idx}")
+                    }
+                };
+                stats.push(Stat {
+                    stripe: (eq_name, stat_name.clone()),
+                    var: stat_name,
+                    source: StatSource::Expr(text.clone()),
+                });
+            }
+        }
+    }
+    Ok(stats)
+}
+
+/// Strip Stata `b.` / `o.` / `bn.` omission/base markers from a term stripe for matching
+/// across resamples/windows (e.g. `2o.g` matches `2.g`, while absent level `3.g` never matches).
+fn normalize_stripe_term(term: &str) -> String {
+    term.split('#')
+        .map(|part| {
+            if let Some((prefix, var)) = part.split_once('.') {
+                let cleaned: String = prefix
+                    .chars()
+                    .filter(|c| !matches!(c, 'b' | 'B' | 'o' | 'O' | 'n' | 'N'))
+                    .collect();
+                if cleaned.is_empty() {
+                    var.to_string()
+                } else {
+                    format!("{cleaned}.{var}")
+                }
+            } else {
+                part.to_string()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("#")
+}
+
+fn find_stripe_col(
+    mat: &crate::session::StataMatrix,
+    stripe: &(String, String),
+    fallback_idx: usize,
+) -> Option<usize> {
+    if mat.col_stripes.is_empty() {
+        return (fallback_idx < mat.cols).then_some(fallback_idx);
+    }
+    if let Some(pos) = mat.col_stripes.iter().position(|s| s == stripe) {
+        return Some(pos);
+    }
+    let norm = normalize_stripe_term(&stripe.1);
+    mat.col_stripes
+        .iter()
+        .position(|(eq, term)| eq == &stripe.0 && normalize_stripe_term(term) == norm)
+}
+
+/// Evaluate every statistic on the current results (`NaN` for missing / failed ones).
+pub(crate) fn evaluate_stats(session: &StataSession, stats: &[Stat]) -> Vec<f64> {
+    let b = session.e_returns().get_matrix("b").cloned();
+    let v = session.e_returns().get_matrix("V").cloned();
+    stats
+        .iter()
+        .map(|s| match &s.source {
+            StatSource::Coef(j) => b
+                .as_ref()
+                .and_then(|m| {
+                    let col = find_stripe_col(m, &s.stripe, *j)?;
+                    m.values.get(col)
+                })
+                .map_or(f64::NAN, cell_f64),
+            StatSource::Se(j) => v
+                .as_ref()
+                .and_then(|m| {
+                    let col = find_stripe_col(m, &s.stripe, *j)?;
+                    m.values.get(col * m.cols + col)
+                })
+                .map_or(f64::NAN, |c| {
+                    let var = cell_f64(c);
+                    if var >= 0.0 { var.sqrt() } else { f64::NAN }
+                }),
+            StatSource::Expr(text) => match crate::runtime::expr::eval_scalar_expr(session, text) {
+                Ok(StataScalar::Float(x)) if x.is_finite() => x,
+                _ => f64::NAN,
+            },
+        })
+        .collect()
+}
+
+/// Which coefficients the command leaves out: those with a zero in both `e(b)` and `e(V)`, but
+/// never the means, totals and shares of commands that only describe the data.
+pub(super) fn left_out(session: &StataSession) -> Option<Vec<bool>> {
+    let cmd = session.e_returns().get_macro("cmd").unwrap_or_default();
+    if ["mean", "total", "ratio", "proportion"].contains(&cmd) {
+        return None;
+    }
+    let [b, v] = ["b", "V"].map(|name| session.e_returns().get_matrix(name));
+    let (b, v) = b.zip(v)?;
+    let zero = |m: &StataMatrix, at| m.values.get(at) == Some(&MatrixCell::Finite(0.0));
+    let both = |j| zero(b, j) && zero(v, j * (v.cols + 1));
+    Some((0..b.cols).map(both).collect())
+}
+
+/// Whether a repetition counts: not if it leaves out other coefficients than the first run did
+/// (`first`). Then all its statistics are missing, also those that are not coefficients.
+pub(super) fn leaves_out_the_same(session: &StataSession, first: &Option<Vec<bool>>) -> bool {
+    let fitted = first.is_some() && session.e_returns().get_matrix("b").is_some();
+    !fitted || left_out(session) == *first
+}
+
+/// Black-box Stata 19.5: `vce(bootstrap)` repeats the command with the terms of the first run. So
+/// a repetition also counts if a level that the model leaves out has no drawn row.
+fn lacks_only_omitted(
+    session: &StataSession,
+    names: &[(String, String)],
+    first: &Option<Vec<bool>>,
+) -> bool {
+    let b = session.e_returns().get_matrix("b");
+    let (Some(first), Some(now), Some(b)) = (first, left_out(session), b) else {
+        return false;
+    };
+    // The kept terms in their order: a repeated term has two columns of one name, one of them kept.
+    let kept = |names: &[(String, String)], out: &[bool]| -> Vec<_> {
+        let kept = names.iter().zip(out).filter(|(_, out)| !**out);
+        kept.map(|(s, _)| (s.0.clone(), normalize_stripe_term(&s.1)))
+            .collect()
+    };
+    b.cols < first.len() && kept(names, first) == kept(&b.col_stripes, &now)
+}
+
+fn cell_f64(c: &MatrixCell) -> f64 {
+    match c {
+        MatrixCell::Finite(v) => *v,
+        MatrixCell::Missing(_) => f64::NAN,
+    }
+}
+
+fn to_cell(v: f64) -> MatrixCell {
+    if v.is_finite() {
+        MatrixCell::Finite(v)
+    } else {
+        MatrixCell::Missing(StataMissing::Dot)
+    }
+}
+
+fn row_matrix(stripes: &[(String, String)], row_name: &str, values: &[f64]) -> StataMatrix {
+    StataMatrix {
+        rows: 1,
+        cols: stripes.len(),
+        row_stripes: vec![(String::new(), row_name.to_string())],
+        col_stripes: stripes.to_vec(),
+        values: values.iter().map(|&v| to_cell(v)).collect(),
+    }
+}
+
+/// `_pctile`-style percentile of sorted `x` (`p` in percent): `x[ceil(np)]`, or the average of
+/// `x[np]` and `x[np+1]` when `np = n p / 100` is an integer.
+fn pctile(sorted: &[f64], p: f64) -> f64 {
+    let n = sorted.len();
+    if n == 0 {
+        return f64::NAN;
+    }
+    let np = n as f64 * p / 100.0;
+    let fl = np.floor();
+    if np <= 0.0 {
+        return sorted[0];
+    }
+    if (np - fl).abs() < 1e-12 * np.max(1.0) {
+        let i = fl as usize;
+        if i >= n {
+            return sorted[n - 1];
+        }
+        if i == 0 {
+            return sorted[0];
+        }
+        return (sorted[i - 1] + sorted[i]) / 2.0;
+    }
+    let i = np.ceil() as usize;
+    sorted[i.min(n) - 1]
+}
+
+/// Parsed `saving(filename [, replace double every(#)])`.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct SavingSpec {
+    pub(crate) path: String,
+    pub(crate) replace: bool,
+    pub(crate) double: bool,
+}
+
+pub(crate) fn parse_saving(arg: &str) -> Result<SavingSpec, SessionError> {
+    let (path, sub) = split_options(arg);
+    let path = path.trim().trim_matches('"').to_string();
+    if path.is_empty() {
+        return Err(SessionError::syntax("saving() requires a filename"));
+    }
+    let mut spec = SavingSpec {
+        path,
+        ..SavingSpec::default()
+    };
+    for opt in parse_options(sub)? {
+        match opt.name.to_ascii_lowercase().as_str() {
+            "replace" => spec.replace = true,
+            "double" => spec.double = true,
+            "every" => {}
+            other => {
+                return Err(SessionError::runtime(
+                    198,
+                    format!("option {other} not allowed in saving()"),
+                ));
+            }
+        }
+    }
+    Ok(spec)
+}
+
+/// Options of the `bootstrap` prefix.
+#[derive(Debug, Clone)]
+struct BootstrapOptions {
+    reps: usize,
+    seed: Option<String>,
+    design: SamplingDesign,
+    size: Option<String>,
+    level: f64,
+    noisily: bool,
+    display: DisplayOptions,
+    mse: bool,
+    saving: Option<SavingSpec>,
+    reject: Option<String>,
+    title: Option<String>,
+    bca: bool,
+}
+
+fn parse_bootstrap_options(
+    raw: &str,
+    default_level: f64,
+) -> Result<BootstrapOptions, SessionError> {
+    let mut o = BootstrapOptions {
+        reps: 50,
+        seed: None,
+        design: SamplingDesign::default(),
+        size: None,
+        level: default_level,
+        noisily: false,
+        display: DisplayOptions::default(),
+        mse: false,
+        saving: None,
+        reject: None,
+        title: None,
+        bca: false,
+    };
+    for opt in parse_options(raw)? {
+        let lower = opt.name.to_ascii_lowercase();
+        let arg = opt.arg.as_deref();
+        if parse_design_option(&lower, arg, &mut o.design)? {
+            continue;
+        }
+        if is_level_option(&lower) {
+            o.level = parse_level_option(arg)?;
+            continue;
+        }
+        match lower.as_str() {
+            "reps" | "rep" | "r" => {
+                let text = arg.unwrap_or_default().trim();
+                o.reps = text
+                    .parse::<f64>()
+                    .ok()
+                    .filter(|v| *v >= 2.0 && v.fract() == 0.0)
+                    .map(|v| v as usize)
+                    .ok_or_else(|| SessionError::runtime(198, format!("reps({text}) invalid")))?;
+            }
+            "seed" => o.seed = Some(arg.unwrap_or_default().trim().to_string()),
+            // `size(_N)` is the default, also with clusters.
+            "size" => {
+                let size = arg.unwrap_or_default().trim().to_string();
+                o.size = Some(size).filter(|size| !["", "_N"].contains(&size.as_str()));
+            }
+            "nodots" | "nodrop" | "nowarn" | "force" | "verbose" | "nolegend" | "notable"
+            | "noheader" | "dots" | "trace" | "nocheck" | "noisily" | "noi" => match lower.as_str()
+            {
+                "notable" => o.display.notable = true,
+                "noheader" => o.display.noheader = true,
+                "noisily" | "noi" => o.noisily = true,
+                _ => {}
+            },
+            "mse" => o.mse = true,
+            "saving" => o.saving = Some(parse_saving(arg.unwrap_or_default())?),
+            "reject" => o.reject = Some(arg.unwrap_or_default().trim().to_string()),
+            "title" => o.title = arg.map(str::to_string),
+            "bca" => o.bca = true,
+            "jackknifeopts" => {}
+            "group" => return Err(SessionError::not_implemented("bootstrap, group()")),
+            other => {
+                return Err(SessionError::option_not_allowed(other));
+            }
+        }
+    }
+    Ok(o)
+}
+
+/// Where `||` stands outside of parentheses and quotes.
+fn find_bars(text: &str) -> Option<usize> {
+    let mut from = 0;
+    loop {
+        let at = from + find_top_level(&text[from..], '|')?;
+        if text[at..].starts_with("||") {
+            return Some(at);
+        }
+        from = at + 1;
+    }
+}
+
+/// `mixed` and the `me` commands, which have options in every equation.
+fn is_multilevel(name: &str) -> bool {
+    name == "mixed" || name == "xtmixed" || name.starts_with("me")
+}
+
+/// The options of the wrapped command `name args`.
+fn command_options(name: &str, args: &str) -> Vec<ParsedOption> {
+    let mut rest = args;
+    let mut opts = Vec::new();
+    loop {
+        let end = find_bars(rest).filter(|_| is_multilevel(name));
+        let equation = &rest[..end.unwrap_or(rest.len())];
+        opts.extend(parse_options(split_options(equation).1).unwrap_or_default());
+        match end {
+            Some(at) => rest = &rest[at + 2..],
+            None => return opts,
+        }
+    }
+}
+
+/// The clusters that the wrapped command `name args` hands to the prefix. Black-box Stata 19.5:
+/// one variable in `cluster()`, or plain names in `vce(cluster ...)`. Anything else there concerns
+/// the command only, and an option with nothing in its parentheses is none. Of a command with `||`
+/// the prefix reads nothing but the `vce()` of the multilevel commands. Both options together, or
+/// one of them twice, are refused.
+fn command_cluster(
+    ds: &StataDataset,
+    name: &str,
+    args: &str,
+    opts: &[ParsedOption],
+) -> Result<Option<Vec<String>>, SessionError> {
+    let multilevel = is_multilevel(name);
+    let bars = find_bars(if multilevel {
+        args
+    } else {
+        split_options(args).0
+    })
+    .is_some();
+    if bars && !multilevel {
+        return Ok(None);
+    }
+    let is_cluster = |name: &str| name.len() >= 2 && "cluster".starts_with(name);
+    let one = |name: &str| {
+        let vars = resolve_varlist_repeats(ds, name).ok()?;
+        (vars.len() == 1).then_some(vars)
+    };
+    let arg = |o: &ParsedOption| o.arg.clone().unwrap_or_default();
+    let with_arg = opts.iter().filter(|o| o.arg.is_some());
+    let (mut vce, mut cluster): (Vec<_>, Vec<_>) = with_arg
+        .filter(|o| o.raw_name == "vce" || (is_cluster(&o.raw_name) && !bars))
+        .partition(|o| o.raw_name == "vce");
+    let twice = vce.len() > 1 || cluster.len() > 1;
+    vce.retain(|o| o.is_given());
+    cluster.retain(|o| !arg(o).is_empty());
+    let asks = |o: &&ParsedOption| arg(o).split_whitespace().next().is_some_and(is_cluster);
+    match (&cluster[..], &vce[..]) {
+        (&[], vce) if !vce.iter().any(asks) => Ok(None),
+        (&[cluster], &[]) if !twice => Ok(one(&arg(cluster))),
+        (&[], &[vce]) if !twice => {
+            let plain = |word: &&str| !word.contains(['*', '?', '~', '-']);
+            let arg = arg(vce);
+            let words = arg.split_whitespace().skip(1);
+            let vars = words.map(|word| Some(word).filter(plain).and_then(one));
+            let vars = vars.collect::<Option<Vec<_>>>().map(|vars| vars.concat());
+            Ok(vars.filter(|vars| !vars.is_empty()))
+        }
+        _ => Err(SessionError::runtime(
+            199,
+            "bootstrap: cluster() and vce() of the command together, or one of them twice; name \
+             the clusters once, in cluster() of bootstrap",
+        )),
+    }
+}
+
+/// One use of `bootstrap`, as a prefix or through the `vce(bootstrap ...)` option of a command.
+pub(crate) struct BootstrapCall {
+    /// What stands in front of the colon.
+    head: String,
+    command: String,
+    /// `e(cmdline)`.
+    cmdline: String,
+    /// The full name of the command in the option form.
+    vce: Option<String>,
+    /// The panel variable of `xt` commands, `clogit` and `stset` data with `id()` in the option
+    /// form. Whole panels are drawn, and every drawn copy gets a value of its own.
+    panel: Option<String>,
+}
+
+/// The commands whose `vce(bootstrap ...)` leaves in Stata 19.5 what the prefix leaves (measured one
+/// by one), with a colon after their shortest abbreviations. Of the others, some refuse the option
+/// (`qreg`, `rreg`, `mixed`, `sureg`), and some post more or other names than under the prefix
+/// (`teffects`, `tnbreg`, `heckprobit`, `sem`, `gmm`). `xtnbreg` is measured with `fe` only.
+const VCE_COMMANDS: &str = "areg biprobit clog:it cloglog etreg:ress fracreg glm gnbreg heckman \
+    intreg ivprobit ivregress logistic logi:t mean mlog:it mprobit nbreg nl olo:git opr:obit \
+    poisson prob:it reg:ress stcox streg tob:it total truncreg xtivreg xtlogit xtnbreg xtpoisson \
+    xtprobit xtreg xttobit zinb zip";
+
+/// The bootstrap that `vce(bootstrap ...)` among the options of `word rest` asks for. `typed` is
+/// `rest` as the user wrote it.
+pub(crate) fn vce_bootstrap(
+    session: &StataSession,
+    word: &str,
+    rest: &str,
+    typed: &str,
+) -> Result<Option<BootstrapCall>, SessionError> {
+    if !rest.contains("vce") {
+        return Ok(None);
+    }
+    let Some(name) = VCE_COMMANDS.split_whitespace().find_map(|command| {
+        let (least, more) = command.split_once(':').unwrap_or((command, ""));
+        let end = word.strip_prefix(least)?;
+        more.starts_with(end).then(|| format!("{least}{more}"))
+    }) else {
+        return Ok(None);
+    };
+    let (main, opts) = split_options(rest);
+    let (vce, others): (Vec<_>, Vec<_>) = split_option_tokens(opts)
+        .into_iter()
+        .partition(|o| o.name == "vce" && o.arg.is_some());
+    let asked = vce.iter().find_map(|o| {
+        let (kind, options) = split_options(o.arg.as_deref().unwrap_or_default());
+        let kind = kind.trim();
+        let word = kind.split_whitespace().next().unwrap_or_default();
+        let is_bootstrap =
+            matches!(word, "bs" | "bstrap") || (word.len() >= 4 && "bootstrap".starts_with(word));
+        is_bootstrap.then(|| (kind[word.len()..].trim(), options.trim()))
+    });
+    let fe = others.iter().any(|o| o.raw == "fe");
+    let Some((exp_list, options)) = asked.filter(|_| fe || name != "xtnbreg") else {
+        return Ok(None);
+    };
+    let robust = |o: &OptionToken| !o.raw.is_empty() && "robust".starts_with(&o.raw);
+    if vce.len() > 1 || others.iter().any(robust) {
+        return Err(SessionError::syntax("vce(bootstrap) beside another vce()"));
+    }
+    let options_given = split_option_tokens(options);
+    let given = |name: &str| options_given.iter().any(|o| o.raw == name);
+    if !exp_list.is_empty() || given("nodrop") {
+        let form = format!("vce(bootstrap {exp_list}, {options})");
+        return Err(SessionError::not_implemented(form));
+    }
+    if !given("force") && matches!(extract_weight_clause(main), Ok((_, Some(_)))) {
+        return Err(SessionError::runtime(101, "weights not allowed"));
+    }
+    let ds = session.dataset();
+    // Black-box Stata 19.5: the most frequent level of all rows is the base in every repetition.
+    let base = |var: &StataVariable| ds.characteristic(&var.name, "_fv_base");
+    let by_count = |var| base(var).is_some_and(|base| base.starts_with("freq"));
+    if main.to_ascii_lowercase().contains("b(freq") || ds.variables().iter().any(by_count) {
+        let form = "vce(bootstrap) with the most frequent level as the base";
+        return Err(SessionError::not_implemented(form.to_string()));
+    }
+    let survival = matches!(name.as_str(), "stcox" | "streg");
+    let st = |key: &str| {
+        let value = ds.characteristic("_dta", key)?;
+        (survival && !value.is_empty()).then(|| value.to_string())
+    };
+    if st("st_wt").is_some() {
+        return Err(SessionError::syntax("vce(bootstrap) with stset weights"));
+    }
+    let one = |arg: &str| {
+        let vars = resolve_varlist_repeats(ds, arg).ok()?;
+        <[String; 1]>::try_from(vars).ok().map(|[var]| var)
+    };
+    let named = |full: &str, min: usize| {
+        let given = |o: &&OptionToken| o.name.len() >= min && full.starts_with(&o.name);
+        others.iter().find(given)?.arg.as_deref().and_then(one)
+    };
+    let panel = if name == "clogit" {
+        named("group", 2).or_else(|| named("strata", 2))
+    } else if name.starts_with("xt") {
+        named("i", 1).or_else(|| ds.ts_panel().map(str::to_string))
+    } else {
+        st("st_id")
+    };
+    let panel_var = panel.as_ref().and_then(|name| ds.variable(name));
+    if name == "clogit" && panel_var.is_some_and(|var| var.storage_type().is_string()) {
+        return Err(SessionError::runtime(2000, "no observations"));
+    }
+    let mut command = format!("{name} {}", main.trim());
+    if !others.is_empty() {
+        let raw: Vec<&str> = others.iter().map(|o| o.raw.as_str()).collect();
+        command.push_str(&format!(", {}", raw.join(" ")));
+    }
+    Ok(Some(BootstrapCall {
+        head: format!(", {options}"),
+        command,
+        cmdline: format!("{name} {}", typed.trim()),
+        vce: Some(name),
+        panel,
+    }))
+}
+
+/// Functions that give a row the same value each time, whatever the order of the rows is.
+const ROW_FUNCTIONS: &str = "abs acos asin atan atan2 autocode c ceil char clock comb cond cos \
+    cosh date day dofc dofm dofq dofw dofy dow doy el exp floor halfyear hh index inlist inrange \
+    int invlogit invnormal itrim length ln lngamma log log10 logit lower ltrim max mdy mi min \
+    missing mm mod mofd month normal normalden qofd quarter real regexm regexr reldif round rtrim \
+    scalar sign sin sinh sqrt ss string strlen strlower strmatch strofreal strpos strreverse \
+    strrpos strtrim strupper subinstr substr tan tanh tc td tin tm tq trim trunc tw twithin upper \
+    week wofd word wordcount year ym yofd yq";
+
+/// Whether a condition may pick other rows when it is read again. Black-box Stata 19.5: the
+/// `vce(bootstrap)` forms do that after they cleared the stored results, and some sort the data
+/// first (`sorts`). A coefficient or an element of a matrix is a number like `(1.5e0)` by now.
+fn may_change(condition: &str, sorts: bool) -> bool {
+    let order = r"\[|\b_n\b|\bsum\s*\(";
+    let stored = r"\b_(?:b|coef|se|rc)\b|\bc\(rc\)|\(-?\d(?:\.\d+)?e-?\d+\)";
+    let parts = format!(r#""[^"]*"|({order})|({stored})|(\w+)\s*\("#);
+    let parts = regex::Regex::new(&parts).expect("a fixed pattern");
+    parts.captures_iter(condition).any(|part| {
+        let listed = |call: &str| ROW_FUNCTIONS.split_whitespace().any(|f| f == call);
+        let other_call = part.get(3).is_some_and(|call| !listed(call.as_str()));
+        (sorts && part.get(1).is_some()) || part.get(2).is_some() || other_call
+    })
+}
+
+/// Whether a variable of `text` has a lag, lead, difference or seasonal difference.
+fn has_lags(text: &str) -> bool {
+    text.match_indices('.').any(|(at, _)| {
+        let name = text[at + 1..].starts_with(|c: char| c == '(' || c == '_' || c.is_alphabetic());
+        // `L.x`, `iL2.x` or `L(1/2).x`
+        let mut operator = &text[..at];
+        if operator.ends_with(')') {
+            operator = &operator[..operator.rfind('(').unwrap_or(0)];
+        }
+        let letters = operator.rsplit(|c: char| !c.is_alphanumeric() && c != '_');
+        let is_lag = |c: char| matches!(c.to_ascii_lowercase(), 'l' | 'f' | 'd' | 's');
+        name && letters.take(1).any(|word| word.contains(is_lag))
+    })
+}
+
+/// Execute the `bootstrap [exp_list] [, options] : command` prefix. `run` executes one command
+/// line in the caller's runtime context.
+pub fn exec_bootstrap(
+    session: &mut StataSession,
+    rest: &str,
+    run: &mut dyn FnMut(&mut StataSession, &str) -> Result<(), SessionError>,
+) -> Result<(), SessionError> {
+    let colon = find_top_level(rest, ':').ok_or_else(|| {
+        SessionError::syntax("bootstrap requires a command after the `:` separator")
+    })?;
+    let command = rest[colon + 1..].trim().to_string();
+    if command.is_empty() {
+        return Err(SessionError::syntax("bootstrap requires a command"));
+    }
+    let call = BootstrapCall {
+        head: rest[..colon].to_string(),
+        command,
+        cmdline: format!("bootstrap {}", rest.trim()),
+        vce: None,
+        panel: None,
+    };
+    run_bootstrap(session, call, run)
+}
+
+/// Run a bootstrap and post its results.
+pub(crate) fn run_bootstrap(
+    session: &mut StataSession,
+    call: BootstrapCall,
+    run: &mut dyn FnMut(&mut StataSession, &str) -> Result<(), SessionError>,
+) -> Result<(), SessionError> {
+    let (mut command, vce, panel) = (call.command, call.vce, call.panel);
+    let (exp_raw, opts_text) = split_options(&call.head);
+    let (exp_text, mut prefix_if, mut prefix_in) = extract_if_in(exp_raw)?;
+    // Black-box Stata 19.5: `if` / `in` of the command belong to the prefix. They pick the
+    // observations to resample from, once; the replications run the command without them.
+    if let (_, Some(args)) = split_bootstrap_command(&command) {
+        let (main, cmd_opts) = split_options(args);
+        if let Ok((main, cmd_if, cmd_in)) = extract_if_in(main)
+            && (cmd_if.is_some() || cmd_in.is_some())
+        {
+            if (prefix_if.is_some() && cmd_if.is_some())
+                || (prefix_in.is_some() && cmd_in.is_some())
+            {
+                return Err(SessionError::syntax(
+                    "if/in may not be specified on both bootstrap prefix and command",
+                ));
+            }
+            let comma = if cmd_opts.trim().is_empty() { "" } else { "," };
+            let name = &command[..command.len() - args.len()];
+            let stripped = format!("{} {main}{comma}{cmd_opts}", name.trim_end());
+            command = stripped;
+            prefix_if = prefix_if.or(cmd_if);
+            prefix_in = prefix_in.or(cmd_in);
+        }
+    }
+    let default_level = crate::runtime::ado_spine::confidence_level(session);
+    let mut opts = parse_bootstrap_options(opts_text, default_level)?;
+    // Black-box Stata 19.5: when `bootstrap` has no prefix `level(#)`, an explicit `level(#)`
+    // on the wrapped command (e.g. `bootstrap, reps(10): regress y x, level(95)`) sets the
+    // bootstrap confidence level even when `set level` differs from 95.
+    // Given on both sides, the one that differs from `c(level)` counts; r(198) if both do and they
+    // differ from each other.
+    let (cmdname, cmd_args) = split_bootstrap_command(&command);
+    let cmd_args = cmd_args.unwrap_or(&command);
+    let cmd_opts = command_options(&cmdname, cmd_args);
+    for co in &cmd_opts {
+        if is_level_option(&co.name.to_ascii_lowercase())
+            && let Ok(level) = parse_level_option(co.arg.as_deref())
+        {
+            if opts.level == default_level {
+                opts.level = level;
+            } else if level != default_level && level != opts.level {
+                return Err(SessionError::syntax("level() specified twice"));
+            }
+        }
+    }
+    // The base outcome could differ between replications, so it has to be named.
+    if matches!(cmdname.as_str(), "mlog" | "mlogi" | "mlogit" | "mprobit")
+        && !cmd_opts
+            .iter()
+            .any(|o| o.arg.is_some() && "baseoutcome".starts_with(&o.raw_name))
+    {
+        return Err(SessionError::syntax("option baseoutcome() required"));
+    }
+    let is_clogit = vce.as_deref() == Some("clogit");
+    let inherited = command_cluster(session.dataset(), &cmdname, cmd_args, &cmd_opts)?;
+    if opts.design.cluster.is_empty() {
+        opts.design.cluster = inherited.clone().unwrap_or_default();
+    } else if panel.is_some() && !is_clogit {
+        return Err(SessionError::option_not_allowed("cluster()"));
+    }
+    resolve_design_vars(session, &mut opts.design)?;
+    let own_cluster = inherited.is_some();
+    if inherited.is_some_and(|vars| vars != opts.design.cluster) {
+        return Err(SessionError::syntax(
+            "cluster() of the command differs from cluster() of bootstrap",
+        ));
+    }
+    let refuse = |what| {
+        Err(SessionError::not_implemented(format!(
+            "vce(bootstrap) with {what}"
+        )))
+    };
+    if let Some(panel) = &panel {
+        let clusters = &opts.design.cluster;
+        if (!clusters.is_empty() && clusters[..] != [panel.clone()])
+            || (is_clogit && own_cluster)
+            || opts.design.idcluster.is_some()
+        {
+            return refuse("other clusters");
+        }
+        opts.design.cluster = vec![panel.clone()];
+    }
+    // Black-box Stata 19.5: with lags every row of the panels in `e(sample)` stays.
+    let ds = session.dataset();
+    let is_xt = cmdname.starts_with("xt");
+    let differenced = cmdname == "xtivreg" && cmd_opts.iter().any(|o| o.raw_name == "fd");
+    let whole_panels = vce.is_some() && (differenced || has_lags(&command));
+    if whole_panels && !is_xt {
+        return Err(SessionError::syntax("time-series operators not allowed"));
+    }
+    // Black-box Stata 19.5: the `xt` commands sort by panel and time before they apply `in`.
+    let times = [ds.ts_panel(), ds.ts_var()].into_iter().flatten();
+    let sorted = ds.sort_keys().iter().map(String::as_str).take(2).eq(times);
+    let sorts = is_xt && ds.ts_var().is_some() && !sorted;
+    let changes = |condition: &String| may_change(condition, sorts);
+    if vce.is_some() && prefix_if.as_ref().is_some_and(changes) {
+        return refuse("if conditions that may pick other rows when they are read again");
+    }
+    let by_row = vce.is_some() && sorts && prefix_in.is_some();
+    if by_row || (whole_panels && (prefix_if.is_some() || prefix_in.is_some())) {
+        return refuse("lags or unsorted panels and if or in");
+    }
+    // Black-box Stata 19.5: a drawn copy repeats the times of its panel, unless the panels are what
+    // is numbered anew.
+    let renumbered = panel.as_ref().filter(|_| !is_clogit);
+    let renumbered = renumbered.or(opts.design.idcluster.as_ref());
+    if let (Some(_), Some(time), Some(ids)) = (&vce, ds.ts_var(), &opts.design.idcluster)
+        && ds.ts_panel() == Some(ids.as_str())
+    {
+        let mut vars = opts.design.cluster.clone();
+        vars.push(time.to_string());
+        if vars.contains(ids) || group_rows(ds, &vars, 0..ds.n_obs())?.len() < ds.n_obs() {
+            return refuse("idcluster() that numbers other panels");
+        }
+    }
+    if vce.is_some()
+        && !opts.design.cluster.is_empty()
+        && ds.ts_var().is_some()
+        && (ds.ts_panel()).is_some_and(|ts| renumbered.is_none_or(|var| var != ts))
+    {
+        return Err(SessionError::runtime(451, "repeated time values"));
+    }
+    // The old form `bootstrap "r(mean) r(sd)": ...` quotes the whole list.
+    let exp_text = exp_text.trim();
+    let quoted = exp_text
+        .strip_prefix('"')
+        .and_then(|text| text.strip_suffix('"'));
+    let exp_text = quoted.filter(|t| !t.contains('"')).unwrap_or(exp_text);
+    let explicit_list = !exp_text.is_empty();
+    let items = if explicit_list {
+        parse_exp_list(exp_text)?
+    } else {
+        Vec::new()
+    };
+
+    // 1. Full-data run (quietly unless `noisily`). The command is e-class when it posted new
+    // estimation results (stale `e()` from an earlier command does not count).
+    let prev_output = session.output_enabled();
+    if is_xt && panel.is_some() {
+        session.dataset_mut().set_ts_panel(panel.clone());
+    }
+    // `idcluster()` already exists (one id per original cluster) for the full-data run.
+    let original = session.dataset().clone();
+    let original_n_obs = original.n_obs();
+    let prefix_mask: Option<Vec<bool>> = if prefix_if.is_some() || prefix_in.is_some() {
+        Some(crate::commands::eval_row_mask(
+            session,
+            prefix_if.as_deref(),
+            prefix_in.as_ref(),
+        )?)
+    } else {
+        None
+    };
+    let mut post_first_sample: Option<Vec<bool>> = None;
+    let bootstrap_work = (|| -> Result<_, SessionError> {
+        if let Some(ref mask) = prefix_mask {
+            let mut restricted = original.clone();
+            restricted.retain_rows(mask)?;
+            session.set_dataset(restricted);
+        }
+        if let Some(name) = &opts.design.idcluster {
+            let ids = cluster_numbering(session.dataset(), &opts.design)?;
+            let ds = session.dataset_mut();
+            if ds.variable(name).is_some() {
+                ds.remove_variable(name)?;
+            }
+            ds.add_variable(StataVariable::new(name.as_str(), ColumnData::Long(ids)))?;
+        }
+        let generation = session.estimation_generation();
+        let e_before = session.e_returns().clone();
+        session.set_output_enabled(opts.noisily && prev_output);
+        let first = run(session, &command);
+        session.set_output_enabled(prev_output);
+        first?;
+        let posted =
+            session.estimation_generation() != generation || *session.e_returns() != e_before;
+        // Any command that posts e(b) qualifies (an eclass program need not set e(cmd)).
+        let eclass = posted && session.e_returns().get_matrix("b").is_some();
+        let items = if items.is_empty() {
+            if !eclass {
+                return Err(SessionError::runtime(
+                    100,
+                    "expression list required for commands that do not post e(b)",
+                ));
+            }
+            vec![ExpItem::Blanket {
+                se: false,
+                eq: None,
+            }]
+        } else {
+            items
+        };
+        let blanket = |item: &ExpItem| matches!(item, ExpItem::Blanket { .. });
+        if items.iter().any(blanket) && session.e_returns().get_matrix("b").is_none() {
+            return Err(SessionError::syntax("_b and _se need estimation results"));
+        }
+        // `bootstrap: cmd` and `bootstrap _b: cmd` keep the command's own e() identity.
+        let default_b = items.len() == 1
+            && matches!(
+                &items[0],
+                ExpItem::Blanket {
+                    se: false,
+                    eq: None
+                }
+            );
+        let stats = resolve_stats(session, &items)?;
+        if stats.is_empty() {
+            return Err(SessionError::runtime(198, "nothing to bootstrap"));
+        }
+        let observed = evaluate_stats(session, &stats);
+        let left = left_out(session);
+        let names = session.e_returns().get_matrix("b");
+        let names = names.map_or(Vec::new(), |b| b.col_stripes.clone());
+        // The statistics of a repetition that counts; the coefficient of an omitted level that no
+        // drawn row has is zero.
+        let evaluate = |session: &StataSession| {
+            let values = evaluate_stats(session, &stats);
+            if leaves_out_the_same(session, &left) {
+                return values;
+            }
+            let counts = vce.is_some() && lacks_only_omitted(session, &names, &left);
+            let pairs = values.into_iter().zip(&observed);
+            let filled = pairs.map(|(x, &first)| match x {
+                _ if !counts => f64::NAN,
+                x if x.is_nan() && first == 0.0 => 0.0,
+                x => x,
+            });
+            filled.collect::<Vec<f64>>()
+        };
+        let model_e = session.e_returns().clone();
+        let model_est = session.active_estimation().cloned();
+        let n_rows = session.dataset().n_obs();
+        let model_sample: Option<Vec<bool>> = if eclass {
+            session
+                .e_sample()
+                .filter(|m| m.len() == n_rows)
+                .map(<[bool]>::to_vec)
+        } else {
+            None
+        };
+        if let Some(ref sample) = model_sample {
+            post_first_sample = Some(if let Some(ref pmask) = prefix_mask {
+                let mut full = vec![false; original_n_obs];
+                let mut si = 0usize;
+                for (oi, &keep) in pmask.iter().enumerate() {
+                    if keep {
+                        if sample.get(si).copied().unwrap_or(false) {
+                            full[oi] = true;
+                        }
+                        si += 1;
+                    }
+                }
+                full
+            } else {
+                sample.clone()
+            });
+        }
+        for (stat, value) in stats.iter().zip(&observed) {
+            if let (StatSource::Expr(text), false) = (&stat.source, value.is_finite()) {
+                // An expression that cannot be evaluated keeps its own error.
+                crate::runtime::expr::eval_scalar_expr(session, text)?;
+                return Err(SessionError::runtime(
+                    322,
+                    format!("'{text}' evaluated to missing in full sample"),
+                ));
+            }
+        }
+        let n_obs_stat = if eclass {
+            match model_e.get_scalar("N") {
+                Some(StataScalar::Float(v)) => *v,
+                _ => model_sample
+                    .as_ref()
+                    .map_or(n_rows as f64, |m| m.iter().filter(|&&b| b).count() as f64),
+            }
+        } else {
+            n_rows as f64
+        };
+
+        let rejects = |session: &StataSession| {
+            let exp = opts.reject.as_deref().unwrap_or("0");
+            let value = crate::runtime::expr::eval_scalar_expr(session, exp);
+            matches!(value, Ok(StataScalar::Float(x)) if x != 0.0)
+        };
+        if rejects(session) {
+            return Err(SessionError::runtime(
+                9,
+                "reject() is true for the results from the full data",
+            ));
+        }
+
+        // 2. Resampling base: the estimation sample of an e-class command, else every row.
+        let mut base = session.dataset().clone();
+        if let Some(mask) = &model_sample {
+            let mut kept = mask.clone();
+            if let Some(panel) = panel.as_ref().filter(|_| whole_panels) {
+                let key = |row: usize| cell_key(session, panel, row);
+                let used: BTreeSet<_> = (0..n_rows).filter(|&row| mask[row]).map(key).collect();
+                kept = (0..n_rows).map(|row| used.contains(&key(row))).collect();
+            }
+            base.retain_rows(&kept)?;
+        }
+        for r in 0..base.n_obs() {
+            let missing = |vars: &[String]| -> Result<bool, SessionError> {
+                Ok(row_key(&base, vars, r)?.iter().any(KeyAtom::is_missing))
+            };
+            if missing(&opts.design.cluster)? {
+                return Err(SessionError::runtime(
+                    459,
+                    "missing values in the variables of cluster()",
+                ));
+            }
+            if missing(&opts.design.strata)? {
+                return Err(SessionError::not_implemented(
+                    "bootstrap with missing values in the variables of strata()",
+                ));
+            }
+        }
+        session.set_dataset(base.clone());
+        if let Some(seed) = &opts.seed {
+            crate::commands::data::exec_set(session, &format!("seed {seed}"))?;
+        }
+        let rngstate = session.rng_state().state_code();
+        // Black-box Stata 19.5: `size()` is evaluated AFTER restricting to the estimation sample
+        // (so `_N`/`c(N)` count e(sample) rows) and AFTER applying `seed()`, leaving the command's
+        // `e()` and `e(sample)` intact on error.
+        let eligible = vec![true; base.n_obs()];
+        let sizes = match &opts.size {
+            Some(exp) => Some(sample_sizes(session, exp, &eligible, &opts.design)?),
+            None => None,
+        };
+
+        // 3. Replications.
+        let k = stats.len();
+        let mut reps: Vec<Vec<f64>> = Vec::with_capacity(opts.reps);
+        let units = SamplingUnits::new(&base, &eligible, &opts.design, sizes.as_deref())?;
+        let mut outcome: Result<(), SessionError> = Ok(());
+        for _ in 0..opts.reps {
+            if let Err(err) = session.check_cancelled() {
+                outcome = Err(err);
+                break;
+            }
+            let (rows, copies) = match units.draw(session) {
+                Ok(sample) => units.sampled_rows(&sample),
+                Err(err) => {
+                    outcome = Err(err);
+                    break;
+                }
+            };
+            let resampled = base.select_rows_when_read(rows).and_then(|mut ds| {
+                if let Some(name) = &opts.design.idcluster {
+                    add_cluster_ids(&mut ds, name, &copies)?;
+                }
+                if let Some(panel) = &panel {
+                    let ids = copies.iter().map(|&c| PackedLong::finite(c)).collect();
+                    ds.replace_variable_data(panel, ColumnData::Long(ids))?;
+                    // The copies are numbered in their order, and the rows of each keep theirs.
+                    if base.sort_keys().first() == Some(panel) {
+                        ds.set_sort_keys(base.sort_keys().to_vec());
+                    }
+                }
+                Ok(ds)
+            });
+            match resampled {
+                Ok(ds) => session.set_dataset(ds),
+                Err(err) => {
+                    outcome = Err(err);
+                    break;
+                }
+            }
+            session.set_output_enabled(opts.noisily && prev_output);
+            let result = run(session, &command);
+            session.set_output_enabled(prev_output);
+            let mut values = match result {
+                Ok(()) => evaluate(session),
+                Err(err) if err.is_interrupted() => {
+                    outcome = Err(err);
+                    break;
+                }
+                _ => vec![f64::NAN; k],
+            };
+            if values.iter().all(|v| v.is_finite()) && rejects(session) {
+                values = vec![f64::NAN; k];
+            }
+            if values.iter().any(|v| !v.is_finite()) {
+                values = vec![f64::NAN; k];
+            }
+            let stored: Vec<f64> = values
+                .iter()
+                .map(|&v| {
+                    if !v.is_finite() {
+                        f64::NAN
+                    } else if opts.saving.as_ref().is_some_and(|s| s.double) {
+                        v
+                    } else {
+                        f64::from(v as f32)
+                    }
+                })
+                .collect();
+            reps.push(stored);
+        }
+        // `bca`: leave-one-unit-out jackknife over the same sampling units (observations or
+        // clusters) for the acceleration.
+        let mut jackknife: Vec<Vec<f64>> = Vec::new();
+        if opts.bca && outcome.is_ok() {
+            let n_base = base.n_obs();
+            let units: Vec<Vec<usize>> = if opts.design.cluster.is_empty() {
+                (0..n_base).map(|r| vec![r]).collect()
+            } else {
+                let vars = [opts.design.strata.clone(), opts.design.cluster.clone()].concat();
+                group_rows(&base, &vars, 0..n_base)?
+            };
+            for unit in &units {
+                if let Err(err) = session.check_cancelled() {
+                    outcome = Err(err);
+                    break;
+                }
+                let mut keep = vec![true; n_base];
+                for &r in unit {
+                    keep[r] = false;
+                }
+                let rows = (0..n_base).filter(|&r| keep[r]).collect();
+                match base.select_rows_when_read(rows) {
+                    Ok(mut ds) => {
+                        // The rows left keep their order.
+                        ds.set_sort_keys(base.sort_keys().to_vec());
+                        session.set_dataset(ds);
+                    }
+                    Err(err) => {
+                        outcome = Err(err);
+                        break;
+                    }
+                }
+                session.set_output_enabled(false);
+                let result = run(session, &command);
+                session.set_output_enabled(prev_output);
+                jackknife.push(match result {
+                    // Jackknife replicates are held like bootstrap replicates (float).
+                    Ok(()) => evaluate(session)
+                        .into_iter()
+                        .map(|v| {
+                            if v.is_finite() && !opts.saving.as_ref().is_some_and(|s| s.double) {
+                                f64::from(v as f32)
+                            } else {
+                                v
+                            }
+                        })
+                        .collect(),
+                    Err(err) if err.is_interrupted() => {
+                        outcome = Err(err);
+                        break;
+                    }
+                    _ => vec![f64::NAN; k],
+                });
+            }
+        }
+        outcome?;
+        if reps.iter().filter(|r| r[0].is_finite()).count() < 2 {
+            return Err(SessionError::runtime(
+                2000,
+                "too few complete replications for standard errors",
+            ));
+        }
+        Ok((
+            default_b,
+            stats,
+            observed,
+            model_e,
+            model_est,
+            n_rows,
+            model_sample,
+            n_obs_stat,
+            base,
+            rngstate,
+            k,
+            reps,
+            jackknife,
+        ))
+    })();
+    session.set_output_enabled(prev_output);
+    session.set_dataset(original);
+    if matches!(&bootstrap_work, Err(err) if err.rc() == 2000) {
+        session.clear_estimation();
+    } else if bootstrap_work.is_err()
+        && let Some(sample) = post_first_sample
+    {
+        let _ = session.set_e_sample(Some(sample));
+    }
+    let (
+        default_b,
+        stats,
+        observed,
+        model_e,
+        model_est,
+        n_rows,
+        model_sample,
+        n_obs_stat,
+        base,
+        rngstate,
+        k,
+        reps,
+        jackknife,
+    ) = bootstrap_work?;
+
+    // 4. Summaries.
+    let good: Vec<&Vec<f64>> = reps.iter().filter(|r| r[0].is_finite()).collect();
+    let n_good = good.len();
+    let n_mis = reps.len() - n_good;
+    let mut b_bs = vec![f64::NAN; k];
+    let mut v = vec![f64::NAN; k * k];
+    for j in 0..k {
+        b_bs[j] = good.iter().map(|r| r[j]).sum::<f64>() / n_good as f64;
+    }
+    // `mse` centers on the observed statistic; black-box Stata 19.5 holds every deviation
+    // `theta_r - theta_hat` in `float` (unless the replicates are `double`).
+    let center: Vec<f64> = if opts.mse {
+        observed.clone()
+    } else {
+        b_bs.clone()
+    };
+    let float_dev = opts.mse && !opts.saving.as_ref().is_some_and(|s| s.double);
+    let dev = |x: f64, c: f64| -> f64 {
+        if float_dev {
+            f64::from((x - c) as f32)
+        } else {
+            x - c
+        }
+    };
+    let denom = n_good as f64 - if opts.mse { 0.0 } else { 1.0 };
+    for a in 0..k {
+        for c in 0..=a {
+            let s: f64 = good
+                .iter()
+                .map(|r| dev(r[a], center[a]) * dev(r[c], center[c]))
+                .sum();
+            v[a * k + c] = s / denom;
+            v[c * k + a] = s / denom;
+        }
+    }
+    // `e(se)` and the normal limits do not follow `mse`.
+    let ss = |j: usize| good.iter().map(|r| (r[j] - b_bs[j]).powi(2)).sum::<f64>();
+    let se: Vec<f64> = (0..k)
+        .map(|j| (ss(j) / (n_good as f64 - 1.0)).sqrt())
+        .collect();
+    let bias: Vec<f64> = (0..k).map(|j| b_bs[j] - observed[j]).collect();
+    let alpha = (100.0 - opts.level) / 200.0;
+    let zcrit = norm_inv(1.0 - alpha);
+    let mut ci_normal = vec![f64::NAN; 2 * k];
+    let mut ci_pct = vec![f64::NAN; 2 * k];
+    let mut ci_bc = vec![f64::NAN; 2 * k];
+    let mut z0 = vec![f64::NAN; k];
+    for j in 0..k {
+        ci_normal[j] = observed[j] - zcrit * se[j];
+        ci_normal[k + j] = observed[j] + zcrit * se[j];
+        let mut sorted: Vec<f64> = good.iter().map(|r| r[j]).collect();
+        sorted.sort_by(f64::total_cmp);
+        if sorted.is_empty() {
+            continue;
+        }
+        ci_pct[j] = pctile(&sorted, 100.0 * alpha);
+        ci_pct[k + j] = pctile(&sorted, 100.0 * (1.0 - alpha));
+        // Black-box Stata 19.5: compared with the 16 digits the observed value has in a macro. So a
+        // repetition equal to a `float` value counts when that text is not below it.
+        let text = crate::session::types::format_macro_number(observed[j]);
+        let at = text.parse().unwrap_or(f64::NAN);
+        let below = sorted.iter().filter(|&&x| x <= at).count() as f64;
+        let frac = below / sorted.len() as f64;
+        let z = if frac > 0.0 && frac < 1.0 {
+            norm_inv(frac)
+        } else {
+            f64::NAN
+        };
+        z0[j] = z;
+        if z.is_finite() {
+            let (mut p1, mut p2) = (norm_cdf(2.0 * z - zcrit), norm_cdf(2.0 * z + zcrit));
+            if z == 0.0 {
+                // Black-box Stata 19.5: the upper percentile is exact. The lower one is a rounding
+                // error off at the usual levels: its limit is a replicate, not a mean of two.
+                let off = 1.0 - (1.0 - alpha) - alpha;
+                let side = if alpha <= 0.06 { off.signum() } else { 0.0 };
+                (p1, p2) = (alpha + 1e-9 * side, 1.0 - alpha);
+            }
+            ci_bc[j] = pctile(&sorted, 100.0 * p1);
+            ci_bc[k + j] = pctile(&sorted, 100.0 * p2);
+        }
+    }
+    // BCa: acceleration from the jackknife, then bias- and acceleration-corrected percentiles.
+    let mut accel = vec![f64::NAN; k];
+    let mut ci_bca = vec![f64::NAN; 2 * k];
+    if opts.bca {
+        for j in 0..k {
+            let vals: Vec<f64> = jackknife
+                .iter()
+                .map(|r| r[j])
+                .filter(|v| v.is_finite())
+                .collect();
+            if vals.iter().all(|v| *v == vals[0]) {
+                // Such as the coefficient of a base level.
+                if vals.first() == Some(&0.0) {
+                    accel[j] = 0.0;
+                }
+                continue;
+            }
+            let mean = vals.iter().sum::<f64>() / vals.len() as f64;
+            let num: f64 = vals.iter().map(|v| (mean - v).powi(3)).sum();
+            let den: f64 = vals.iter().map(|v| (mean - v).powi(2)).sum();
+            let a = num / (6.0 * den.powf(1.5));
+            accel[j] = a;
+            let z = z0[j];
+            if !z.is_finite() {
+                continue;
+            }
+            let mut sorted: Vec<f64> = good.iter().map(|r| r[j]).collect();
+            sorted.sort_by(f64::total_cmp);
+            let lo = z - zcrit;
+            let hi = z + zcrit;
+            let p1 = norm_cdf(z + lo / (1.0 - a * lo));
+            let p2 = norm_cdf(z + hi / (1.0 - a * hi));
+            ci_bca[j] = pctile(&sorted, 100.0 * p1);
+            ci_bca[k + j] = pctile(&sorted, 100.0 * p2);
+        }
+    }
+
+    // 5. Optional replicate dataset.
+    let (raw_cmdname, cmd_args) = split_bootstrap_command(&command);
+    let cmdname = canonical_bootstrap_cmdname(&raw_cmdname);
+    let command = match cmd_args {
+        Some(args) => posted_command(&cmdname, args),
+        None => command.clone(),
+    };
+    let stripes = posted_stripes(&stats);
+    let n_eq = {
+        let mut eqs: Vec<&str> = stripes.iter().map(|s| s.0.as_str()).collect();
+        // Every ancillary parameter `/name` is an equation of its own.
+        eqs.dedup_by(|a, b| a == b && *a != "/");
+        eqs.len()
+    };
+    let n_eexp = stats
+        .iter()
+        .filter(|s| !matches!(s.source, StatSource::Expr(_)))
+        .count();
+    let n_extra = {
+        let exprs = stripes[n_eexp..].iter().map(|s| s.0.as_str());
+        let mut eqs: Vec<&str> = exprs.filter(|eq| !eq.is_empty()).collect();
+        eqs.dedup();
+        eqs.len()
+    };
+    let design = &opts.design;
+    let n_strata = count_units(&base, &[], &design.strata)?;
+    let n_clusters = count_units(&base, &design.strata, &design.cluster)?;
+    if let Some(spec) = &opts.saving {
+        let mut chars = vec![
+            ("bs_version", "3".to_string()),
+            ("N", crate::session::format_macro_number(n_obs_stat)),
+            ("command", command.clone()),
+            ("k_eq", n_eq.to_string()),
+            ("k_extra", n_extra.to_string()),
+            ("seed", rngstate.clone()),
+        ];
+        if let Some(n) = n_strata {
+            chars.push(("strata", design.strata.join(" ")));
+            chars.push(("N_strata", n.to_string()));
+        }
+        if let Some(n) = n_clusters {
+            chars.push(("cluster", design.cluster.join(" ")));
+            chars.push(("N_cluster", n.to_string()));
+        }
+        let table = (stats.as_slice(), stripes.as_slice(), observed.as_slice());
+        save_replicates(session, spec, &cmdname, table, &reps, chars)?;
+    }
+
+    // 6. Post e().
+    let mut scalars: BTreeMap<String, StataScalar> = BTreeMap::new();
+    let mut macros: BTreeMap<String, String> = BTreeMap::new();
+    let mut extra: BTreeMap<String, StataMatrix> = BTreeMap::new();
+    let mut depvar = String::new();
+    let mut title = "Bootstrap results".to_string();
+    if default_b {
+        scalars = model_e.scalars.clone();
+        macros = model_e.macros.clone();
+        extra = model_e.matrices.clone();
+        extra.remove("b");
+        if let Some(mv) = extra.remove("V") {
+            extra.insert("V_modelbased".to_string(), mv);
+        }
+        depvar = model_e.get_macro("depvar").unwrap_or_default().to_string();
+        if let Some(t) = model_e.get_macro("title").filter(|t| !t.is_empty()) {
+            title = t.to_string();
+        }
+        // Wald test of the non-constant coefficients in the first `e(k_eq_model)` equations (one
+        // if that is not posted) with the bootstrap covariance, which
+        // Stata reports only for commands that post a prediction program (`e(predict)`, but not
+        // the `_no_predict` of `mean`, `total`, and `proportion`); for any other command the
+        // model test is left missing, even when the command posted its own e(df_m) / e(chi2).
+        scalars.remove("chi2");
+        scalars.remove("p");
+        scalars.remove("df_m");
+        let has_predict = model_e
+            .get_macro("predict")
+            .is_some_and(|m| !matches!(m.trim(), "" | "_no_predict"));
+        let first = match model_e.get_scalar("k_eq_model") {
+            Some(StataScalar::Float(n)) => *n as usize,
+            _ => 1,
+        };
+        let mut eqs: Vec<&str> = stripes.iter().map(|s| s.0.as_str()).collect();
+        eqs.dedup();
+        eqs.truncate(first);
+        let tested: Vec<usize> = (0..k)
+            .filter(|&j| has_predict && eqs.contains(&stripes[j].0.as_str()))
+            .filter(|&j| stripes[j].1 != "_cons" && v[j * k + j].is_finite() && v[j * k + j] > 0.0)
+            .collect();
+        if has_predict {
+            macros.remove("chi2type");
+        }
+        let mut names = stripes.iter().filter(|s| eqs.contains(&s.0.as_str()));
+        let constant_only = has_predict && first > 0 && names.all(|s| s.1 == "_cons");
+        if (constant_only || !tested.is_empty()) && model_e.get_macro("cmd") != Some("glm") {
+            macros.insert("chi2type".to_string(), "Wald".to_string());
+            scalars.insert("df_m".to_string(), StataScalar::from_f64(0.0));
+        }
+        if !tested.is_empty() {
+            let q = tested.len();
+            let mut m = vec![0.0; q * q];
+            for (a, &ia) in tested.iter().enumerate() {
+                for (c, &ic) in tested.iter().enumerate() {
+                    m[a * q + c] = v[ia * k + ic];
+                }
+            }
+            // With fewer repetitions than coefficients there is no test, only its rank.
+            let rank = scale_invariant_rank_row_major(&m, q);
+            let mut chi2 = f64::NAN;
+            if let Some(inv) = invert(&m, q).filter(|_| rank == q) {
+                let bvec: Vec<f64> = tested.iter().map(|&j| observed[j]).collect();
+                chi2 = 0.0;
+                for a in 0..q {
+                    for c in 0..q {
+                        chi2 += bvec[a] * inv[a * q + c] * bvec[c];
+                    }
+                }
+            }
+            let p = statrs::distribution::ChiSquared::new(q as f64)
+                .map(|d| d.sf(chi2))
+                .unwrap_or(f64::NAN);
+            scalars.insert("chi2".to_string(), StataScalar::from_f64(chi2));
+            scalars.insert("p".to_string(), StataScalar::from_f64(p));
+            scalars.insert("df_m".to_string(), StataScalar::from_f64(rank as f64));
+        }
+        scalars.remove("F");
+        scalars.remove("df_r");
+    } else {
+        macros.insert("cmd".to_string(), "bootstrap".to_string());
+        macros.insert("predict".to_string(), "_no_predict".to_string());
+    }
+    // Black-box Stata 19.5: the replication-method version is posted as
+    // `e(bs_version)`, or as `e(version)` when `bootstrap` runs under version control before 11
+    // (`version 10.1: bootstrap ...`, or inside a program that sets `version 10`).
+    let under_version = session.version_num();
+    let rank = scale_invariant_rank_row_major(&v, k);
+    let version_key = if under_version < 11.0 {
+        "version"
+    } else {
+        "bs_version"
+    };
+    for (name, val) in [
+        ("N", n_obs_stat),
+        ("N_reps", n_good as f64),
+        ("N_misreps", n_mis as f64),
+        ("level", opts.level),
+        (version_key, 3.0),
+        ("rank", rank as f64),
+        ("k_eq", n_eq as f64),
+        ("k_exp", (k - n_eexp) as f64),
+        ("k_eexp", n_eexp as f64),
+        ("k_extra", n_extra as f64),
+    ] {
+        scalars.insert(name.to_string(), StataScalar::from_f64(val));
+    }
+    for (j, stat) in stats.iter().enumerate() {
+        macros.insert(format!("exp{}", j + 1), stat_var_label(stat));
+    }
+    macros.insert("cmdname".to_string(), cmdname);
+    macros.insert("command".to_string(), command.clone());
+    macros.insert("prefix".to_string(), "bootstrap".to_string());
+    macros.insert("vce".to_string(), "bootstrap".to_string());
+    let vcetype = if opts.mse { "Bstrap *" } else { "Bootstrap" };
+    macros.insert("vcetype".to_string(), vcetype.to_string());
+    if opts.mse {
+        macros.insert("mse".to_string(), "mse".to_string());
+    }
+    macros.insert("properties".to_string(), "b V".to_string());
+    macros.insert("rngstate".to_string(), rngstate.clone());
+    title = opts.title.unwrap_or(title);
+    macros.insert("title".to_string(), title.clone());
+    macros.insert("cmdline".to_string(), call.cmdline);
+    // `e(seed)`: the generator state the replications started from.
+    if opts.seed.is_some() {
+        macros.insert("seed".to_string(), rngstate.clone());
+    }
+    if let Some(text) = &opts.size {
+        macros.insert("size".to_string(), text.clone());
+    }
+    for name in ["strata", "cluster"] {
+        let vars = if name == "strata" {
+            &opts.design.strata
+        } else {
+            &opts.design.cluster
+        };
+        let unnamed = matches!(vce.as_deref(), Some("clogit" | "glm"));
+        let unnamed = unnamed || (panel.is_some() && own_cluster);
+        if !(vars.is_empty() || unnamed && name == "cluster") {
+            macros.insert(name.to_string(), vars.join(" "));
+        }
+    }
+    if !opts.design.cluster.is_empty() {
+        macros.insert("clustvar".to_string(), opts.design.cluster.join(" "));
+    }
+
+    for (name, n) in [("N_strata", n_strata), ("N_clust", n_clusters)] {
+        if let Some(n) = n {
+            scalars.insert(name.to_string(), StataScalar::from_f64(f64::from(n)));
+        }
+    }
+    let reps_count: Vec<f64> = (0..k).map(|_| n_good as f64).collect();
+    extra.insert("b_bs".to_string(), row_matrix(&stripes, "y1", &b_bs));
+    extra.insert("reps".to_string(), row_matrix(&stripes, "y1", &reps_count));
+    extra.insert("bias".to_string(), row_matrix(&stripes, "y1", &bias));
+    extra.insert("z0".to_string(), row_matrix(&stripes, "y1", &z0));
+    extra.insert("se".to_string(), row_matrix(&stripes, "y1", &se));
+    let ci = |vals: &[f64]| StataMatrix {
+        rows: 2,
+        cols: k,
+        row_stripes: vec![
+            (String::new(), "ll".to_string()),
+            (String::new(), "ul".to_string()),
+        ],
+        col_stripes: stripes.clone(),
+        values: vals.iter().map(|&x| to_cell(x)).collect(),
+    };
+    extra.insert("ci_normal".to_string(), ci(&ci_normal));
+    extra.insert("ci_percentile".to_string(), ci(&ci_pct));
+    extra.insert("ci_bc".to_string(), ci(&ci_bc));
+    // Neither is left when one statistic has the same value in all jackknife samples, but not zero.
+    if opts.bca && accel.iter().all(|a| a.is_finite()) {
+        extra.insert("ci_bca".to_string(), ci(&ci_bca));
+        // Black-box Stata 19.5 labels `e(accel)` by the replicate variable names.
+        let var_stripes: Vec<(String, String)> = stats
+            .iter()
+            .map(|s| (String::new(), s.var.clone()))
+            .collect();
+        extra.insert("accel".to_string(), row_matrix(&var_stripes, "y1", &accel));
+    }
+
+    let esample = if let Some(ref pm) = prefix_mask {
+        let mut full = vec![false; original_n_obs];
+        let mut sub_idx = 0usize;
+        for (i, &kept) in pm.iter().enumerate() {
+            if kept {
+                full[i] = model_sample
+                    .as_ref()
+                    .is_none_or(|m| m.get(sub_idx).copied().unwrap_or(false));
+                sub_idx += 1;
+            }
+        }
+        full
+    } else {
+        match (&model_sample, &model_est) {
+            (Some(mask), _) => mask.clone(),
+            _ => vec![true; n_rows],
+        }
+    };
+    let mut result = EstimationResult {
+        cmd: if default_b {
+            model_e.get_macro("cmd").unwrap_or("bootstrap").to_string()
+        } else {
+            "bootstrap".to_string()
+        },
+        depvar,
+        title,
+        stripes,
+        b: observed,
+        v,
+        scalars,
+        macros,
+        extra_matrices: extra,
+        esample,
+        design: crate::estimation::factor::FittedDesignSpec {
+            equation: String::new(),
+            columns: Vec::new(),
+            factor_levels: BTreeMap::new(),
+            include_constant: false,
+            aliases: None,
+            alias_snapshot: None,
+        },
+        absorbed_fe: Vec::new(),
+        absorbed_constant_shift: 0.0,
+        prediction_link: PredictionLink::Linear,
+        use_t_dist: false,
+        areg_sample_signature: None,
+        ml_model: None,
+        anova_state: None,
+    };
+    if default_b && let Some(est) = &model_est {
+        // Keep the fitted design / ML model so `predict` and `ml score` keep working after
+        // `bootstrap _b: regress|ml`.
+        if est.design.columns.len() == result.stripes.len() {
+            result.design = est.design.clone();
+            result.absorbed_fe = est.absorbed_fe.clone();
+            result.absorbed_constant_shift = est.absorbed_constant_shift;
+            result.prediction_link = est.prediction_link;
+        }
+        if let Some(m) = &est.ml_model
+            && m.stripes.len() == result.stripes.len()
+        {
+            result.ml_model = Some(m.clone());
+        }
+    }
+    // Ratios are shown when an option of the command asks for them; `logistic`, `stcox` and the
+    // hazard models of `streg` show them unless told otherwise.
+    let has = |name: &str, min| cmd_opts.iter().any(|o| abbrev(&o.raw_name, name, min));
+    let model = |name: &str| result.macros.get(name).map(String::as_str);
+    let streg = model("cmd").and_then(StregDist::from_e_cmd);
+    opts.display.eform = default_b
+        && match model("cmd").unwrap_or_default() {
+            _ if streg.is_some() && model("noeform").is_some() => false,
+            _ if streg.is_some() && model("frm2") == Some("time") => has("tratio", 2),
+            cmd if cmd == "cox" || streg.is_some() => !has("nohr", 4),
+            "logistic" => !has("coef", 4),
+            "meglm" => false,
+            "glm" if vce.is_some() => has("eform", 5),
+            _ => ["or", "irr", "rrr", "eform"].iter().any(|o| has(o, 2)),
+        };
+    session.r_returns_mut().clear();
+    result.publish_with_display(session, opts.level, opts.display)?;
+    if let Some(dist) = streg {
+        post_streg_r_table(&result, dist, session, opts.level, opts.display);
+    } else if session.r_returns().get_matrix("table").is_none() {
+        post_table_r(session, &result, opts.level, opts.display);
+    }
+    if opts.display.notable {
+        // Black-box Stata 19.5: `bootstrap ..., notable` (with or without `noheader`, shown or
+        // `quietly`) leaves only the coefficient-table header's `r(is_svysum) = 0`.
+        session
+            .r_returns_mut()
+            .set_scalar("is_svysum", StataScalar::from_f64(0.0));
+    }
+    Ok(())
+}
+
+/// Sequential cluster ids `1..G` (clusters in `(stratum, cluster)` key order).
+fn cluster_numbering(
+    ds: &StataDataset,
+    design: &SamplingDesign,
+) -> Result<PackedCol<PackedLong>, SessionError> {
+    let mut ids = vec![PackedLong::finite(0); ds.n_obs()];
+    let vars = [design.strata.clone(), design.cluster.clone()].concat();
+    for (i, rows) in group_rows(ds, &vars, 0..ds.n_obs())?.iter().enumerate() {
+        for &r in rows {
+            ids[r] = PackedLong::finite(i as i32 + 1);
+        }
+    }
+    Ok(PackedCol::from_vec_no_missing(ids))
+}
+
+/// `r(table)` and companions after a prefix/postestimation table (z statistics).
+pub(crate) fn post_table_r(
+    session: &mut StataSession,
+    result: &EstimationResult,
+    level: f64,
+    display: DisplayOptions,
+) {
+    let shown = session.output_enabled();
+    let r = session.r_returns_mut();
+    r.clear();
+    if display.notable {
+        return;
+    }
+    let table = result.coefficient_table_with_eform(level, display.eform);
+    r.set_matrix("table", table);
+    r.set_scalar("level", StataScalar::from_f64(level));
+    r.set_scalar("k_eform", StataScalar::from_f64(1.0));
+    if shown {
+        r.set_scalar("PT_has_cnotes", StataScalar::from_f64(0.0));
+        r.set_scalar("PT_has_legend", StataScalar::from_f64(0.0));
+        r.set_scalar("PT_k_ctitles", StataScalar::from_f64(2.0));
+    }
+    session.set_displayed_etable(Some(crate::session::DisplayedEtable::Estimation {
+        cmd: result.cmd.clone(),
+        level,
+        eform: display.eform,
+        eform_title: None,
+        vsquish: false,
+        beta: false,
+        shown,
+        replayed_est: None,
+    }));
+}
+
+/// Gauss-Jordan inverse of a small dense matrix (`None` when singular).
+pub(crate) fn invert(a: &[f64], n: usize) -> Option<Vec<f64>> {
+    let mut m = a.to_vec();
+    let mut inv = vec![0.0; n * n];
+    for i in 0..n {
+        inv[i * n + i] = 1.0;
+    }
+    for col in 0..n {
+        let pivot =
+            (col..n).max_by(|&x, &y| m[x * n + col].abs().total_cmp(&m[y * n + col].abs()))?;
+        if m[pivot * n + col].abs() < 1e-300 {
+            return None;
+        }
+        if pivot != col {
+            for j in 0..n {
+                m.swap(pivot * n + j, col * n + j);
+                inv.swap(pivot * n + j, col * n + j);
+            }
+        }
+        let d = m[col * n + col];
+        for j in 0..n {
+            m[col * n + j] /= d;
+            inv[col * n + j] /= d;
+        }
+        for row in 0..n {
+            if row != col {
+                let f = m[row * n + col];
+                if f != 0.0 {
+                    for j in 0..n {
+                        m[row * n + j] -= f * m[col * n + j];
+                        inv[row * n + j] -= f * inv[col * n + j];
+                    }
+                }
+            }
+        }
+    }
+    Some(inv)
+}
+
+/// Number of groups that the variables `by` form within `strata`; `None` without variables.
+fn count_units(
+    ds: &StataDataset,
+    strata: &[String],
+    by: &[String],
+) -> Result<Option<i32>, SessionError> {
+    if by.is_empty() {
+        return Ok(None);
+    }
+    let groups = group_rows(ds, &[strata, by].concat(), 0..ds.n_obs())?;
+    Ok(Some(groups.len() as i32))
+}
+
+/// Name and arguments of the command behind `quietly`, `noisily`, `capture`, and `version #:`.
+/// The arguments are `None` when the name is itself a prefix (`xi: ...`).
+pub(crate) fn split_bootstrap_command(command: &str) -> (String, Option<&str>) {
+    let mut rest = command.trim();
+    loop {
+        let Some(first) = rest.split_whitespace().next() else {
+            return (String::new(), None);
+        };
+        let tok = first.trim_end_matches(':');
+        let low = tok.to_ascii_lowercase();
+        let after = rest[first.len()..].trim_start();
+        if (low.len() >= 3 && "quietly".starts_with(&low))
+            || (!low.is_empty() && "noisily".starts_with(&low))
+            || (low.len() >= 3 && "capture".starts_with(&low))
+        {
+            rest = after.strip_prefix(':').map_or(after, str::trim_start);
+        } else if low.len() >= 3
+            && "version".starts_with(&low)
+            && let Some((_, cmd)) = after.split_once(':')
+        {
+            rest = cmd.trim_start();
+        } else {
+            // `summarize,detail`
+            let name_len = tok.find(',').unwrap_or(first.len());
+            let args = rest[name_len..].trim_start();
+            let is_prefix = first.ends_with(':') || args.starts_with(':');
+            return (
+                tok[..name_len.min(tok.len())].to_string(),
+                (!is_prefix).then_some(args),
+            );
+        }
+    }
+}
+
+/// `e(command)` as Stata posts it: the full command name, the arguments with single blanks, and
+/// the options other than `level()`, followed by a blank.
+pub(crate) fn posted_command(name: &str, args: &str) -> String {
+    let squeeze = |text: &str| {
+        if text.contains('"') {
+            text.trim().to_string()
+        } else {
+            text.split_whitespace().collect::<Vec<_>>().join(" ")
+        }
+    };
+    let is_level = |opt: &String| {
+        let name = opt
+            .split('(')
+            .next()
+            .unwrap_or_default()
+            .to_ascii_lowercase();
+        opt.ends_with(')') && !name.is_empty() && "level".starts_with(name.as_str())
+    };
+    let (main, opts) = split_options(args);
+    let mut opts = split_top_tokens(opts);
+    opts.retain(|opt| !is_level(opt));
+    let mut out = format!("{name} {}", squeeze(main)).trim_end().to_string();
+    if !opts.is_empty() {
+        out.push_str(&format!(", {} ", squeeze(&opts.join(" "))));
+    }
+    out
+}
+
+pub(crate) fn canonical_bootstrap_cmdname(raw: &str) -> String {
+    let low = raw.to_ascii_lowercase();
+    let pairs: &[(&str, usize)] = &[
+        ("summarize", 2),
+        ("tabulate", 2),
+        ("correlate", 3),
+        ("regress", 3),
+        ("describe", 1),
+        ("count", 3),
+        ("mean", 4),
+        ("proportion", 4),
+        ("ratio", 3),
+        ("total", 3),
+        ("ttest", 5),
+        ("logit", 4),
+        ("probit", 4),
+        ("pwcorr", 6),
+    ];
+    for &(full, min_len) in pairs {
+        if low.len() >= min_len && full.starts_with(low.as_str()) {
+            return full.to_string();
+        }
+    }
+    raw.to_string()
+}
+
+pub(crate) fn stat_var_label(stat: &Stat) -> String {
+    match &stat.source {
+        StatSource::Coef(_) => {
+            if stat.stripe.0.is_empty() {
+                format!("_b[{}]", stat.stripe.1)
+            } else {
+                format!("[{}]_b[{}]", stat.stripe.0, stat.stripe.1)
+            }
+        }
+        StatSource::Se(_) => {
+            if stat.stripe.0.is_empty() {
+                format!("_se[{}]", stat.stripe.1)
+            } else {
+                format!("[{}]_se[{}]", stat.stripe.0, stat.stripe.1)
+            }
+        }
+        // `parse_exp_token` already stripped one outer balanced paren pair via `strip_parens`.
+        StatSource::Expr(expr) => expr.trim().to_string(),
+    }
+}
+
+fn save_replicates(
+    session: &StataSession,
+    spec: &SavingSpec,
+    cmdname: &str,
+    (stats, stripes, observed): (&[Stat], &[(String, String)], &[f64]),
+    reps: &[Vec<f64>],
+    chars: Vec<(&str, String)>,
+) -> Result<(), SessionError> {
+    let mut ds = StataDataset::new();
+    ds.set_obs(reps.len())?;
+    for (name, value) in chars {
+        ds.set_characteristic("_dta", name, value);
+    }
+    if !cmdname.is_empty() {
+        let dlab =
+            crate::byte_text::truncate_label_bytes(format!("bootstrap: {cmdname}").as_bytes(), 80);
+        ds.set_dataset_label_bytes(Some(dlab));
+    }
+    for (j, stat) in stats.iter().enumerate() {
+        let col = if spec.double {
+            ColumnData::Double(
+                reps.iter()
+                    .map(|r| PackedDouble::from_f64_lossy(r[j]))
+                    .collect(),
+            )
+        } else {
+            ColumnData::Float(
+                reps.iter()
+                    .map(|r| StataNum::from_f64(r[j]).to_packed_float())
+                    .collect(),
+            )
+        };
+        let mut var = StataVariable::new(stat.var.clone(), col);
+        // What `bstat` reads back from a file of replicates.
+        let expression = stat_var_label(stat);
+        let (eq, name) = &stripes[j];
+        let eq = if eq.is_empty() { "_" } else { eq };
+        for (char_name, value) in [
+            ("observed", crate::session::format_macro_number(observed[j])),
+            ("expression", expression.clone()),
+            ("coleq", eq.to_string()),
+            ("colname", name.clone()),
+        ] {
+            ds.set_characteristic(stat.var.as_str(), char_name, value);
+        }
+        if !matches!(stat.source, StatSource::Expr(_)) {
+            ds.set_characteristic(stat.var.as_str(), "is_eexp", "1");
+        }
+        let vlab = crate::byte_text::truncate_label_bytes(expression.as_bytes(), 80);
+        if !vlab.is_empty() {
+            var.set_label_bytes(Some(vlab));
+        }
+        ds.add_variable(var)?;
+    }
+    let mut resolved = session.lexical_path(&spec.path);
+    if resolved.extension().is_none() {
+        resolved = resolved.with_extension("dta");
+    }
+    let resolved = session.authorize_path(&resolved, crate::session::PathAccess::Write)?;
+    crate::dataset::dta_io::write_dta_checked(&ds, &resolved, spec.replace)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pctile_matches_pctile_definition() {
+        let x = [1.0, 2.0, 3.0, 4.0];
+        assert_eq!(pctile(&x, 50.0), 2.5);
+        assert_eq!(pctile(&x, 2.5), 1.0);
+        assert_eq!(pctile(&x, 97.5), 4.0);
+        assert_eq!(pctile(&x, 30.0), 2.0);
+    }
+
+    /// The rule of the module documentation, written out as one sort of all units.
+    #[test]
+    fn units_are_sorted_by_stratum_index_and_tie() {
+        let mut state = 7u64;
+        let mut draw = || {
+            state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1);
+            // Few values, so that indexes and ties repeat, and the largest one below 1.
+            ((state >> 33) % 32) as f64 / 31.0 * (1.0 - f64::EPSILON / 2.0)
+        };
+        for n in [0usize, 1, 2, 3, 40, 300] {
+            for per_stratum in [1usize, 3, 1000] {
+                let strata: Vec<usize> = (0..n).map(|i| i / per_stratum * 2).collect();
+                let (u, tie): (Vec<f64>, Vec<f64>) = (0..n).map(|_| (draw(), draw())).unzip();
+                let group = |i: usize| {
+                    let size = strata.iter().filter(|&&s| s == strata[i]).count() as f64;
+                    (strata[i], (size * u[i]).floor() as usize)
+                };
+                let mut expected: Vec<usize> = (0..n).collect();
+                expected.sort_by(|&a, &b| {
+                    let by_group = group(a).cmp(&group(b));
+                    by_group.then(tie[a].total_cmp(&tie[b]))
+                });
+                let (order, weights) = group_last_positions(&strata, &u, &tie);
+                assert_eq!(order, expected);
+                for (p, &weight) in weights.iter().enumerate() {
+                    let same = |q: &usize| group(expected[*q]) == group(expected[p]);
+                    let is_last = p + 1 == n || !same(&(p + 1));
+                    let size = if is_last {
+                        (0..n).filter(same).count()
+                    } else {
+                        0
+                    };
+                    assert_eq!(weight, size);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_replication_copies_only_the_variables_its_command_reads() {
+        let mut session = StataSession::new(".");
+        session
+            .run_script("set obs 20\ngen y = _n\ngen x = y^2\ngen str5 s = \"a\"\ngen z = 1\n")
+            .unwrap();
+        let mut copied = Vec::new();
+        let mut run = |session: &mut StataSession, command: &str| {
+            let result = session.run_script(command).map(|_| ());
+            copied.push(session.dataset().names_of_copied_columns().join(" "));
+            result
+        };
+        exec_bootstrap(&mut session, "r(mean), reps(2) bca: summarize x", &mut run).unwrap();
+        // One run on the data in memory, two samples and 20 runs that leave one row out.
+        assert_eq!(copied.len(), 23);
+        assert_eq!(copied[0], "y x s z");
+        assert!(copied[1..].iter().all(|names| names == "x"), "{copied:?}");
+    }
+
+    #[test]
+    fn a_break_in_a_replication_brings_the_data_back() {
+        let mut session = StataSession::new(".");
+        session
+            .run_script("set obs 20\ngen x = 21 - _n\nsort x\n")
+            .unwrap();
+        let before = session.dataset().clone();
+        let mut runs = 0;
+        let mut run = |session: &mut StataSession, command: &str| {
+            runs += 1;
+            session.run_script("replace x = 0 in 1\ncapture gen y = 1\n")?;
+            session.run_script(command)?;
+            if runs == 3 {
+                return Err(SessionError::interrupted());
+            }
+            Ok(())
+        };
+        let result = exec_bootstrap(&mut session, "r(mean), reps(5): summarize x", &mut run);
+        assert!(result.unwrap_err().is_interrupted());
+        assert_eq!(runs, 3);
+        assert_eq!(*session.dataset(), before);
+    }
+
+    #[test]
+    fn exp_list_parses_equations_names_and_blankets() {
+        let items = parse_exp_list("(sl: _b[x]) diff=(_b[x]-_b[_cons]) _b[x] _b").unwrap();
+        assert_eq!(items.len(), 4);
+        assert!(
+            matches!(&items[0], ExpItem::Expr { eq: Some(e), name: None, text } if e == "sl" && text == "_b[x]")
+        );
+        assert!(
+            matches!(&items[1], ExpItem::Expr { eq: None, name: Some(n), text } if n == "diff" && text == "_b[x]-_b[_cons]")
+        );
+        assert!(matches!(
+            &items[3],
+            ExpItem::Blanket {
+                se: false,
+                eq: None
+            }
+        ));
+    }
+
+    /// Black-box Stata 19.5, `set seed 123` on 10 observations: `bsample, weight(w)` leaves
+    /// frequencies 1 1 0 1 0 2 2 1 1 1 (by `id`).
+    #[test]
+    fn unclustered_bsample_matches_stata_seed_123() {
+        let mut session = StataSession::new(".");
+        session
+            .run_script(
+                "set obs 10\ngen int id = _n\ngen int w = .\nset seed 123\nbsample, weight(w)\n",
+            )
+            .unwrap();
+        let ds = session.dataset();
+        let w: Vec<f64> = (0..10)
+            .map(|r| match ds.variable("w").unwrap().data().get_num(r) {
+                Some(StataNum::Finite(v)) => v,
+                _ => f64::NAN,
+            })
+            .collect();
+        let mut by_id = vec![0.0; 10];
+        for (r, &wr) in w.iter().enumerate() {
+            if let Some(StataNum::Finite(id)) = ds.variable("id").unwrap().data().get_num(r) {
+                by_id[id as usize - 1] = wr;
+            }
+        }
+        assert_eq!(
+            by_id,
+            vec![1.0, 1.0, 0.0, 1.0, 0.0, 2.0, 2.0, 1.0, 1.0, 1.0]
+        );
+    }
+}
