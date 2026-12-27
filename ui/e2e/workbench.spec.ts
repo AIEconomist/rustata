@@ -543,6 +543,37 @@ test("the results and the inspector contain their paint, and cut no menu", async
   await expect(menu).toBeHidden();
 });
 
+test("a full-width table fits the results at common window sizes, and a cut line shows it", async () => {
+  const entry = await runInEditor(
+    ["clear", "set obs 40", "generate g = mod(_n, 2)", "generate y = _n", "ttest y, by(g)"].join(
+      "\n",
+    ),
+  );
+  await expect(entry).toHaveAttribute("data-status", "ok");
+  const output = entry.getByTestId(TESTIDS.streamOutput);
+  await expect(output).toContainText("Two-sample t test with equal variances");
+  // How much of a line is hidden: "38" degrees of freedom must not look like "3".
+  const hidden = () => output.evaluate((node) => node.scrollWidth - node.clientWidth);
+  const roomAfterSave = () =>
+    page.getByTestId(TESTIDS.saveButton).evaluate((node) => {
+      const pane = node.closest("section")!.getBoundingClientRect();
+      return pane.right - node.getBoundingClientRect().right;
+    });
+  try {
+    for (const width of [1440, 1366, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      await expect.poll(hidden, { message: `hidden at ${width}` }).toBe(0);
+    }
+    // The smallest window of the app is too narrow for the table, but not for the toolbar.
+    await page.setViewportSize({ width: 1024, height: 640 });
+    await expect.poll(hidden, { message: "hidden at 1024" }).toBeGreaterThan(0);
+    await expect(output).toHaveCSS("background-attachment", "local, local, scroll, scroll");
+    expect(await roomAfterSave()).toBeGreaterThanOrEqual(0);
+  } finally {
+    await page.setViewportSize({ width: 1440, height: 900 });
+  }
+});
+
 test("draws 5,000 points as one picture that reads out, follows the theme and exports circles", async () => {
   await runCommand("clear");
   await runCommand("set obs 5000");

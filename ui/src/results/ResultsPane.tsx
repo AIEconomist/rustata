@@ -273,13 +273,16 @@ const EntryView = memo(function EntryView({
       </div>
 
       {entry.output !== "" && (
-        <pre
-          data-testid={TESTIDS.streamOutput}
-          tabIndex={0}
-          className="rs-mono mt-1.5 mb-0 overflow-x-auto text-ui whitespace-pre text-ink"
-        >
-          <OutputText text={entry.output} />
-        </pre>
+        // The widths are those of 78 characters, the longest line of a table, at each size.
+        <div className="@container mt-1.5">
+          <pre
+            data-testid={TESTIDS.streamOutput}
+            tabIndex={0}
+            className="rs-mono rs-cut-edges m-0 overflow-x-auto text-ui whitespace-pre text-ink @max-[624px]:text-dense @max-[562px]:text-badge"
+          >
+            <OutputText text={entry.output} />
+          </pre>
+        </div>
       )}
       {entry.outputTruncated && (
         <p className="mt-1 text-dense text-warn">The transcript was truncated by the server.</p>

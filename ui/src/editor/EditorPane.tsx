@@ -122,7 +122,7 @@ export function EditorPane() {
     <section
       data-testid={TESTIDS.editorPane}
       aria-label="Do-file editor"
-      className="flex h-full min-h-0 flex-col bg-panel"
+      className="@container flex h-full min-h-0 flex-col bg-panel"
     >
       <div className="flex h-11 shrink-0 items-center gap-2 border-b border-line px-2">
         <button
@@ -153,10 +153,14 @@ export function EditorPane() {
           className="rs-btn"
           disabled={!busy || running?.cancelRequested === true}
           title="Interrupt the running command"
+          aria-label={running?.cancelRequested ? "Cancelling…" : "Cancel"}
           onClick={() => void store.cancel()}
         >
           <StopIcon />
-          <span>{running?.cancelRequested ? "Cancelling…" : "Cancel"}</span>
+          {/* In a narrow pane, the buttons after it need the room. */}
+          <span className="@max-[400px]:hidden">
+            {running?.cancelRequested ? "Cancelling…" : "Cancel"}
+          </span>
         </button>
 
         <div className="mx-1 h-5 w-px bg-line" aria-hidden="true" />

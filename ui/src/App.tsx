@@ -50,7 +50,7 @@ export function App({ store }: { store: WorkbenchStore }) {
   useMenuBridge(store, theme);
   // Fractions: editor of the main column's width, inspector of the window's width, data browser
   // of the main column's height.
-  const [editor, setEditor] = usePreference("split.editor", 0.45);
+  const [editor, setEditor] = usePreference("split.editor", 0.41);
   const [inspector, setInspector] = usePreference("split.inspector", 0.2);
   const [data, setData] = usePreference("split.data", 0.36);
   const [collapsed, setCollapsed] = usePreference("data.collapsed", false);

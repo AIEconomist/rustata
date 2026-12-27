@@ -154,6 +154,19 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* Text on a panel that scrolls sideways: a shaded edge where a line goes on. Without it, a number
+     that is cut off looks like a shorter one. The first two layers move with the text and cover the
+     shade at the start and the end of the line. */
+  .rs-cut-edges {
+    background:
+      linear-gradient(to right, var(--rs-bg-panel) 50%, transparent) left / 32px 100% no-repeat
+        local,
+      linear-gradient(to left, var(--rs-bg-panel) 50%, transparent) right / 32px 100% no-repeat
+        local,
+      linear-gradient(to right, var(--rs-border-strong), transparent) left / 12px 100% no-repeat,
+      linear-gradient(to left, var(--rs-border-strong), transparent) right / 12px 100% no-repeat;
+  }
+
   /* 32px toolbar control: neutral outlined button. */
   .rs-btn {
     display: inline-flex;
