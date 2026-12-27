@@ -285,7 +285,10 @@ const EntryView = memo(function EntryView({
         </div>
       )}
       {entry.outputTruncated && (
-        <p className="mt-1 text-dense text-warn">The transcript was truncated by the server.</p>
+        <p className="mt-1 text-dense text-warn">
+          This output is too long to show in full. To keep all of it, start a log with{" "}
+          <code className="rs-mono">log using</code> before you run it.
+        </p>
       )}
 
       {failed &&
@@ -757,6 +760,8 @@ export function ResultsPane() {
   );
   const scroller = useRef<HTMLDivElement>(null);
   const pinned = useRef(true);
+  const runningKey = running?.key ?? null;
+  const lastRun = useRef<string | null>(null);
   const onHighlight = useRef(() => store.setEsampleHighlight(true, true)).current;
   const onJumpError = useCallback((entryKey: string) => {
     store.jumpToEntryError(entryKey);
@@ -814,18 +819,23 @@ export function ResultsPane() {
     }
   };
 
-  // Follow new output while the reader is at the bottom; stay put if they scrolled up. The welcome
-  // is read from its heading down, and wherever it was left, the first result is followed again.
+  // Follow new output while the reader is at the bottom; stay put if they scrolled up, until they
+  // run something themselves. The welcome is read from its heading down, and wherever it was left,
+  // the first result is followed again.
   useLayoutEffect(() => {
     const element = scroller.current;
     if (!element) return;
+    if (runningKey !== null && runningKey !== lastRun.current) {
+      lastRun.current = runningKey;
+      pinned.current = true;
+    }
     if (entries.length === 0) {
       element.scrollTop = 0;
       pinned.current = true;
     } else if (pinned.current) {
       element.scrollTop = element.scrollHeight;
     }
-  }, [entries]);
+  }, [entries, runningKey]);
 
   const onScroll = () => {
     const element = scroller.current;

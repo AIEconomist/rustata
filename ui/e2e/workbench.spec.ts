@@ -574,6 +574,36 @@ test("a full-width table fits the results at common window sizes, and a cut line
   }
 });
 
+test("a command shows its output, also after the reader scrolled up", async () => {
+  const stream = page.getByLabel("Results stream");
+  const fromBottom = () =>
+    stream.evaluate((node) => node.scrollHeight - node.scrollTop - node.clientHeight);
+  const scrollUp = async () => {
+    await stream.hover();
+    await page.mouse.wheel(0, -1500);
+    await expect.poll(fromBottom).toBeGreaterThan(1000);
+  };
+  await runInEditor(
+    Array.from({ length: 200 }, (_, index) => `display "line ${index + 1}"`).join("\n"),
+  );
+  await expect.poll(fromBottom).toBeLessThan(2);
+
+  await scrollUp();
+  const entry = await runCommand('display "after scrolling up"');
+  await expect.poll(fromBottom).toBeLessThan(2);
+  await expect(entry).toBeInViewport();
+
+  // Scrolling up during a run is left alone when the run ends.
+  const entries = page.getByTestId(TESTIDS.streamEntry);
+  const before = await entries.count();
+  await page.getByTestId(TESTIDS.commandInput).fill("sleep 3000");
+  await page.getByTestId(TESTIDS.commandSubmit).click();
+  await expect(entries).toHaveCount(before + 1);
+  await scrollUp();
+  await expect(entries.nth(before)).toHaveAttribute("data-status", "ok");
+  expect(await fromBottom()).toBeGreaterThan(1000);
+});
+
 test("draws 5,000 points as one picture that reads out, follows the theme and exports circles", async () => {
   await runCommand("clear");
   await runCommand("set obs 5000");
